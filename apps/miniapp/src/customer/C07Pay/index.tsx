@@ -9,7 +9,12 @@ import { remainText, yuan } from '@/services/money'
 import { clockOffset } from '@/services/timer'
 import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
 
-const KIND_TITLE: Record<string, string> = { SEAT_DEBT: '补缴欠款', MEMBERSHIP: '购买会员卡', TOPUP: '储值充值' }
+const KIND_TITLE: Record<string, string> = {
+  SEAT_DEBT: '补缴欠款',
+  MEMBERSHIP: '购买会员卡',
+  TOPUP: '储值充值',
+  PRODUCT: '点单'
+}
 
 /**
  * C-07 订单支付（S5a spec §4.3、§4.4）：扫店员出示的订单码或从"我的欠款"进入。
@@ -131,6 +136,9 @@ export default function C07Pay() {
             <Text className='muted'>用储值支付</Text>
             <Text className='muted'>{yuan(order.wallet_price_fen)}</Text>
           </View>
+        )}
+        {payable && order.wallet_allowed && order.wallet_cap_fen < order.due_fen && (
+          <Text className='muted'>部分商品不能用储值支付，储值最多付原价 {yuan(order.wallet_cap_fen)}，其余请用微信支付</Text>
         )}
         {order.expired && <Text className='error'>报价已过期，请让店员重新报价后再扫码</Text>}
         {remain && <Text className='muted'>请在 {remain} 内完成支付</Text>}

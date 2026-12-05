@@ -25,7 +25,8 @@ from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
 from app.str.schemas import ShelfIn, TableIn, TableTypeIn
 from app.txn import service as txn
 from app.txn.pricing import PricingConfig
-from app.txn.schemas import PricingVersionIn, PublishIn
+from app.txn.schemas import CatalogProductIn, CategoryIn, PricingVersionIn, PublishIn, VoucherTypeIn
+from app.txn.service import catalog
 from seeds.gam import seed_gam
 
 SEED_ACTOR = Principal(actor_type="SYSTEM", actor_id="seed")
@@ -219,7 +220,78 @@ async def seed_mbr(session: AsyncSession) -> list[str]:
     return created
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr]
+# 演示商品（虚构，open-questions #20）
+# 分类名, 支付时机, 储值, 会员折扣, 储值折扣, [(编号, 名称, 分)]
+DEMO_CATALOG = [
+    (
+        "饮料（演示）",
+        "AT_CHECKOUT",
+        True,
+        True,
+        True,
+        [("D01", "柠檬茶", 1200), ("D02", "美式咖啡", 1800), ("D03", "矿泉水", 500)],
+    ),
+    (
+        "零食（演示）",
+        "IMMEDIATE",
+        True,
+        False,
+        False,
+        [("S01", "薯片", 800), ("S02", "坚果小包", 1500)],
+    ),
+]
+
+
+async def seed_shop(session: AsyncSession) -> list[str]:
+    """演示商品分类、商品与团购券类型（金额虚构）。已有任何分类就跳过。"""
+    if await catalog.list_categories(session):
+        return []
+    created: list[str] = []
+    for sort, (name, timing, wallet_ok, member_ok, wd_ok, items) in enumerate(DEMO_CATALOG):
+        cat = await catalog.create_category(
+            session,
+            CategoryIn(
+                name=name,
+                sort=sort,
+                pay_timing=timing,
+                wallet_allowed=wallet_ok,
+                member_discount_allowed=member_ok,
+                wallet_discount_allowed=wd_ok,
+            ),
+            actor=SEED_ACTOR,
+        )
+        created.append(f"product_category:{name}")
+        for i, (code, pname, price) in enumerate(items):
+            await catalog.create_product(
+                session,
+                CatalogProductIn(
+                    category_id=cat.id, code=code, name=pname, price_fen=price, sort=i
+                ),
+                actor=SEED_ACTOR,
+            )
+            created.append(f"product:{code}")
+    for data in (
+        VoucherTypeIn(
+            platform="MEITUAN",
+            name="50 元代金券（演示）",
+            kind="FIXED_AMOUNT",
+            face_fen=5000,
+            settle_price_fen=4200,
+        ),
+        VoucherTypeIn(
+            platform="MEITUAN",
+            name="2 小时畅玩券（演示）",
+            kind="HOURS",
+            hours=2,
+            settle_price_fen=3000,
+        ),
+    ):
+        await catalog.create_voucher_type(session, data, actor=SEED_ACTOR)
+        created.append(f"voucher_type:{data.name}")
+    return created
+
+
+SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr, seed_shop]
 
 
 async def run_all(session: AsyncSession) -> list[str]:

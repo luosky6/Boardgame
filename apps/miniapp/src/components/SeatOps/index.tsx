@@ -193,6 +193,14 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
               备注
             </Button>
           )}
+          {one && (
+            <Button
+              size='mini'
+              onClick={() => nav.to(`${ROUTES.staff.S10Order}?seat=${one.id}&label=${encodeURIComponent(one.nickname || one.label)}`)}
+            >
+              点单
+            </Button>
+          )}
           {can('ses.seat.correct_start') && (
             <Button size='mini' onClick={() => open('correct')}>
               修正开始时间

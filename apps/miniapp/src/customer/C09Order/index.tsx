@@ -1,0 +1,30 @@
+import { View } from '@tarojs/components'
+import { nav, toast } from '@/adapters'
+import ProductPicker from '@/components/ProductPicker'
+import { useSession } from '@/hooks/useSession'
+import { ROUTES } from '@/routes'
+import type { ProductOrderResult } from '@/services/shop'
+
+/**
+ * C-09 点单（S5c spec §4.2）：挂到结账的商品记到自己的玩家上（需要在桌）；
+ * 下单即付的商品生成订单，跳到 C-07 支付。
+ */
+export default function C09Order() {
+  const { session } = useSession()
+  if (!session) return <View className='page muted'>加载中…</View>
+
+  const done = (out: ProductOrderResult) => {
+    if (out.order) {
+      nav.to(`${ROUTES.customer.C07Pay}?code=${out.order.pay_code}`)
+      return
+    }
+    toast('已下单，结账时一起付')
+    nav.backOr(ROUTES.customer.C06Play)
+  }
+
+  return (
+    <View className='page'>
+      <ProductPicker onDone={done} />
+    </View>
+  )
+}
