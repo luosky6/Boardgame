@@ -52,6 +52,8 @@
 | `STAFF_CHECKOUT_DEBT` | checkout_id, user_id, seat_ids, order_id, amount_fen | OPS → 打开 DEBT 异常 |
 | `TABLE_RELEASED` | table_session_id, table_id, reason | GAM → 桌上库存转为待归位；PLT → 推送平板 |
 
+调换绑定不单独设事件：对原来绑定的玩家发 `SEAT_UNBOUND`，对新绑定的玩家发 `SEAT_BOUND`(by=STAFF)。
+
 ### STR 门店
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
