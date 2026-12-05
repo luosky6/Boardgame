@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.mbr import service as mbr
 from app.plt.service import events
 from app.txn.adapters.pay import Notification, PayRequest, SignatureError, get_provider
 from app.txn.models import (
@@ -26,13 +27,21 @@ from app.txn.models import (
     INITIATED,
     LINE_SEAT_TIME,
     OUTSTANDING,
+    SRC_TOPUP,
     WECHAT,
     OrderLine,
     Payment,
     SalesOrder,
 )
 from app.txn.schemas import PayInitOut, PayLineOut, PaymentStatusOut, PayOrderOut
-from app.txn.service.orders import apply_payment, ensure_payable, is_expired, load_order
+from app.txn.service import sales
+from app.txn.service.orders import (
+    apply_payment,
+    ensure_payable,
+    is_expired,
+    load_order,
+    wallet_price,
+)
 
 logger = logging.getLogger("app.txn.pay")
 
@@ -64,12 +73,17 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
         )
     ).scalars()
     now = clock.now()
+    _, wallet_fen = await wallet_price(session, order)
+    assert user.user_id is not None
     return PayOrderOut(
         code=order.code,
         status=order.status,
         kind=order.source_type,
         total_fen=order.total_fen,
         paid_fen=order.paid_fen,
+        wallet_allowed=order.source_type != SRC_TOPUP,
+        wallet_price_fen=wallet_fen,
+        my_wallet_fen=(await mbr.balance(session, user.user_id)).total_fen,
         due_fen=max(order.total_fen - order.paid_fen, 0)
         if order.status in ("QUOTED", OUTSTANDING)
         else 0,
@@ -85,6 +99,14 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
         ],
         server_time=now,
     )
+
+
+async def pay_wallet(session: AsyncSession, pay_code: str, *, user: Principal) -> PayOrderOut:
+    """C-07：顾客用自己的储值支付（可以替别人付），余额不够时部分支付（spec §4.6）。"""
+    assert user.user_id is not None
+    order = await _order_by_code(session, pay_code, user)
+    await sales.pay_with_wallet(session, order.id, payer_user_id=user.user_id, actor=user)
+    return await pay_view(session, pay_code, user=user)
 
 
 async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> PayInitOut:

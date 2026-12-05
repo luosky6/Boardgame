@@ -17,6 +17,7 @@ from app.txn.schemas import (
     DebtLookupIn,
     HolidayItem,
     HolidaysIn,
+    MembershipOrderIn,
     OfflinePaymentIn,
     OrderBrief,
     OrderOut,
@@ -27,9 +28,12 @@ from app.txn.schemas import (
     PricingVersionOut,
     PricingVersionUpdate,
     PublishIn,
+    TopupOrderIn,
     UserDebtsOut,
+    WalletPayIn,
 )
-from app.txn.service import orders, pay, pricing
+from app.txn.service import benefits, orders, pay, pricing, sales
+from app.txn.service.benefits import MemberPricing
 
 router = APIRouter(prefix="/api/v1/txn", tags=["txn"])
 
@@ -171,6 +175,26 @@ async def replace_holidays(
     )
 
 
+@router.get("/member-pricing", dependencies=[staff_dep()])
+async def get_member_pricing(session: DbSession) -> MemberPricing:
+    return await benefits.get_member_pricing(session)
+
+
+@router.put("/member-pricing", response_model=MemberPricing)
+async def put_member_pricing(
+    body: MemberPricing, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    """会员价按谁算（billing-rules §4）：SEAT_USER 按玩家绑定的用户（默认）/ PAYER 按付款人。"""
+    return await _idem(
+        session,
+        "member_pricing",
+        principal,
+        key,
+        body.model_dump(),
+        lambda: benefits.put_member_pricing(session, body, actor=principal),
+    )
+
+
 # ---------- 订单（店员 / 后台） ----------
 
 
@@ -209,6 +233,25 @@ async def offline_payment(
         key,
         {"order_id": str(order_id), **body.model_dump(mode="json")},
         lambda: orders.record_offline_payment(session, order_id, body, actor=principal),
+    )
+
+
+@router.post("/orders/{order_id}/wallet-payments", response_model=OrderOut)
+async def staff_wallet_payment(
+    order_id: uuid.UUID,
+    body: WalletPayIn,
+    session: DbSession,
+    principal: Cashier,
+    key: IdemKey,
+) -> JSONResponse:
+    """店员扫顾客动态会员码扣储值（S5b spec §4.6）。"""
+    return await _idem(
+        session,
+        "wallet",
+        principal,
+        key,
+        {"order_id": str(order_id), **body.model_dump()},
+        lambda: sales.staff_wallet_pay(session, order_id, body.text, actor=principal),
     )
 
 
@@ -259,6 +302,56 @@ async def my_debts(session: DbSession, principal: CurrentPrincipal) -> UserDebts
 async def pay_view(pay_code: str, session: DbSession, principal: CurrentPrincipal) -> PayOrderOut:
     """C-07：扫订单码打开。欠款订单只有欠款人本人能看到。"""
     return await pay.pay_view(session, pay_code, user=principal)
+
+
+@router.post("/membership-orders", status_code=201, response_model=OrderOut)
+async def membership_order(
+    body: MembershipOrderIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    """购买会员卡：顾客为自己下单；店员代下时填 user_id（需 txn.payment.offline）。"""
+    return await _idem(
+        session,
+        "membership_order",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: sales.create_membership_order(
+            session, body.product_id, user_id=body.user_id, actor=principal
+        ),
+        status=201,
+    )
+
+
+@router.post("/topup-orders", status_code=201, response_model=OrderOut)
+async def topup_order(
+    body: TopupOrderIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "topup_order",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: sales.create_topup_order(
+            session, body.amount_fen, user_id=body.user_id, actor=principal
+        ),
+        status=201,
+    )
+
+
+@router.post("/pay/{pay_code}/wallet", response_model=PayOrderOut)
+async def pay_wallet(
+    pay_code: str, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    """C-07：用自己的储值支付。"""
+    return await _idem(
+        session,
+        "pay_wallet",
+        principal,
+        key,
+        {"pay_code": pay_code},
+        lambda: pay.pay_wallet(session, pay_code, user=principal),
+    )
 
 
 @router.post("/pay/{pay_code}/wechat", response_model=PayInitOut)

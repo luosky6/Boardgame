@@ -197,6 +197,7 @@ class Checkout(Base):
     status: Mapped[str] = mapped_column(String(16), server_default=CHECKOUT_OPEN)
     initiated_by: Mapped[uuid.UUID]  # staff_id
     order_id: Mapped[uuid.UUID]  # 当前订单（TXN），重新报价后换成新订单
+    payer_user_id: Mapped[uuid.UUID | None]  # 会员价按付款人算时扫的付款人（S5b）
     requested_at: Mapped[datetime]
     completed_at: Mapped[datetime | None]
     cancelled_at: Mapped[datetime | None]

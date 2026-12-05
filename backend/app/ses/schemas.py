@@ -91,6 +91,8 @@ class CheckoutIn(BaseModel):
 
     seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
     end_overrides: list[EndOverride] = Field(default_factory=list, max_length=50)
+    # 付款人的动态会员码：只在"会员价按付款人算"（PAYER）时使用（S5b spec §4.5）
+    payer_text: str | None = Field(default=None, max_length=256)
 
 
 class CloseSeatsIn(BaseModel):
@@ -244,6 +246,7 @@ class CheckoutOut(BaseModel):
     requested_at: datetime
     completed_at: datetime | None
     cancelled_at: datetime | None
+    payer_user_id: uuid.UUID | None
     seats: list[CheckoutSeatOut]
     order: OrderOut
     server_time: datetime

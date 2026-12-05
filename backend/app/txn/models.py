@@ -37,18 +37,35 @@ PAYABLE = (QUOTED, OUTSTANDING)
 SRC_CHECKOUT = "CHECKOUT"
 SRC_SEAT_DEBT = "SEAT_DEBT"
 SRC_WRITE_OFF = "WRITE_OFF"
-ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF)
+SRC_MEMBERSHIP = "MEMBERSHIP"  # 购买会员卡（S5b）
+SRC_TOPUP = "TOPUP"  # 储值充值（S5b）
+ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF, SRC_MEMBERSHIP, SRC_TOPUP)
+TIME_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT)  # 时长费订单：享受会员权益、储值支付折扣
 
 # 订单行
 LINE_SEAT_TIME = "SEAT_TIME"
 LINE_ADJUSTMENT = "ADJUSTMENT"
-LINE_KINDS = (LINE_SEAT_TIME, LINE_ADJUSTMENT)
+LINE_MEMBERSHIP = "MEMBERSHIP"
+LINE_TOPUP = "TOPUP"
+LINE_REDEMPTION = "REDEMPTION"  # 会员权益优惠（负数）
+LINE_WALLET_DISCOUNT = "WALLET_DISCOUNT"  # 储值支付折扣（负数）
+LINE_KINDS = (
+    LINE_SEAT_TIME,
+    LINE_ADJUSTMENT,
+    LINE_MEMBERSHIP,
+    LINE_TOPUP,
+    LINE_REDEMPTION,
+    LINE_WALLET_DISCOUNT,
+)
+POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP)
+NEGATIVE_LINES = (LINE_ADJUSTMENT, LINE_REDEMPTION, LINE_WALLET_DISCOUNT)
 
 # 支付
 WECHAT = "WECHAT"
 CASH = "CASH"
 OTHER_OFFLINE = "OTHER_OFFLINE"
-CHANNELS = (WECHAT, CASH, OTHER_OFFLINE)
+WALLET = "WALLET"  # 储值（S5b），即时确认
+CHANNELS = (WECHAT, CASH, OTHER_OFFLINE, WALLET)
 OFFLINE_CHANNELS = (CASH, OTHER_OFFLINE)
 
 INITIATED = "INITIATED"
@@ -150,14 +167,14 @@ class SalesOrder(Base):
 
 
 class OrderLine(Base):
-    """订单行，只追加。SEAT_TIME：一个玩家的时长费；ADJUSTMENT：改价（负数）。"""
+    """订单行，只追加。正数行：时长费、会员卡、充值；负数行：改价、会员优惠、储值折扣。"""
 
     __tablename__ = "order_line"
     __table_args__ = (
         CheckConstraint(_in("kind", LINE_KINDS), name="kind"),
         CheckConstraint(
-            f"(kind = '{LINE_SEAT_TIME}' AND amount_fen >= 0)"
-            f" OR (kind = '{LINE_ADJUSTMENT}' AND amount_fen <= 0)",
+            f"({_in('kind', POSITIVE_LINES)} AND amount_fen >= 0)"
+            f" OR ({_in('kind', NEGATIVE_LINES)} AND amount_fen <= 0)",
             name="amount_sign",
         ),
         Index("ix_order_line_order", "order_id"),
