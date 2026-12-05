@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v1.1**（议程 D4，2026-12-05；2026-12-06 席位增加空座 EMPTY） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -17,58 +17,57 @@
 | IN_SERVICE | MAINTENANCE | 停用桌位 | 店员 `str.table.maintain` | 没有未关闭的桌位会话 | `TABLE_SERVICE_CHANGED` |
 | MAINTENANCE | IN_SERVICE | 恢复桌位 | 店员 `str.table.maintain` | — | `TABLE_SERVICE_CHANGED` |
 
-## 2. 席位 `seat`
+## 2. 玩家 `seat`
 
-席位就是桌上的**座位**。状态：EMPTY 空座（不计时）· ACTIVE 已入桌、计时中 · QUOTED 已报价待支付 · CLOSED 已结账 · CLOSED_WITH_DEBT 代结账转欠款 · REMOVED 已移除（不收费）
-是否被认领（`user_id` 是否为空，即是否绑定了用户）是独立属性，不是状态。来源 `origin`（入桌方式，空座为空）：LOCK 锁桌时设为已入桌 / ADDED 锁桌后由店员或付款人设为已入桌 / JOIN 顾客绑定空座时开始计时。
+一个玩家就是一个人的计费单位。状态：ACTIVE 计时中 · QUOTED 已报价待支付 · CLOSED 已结账 · CLOSED_WITH_DEBT 代结账转欠款 · WRITTEN_OFF 坏账 · REMOVED 已移除（不收费）
+是否绑定了用户（`user_id` 是否为空）是独立属性，不是状态，也不影响计时（core-flow R9）。
 
 ```mermaid
 stateDiagram-v2
-  [*] --> EMPTY: 锁桌按容量生成 / 加座位
-  [*] --> ACTIVE: 锁桌时设为已入桌
-  EMPTY --> ACTIVE: 店员或付款人设为已入桌 / 顾客绑定空座
-  ACTIVE --> ACTIVE: 认领 · 解除认领 · 修正开始时间 · 移桌 · 改付款人
-  ACTIVE --> QUOTED: 发起结账
+  [*] --> ACTIVE: 店员入桌登记
+  ACTIVE --> ACTIVE: 绑定 · 解除绑定 · 调换绑定 · 修正开始时间 · 移桌
+  ACTIVE --> QUOTED: 被选进结账单
   QUOTED --> ACTIVE: 取消结账（计时连续）
   QUOTED --> QUOTED: 报价过期后重新报价
   QUOTED --> CLOSED: 订单已支付
-  ACTIVE --> CLOSED_WITH_DEBT: 代结账转欠款
-  QUOTED --> CLOSED_WITH_DEBT: 代结账转欠款
+  ACTIVE --> CLOSED_WITH_DEBT: 代结账转欠款（已绑定）
+  QUOTED --> CLOSED_WITH_DEBT: 代结账转欠款（已绑定）
+  ACTIVE --> WRITTEN_OFF: 登记坏账（未绑定）
+  QUOTED --> WRITTEN_OFF: 登记坏账（未绑定）
   ACTIVE --> REMOVED: 移除
   CLOSED --> [*]
   CLOSED_WITH_DEBT --> [*]
+  WRITTEN_OFF --> [*]
   REMOVED --> [*]
 ```
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| — | EMPTY / ACTIVE（未认领，LOCK） | 锁桌：按容量生成座位，店员选的 M 个设为已入桌，`started_at` = 锁桌时间 | 店员 `ses.table.lock` | 见 §3；M ≥ 1 | `TABLE_LOCKED`（含座位清单） |
-| — | EMPTY | 加座位（座位不够时，超出容量需二次确认） | 店员 `ses.seat.add` | 桌位会话 OPEN | `SEAT_ADDED` |
-| EMPTY | ACTIVE（未认领，ADDED） | 设为已入桌（R6），`started_at` = 当前时间或店员填的实际入桌时间 | 店员 `ses.seat.add`，或本桌付款人（只能用当前时间） | 桌位会话 OPEN；时间不早于锁桌时间、不晚于当前时间 | `SEAT_ADDED` |
-| EMPTY | ACTIVE（已认领，JOIN） | 顾客选空座绑定，从绑定时开始计时 | 顾客；或店员代入桌 `ses.seat.join_on_behalf` | 同"绑定" | `SEAT_ADDED` + `SEAT_CLAIMED` |
-| ACTIVE 未认领 | ACTIVE 已认领 | 绑定：顾客选择已入桌、未绑定的座位，继承其 `started_at` | 顾客；或店员代入桌 | 桌位会话 OPEN；该用户没有计费中的席位（R5）；**没有欠款**（R18）；用户明确确认（R7） | `SEAT_CLAIMED` |
-| ACTIVE 已认领 | ACTIVE 未认领 | 移除入桌，且来源为 LOCK 或 ADDED：**只解除绑定**，座位变回同行人，计时不变 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_UNCLAIMED` |
-| ACTIVE | REMOVED（原位补一个 EMPTY） | 移除入桌，且来源为 JOIN；或移除一个多登记的未认领座位。不收费；容量以内的座位号补回空座 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_REMOVED` |
-| ACTIVE | ACTIVE | 修正开始时间（R28） | 店员 `ses.seat.correct_start` | 需填原因；新时间不晚于当前时间；可一次修正整桌 | `SEAT_START_CORRECTED` |
-| ACTIVE | ACTIVE | 换桌 / 合桌 / 拆桌，移到另一个桌位会话 | 店员 `ses.seats.move` | 席位必须是 ACTIVE（报价中的先取消）；目标会话 OPEN，或目标桌空闲时自动锁桌 | `SEATS_MOVED` |
-| ACTIVE | ACTIVE | 改付款人：本桌未认领席位挂到新付款人名下 | 当前付款人，或店员 `ses.payer.change` | 新付款人已在本桌认领席位 | `PAYER_CHANGED` |
-| ACTIVE | QUOTED | 发起结账：计费截止，生成报价 | 顾客本人（付款人结账时，带上挂在名下的全部同行人席位，R11）；付款人也可以只为部分同行人席位结账（R31）；或店员协助 `ses.checkout.assist` | 不在其他未关闭的结账中 | `CHECKOUT_REQUESTED` |
+| — | ACTIVE | 入桌登记 N 个玩家，`started_at` = 登记时间（R1、R3）；可同时扫会员码绑定其中几个 | 店员 `ses.seat.add`；空闲桌同时需要 `ses.table.lock` | 桌位 IN_SERVICE；人数不受容量限制（R6）；绑定的用户满足 R5、R18 | 空闲桌：`TABLE_LOCKED`（含玩家清单）；否则 `SEAT_ADDED`；绑定另发 `SEAT_BOUND` |
+| ACTIVE 未绑定 | ACTIVE 已绑定 | 绑定（R10） | 顾客扫桌位码自选；或店员扫会员码 `ses.seat.bind` | 已登录；没有其他计费中的玩家（R5）；**没有欠款**（R18）；用户明确确认（R7） | `SEAT_BOUND` |
+| ACTIVE 已绑定 | ACTIVE 未绑定 | 解除绑定（绑错了人），计时不变 | 店员 `ses.seat.bind` | 需填原因 | `SEAT_UNBOUND` |
+| ACTIVE | ACTIVE | 调换两个玩家的绑定 | 店员 `ses.seat.bind` | 需填原因；两个玩家在同一桌位会话 | `SEAT_UNBOUND` + `SEAT_BOUND` |
+| ACTIVE | REMOVED | 移除登记错的玩家，不收费 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_REMOVED` |
+| ACTIVE | ACTIVE | 修正开始时间（R28） | 店员 `ses.seat.correct_start` | 需填原因；不早于本营业日开始、不晚于当前时间；可一次修正整桌 | `SEAT_START_CORRECTED` |
+| ACTIVE | ACTIVE | 换桌 / 合桌 / 拆桌，移到另一个桌位会话 | 店员 `ses.seats.move` | 玩家必须是 ACTIVE（结账中的先取消）；目标会话 OPEN，或目标桌空闲时自动锁桌 | `SEATS_MOVED` |
+| ACTIVE | QUOTED | 被选进结账单：计费截止，生成报价（R12） | 只有店员：全店任意计费中的玩家，可跨桌合并 `ses.checkout.assist`（R12、R15） | 不在其他未完成的结账单中（R32） | `CHECKOUT_REQUESTED` |
 | QUOTED | ACTIVE | 取消结账：报价作废，按原开始时间继续计时 | 发起人，或店员 `ses.checkout.assist` | 订单尚未支付 | `CHECKOUT_CANCELLED` |
-| QUOTED | QUOTED | 报价过期后，按当前时间重新报价（R13） | 系统（在顾客再次进入支付时触发） | 订单尚未支付 | `QUOTE_RENEWED` |
+| QUOTED | QUOTED | 报价过期后，按当前时间重新报价（R13） | 系统（在再次进入支付时触发） | 订单尚未支付 | `QUOTE_RENEWED` |
 | QUOTED | CLOSED | 订单支付完成 | 系统（订阅 `ORDER_PAID`） | — | `SEAT_CLOSED` |
-| ACTIVE / QUOTED | CLOSED_WITH_DEBT | 代结账：按店员录入的实际离开时间计费，未付金额转为欠款（R17） | 店长（默认）`ses.checkout.debt` | 离开时间不早于开始时间、不晚于当前时间；付款人的同行人席位一并处理 | `STAFF_CHECKOUT_DEBT` + `SEAT_CLOSED` |
+| ACTIVE / QUOTED | CLOSED_WITH_DEBT | 代结账：按实际离开时间计费，未付金额转为该玩家绑定用户的欠款（R17） | 店长（默认）`ses.checkout.debt` | 玩家已绑定；离开时间不早于开始时间、不晚于当前时间 | `STAFF_CHECKOUT_DEBT` + `SEAT_CLOSED` |
+| ACTIVE / QUOTED | WRITTEN_OFF | 登记坏账：按实际离开时间计费，金额记为坏账（R34） | 店长（默认）`ses.checkout.write_off` | 玩家未绑定；需填原因 | `SEAT_WRITTEN_OFF` |
 
-**关闭后的席位不能恢复。** 关闭后发现计费错误，通过退款或调整订单处理（D5）。
+**关闭后的玩家不能恢复。** 关闭后发现计费错误，通过退款或调整订单处理（D5）。
 
 ## 3. 桌位会话 `table_session`
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| — | OPEN | 锁桌：按容量生成座位，已到人数 M（≥1）个设为已入桌，可指定付款人，可关联预约 / 拼团 | 店员 `ses.table.lock` | 桌位 IN_SERVICE 且没有未关闭的会话 | `TABLE_LOCKED` |
-| OPEN | RELEASED | **自动释放**：最后一个已入桌的座位进入 CLOSED / CLOSED_WITH_DEBT / REMOVED（空座不算） | 系统 | 没有 ACTIVE / QUOTED 的座位 | `TABLE_RELEASED`（reason=ALL_CLOSED） |
-| OPEN | RELEASED | 换桌 / 合桌后，本会话的席位全部被移走 | 系统 | 同上 | `TABLE_RELEASED`（reason=MOVED_OUT） |
+| — | OPEN | 锁桌：给空闲桌第一次入桌登记；可关联预约 / 拼团 | 店员 `ses.table.lock` | 桌位 IN_SERVICE 且没有未关闭的会话 | `TABLE_LOCKED` |
+| OPEN | RELEASED | **自动释放**：最后一个玩家进入 CLOSED / CLOSED_WITH_DEBT / WRITTEN_OFF / REMOVED | 系统 | 没有 ACTIVE / QUOTED 的玩家 | `TABLE_RELEASED`（reason=ALL_CLOSED） |
+| OPEN | RELEASED | 换桌 / 合桌后，本会话的玩家全部被移走 | 系统 | 同上 | `TABLE_RELEASED`（reason=MOVED_OUT） |
 
-**没有强制释放**（2026-12-05 决定）：店员必须把剩余席位逐个处理掉（协助结账、代结账转欠款或移除），最后一个处理完后自动释放。
+**没有强制释放**（2026-12-05 决定）：店员必须把剩余玩家逐个处理掉（结账、代结账转欠款、登记坏账或移除），最后一个处理完后自动释放。
 
 ## 4. 库存 `game_copy` 与在桌记录 `table_placement`
 
@@ -94,7 +93,7 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| ON_SHELF | ON_TABLE | 扫盒子或从列表选择，登记到某桌 | 顾客（只能登记到自己已认领席位所在的桌）；店员 `gam.placement.manage` | 目标桌有 OPEN 会话；扩展需要本桌已有兼容的基础版（AC-09），否则拒绝，店员可覆盖 ◐ | `GAME_PLACED` |
+| ON_SHELF | ON_TABLE | 扫盒子或从列表选择，登记到某桌 | 顾客（只能登记到自己已绑定的玩家所在的桌）；店员 `gam.placement.manage` | 目标桌有 OPEN 会话；扩展需要本桌已有兼容的基础版（AC-09），否则拒绝，店员可覆盖 ◐ | `GAME_PLACED` |
 | TO_RESHELVE | ON_TABLE | 同上：另一桌直接拿去（R29） | 同上 | 同上；对应的归位工单自动取消 | `GAME_PLACED` |
 | ON_TABLE | ON_TABLE | 改桌或修正桌号（R27） | 顾客或店员 | 目标桌有 OPEN 会话；旧记录结束（MOVED / CORRECTED），新建一条 | `GAME_MOVED` |
 | ON_TABLE / TO_RESHELVE | ON_SHELF | 归位 | **只有店员** `gam.reshelve`（R30） | — | `GAME_RESHELVED` |
@@ -110,9 +109,9 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 事件 |
 |---|---|---|---|
-| — | OPEN | 发起结账（含 1 个或多个席位），TXN 生成订单 | `CHECKOUT_REQUESTED` |
+| — | OPEN | 发起结账（含 1 个或多个玩家），TXN 生成订单 | `CHECKOUT_REQUESTED` |
 | OPEN | CANCELLED | 取消结账；订单作废 | `CHECKOUT_CANCELLED` |
-| OPEN | COMPLETED | 订单支付完成，或代结账转欠款 | `SEAT_CLOSED`（每个席位一条） |
+| OPEN | COMPLETED | 订单支付完成，或代结账转欠款 | `SEAT_CLOSED`（每个玩家一条） |
 
 报价过期后重新报价：作废旧订单，生成新订单，结账本身仍为 OPEN。
 
@@ -169,13 +168,13 @@ stateDiagram-v2
 | 类型 | 何时打开 | 何时自动关闭 |
 |---|---|---|
 | DEBT 欠款 | `STAFF_CHECKOUT_DEBT` | 对应订单 `ORDER_PAID` |
-| OVERTIME_SEAT 超时未结账 | 席位计时超过阈值，或营业结束时仍有计费中的席位（阈值可配置 ◐） | 席位关闭 |
+| OVERTIME_SEAT 超时未结账 | 玩家计时超过阈值，或营业结束时仍有计费中的玩家（阈值可配置 ◐） | 玩家关闭 |
 | RENTAL_OVERDUE 租借逾期 | S12 | S12 |
 | DEVICE_OFFLINE 设备离线 | IoT 轨道 | 设备恢复 |
 
 所有类型都可以由店员手工关闭（DISMISSED），需填原因。
 
-"人数不符"不再由系统自动检测：席位模型下，实际人数与席位数不同时，店员直接加席位或移除多余席位。
+"人数不符"不再由系统自动检测：玩家模型下，实际人数与玩家数不同时，店员直接加玩家或移除多余玩家。
 
 ## 11. 之后的切片
 

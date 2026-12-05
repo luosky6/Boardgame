@@ -1,6 +1,6 @@
 # 埋点规范
 
-> 状态：**已冻结 v1**（议程 D7，2026-12-05） · 更新：2026-12-05 · 关联：DAT-02、DAT-04 · SPEC §9
+> 状态：**已冻结 v1**（议程 D7，2026-12-05；2026-12-06 按 core-flow v2 修订绑定与订单支付埋点） · 更新：2026-12-06 · 关联：DAT-02、DAT-04 · SPEC §9
 > 业务事实以后端的领域事件为准（[events.md](../architecture/events.md)）。埋点只记录**前端行为**（看了什么、点了什么、在哪一步离开），不能用埋点去统计营收、人次等业务指标。
 
 ## 1. 采集方式
@@ -31,9 +31,8 @@
 |---|---|
 | `page_view` | 进入页面 |
 | `scan_open` | 通过扫码或碰 NFC 打开页面（props：tag 类型、目标页） |
-| `join_confirm_click` | 点击"确认入桌" |
-| `checkout_click` / `checkout_cancel_click` | 点击结账 / 取消结账 |
-| `pay_method_select` | 选择支付方式 |
+| `bind_confirm_click` | 在 C-05 点击"就是我"确认绑定 |
+| `order_pay_click` | 在 C-07 订单支付页点击微信支付（结账由店员发起，小程序没有结账按钮） |
 | `coupon_select` | 手动更换优惠券 |
 | `game_search` | 桌游库搜索（只记筛选条件和结果数，不记搜索的原文） |
 | `game_detail_view` | 进入桌游详情（props：title_id、来源） |
@@ -51,8 +50,8 @@
 
 | 漏斗 | 步骤 |
 |---|---|
-| 入桌 | `scan_open`（桌位）→ `page_view` C-05 → `join_confirm_click` → 后端 `SEAT_CLAIMED` |
-| 结账 | `checkout_click` → `pay_method_select` → 后端 `ORDER_PAID` |
+| 绑定 | `scan_open`（桌位）→ `page_view` C-05 → `bind_confirm_click` → 后端 `SEAT_BOUND` |
+| 扫订单码支付 | `scan_open`（订单码）→ `page_view` C-07 → `order_pay_click` → 后端 `ORDER_PAID` |
 | 登记在桌 | `placement_start` → 后端 `GAME_PLACED`（同时比较扫码和列表选择的占比，用于 ADR 0006 的复审） |
 | 预约 / 拼团 | `reservation_start` → 后端 `RESERVATION_CREATED`；`party_join_click` → 后端 `PARTY_JOINED` |
 
