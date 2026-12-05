@@ -9,10 +9,18 @@ export type BoardSeat = components['schemas']['BoardSeat']
 export type Session = components['schemas']['SessionOut']
 export type Seat = components['schemas']['SeatOut']
 export type MoveOut = components['schemas']['MoveOut']
+export type TableEntry = components['schemas']['TableEntryOut']
+export type MySeat = components['schemas']['MySeatOut']
 
 const API = '/api/v1/ses'
 
 export const ses = {
+  // 顾客
+  entry: (token: string) => call<TableEntry>(`${API}/tables/${encodeURIComponent(token)}`),
+  bindSelf: (token: string, seatId: string) =>
+    call<MySeat>(`${API}/tables/${encodeURIComponent(token)}/bind`, { method: 'POST', body: { seat_id: seatId } }),
+  myCurrent: () => call<MySeat | null>(`${API}/me/current`),
+  // 店员
   board: () => call<Board>(`${API}/board`),
   session: (id: string) => call<Session>(`${API}/sessions/${id}`),
   register: (tableId: string, count: number, identityCodes: string[]) =>
