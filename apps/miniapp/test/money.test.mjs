@@ -9,6 +9,7 @@ test('分转元', () => {
   assert.equal(fenToYuan(1250), '12.50')
   assert.equal(fenToYuan(-200), '-2.00')
   assert.equal(yuan(100000), '¥1000.00')
+  assert.equal(yuan(-18091), '-¥180.91')
 })
 
 test('元转分：最多两位小数，无浮点误差', () => {

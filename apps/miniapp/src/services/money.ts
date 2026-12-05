@@ -9,8 +9,8 @@ export function fenToYuan(fen: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
 }
 
-/** "¥12.50" */
-export const yuan = (fen: number) => `¥${fenToYuan(fen)}`
+/** "¥12.50"；负数 "-¥12.50" */
+export const yuan = (fen: number) => (fen < 0 ? `-¥${fenToYuan(-fen)}` : `¥${fenToYuan(fen)}`)
 
 /** 输入的元 → 分：只接受非负、最多两位小数；不合法返回 null。按字符串拆分，避免浮点误差。 */
 export function yuanToFen(text: string): number | null {

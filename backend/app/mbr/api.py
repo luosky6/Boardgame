@@ -61,9 +61,11 @@ async def _idem(
 
 
 def _member_admin(principal: Principal) -> None:
-    """M-07 只读：会员产品管理或储值调整任一权限即可。"""
-    if not (principal.has("mbr.product.manage") or principal.has("mbr.wallet.adjust")):
-        raise Forbidden("CORE_PERMISSION_DENIED", "缺少权限：会员产品或储值调整")
+    """M-07 只读：查看用户、会员产品管理、储值调整任一权限即可。"""
+    if not any(
+        principal.has(p) for p in ("iam.user.view", "mbr.product.manage", "mbr.wallet.adjust")
+    ):
+        raise Forbidden("CORE_PERMISSION_DENIED", "缺少权限：查看用户")
 
 
 # ---------- 顾客 ----------

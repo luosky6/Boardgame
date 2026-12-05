@@ -15,6 +15,7 @@ import { Audit } from './pages/Audit'
 import { FinancePage } from './pages/finance'
 import { GamesPage } from './pages/games'
 import { Login } from './pages/Login'
+import { MembersPage } from './pages/members'
 import { Placeholder } from './pages/Placeholder'
 import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
@@ -26,6 +27,7 @@ const PAGES: Record<string, ReactNode> = {
   staff: <StaffPage />,
   rules: <RulesPage />,
   finance: <FinancePage />,
+  members: <MembersPage />,
   audit: <Audit />
 }
 

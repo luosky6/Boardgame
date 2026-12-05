@@ -1,6 +1,6 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -32,8 +32,12 @@ export default function C12Member() {
     }
   }
   useDidShow(() => {
-    if (session !== undefined) load()
+    if (session) load()
   })
+  useEffect(() => {
+    if (session) load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
 
   const go = async (key: string, fn: () => Promise<Order>) => {
     setBusy(key)
@@ -71,9 +75,15 @@ export default function C12Member() {
           </Text>
         </View>
         {discount < 100 && (
-          <Text className='muted'>用储值支付时长费享 {pctText(discount)}</Text>
+          <View className='muted'>
+            <Text>用储值支付时长费享 {pctText(discount)}</Text>
+          </View>
         )}
-        {tiers.length === 0 && <Text className='muted'>暂未开放充值</Text>}
+        {tiers.length === 0 && (
+          <View className='muted'>
+            <Text>暂未开放充值</Text>
+          </View>
+        )}
         <View className='actions'>
           {tiers.map((t) => (
             <Button
@@ -98,21 +108,31 @@ export default function C12Member() {
               <Text className='card__title'>{p.name}</Text>
               <Text className='card__title'>{yuan(p.price_fen)}</Text>
             </View>
-            <Text className='muted'>{benefitText(p.benefit)}</Text>
-            {p.description && <Text>{p.description}</Text>}
-            {locked ? (
-              <Text className='error'>需要先到店请店员核验学生证</Text>
-            ) : (
-              <Button type='primary' size='mini' loading={busy === p.id || undefined} onClick={() => buy(p)}>
-                购买
-              </Button>
+            <View className='muted'>
+              <Text>{benefitText(p.benefit)}</Text>
+            </View>
+            {p.description && (
+              <View>
+                <Text>{p.description}</Text>
+              </View>
             )}
+            <View>
+              {locked ? (
+                <Text className='error'>需要先到店请店员核验学生证</Text>
+              ) : (
+                <Button type='primary' size='mini' loading={busy === p.id || undefined} onClick={() => buy(p)}>
+                  购买
+                </Button>
+              )}
+            </View>
           </View>
         )
       })}
 
       <View className='card'>
-        <Text className='card__title'>学生资格</Text>
+        <View className='card__title'>
+          <Text>学生资格</Text>
+        </View>
         <Text className='muted'>
           {student.valid
             ? `已核验，有效至 ${student.valid_to}`

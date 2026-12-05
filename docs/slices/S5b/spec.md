@@ -135,7 +135,7 @@
 | 停用、恢复会员卡 | 店长 | `mbr.product.manage`，必须填原因，审计 |
 | 储值规则、会员价按谁算 | 店长 | `mbr.product.manage` / `txn.pricing.manage`，审计 |
 | 储值调整 | 店长 | `mbr.wallet.adjust`，必须填原因，审计 |
-| 用户与会员查询（M-07） | 店长 | `mbr.product.manage` 或 `mbr.wallet.adjust`（只读部分任一即可） |
+| 用户与会员查询（M-07） | 店长 | `iam.user.view`、`mbr.product.manage`、`mbr.wallet.adjust` 任一；欠款需 `txn.finance.view` |
 
 ## 7. 失败、并发与边界场景
 

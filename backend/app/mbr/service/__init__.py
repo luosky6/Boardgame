@@ -12,11 +12,13 @@ from app.mbr.service.memberships import (
     redemption_counts,
 )
 from app.mbr.service.panel import member_panel
+from app.mbr.service.products import create_product, list_products
 from app.mbr.service.wallet import (
     PayPlan,
     WalletDebit,
     balance,
     credit_topup,
+    ensure_default_settings,
     get_settings,
     pay,
     plan_payment,
@@ -38,8 +40,11 @@ __all__ = [
     "activate_from_order",
     "balance",
     "benefits_for",
+    "create_product",
     "credit_topup",
+    "ensure_default_settings",
     "get_settings",
+    "list_products",
     "member_panel",
     "pay",
     "plan_payment",
