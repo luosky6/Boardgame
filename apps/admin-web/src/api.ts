@@ -1,4 +1,55 @@
-import { createApiClient } from '@boardgame/api-client'
+import { createApiClient, newIdempotencyKey, type components } from '@boardgame/api-client'
 
-/** 后台只通过生成的客户端访问后端（硬性规则 8）。同源，由 Nginx / Vite 代理到后端。 */
-export const api = createApiClient({ baseUrl: window.location.origin })
+export type Schemas = components['schemas']
+
+/**
+ * 后台只通过生成的客户端访问后端（硬性规则 8）。同源，由 Nginx / Vite 代理到后端。
+ * 令牌只放在本页 localStorage，会话 12 小时；401 时清掉令牌并回到登录页。
+ */
+const TOKEN_KEY = 'admin.token'
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY)
+export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
+
+export const api = createApiClient({ baseUrl: window.location.origin, getToken })
+
+// 写操作自动带幂等键（api-conventions.md）；不需要的接口会忽略它
+api.use({
+  onRequest({ request }) {
+    if (request.method !== 'GET' && !request.headers.has('Idempotency-Key')) {
+      request.headers.set('Idempotency-Key', newIdempotencyKey())
+    }
+    return request
+  },
+  onResponse({ response }) {
+    if (response.status === 401 && getToken() && !location.pathname.endsWith('/login')) {
+      setToken(null)
+      location.assign('/admin/login')
+    }
+    return response
+  }
+})
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details: Record<string, unknown> = {}
+  ) {
+    super(message)
+  }
+}
+
+/** openapi-fetch 的结果 → 数据或抛出 ApiError（统一错误格式 {code, message, details}） */
+export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  const { data, error, response } = await p
+  if (error !== undefined || !response.ok) {
+    const e = (error ?? {}) as { code?: string; message?: string; details?: Record<string, unknown>; detail?: unknown }
+    const msg = e.message ?? (e.detail ? '输入不合法，请检查后重试' : `请求失败（${response.status}）`)
+    throw new ApiError(response.status, e.code ?? `HTTP_${response.status}`, msg, e.details ?? {})
+  }
+  return data as T
+}
+
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : '操作失败')
