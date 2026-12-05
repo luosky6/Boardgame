@@ -1,4 +1,4 @@
-/** 支付渠道显示名（订单详情、退款共用） */
+/** M-08 各页共用的显示名 */
 export const CHANNEL: Record<string, string> = {
   WECHAT: '微信支付',
   CASH: '现金',
@@ -6,3 +6,20 @@ export const CHANNEL: Record<string, string> = {
   WALLET: '储值',
   VOUCHER: '团购券'
 }
+
+export const STATUS: Record<string, string> = {
+  QUOTED: '待支付',
+  OUTSTANDING: '欠款',
+  PAID: '已付清',
+  VOIDED: '已作废',
+  WRITTEN_OFF: '坏账'
+}
+export const SOURCE: Record<string, string> = {
+  CHECKOUT: '结账',
+  SEAT_DEBT: '代结账欠款',
+  WRITE_OFF: '登记坏账',
+  MEMBERSHIP: '会员卡',
+  TOPUP: '储值充值',
+  PRODUCT: '商品（即付）'
+}
+export const REFUND_STATUS: Record<string, string> = { PENDING: '处理中', SUCCEEDED: '成功', FAILED: '失败' }
