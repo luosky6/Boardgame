@@ -1,13 +1,13 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订SES 事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
 | 字段 | 说明 |
 |---|---|
 | `event_id` | 全局唯一 |
-| `event_type` | 例如 `SEAT_CLAIMED` |
+| `event_type` | 例如 `SEAT_BOUND` |
 | `schema_version` | payload 的版本号 |
 | `store_id` | 门店 |
 | `entity_refs` | 关联实体的 ID |
@@ -37,18 +37,18 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `TABLE_LOCKED` | table_session_id, table_id, seat_ids, initial_seat_count, payer_user_id, links(预约/拼团) | RSV → 关联的预约变为 ARRIVED、拼团变为 COMPLETED；PLT → 推送平板 |
-| `SEAT_ADDED` | seat_id, origin, started_at, payer_user_id | PLT → 推送平板 |
-| `SEAT_CLAIMED` | seat_id, user_id, started_at | PLT → 推送平板（新入桌提醒，店员可移除） |
-| `SEAT_UNCLAIMED` | seat_id, user_id, reason | PLT → 通知被移除的用户 |
+| `TABLE_LOCKED` | table_session_id, table_id, seat_ids, links(预约/拼团) | RSV → 关联的预约变为 ARRIVED、拼团变为 COMPLETED；PLT → 推送平板 |
+| `SEAT_ADDED` | table_session_id, seat_ids, started_at | PLT → 推送平板（给已锁定的桌再登记玩家） |
+| `SEAT_BOUND` | seat_id, user_id, by(STAFF/USER) | PLT → 推送平板（顾客扫码绑定时提醒店员，绑错可解除） |
+| `SEAT_UNBOUND` | seat_id, user_id, reason | PLT → 通知被解除绑定的用户 |
 | `SEAT_REMOVED` | seat_id, user_id(可空), reason | PLT → 通知被移除的用户 |
 | `SEAT_START_CORRECTED` | seat_ids, old_started_at, new_started_at, reason | — |
-| `PAYER_CHANGED` | table_session_id, from_user_id, to_user_id, seat_ids | PLT → 通知新付款人 |
 | `SEATS_MOVED` | seat_ids, from_session_id, to_session_id, to_table_id | GAM → 若店员选择一起移动，转移在桌记录；PLT → 推送平板 |
 | `CHECKOUT_REQUESTED` | checkout_id, seat_ids, billing_end_at, order_id | OPS → 如有超时异常，标记为处理中 |
 | `CHECKOUT_CANCELLED` | checkout_id, seat_ids | — |
 | `QUOTE_RENEWED` | checkout_id, old_order_id, new_order_id, billing_end_at | — |
-| `SEAT_CLOSED` | seat_id, close_type(PAID/DEBT), billing_end_at, order_id | OPS → 关闭该席位的超时异常 |
+| `SEAT_CLOSED` | seat_id, close_type(PAID/DEBT/WRITTEN_OFF), billing_end_at, order_id | OPS → 关闭该玩家的超时异常；PLT → 玩家被别人结账时通知绑定的用户 |
+| `SEAT_WRITTEN_OFF` | seat_id, order_id, amount_fen, reason | OPS → 打开 BAD_DEBT 异常（S5） |
 | `STAFF_CHECKOUT_DEBT` | checkout_id, user_id, seat_ids, order_id, amount_fen | OPS → 打开 DEBT 异常 |
 | `TABLE_RELEASED` | table_session_id, table_id, reason | GAM → 桌上库存转为待归位；PLT → 推送平板 |
 
@@ -89,7 +89,7 @@
 | `QUOTE_CREATED` | order_id, source_type, source_id, total_fen, quote_expires_at, status | — |
 | `ORDER_VOIDED` | order_id, reason | — |
 | `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen, allocations | — |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id | SES → 关闭席位、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id | SES → 关闭玩家、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
 | `REFUND_ISSUED` | refund_id, order_id, amount_fen | MBR → 退款类会员处理（D5） |
 
 ### MBR 会员
@@ -124,7 +124,7 @@
 
 | 任务 | 所属模块 | 动作 |
 |---|---|---|
-| 席位超时检查 | OPS | 读取 SES 的计费中席位，超过阈值打开 OVERTIME_SEAT 异常 |
+| 玩家超时检查 | OPS | 读取 SES 的计费中玩家，超过阈值打开 OVERTIME_SEAT 异常 |
 | 预约爽约检查 | RSV | 超过保留时间未到的预约 → NO_SHOW |
 | 拼团截止检查 | RSV | 到截止时间按规则成团或取消 ◐ |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |

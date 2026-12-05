@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表） · 更新：2026-12-05 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -16,7 +16,7 @@
 | 金额 | `bigint`，单位为分，字段名以 `_fen` 结尾；禁止浮点 |
 | 并发 | 有状态的表带 `version int`，更新时做乐观锁检查；活跃状态的唯一性用**部分唯一索引**保证 |
 | 审计字段 | `created_at`、`updated_at`；操作人记在事件和审计日志里，不在每张表上重复 |
-| 只追加的表 | 资金流水、审计日志、业务事件、席位事件：不提供 UPDATE / DELETE，出错用冲正或修正记录 |
+| 只追加的表 | 资金流水、审计日志、业务事件、玩家事件：不提供 UPDATE / DELETE，出错用冲正或修正记录 |
 | SQL 保留字 | 表名撞到保留字时改名（`app_user`、`store_table`、`sales_order`），API 和代码里仍使用术语表的名字 |
 
 ## 1. IAM 身份
@@ -26,7 +26,7 @@
 | `app_user` | code(U000001), nickname, avatar_url, phone_enc, phone_masked, status(ACTIVE/DISABLED/DELETED), show_in_companions(默认 false), version, deleted_at | 编号来自序列 `iam.user_code_seq`；手机号 AES-GCM 加密存储，另存脱敏结果供店员查看；注销后匿名化，见 [privacy.md](../domain/privacy.md) |
 | `wechat_identity` | user_id, app_id, openid, unionid | 唯一 (app_id, openid) |
 | `user_credential` | user_id, kind(NFC/QR/CARD/WALLET_PASS), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash) WHERE status=ACTIVE；只存哈希 |
-| `staff` | user_id, store_id, display_name, role_id, status(ACTIVE/DISABLED) | 唯一 (store_id, user_id)。店员本身也是用户，可以以顾客身份入桌 |
+| `staff` | user_id, store_id, display_name, role_id, status(ACTIVE/DISABLED) | 唯一 (store_id, user_id)。店员本身也是用户，可以以顾客身份被登记、绑定玩家 |
 | `role` | store_id, code, name, is_preset | 预设：`staff` 店员、`manager` 店长 |
 | `role_permission` | role_id, permission_code | 权限点在代码中定义，见 [permissions.md](../domain/permissions.md)。店长角色不存行，运行时视为拥有全部权限点 |
 | `auth_session` | token_hash, user_id, kind(APP/ADMIN), created_at, expires_at, revoked_at | 唯一 (token_hash)；只存令牌哈希。APP 小程序会话（默认 30 天），ADMIN 后台会话（默认 12 小时，不是在职员工即失效）（S2） |
@@ -39,7 +39,7 @@
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
 | `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), version | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2） |
-| `table_type` | store_id, code, name, sort | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2） |
+| `table_type` | store_id, code, name, sort, billing_mode(PER_SEAT/PER_TABLE，◐ 预留) | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2）。`billing_mode` 是包间等按桌收费的配置项（2026-12-06 决定预留，规则在 D5；加字段时随 S5 迁移） |
 | `store_table` | store_id, code(T001), name, capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
 | `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
 | `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
@@ -49,16 +49,17 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), initial_seat_count, payer_user_id, released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
+| `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
 | `session_link` | table_session_id, kind(RESERVATION/PARTY), ref_id | 锁桌时关联的预约或拼团（取代"签到"） |
-| `seat` | store_id, table_session_id, seq_no(座位号), **origin(LOCK/ADDED/JOIN，空座为空)**, status(EMPTY/ACTIVE/…), user_id(认领人，可空), claimed_at, started_at(空座为空), payer_user_id(未认领时由谁付), billing_end_at, closed_at, close_type(PAID/DEBT/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no) WHERE status ≠ REMOVED；状态见 state-machines §2 |
-| `checkout` | store_id, table_session_id, initiated_by_user_id / initiated_by_staff_id, kind(SELF/STAFF_ASSISTED/STAFF_DEBT), status(OPEN/CANCELLED/COMPLETED), billing_end_at, order_id, version | 一次结账，可包含多个席位（付款人 + 同行人） |
-| `checkout_seat` | checkout_id, seat_id | 唯一 (seat_id) WHERE 所属结账 OPEN |
-| `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；席位时间线（认领、解除认领、移动、开始时间修正等） |
+| `seat` | store_id, table_session_id, seq_no(本会话内的登记顺序), business_day, label(访客编号，如 T2-03), note(店员备注，可空), status(ACTIVE/QUOTED/CLOSED/CLOSED_WITH_DEBT/WRITTEN_OFF/REMOVED), started_at, added_by(staff_id), user_id(绑定的用户，可空), bound_at, billing_end_at, closed_at, close_type(PAID/DEBT/WRITTEN_OFF/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no)；唯一 (store_id, business_day, label)（R35）；状态见 state-machines §2 |
+| `checkout` | store_id, initiated_by(staff_id), status(OPEN/CANCELLED/COMPLETED), billing_end_at, end_at_reason(店员填实际离开时间时), order_id, version | 一次结账，只由店员发起，可包含**全店任意**计费中的玩家（可跨桌，core-flow R12、R15） |
+| `checkout_seat` | checkout_id, seat_id | **唯一 (seat_id) WHERE 所属结账 OPEN**（R32） |
+| `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；玩家时间线（登记、绑定、解除绑定、移动、开始时间修正等） |
 
 说明：
-- **签到已取消。** 到店历史由已认领的席位推导；预约和拼团的到店，以锁桌时的 `session_link` 为准。
-- 付款人：`table_session.payer_user_id` 是本桌当前付款人；未认领席位的 `seat.payer_user_id` 记录它挂在谁名下。合桌后，各席位保留原来的付款人（core-flow R23）。
+- **签到已取消。** 到店历史由已绑定的玩家推导；预约和拼团的到店，以锁桌时的 `session_link` 为准。
+- **没有"付款人"字段**（2026-12-06，core-flow v2）：结账一律由店员操作，谁付哪些玩家在结账时决定，记录在 `checkout` 和订单上；每个玩家在订单里单独一行（R33）。
+- 欠款归属玩家绑定的用户（R17）；未绑定玩家的坏账记在订单上（R34），不归属任何用户。
 
 ## 4. GAM 桌游资产
 
@@ -91,8 +92,8 @@
 | `coupon_template` / `user_coupon` | kind(满减/折扣/抵扣时长), config / user_id, template_id, status(ISSUED/LOCKED/USED/EXPIRED), used_order_id | 一张券只能用一次：结账报价时锁定，订单作废时释放 |
 | `voucher_type` / `voucher_redemption` | platform, kind(FIXED_AMOUNT/HOURS), settle_price_fen / voucher_code, order_id, staff_id | 团购券；唯一 (platform, voucher_code) |
 | `pending_charge` | store_id, user_id, seat_id, product_id, qty, unit_price_fen, status(PENDING/BILLED/CANCELLED) | 游玩中点单，结账时并入订单；是否改为即时支付在 D5 定 ◐ |
-| `sales_order` | store_id, code, bill_to_user_id, source_type(CHECKOUT/PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT), source_id, **status**, subtotal_fen, discount_fen, total_fen, paid_fen, refunded_fen, pricing_version_id, quote_expires_at, version | 状态见 state-machines §6。付款人结账：**一张订单，多行**（自己 + 每个同行人席位各一行） |
-| `order_line` | order_id, kind(SEAT_TIME/PRODUCT/DISCOUNT/REDEMPTION/ADJUSTMENT), ref_type, ref_id(如 seat_id), description, qty, unit_price_fen, amount_fen, snapshot(jsonb) | 创建后不改；统计时按 SEAT_TIME 行拆到席位 |
+| `sales_order` | store_id, code, bill_to_user_id, source_type(CHECKOUT/PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT), source_id, **status**, subtotal_fen, discount_fen, total_fen, paid_fen, refunded_fen, pricing_version_id, quote_expires_at, version | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
+| `order_line` | order_id, kind(SEAT_TIME/PRODUCT/DISCOUNT/REDEMPTION/ADJUSTMENT), ref_type, ref_id(如 seat_id), description, qty, unit_price_fen, amount_fen, snapshot(jsonb) | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
 | `payment` | store_id, channel(WECHAT/WALLET/CASH/MEITUAN/OTHER_OFFLINE), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, recorded_by_staff_id, confirmed_at | 唯一 (channel, provider_txn_id)；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | payment_id, order_id, amount_fen, status, reason, approved_by_staff_id | 规则在 D5 定 |
@@ -167,7 +168,7 @@ iot_device, antenna_port, read_zone, device_config_version, rfid_observation, lo
 | 约束 | 实现 |
 |---|---|
 | 一张桌最多一个未关闭的桌位会话 | `ses.table_session` 部分唯一索引 |
-| 一个用户最多一个计费中的席位 | `ses.seat` 部分唯一索引 |
+| 一个用户最多一个计费中的玩家 | `ses.seat` 部分唯一索引 |
 | 一盒库存最多一条活跃的在桌记录；在桌与租出互斥 | `gam.table_placement` 部分唯一索引 + `game_copy.status` 乐观锁 |
 | 支付回调不重复入账 | `txn.payment` 唯一 (channel, provider_txn_id) |
 | 钱包不重复扣款 | `mbr.wallet_ledger` 唯一幂等键 + 账户行锁 |
