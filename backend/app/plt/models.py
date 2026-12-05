@@ -1,0 +1,121 @@
+"""PLT 模块的表（schema: plt）。字段说明见 docs/architecture/erd.md §9。"""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import Index, String, Text, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+
+SCHEMA = "plt"
+
+
+class Outbox(Base):
+    """业务事务内写入的领域事件，提交后由分发器投递。"""
+
+    __tablename__ = "outbox"
+    __table_args__ = (
+        Index("ix_outbox_pending", "status", "next_attempt_at", "occurred_at"),
+        Index("ix_outbox_entity", "entity_key", "occurred_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(64))
+    schema_version: Mapped[int]
+    store_id: Mapped[uuid.UUID | None]
+    entity_key: Mapped[str | None] = mapped_column(String(128))
+    occurred_at: Mapped[datetime]
+    payload: Mapped[dict[str, Any]]
+    envelope: Mapped[dict[str, Any]]
+    # PENDING / DONE / FAILED
+    status: Mapped[str] = mapped_column(String(16), server_default="PENDING")
+    attempts: Mapped[int] = mapped_column(server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    published_at: Mapped[datetime | None]
+
+
+class ConsumedEvent(Base):
+    """订阅者已处理过的事件，保证订阅者幂等。"""
+
+    __tablename__ = "consumed_event"
+    __table_args__ = {"schema": SCHEMA}
+
+    consumer: Mapped[str] = mapped_column(String(64), primary_key=True)
+    event_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    consumed_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class IdempotencyRecord(Base):
+    """接口幂等键。与业务写入在同一事务内插入和更新。"""
+
+    __tablename__ = "idempotency_record"
+    __table_args__ = (UniqueConstraint("scope", "key"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    scope: Mapped[str] = mapped_column(String(128))
+    key: Mapped[str] = mapped_column(String(128))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    response_status: Mapped[int | None]
+    response_body: Mapped[dict[str, Any] | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class AuditLog(Base):
+    """审计日志：只追加，数据库触发器禁止修改和删除。"""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (
+        Index("ix_audit_log_target", "target_type", "target_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID | None]
+    actor_type: Mapped[str] = mapped_column(String(16))
+    actor_id: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(64))
+    target_type: Mapped[str] = mapped_column(String(64))
+    target_id: Mapped[str] = mapped_column(String(64))
+    reason: Mapped[str | None] = mapped_column(Text)
+    before: Mapped[dict[str, Any] | None]
+    after: Mapped[dict[str, Any] | None]
+    request_id: Mapped[str | None] = mapped_column(String(64))
+    occurred_at: Mapped[datetime]
+
+
+class ConfigVersion(Base):
+    """规则配置的版本。已发布的版本不能修改，只能新建版本。"""
+
+    __tablename__ = "config_version"
+    __table_args__ = (
+        UniqueConstraint("store_id", "key", "version_no", postgresql_nulls_not_distinct=True),
+        Index("ix_config_version_lookup", "key", "store_id", "effective_from"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID | None]  # 为空表示全局默认
+    key: Mapped[str] = mapped_column(String(128))
+    version_no: Mapped[int]
+    value: Mapped[dict[str, Any]]
+    effective_from: Mapped[datetime]
+    # DRAFT / PUBLISHED / RETIRED
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class JobState(Base):
+    """调度器的任务状态：记录上次开始时间，防止多实例重复执行。"""
+
+    __tablename__ = "job_state"
+    __table_args__ = {"schema": SCHEMA}
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    last_started_at: Mapped[datetime]
+    last_finished_at: Mapped[datetime | None]
+    last_error: Mapped[str | None] = mapped_column(Text)

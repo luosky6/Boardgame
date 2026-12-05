@@ -1,0 +1,81 @@
+"""FastAPI 应用入口：uvicorn app.main:app"""
+
+import logging
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Response
+
+from app.core import db
+from app.core.config import AppEnv, Settings, get_settings
+from app.core.errors import install_error_handlers
+from app.core.logging import (
+    configure_logging,
+    new_request_id,
+    reset_request_id,
+    set_request_id,
+)
+from app.plt import api as plt_api
+
+logger = logging.getLogger("app.access")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        from app.plt.runtime import BackgroundRuntime
+
+        runtime = BackgroundRuntime(settings)
+        await runtime.start()
+        try:
+            yield
+        finally:
+            await runtime.stop()
+            await db.dispose_engine()
+
+    app = FastAPI(
+        title="桌游店数字化运营系统 API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if settings.is_prod else "/docs",
+        openapi_url=None if settings.is_prod else "/openapi.json",
+    )
+
+    @app.middleware("http")
+    async def request_context(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request_id = request.headers.get("X-Request-ID") or new_request_id()
+        token = set_request_id(request_id)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        finally:
+            logger.info(
+                "request",
+                extra={
+                    "method": request.method,
+                    "path": request.url.path,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
+            )
+            reset_request_id(token)
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+    app.state.settings = settings
+    install_error_handlers(app)
+    app.include_router(plt_api.public_router)
+    app.include_router(plt_api.api_router)
+    if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
+        from app.plt import dev_api
+
+        app.include_router(dev_api.router)
+    return app
+
+
+app = create_app()

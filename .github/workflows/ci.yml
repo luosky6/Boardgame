@@ -1,0 +1,136 @@
+# S1-AC-14：每次推送和 PR 自动检查。各 job 对应的验收用例见 docs/slices/S1/plan.md §7。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: 12.14.0
+  NODE_VERSION: 26
+  UV_VERSION: 0.13.10
+
+jobs:
+  backend:
+    name: 后端（测试、迁移、模块边界、代码风格）
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: boardgame
+          POSTGRES_PASSWORD: boardgame
+          POSTGRES_DB: boardgame
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U boardgame"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://boardgame:boardgame@localhost:5433/boardgame
+      TEST_DATABASE_URL: postgresql+psycopg://boardgame:boardgame@localhost:5433/boardgame_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: 创建测试库
+        run: PGPASSWORD=boardgame psql -h localhost -p 5433 -U boardgame -d boardgame -c "CREATE DATABASE boardgame_test"
+      - run: uv sync --frozen
+      - name: 代码风格
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: 模块边界（S1-AC-07 后端）
+        run: uv run lint-imports
+      - name: 测试（S1-AC-02~06、10、11、13）
+        run: uv run pytest
+
+  frontend:
+    name: 前端（规则、测试、H5 和微信小程序构建）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 类型检查和 ESLint（S1-AC-07 前端）
+        run: pnpm lint
+      - name: 单元测试（含平台接口违规样例）
+        run: pnpm test
+      - name: 小程序 H5 和微信小程序构建（S1-AC-09）
+        run: |
+          pnpm --filter miniapp build:h5
+          pnpm --filter miniapp build:weapp
+      - name: 后台构建
+        run: pnpm --filter admin-web build
+
+  api-client:
+    name: API 类型是最新的（S1-AC-08）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: cp .env.example .env
+      - run: cd backend && uv sync --frozen
+      - run: pnpm install --frozen-lockfile
+      - run: ./scripts/check-api-client.sh
+
+  e2e:
+    name: 完整环境冒烟、种子、备份（S1-AC-01、11、12）
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: cp .env.example .env
+      - name: make up
+        run: make up
+      - run: pnpm install --frozen-lockfile --filter @boardgame/smoke
+      - run: pnpm --filter @boardgame/smoke exec playwright install --with-deps chromium
+      - name: 冒烟测试（S1-AC-01）
+        run: make smoke
+      - name: 种子数据重复导入（S1-AC-11）
+        run: |
+          docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+          docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+      - name: 备份并恢复到临时库（S1-AC-12）
+        run: |
+          ./scripts/backup.sh
+          DB="docker compose -f infra/docker-compose.yml --env-file .env exec -T db"
+          $DB createdb -U boardgame restore_check
+          $DB pg_restore -U boardgame -d restore_check --no-owner < "$(ls backups/*.dump | tail -1)"
+          test "$($DB psql -U boardgame -d restore_check -tAc 'select count(*) from plt.config_version')" -ge 1
+      - name: 失败时输出日志
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --env-file .env logs --tail=200
+      - if: always()
+        run: docker compose -f infra/docker-compose.yml --env-file .env down -v

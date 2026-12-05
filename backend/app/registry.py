@@ -1,0 +1,11 @@
+"""所有模块的模型与 schema 登记处。Alembic 和数据库工具从这里读取。
+
+新增模块时，在这里导入它的 models 并登记 schema。
+"""
+
+from app.core.db import Base
+from app.plt import models as plt_models
+
+SCHEMAS: tuple[str, ...] = (plt_models.SCHEMA,)
+
+metadata = Base.metadata

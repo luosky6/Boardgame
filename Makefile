@@ -1,0 +1,93 @@
+# 常用命令。说明见 README.md。
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+-include .env
+export
+
+COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
+BACKEND := cd backend && uv run
+
+.PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
+        migrate migration seed api test test-backend test-frontend lint lint-backend \
+        lint-frontend weapp backup reset smoke
+
+WEB_PORT ?= 8080
+
+help: ## 列出全部命令
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+install: ## 安装后端和前端依赖
+	cd backend && uv sync
+	pnpm install
+
+up: ## 用 Docker Compose 启动完整环境，入口 http://localhost:8080
+	$(COMPOSE) up -d --build
+
+down: ## 停止完整环境
+	$(COMPOSE) down
+
+logs: ## 查看完整环境的日志
+	$(COMPOSE) logs -f --tail=100
+
+dev-db: ## 只启动数据库容器（本机开发用）
+	$(COMPOSE) up -d db
+
+dev: dev-db ## 本机开发模式：数据库在容器里，后端和前端热更新
+	$(MAKE) migrate
+	$(MAKE) -j3 dev-backend dev-miniapp dev-admin
+
+dev-backend:
+	$(BACKEND) uvicorn app.main:app --reload --port 8000 --no-access-log
+
+dev-miniapp:
+	pnpm --filter miniapp dev:h5
+
+dev-admin:
+	pnpm --filter admin-web dev
+
+migrate: ## 执行数据库迁移
+	$(BACKEND) alembic upgrade head
+
+migration: ## 新建迁移：make migration module=plt name=init
+	@test -n "$(module)" -a -n "$(name)" || (echo "用法：make migration module=<模块> name=<说明>" && exit 1)
+	$(BACKEND) alembic revision --autogenerate -m "$(module)_$(name)"
+
+seed: ## 导入种子数据（可以重复执行）
+	$(BACKEND) python -m seeds
+
+api: ## 导出 OpenAPI 并重新生成 packages/api-client
+	$(BACKEND) python -m app.openapi_export ../packages/api-client/openapi.json
+	pnpm --filter @boardgame/api-client generate
+
+test: test-backend test-frontend ## 运行全部测试
+
+test-backend:
+	$(BACKEND) pytest
+
+test-frontend:
+	pnpm -r --if-present run test
+
+lint: lint-backend lint-frontend ## 运行全部检查（代码风格、模块边界、前端规则）
+
+lint-backend:
+	$(BACKEND) ruff check .
+	$(BACKEND) ruff format --check .
+	$(BACKEND) lint-imports
+
+lint-frontend:
+	pnpm -r --if-present run lint
+
+smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser）
+	BASE_URL=http://localhost:$(WEB_PORT) pnpm --filter @boardgame/smoke smoke
+
+weapp: ## 把小程序编译成微信小程序产物（用于自检）
+	pnpm --filter miniapp build:weapp
+
+backup: ## 备份数据库到 backups/
+	./scripts/backup.sh
+
+reset: ## 清空本地数据库，重新迁移并导入种子数据
+	$(BACKEND) python -m app.dbtools reset
+	$(MAKE) migrate
+	$(MAKE) seed
