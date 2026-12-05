@@ -26,6 +26,7 @@ PUBLIC = {
     "GET /api/v1/gam/titles/{title_id}",
     "GET /api/v1/gam/vocabulary",
     "GET /api/v1/gam/tags/{token}",
+    "GET /api/v1/ses/tables/{token}",
 }
 # 只要登录、操作对象是本人的接口
 SELF = {
@@ -38,6 +39,8 @@ SELF = {
     "POST /api/v1/iam/me/deletion",
     "POST /api/v1/iam/staff-invites/accept",
     "GET /api/v1/plt/ping",
+    "POST /api/v1/ses/tables/{token}/bind",
+    "GET /api/v1/ses/me/current",
 }
 
 

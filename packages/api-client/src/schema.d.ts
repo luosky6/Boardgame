@@ -776,6 +776,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ses/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description 可视化桌况：全部桌位、会话和计费中的玩家。
+         */
+        get: operations["board_api_v1_ses_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/me/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Current
+         * @description 我正在计时的玩家（只含本人）。
+         */
+        get: operations["my_current_api_v1_ses_me_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/correct-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct Start */
+        post: operations["correct_start_api_v1_ses_seats_correct_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Seats
+         * @description 换桌 / 合桌 / 拆桌：目标空闲时自动锁桌（还需 ses.table.lock）。
+         */
+        post: operations["move_seats_api_v1_ses_seats_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Seats */
+        post: operations["remove_seats_api_v1_ses_seats_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/swap-binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Swap Binding */
+        post: operations["swap_binding_api_v1_ses_seats_swap_binding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/{seat_id}/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind Seat
+         * @description 店员扫会员码绑定（会员码只做身份识别，不进幂等记录）。
+         */
+        post: operations["bind_seat_api_v1_ses_seats__seat_id__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/{seat_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Note */
+        put: operations["set_note_api_v1_ses_seats__seat_id__note_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/{seat_id}/unbind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unbind Seat */
+        post: operations["unbind_seat_api_v1_ses_seats__seat_id__unbind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_v1_ses_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/tables/{table_id}/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Players
+         * @description 入桌登记：空闲桌同时锁桌（还需 ses.table.lock）。
+         */
+        post: operations["register_players_api_v1_ses_tables__table_id__players_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/tables/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Table Entry
+         * @description C-05：扫桌位码打开的页面。只打开页面，不触发任何操作（硬性规则 7）。
+         */
+        get: operations["table_entry_api_v1_ses_tables__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/tables/{token}/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind Self
+         * @description 顾客按访客编号选择"就是我"，绑定自己的计时。
+         */
+        post: operations["bind_self_api_v1_ses_tables__token__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/str/shelves": {
         parameters: {
             query?: never;
@@ -1080,6 +1322,83 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /**
+         * BindIn
+         * @description 店员扫顾客会员码绑定一个未绑定的玩家。
+         */
+        BindIn: {
+            /** Identity Code */
+            identity_code: string;
+        };
+        /** BoardOut */
+        BoardOut: {
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Tables */
+            tables: components["schemas"]["BoardTable"][];
+        };
+        /** BoardSeat */
+        BoardSeat: {
+            /** Bound */
+            bound: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Nickname */
+            nickname: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /**
+         * BoardTable
+         * @description 可视化桌况的一张桌卡。
+         */
+        BoardTable: {
+            /** Capacity */
+            capacity: number;
+            /** Code */
+            code: string;
+            /** Locked At */
+            locked_at: string | null;
+            /** Name */
+            name: string | null;
+            /** Over Capacity */
+            over_capacity: boolean;
+            /** Seats */
+            seats: components["schemas"]["BoardSeat"][];
+            /** Service Status */
+            service_status: string;
+            /** Session Id */
+            session_id: string | null;
+            /** Short Code */
+            short_code: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /**
+             * Table Type Id
+             * Format: uuid
+             */
+            table_type_id: string;
+            /** Version */
+            version: number;
+            /** Zone */
+            zone: string | null;
+        };
         /** CopyDetail */
         CopyDetail: {
             /** Code */
@@ -1238,6 +1557,29 @@ export interface components {
             note?: string | null;
             /** Version */
             version: number;
+        };
+        /** CorrectStartIn */
+        CorrectStartIn: {
+            /** Reason */
+            reason: string;
+            /** Seat Ids */
+            seat_ids: string[];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /**
+         * CustomerBindIn
+         * @description 顾客扫桌位码后按访客编号选一个玩家绑定（"就是我"）。
+         */
+        CustomerBindIn: {
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
         };
         /** DayHours */
         DayHours: {
@@ -1479,10 +1821,76 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** MoveIn */
+        MoveIn: {
+            /** Seat Ids */
+            seat_ids: string[];
+            /**
+             * Target Table Id
+             * Format: uuid
+             */
+            target_table_id: string;
+        };
+        /** MoveOut */
+        MoveOut: {
+            /** Released Session Ids */
+            released_session_ids: string[];
+            target: components["schemas"]["SessionOut"];
+        };
+        /**
+         * MySeatOut
+         * @description 顾客自己的计时（C-06 / C-01）。不含同桌其他人（R31）。
+         */
+        MySeatOut: {
+            /** Label */
+            label: string;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Table Code */
+            table_code: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** PhoneIn */
         PhoneIn: {
             /** Code */
             code: string;
+        };
+        /**
+         * RegisterIn
+         * @description 入桌登记：生成 count 个玩家，从现在开始计时；空闲桌同时锁桌。
+         *
+         *     identity_codes 依次绑定到新玩家（可选，个数不超过 count）。
+         */
+        RegisterIn: {
+            /** Count */
+            count: number;
+            /** Identity Codes */
+            identity_codes?: string[];
         };
         /** RelationIn */
         RelationIn: {
@@ -1529,6 +1937,13 @@ export interface components {
              */
             to_edition_id: string;
         };
+        /** RemoveIn */
+        RemoveIn: {
+            /** Reason */
+            reason: string;
+            /** Seat Ids */
+            seat_ids: string[];
+        };
         /** RoleIn */
         RoleIn: {
             /** Code */
@@ -1565,10 +1980,124 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** SeatEventOut */
+        SeatEventOut: {
+            /** Actor Type */
+            actor_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * SeatOut
+         * @description 玩家（店员视图）。
+         */
+        SeatOut: {
+            /** Bound At */
+            bound_at: string | null;
+            /** Bound By */
+            bound_by: ("STAFF" | "USER") | null;
+            /** Close Type */
+            close_type: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Nickname */
+            nickname?: string | null;
+            /** Note */
+            note: string | null;
+            /** Seq No */
+            seq_no: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "REMOVED";
+            /**
+             * Table Session Id
+             * Format: uuid
+             */
+            table_session_id: string;
+            /** User Code */
+            user_code?: string | null;
+            /** User Id */
+            user_id: string | null;
+        };
         /** SessionInfo */
         SessionInfo: {
             staff: components["schemas"]["StaffInfo"] | null;
             user: components["schemas"]["MeOut"];
+        };
+        /**
+         * SessionOut
+         * @description 桌位会话（店员视图）。
+         */
+        SessionOut: {
+            /** Active Count */
+            active_count: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Locked At
+             * Format: date-time
+             */
+            locked_at: string;
+            /** Over Capacity */
+            over_capacity: boolean;
+            /** Release Reason */
+            release_reason: string | null;
+            /** Released At */
+            released_at: string | null;
+            /** Seats */
+            seats: components["schemas"]["SeatOut"][];
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "RELEASED";
+            /** Table Code */
+            table_code: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /** Timeline */
+            timeline?: components["schemas"]["SeatEventOut"][];
         };
         /** ShelfIn */
         ShelfIn: {
@@ -1710,6 +2239,57 @@ export interface components {
             name: string;
             /** Version */
             version: number;
+        };
+        /**
+         * SwapIn
+         * @description 调换同一桌位会话里两个计费中玩家的绑定。
+         */
+        SwapIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Seat A
+             * Format: uuid
+             */
+            seat_a: string;
+            /**
+             * Seat B
+             * Format: uuid
+             */
+            seat_b: string;
+        };
+        /**
+         * TableEntryOut
+         * @description C-05 桌位页：公开信息；登录后再带自己的玩家和本桌访客列表。
+         */
+        TableEntryOut: {
+            /** Capacity */
+            capacity: number;
+            /** Logged In */
+            logged_in: boolean;
+            my_seat?: components["schemas"]["MySeatOut"] | null;
+            /** Occupied */
+            occupied: boolean;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Service Status */
+            service_status: string;
+            /** Table Code */
+            table_code: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /** Table Name */
+            table_name: string | null;
+            /** Table Type Name */
+            table_type_name: string;
+            /** Visitors */
+            visitors?: components["schemas"]["VisitorOut"][];
         };
         /** TableIn */
         TableIn: {
@@ -2176,6 +2756,11 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** UnbindIn */
+        UnbindIn: {
+            /** Reason */
+            reason: string;
+        };
         /**
          * UserBrief
          * @description 给其他模块和店员看的用户信息：手机号只有脱敏结果。
@@ -2207,6 +2792,24 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VisitorOut
+         * @description C-05 的访客列表：只有编号和开始时间，没有任何身份信息。
+         */
+        VisitorOut: {
+            /** Label */
+            label: string;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /**
          * WeeklyHours
@@ -3745,6 +4348,440 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    board_api_v1_ses_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+        };
+    };
+    my_current_api_v1_ses_me_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeatOut"] | null;
+                };
+            };
+        };
+    };
+    correct_start_api_v1_ses_seats_correct_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_seats_api_v1_ses_seats_move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_seats_api_v1_ses_seats_remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    swap_binding_api_v1_ses_seats_swap_binding_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bind_seat_api_v1_ses_seats__seat_id__bind_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                seat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_note_api_v1_ses_seats__seat_id__note_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                seat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unbind_seat_api_v1_ses_seats__seat_id__unbind_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                seat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnbindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_ses_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_players_api_v1_ses_tables__table_id__players_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    table_entry_api_v1_ses_tables__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableEntryOut"];
+                };
+            };
+            /** @description 标签已更换失效 */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bind_self_api_v1_ses_tables__token__bind_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerBindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -11,8 +11,24 @@ from app.ses.service.players import (
     swap_binding,
     unbind,
 )
+from app.ses.service.queries import (
+    board,
+    get_active_seat,
+    get_open_session,
+    is_user_at_table,
+    list_active_seats,
+    my_current,
+    table_entry,
+)
 
 __all__ = [
+    "board",
+    "get_active_seat",
+    "get_open_session",
+    "is_user_at_table",
+    "list_active_seats",
+    "my_current",
+    "table_entry",
     "BindCheck",
     "bind_by_customer",
     "bind_by_staff",

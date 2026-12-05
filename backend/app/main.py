@@ -22,6 +22,7 @@ from app.iam import api as iam_api
 from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
 from app.iam import service as iam_service
 from app.plt import api as plt_api
+from app.ses import api as ses_api
 from app.ses import hooks as _ses_hooks  # noqa: F401 — 注册停用 / 注销检查
 from app.str import api as str_api
 
@@ -85,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(iam_api.router)
     app.include_router(str_api.router)
     app.include_router(gam_api.router)
+    app.include_router(ses_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 
