@@ -1,9 +1,9 @@
 """SES 营业会话模块的表（schema: ses）。字段说明见 docs/architecture/erd.md §3。"""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,40 +17,37 @@ RELEASED = "RELEASED"
 ALL_CLOSED = "ALL_CLOSED"
 MOVED_OUT = "MOVED_OUT"
 
-# 席位 = 座位（state-machines §2；QUOTED / CLOSED / CLOSED_WITH_DEBT 在 S5 加入）
-EMPTY = "EMPTY"  # 空座：已锁定、无人入座、不计时
-ACTIVE = "ACTIVE"  # 已入桌、计时中
-REMOVED = "REMOVED"
-SEAT_STATUSES = (EMPTY, ACTIVE, REMOVED)
+# 玩家（state-machines §2；QUOTED / CLOSED / CLOSED_WITH_DEBT / WRITTEN_OFF 在 S5 加入）
+ACTIVE = "ACTIVE"  # 计时中
+REMOVED = "REMOVED"  # 登记错，移除，不收费
+SEAT_STATUSES = (ACTIVE, REMOVED)
 # 计费中的状态：S5 加 QUOTED，同时重建 uq_seat_user_billing
 BILLING_STATUSES = (ACTIVE,)
 
-LOCK = "LOCK"
-ADDED = "ADDED"
-JOIN = "JOIN"
-ORIGINS = (LOCK, ADDED, JOIN)
+# 绑定方式
+BY_STAFF = "STAFF"
+BY_USER = "USER"
 
-# 移除的座位类型
-CLOSE_REMOVED = "REMOVED"
+NOTE_MAX = 20
 
-# 席位时间线
+# 玩家时间线
 EV_ADDED = "ADDED"
-EV_CLAIMED = "CLAIMED"
-EV_UNCLAIMED = "UNCLAIMED"
+EV_BOUND = "BOUND"
+EV_UNBOUND = "UNBOUND"
+EV_NOTE_CHANGED = "NOTE_CHANGED"
 EV_REMOVED = "REMOVED"
 EV_MOVED_IN = "MOVED_IN"
 EV_MOVED_OUT = "MOVED_OUT"
 EV_START_CORRECTED = "START_CORRECTED"
-EV_PAYER_CHANGED = "PAYER_CHANGED"
 SEAT_EVENT_TYPES = (
     EV_ADDED,
-    EV_CLAIMED,
-    EV_UNCLAIMED,
+    EV_BOUND,
+    EV_UNBOUND,
+    EV_NOTE_CHANGED,
     EV_REMOVED,
     EV_MOVED_IN,
     EV_MOVED_OUT,
     EV_START_CORRECTED,
-    EV_PAYER_CHANGED,
 )
 
 
@@ -70,7 +67,6 @@ class TableSession(Base):
             f" AND {_in('release_reason', (ALL_CLOSED, MOVED_OUT))})",
             name="released",
         ),
-        CheckConstraint("initial_seat_count >= 1", name="initial_seat_count"),
         Index(
             "uq_table_session_open_table",
             "table_id",
@@ -87,41 +83,29 @@ class TableSession(Base):
     status: Mapped[str] = mapped_column(String(16), server_default=OPEN)
     locked_at: Mapped[datetime]
     locked_by: Mapped[uuid.UUID]  # 店员 staff_id
-    initial_seat_count: Mapped[int]
-    payer_user_id: Mapped[uuid.UUID | None]
     released_at: Mapped[datetime | None]
     release_reason: Mapped[str | None] = mapped_column(String(16))
     version: Mapped[int] = mapped_column(server_default="1")
 
 
 class Seat(Base):
-    """席位 = 桌上的座位，一个人的计时单位。
+    """玩家：桌上的一个人，计时和计费的最小单位（core-flow v2）。
 
-    空座（EMPTY）不计时；已入桌（ACTIVE）从 started_at 计时。user_id 为空的已入桌座位是同行人，
-    挂在 payer_user_id 名下；已绑定用户的座位 payer_user_id 是本人。
+    只由店员入桌登记产生，从 started_at 计时。user_id 为空 = 访客；绑定只记录"是谁"，不影响计时。
+    label 是访客编号（初始桌位简称 + 当天流水号），换桌不变。
     """
 
     __tablename__ = "seat"
     __table_args__ = (
         CheckConstraint(_in("status", SEAT_STATUSES), name="status"),
-        CheckConstraint(_in("origin", ORIGINS), name="origin"),
         CheckConstraint("seq_no >= 1", name="seq_no"),
-        CheckConstraint("(user_id IS NULL) = (claimed_at IS NULL)", name="claimed"),
-        CheckConstraint(
-            f"(status = '{EMPTY}') = (origin IS NULL)"
-            f" AND (status = '{EMPTY}') = (started_at IS NULL)"
-            f" AND (status <> '{EMPTY}' OR user_id IS NULL)",
-            name="empty",
-        ),
-        # 未移除的座位号不重复
-        Index(
-            "uq_seat_session_seq",
-            "table_session_id",
-            "seq_no",
-            unique=True,
-            postgresql_where=text(f"status <> '{REMOVED}'"),
-        ),
-        # 一个用户最多一个计费中的席位（R5）
+        CheckConstraint("(user_id IS NULL) = (bound_at IS NULL)", name="bound"),
+        CheckConstraint(_in("bound_by", (BY_STAFF, BY_USER)), name="bound_by"),
+        CheckConstraint("(user_id IS NULL) = (bound_by IS NULL)", name="bound_by_set"),
+        CheckConstraint(f"char_length(note) <= {NOTE_MAX}", name="note_len"),
+        UniqueConstraint("table_session_id", "seq_no", name="uq_seat_session_seq"),
+        UniqueConstraint("store_id", "business_day", "label", name="uq_seat_label"),
+        # 一个用户最多绑定一个计费中的玩家（R5）
         Index(
             "uq_seat_user_billing",
             "user_id",
@@ -135,13 +119,16 @@ class Seat(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     store_id: Mapped[uuid.UUID]
     table_session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.table_session.id"))
-    seq_no: Mapped[int]
-    origin: Mapped[str | None] = mapped_column(String(16))
-    status: Mapped[str] = mapped_column(String(24), server_default=EMPTY)
+    seq_no: Mapped[int]  # 本会话内的登记顺序
+    business_day: Mapped[date]
+    label: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(String(NOTE_MAX))
+    status: Mapped[str] = mapped_column(String(24), server_default=ACTIVE)
+    started_at: Mapped[datetime]
+    added_by: Mapped[uuid.UUID]  # 登记的店员 staff_id
     user_id: Mapped[uuid.UUID | None]
-    claimed_at: Mapped[datetime | None]
-    started_at: Mapped[datetime | None]
-    payer_user_id: Mapped[uuid.UUID | None]
+    bound_at: Mapped[datetime | None]
+    bound_by: Mapped[str | None] = mapped_column(String(8))
     billing_end_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
     close_type: Mapped[str | None] = mapped_column(String(16))
@@ -149,7 +136,7 @@ class Seat(Base):
 
 
 class SeatEvent(Base):
-    """席位时间线（只追加）：认领、解除认领、移除、移动、修正开始时间、改付款人。"""
+    """玩家时间线（只追加）：登记、绑定、解除绑定、备注、移除、移动、修正开始时间。"""
 
     __tablename__ = "seat_event"
     __table_args__ = (

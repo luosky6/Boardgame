@@ -16,6 +16,7 @@ from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.core.tokens import hash_token, new_token
 from app.plt.service import audit, events
+from app.str.domain import short_code
 from app.str.models import (
     MAINTENANCE,
     TAG_ACTIVE,
@@ -163,8 +164,25 @@ async def get_table(session: AsyncSession, table_id: uuid.UUID) -> TableOut:
     return TableOut.model_validate(await _load_table(session, table_id))
 
 
+async def _check_short_code(
+    session: AsyncSession, data: TableIn, exclude: uuid.UUID | None = None
+) -> None:
+    """简称（或去前导零后的编号）不能与同店其他桌撞车，否则访客编号会重复（R35）。"""
+    mine = short_code(data.code, data.short_name)
+    stmt = select(StoreTable.code, StoreTable.short_name).where(
+        StoreTable.store_id == current_store_id()
+    )
+    if exclude is not None:
+        stmt = stmt.where(StoreTable.id != exclude)
+    rows = await session.execute(stmt)
+    for code, short_name in rows:
+        if code != data.code and short_code(code, short_name) == mine:
+            raise Conflict("STR_SHORT_NAME_TAKEN", f"简称 {mine} 与桌位 {code} 重复，请换一个简称")
+
+
 async def create_table(session: AsyncSession, data: TableIn, *, actor: Principal) -> TableOut:
     await _check_table_type(session, data.table_type_id)
+    await _check_short_code(session, data)
     row = StoreTable(id=new_id(), store_id=current_store_id(), **data.model_dump())
     session.add(row)
     await _flush_unique(session, f"桌位编号 {data.code} 已存在")
@@ -183,6 +201,7 @@ async def update_table(
     if row.version != data.version:
         raise Conflict("STR_VERSION_CONFLICT", "桌位已被他人修改，请刷新后重试")
     await _check_table_type(session, data.table_type_id)
+    await _check_short_code(session, data, exclude=row.id)
     before = TableOut.model_validate(row).model_dump(mode="json")
     for field, value in data.model_dump(exclude={"version"}).items():
         setattr(row, field, value)

@@ -1,5 +1,23 @@
 """SES 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
-from app.ses.service.sessions import join, join_on_behalf, lock_table
+from app.ses.service.common import BindCheck, register_bind_check, release_if_empty
+from app.ses.service.players import (
+    bind_by_customer,
+    bind_by_staff,
+    get_session,
+    register_players,
+    swap_binding,
+    unbind,
+)
 
-__all__ = ["join", "join_on_behalf", "lock_table"]
+__all__ = [
+    "BindCheck",
+    "bind_by_customer",
+    "bind_by_staff",
+    "get_session",
+    "register_bind_check",
+    "register_players",
+    "release_if_empty",
+    "swap_binding",
+    "unbind",
+]

@@ -1,5 +1,6 @@
 """STR 的纯规则：营业时间与营业日（STR-01、billing-rules §2.2）。不依赖数据库和 FastAPI。"""
 
+import re
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -69,3 +70,16 @@ def business_hours_on(
     close_day = day + timedelta(days=1) if h.crosses_midnight else day
     closes = datetime.combine(close_day, h.close, zone)
     return opens.astimezone(UTC), closes.astimezone(UTC)
+
+
+# ---------- 桌位简称（core-flow R35：访客编号前缀） ----------
+
+_CODE_RE = re.compile(r"^([A-Za-z]+)0*(\d+)$")
+
+
+def short_code(code: str, short_name: str | None) -> str:
+    """访客编号用的桌号：有简称用简称；否则把"字母 + 数字"格式的编号去掉前导零（T001 → T1）。"""
+    if short_name:
+        return short_name
+    m = _CODE_RE.match(code)
+    return f"{m.group(1)}{int(m.group(2))}" if m else code

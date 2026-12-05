@@ -4,12 +4,15 @@ import uuid
 from datetime import time
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 from app.core.auth import Reason
-from app.str.domain import WeeklyHours
+from app.str.domain import WeeklyHours, short_code
 
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)]
+ShortName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8, pattern=r"^[^\s-]+$")
+]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 
 
@@ -55,16 +58,24 @@ class TableOut(_Out):
     id: uuid.UUID
     code: str
     name: str | None
+    short_name: str | None
     capacity: int
     zone: str | None
     table_type_id: uuid.UUID
     service_status: Literal["IN_SERVICE", "MAINTENANCE"]
     version: int
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def short_code(self) -> str:
+        """访客编号前缀：简称，没有简称时为去掉前导零的编号。"""
+        return short_code(self.code, self.short_name)
+
 
 class TableIn(BaseModel):
     code: Code
     name: ShortText | None = None
+    short_name: ShortName | None = None  # 简称（≤8，不含空格和"-"）
     capacity: int = Field(gt=0, le=99)
     zone: ShortText | None = None
     table_type_id: uuid.UUID
