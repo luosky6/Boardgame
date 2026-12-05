@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05） · 更新：2026-12-05 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表） · 更新：2026-12-05 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -23,20 +23,25 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `app_user` | code(U000001), nickname, avatar_url, phone_enc, status(ACTIVE/DISABLED/DELETED), show_in_companions(默认 false), deleted_at | 手机号加密存储，可为空；注销后匿名化，见 [privacy.md](../domain/privacy.md) |
+| `app_user` | code(U000001), nickname, avatar_url, phone_enc, phone_masked, status(ACTIVE/DISABLED/DELETED), show_in_companions(默认 false), version, deleted_at | 编号来自序列 `iam.user_code_seq`；手机号 AES-GCM 加密存储，另存脱敏结果供店员查看；注销后匿名化，见 [privacy.md](../domain/privacy.md) |
 | `wechat_identity` | user_id, app_id, openid, unionid | 唯一 (app_id, openid) |
 | `user_credential` | user_id, kind(NFC/QR/CARD/WALLET_PASS), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash) WHERE status=ACTIVE；只存哈希 |
 | `staff` | user_id, store_id, display_name, role_id, status(ACTIVE/DISABLED) | 唯一 (store_id, user_id)。店员本身也是用户，可以以顾客身份入桌 |
 | `role` | store_id, code, name, is_preset | 预设：`staff` 店员、`manager` 店长 |
-| `role_permission` | role_id, permission_code | 权限点在代码中定义，见 [permissions.md](../domain/permissions.md) |
+| `role_permission` | role_id, permission_code | 权限点在代码中定义，见 [permissions.md](../domain/permissions.md)。店长角色不存行，运行时视为拥有全部权限点 |
+| `auth_session` | token_hash, user_id, kind(APP/ADMIN), created_at, expires_at, revoked_at | 唯一 (token_hash)；只存令牌哈希。APP 小程序会话（默认 30 天），ADMIN 后台会话（默认 12 小时，不是在职员工即失效）（S2） |
+| `identity_code` | token_hash, user_id, expires_at | 唯一 (token_hash)；顾客动态身份码，60 秒有效，过期记录每小时清理（S2） |
+| `staff_invite` | store_id, code_hash, role_id, created_by, created_at, expires_at, used_by_user_id, used_at | 唯一 (code_hash)；一次性，用过或过期即失效（S2） |
+| `admin_login_ticket` | qr_hash, poll_hash, status(PENDING/SCANNED/CONFIRMED/CLAIMED/REJECTED/EXPIRED), user_id, created_at, expires_at | 唯一 (qr_hash)；二维码密钥和轮询密钥分开，看到二维码的人拿不到后台令牌（S2） |
 
 ## 2. STR 门店
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `store` | code, name, timezone, business_hours(jsonb) | 营业日跨午夜规则 ◐，存在配置中 |
-| `store_table` | store_id, code(T001), name, capacity, zone, table_type, **service_status(IN_SERVICE/MAINTENANCE)** | 桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
-| `table_tag` | table_id, kind(QR/NFC), token, status(ACTIVE/REVOKED) | 唯一 (token) WHERE ACTIVE |
+| `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), version | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2） |
+| `table_type` | store_id, code, name, sort | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2） |
+| `store_table` | store_id, code(T001), name, capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
+| `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
 | `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
 | `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/OTHER), ref_id, geometry(jsonb) | 二维地图 |
 

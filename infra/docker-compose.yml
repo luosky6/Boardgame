@@ -30,6 +30,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
       DEFAULT_STORE_CODE: ${DEFAULT_STORE_CODE:-S001}
+      APP_SECRET: ${APP_SECRET:-}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-mock-app}
+      WECHAT_AUTH_ADAPTER: ${WECHAT_AUTH_ADAPTER:-mock}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${WEB_PORT:-8080}}
+      ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-12}
+      APP_SESSION_DAYS: ${APP_SESSION_DAYS:-30}
     depends_on:
       db:
         condition: service_healthy

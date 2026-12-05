@@ -116,12 +116,12 @@ jobs:
         run: make up
       - run: pnpm install --frozen-lockfile --filter @boardgame/smoke
       - run: pnpm --filter @boardgame/smoke exec playwright install --with-deps chromium
-      - name: 冒烟测试（S1-AC-01）
+      - name: 导入种子数据（门店、桌位、演示账号）
+        run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+      - name: 冒烟测试（S1-AC-01，S2 登录与桌位标签）
         run: make smoke
       - name: 种子数据重复导入（S1-AC-11）
-        run: |
-          docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
-          docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+        run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
       - name: 备份并恢复到临时库（S1-AC-12）
         run: |
           ./scripts/backup.sh

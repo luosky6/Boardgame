@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -57,6 +57,16 @@
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
 | `TABLE_SERVICE_CHANGED` | table_id, service_status, reason | PLT → 推送平板 |
+| `TABLE_TAG_ISSUED` | table_id, kind(QR/NFC) | —（payload 不含令牌）（S2） |
+
+### IAM 身份
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `USER_REGISTERED` | user_id | —（首次微信登录建号）（S2） |
+| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据（S2 暂无订阅者） |
+| `STAFF_BOUND` | staff_id, user_id, role_id | —（邀请码绑定或按编号添加）（S2） |
+| `STAFF_DISABLED` | staff_id, user_id | —（会话在下次请求时失效，不依赖订阅者）（S2） |
 
 ### GAM 桌游资产
 
