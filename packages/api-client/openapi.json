@@ -1,6 +1,100 @@
 {
   "components": {
     "schemas": {
+      "AssetTagIssueIn": {
+        "properties": {
+          "epc": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epc"
+          },
+          "kind": {
+            "enum": [
+              "NFC",
+              "QR",
+              "UHF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "AssetTagIssueIn",
+        "type": "object"
+      },
+      "AssetTagIssued": {
+        "description": "NFC / QR 的明文链接只在发放时返回一次。",
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "epc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epc"
+          },
+          "kind": {
+            "enum": [
+              "NFC",
+              "QR",
+              "UHF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "tag_id": {
+            "format": "uuid",
+            "title": "Tag Id",
+            "type": "string"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "tag_id",
+          "asset_id",
+          "kind"
+        ],
+        "title": "AssetTagIssued",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -2056,6 +2150,53 @@
         "title": "TableUpdate",
         "type": "object"
       },
+      "TagIssueIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "QR",
+              "NFC"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "TagIssueIn",
+        "type": "object"
+      },
+      "TagIssued": {
+        "description": "明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "kind",
+          "token",
+          "url"
+        ],
+        "title": "TagIssued",
+        "type": "object"
+      },
       "TagOut": {
         "properties": {
           "bound_at": {
@@ -3043,147 +3184,6 @@
         },
         "title": "WeeklyHours",
         "type": "object"
-      },
-      "app__gam__schemas__TagIssueIn": {
-        "properties": {
-          "epc": {
-            "anyOf": [
-              {
-                "maxLength": 80,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Epc"
-          },
-          "kind": {
-            "enum": [
-              "NFC",
-              "QR",
-              "UHF"
-            ],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "TagIssueIn",
-        "type": "object"
-      },
-      "app__gam__schemas__TagIssued": {
-        "description": "NFC / QR 的明文链接只在发放时返回一次。",
-        "properties": {
-          "asset_id": {
-            "format": "uuid",
-            "title": "Asset Id",
-            "type": "string"
-          },
-          "epc": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Epc"
-          },
-          "kind": {
-            "enum": [
-              "NFC",
-              "QR",
-              "UHF"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "tag_id": {
-            "format": "uuid",
-            "title": "Tag Id",
-            "type": "string"
-          },
-          "token": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "tag_id",
-          "asset_id",
-          "kind"
-        ],
-        "title": "TagIssued",
-        "type": "object"
-      },
-      "app__str__schemas__TagIssueIn": {
-        "properties": {
-          "kind": {
-            "enum": [
-              "QR",
-              "NFC"
-            ],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "TagIssueIn",
-        "type": "object"
-      },
-      "app__str__schemas__TagIssued": {
-        "description": "明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。",
-        "properties": {
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "table_id": {
-            "format": "uuid",
-            "title": "Table Id",
-            "type": "string"
-          },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "table_id",
-          "kind",
-          "token",
-          "url"
-        ],
-        "title": "TagIssued",
-        "type": "object"
       }
     }
   },
@@ -3599,7 +3599,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__gam__schemas__TagIssueIn"
+                "$ref": "#/components/schemas/AssetTagIssueIn"
               }
             }
           },
@@ -3610,7 +3610,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__gam__schemas__TagIssued"
+                  "$ref": "#/components/schemas/AssetTagIssued"
                 }
               }
             },
@@ -6451,7 +6451,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__str__schemas__TagIssueIn"
+                "$ref": "#/components/schemas/TagIssueIn"
               }
             }
           },
@@ -6462,7 +6462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__str__schemas__TagIssued"
+                  "$ref": "#/components/schemas/TagIssued"
                 }
               }
             },

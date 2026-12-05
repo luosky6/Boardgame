@@ -1,3 +1,5 @@
+// React 19 下 TDesign 的 MessagePlugin / DialogPlugin 需要这个适配器，否则命令式弹出时报错
+import 'tdesign-react/es/_util/react-19-adapter'
 // 先加载 TDesign 默认样式，再用设计令牌覆盖主题变量
 import 'tdesign-react/es/style/index.css'
 import '@boardgame/design-tokens/app.css'
@@ -10,6 +12,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Layout } from './Layout'
 import { MENU } from './menu'
 import { Audit } from './pages/Audit'
+import { GamesPage } from './pages/games'
 import { Login } from './pages/Login'
 import { Placeholder } from './pages/Placeholder'
 import { StaffPage } from './pages/Staff'
@@ -17,6 +20,7 @@ import { StorePage } from './pages/Store'
 
 const PAGES: Record<string, ReactNode> = {
   store: <StorePage />,
+  games: <GamesPage />,
   staff: <StaffPage />,
   audit: <Audit />
 }

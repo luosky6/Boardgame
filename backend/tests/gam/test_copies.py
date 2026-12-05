@@ -6,7 +6,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.gam import service
 from app.gam.models import AssetLocationHistory
-from app.gam.schemas import CopyIn, CopyStatusIn, CopyUpdate, EditionIn, TagIssueIn
+from app.gam.schemas import AssetTagIssueIn, CopyIn, CopyStatusIn, CopyUpdate, EditionIn
 from app.plt.models import AuditLog, Outbox
 from tests.gam.helpers import CLERK, MANAGER, make_copy, make_world, title_in
 from tests.plt.helpers import client, count
@@ -102,13 +102,13 @@ async def test_qr_tag_replace_revokes_old():
     w = await make_world()
     _, _, c = await make_copy(w)
     async with UnitOfWork() as s:
-        old = await service.issue_tag(s, c.id, TagIssueIn(kind="QR"), actor=MANAGER)
+        old = await service.issue_tag(s, c.id, AssetTagIssueIn(kind="QR"), actor=MANAGER)
     assert old.url and old.url.endswith(f"/g/{old.token}")
     async with UnitOfWork() as s:
         pub = await service.resolve_asset_tag(s, old.token)  # type: ignore[arg-type]
     assert pub.code == c.code and pub.title_name == "卡坦"
     async with UnitOfWork() as s:
-        new = await service.issue_tag(s, c.id, TagIssueIn(kind="QR"), actor=MANAGER)
+        new = await service.issue_tag(s, c.id, AssetTagIssueIn(kind="QR"), actor=MANAGER)
     with pytest.raises(AppError) as exc:
         async with UnitOfWork() as s:
             await service.resolve_asset_tag(s, old.token)  # type: ignore[arg-type]
@@ -127,16 +127,18 @@ async def test_uhf_epc_unique_and_normalized():
     _, _, b = await make_copy(w, "B")
     async with UnitOfWork() as s:
         t = await service.issue_tag(
-            s, a.id, TagIssueIn(kind="UHF", epc="e2 00-12:ab"), actor=MANAGER
+            s, a.id, AssetTagIssueIn(kind="UHF", epc="e2 00-12:ab"), actor=MANAGER
         )
     assert t.epc == "E20012AB" and t.token is None
     with pytest.raises(Conflict) as exc:
         async with UnitOfWork() as s:
-            await service.issue_tag(s, b.id, TagIssueIn(kind="UHF", epc="E20012AB"), actor=MANAGER)
+            await service.issue_tag(
+                s, b.id, AssetTagIssueIn(kind="UHF", epc="E20012AB"), actor=MANAGER
+            )
     assert exc.value.code == "GAM_EPC_IN_USE"
     with pytest.raises(AppError):
         async with UnitOfWork() as s:
-            await service.issue_tag(s, b.id, TagIssueIn(kind="UHF", epc="XYZ"), actor=MANAGER)
+            await service.issue_tag(s, b.id, AssetTagIssueIn(kind="UHF", epc="XYZ"), actor=MANAGER)
     async with UnitOfWork() as s:
         detail = await service.get_copy(s, a.id)
     assert [(x.kind, x.epc) for x in detail.tags] == [("UHF", "E20012AB")]
@@ -146,7 +148,7 @@ async def test_http_public_and_staff_views():
     w = await make_world()
     title, _, c = await make_copy(w)
     async with UnitOfWork() as s:
-        tag = await service.issue_tag(s, c.id, TagIssueIn(kind="NFC"), actor=MANAGER)
+        tag = await service.issue_tag(s, c.id, AssetTagIssueIn(kind="NFC"), actor=MANAGER)
         hidden = await service.create_title(s, title_in("下架", listed=False), actor=MANAGER)
     async with client(principal=None) as anon:
         r = await anon.get(f"/api/v1/gam/tags/{tag.token}")

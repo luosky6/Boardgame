@@ -1,0 +1,62 @@
+import { useQuery } from '@tanstack/react-query'
+import { api, unwrap, type Schemas } from '../../api'
+
+export type TitleBrief = Schemas['TitleBrief']
+export type TitleDetail = Schemas['TitleDetail']
+export type Term = Schemas['TermOut']
+export type Copy = Schemas['CopyOut']
+export type CopyDetail = Schemas['CopyDetail']
+export type CopyStatus = Copy['status']
+
+export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'warning' | 'danger' | 'default' }> = {
+  ON_SHELF: { label: '在架', theme: 'success' },
+  INSPECTION: { label: '检查中', theme: 'warning' },
+  MAINTENANCE: { label: '维修中', theme: 'danger' },
+  RETIRED: { label: '已退役', theme: 'default' }
+}
+
+/** 与后端状态机一致（最终以后端校验为准）；退役需要填原因 */
+export const TRANSITIONS: Record<CopyStatus, CopyStatus[]> = {
+  ON_SHELF: ['INSPECTION', 'MAINTENANCE', 'RETIRED'],
+  INSPECTION: ['ON_SHELF', 'MAINTENANCE'],
+  MAINTENANCE: ['ON_SHELF', 'RETIRED'],
+  RETIRED: []
+}
+
+export const RELATION = {
+  REQUIRES: '需要',
+  COMPATIBLE_WITH: '兼容',
+  LANGUAGE_VARIANT_OF: '另一语言版本'
+} as const
+
+export const players = (t: { min_players: number; max_players: number }) =>
+  t.min_players === t.max_players ? `${t.min_players}` : `${t.min_players}~${t.max_players}`
+
+/** 全部作品（含下架），供下拉选择 */
+export function useAllTitles() {
+  return useQuery({
+    queryKey: ['gam', 'titles', 'all'],
+    queryFn: () => unwrap(api.GET('/api/v1/gam/titles', { params: { query: {} } }))
+  })
+}
+
+export function useTitle(id?: string) {
+  return useQuery({
+    queryKey: ['gam', 'title', id],
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET('/api/v1/gam/titles/{title_id}', { params: { path: { title_id: id! } } }))
+  })
+}
+
+export function useTerms() {
+  return useQuery({ queryKey: ['gam', 'terms'], queryFn: () => unwrap(api.GET('/api/v1/gam/vocabulary')) })
+}
+
+/** 货架的层（入库和归属只能选层） */
+export function useLayers() {
+  return useQuery({
+    queryKey: ['shelves'],
+    queryFn: () => unwrap(api.GET('/api/v1/str/shelves')),
+    select: (all) => all.filter((s) => s.parent_id).sort((a, b) => a.code.localeCompare(b.code))
+  })
+}

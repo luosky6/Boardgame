@@ -1008,6 +1008,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AssetTagIssueIn */
+        AssetTagIssueIn: {
+            /** Epc */
+            epc?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "NFC" | "QR" | "UHF";
+        };
+        /**
+         * AssetTagIssued
+         * @description NFC / QR 的明文链接只在发放时返回一次。
+         */
+        AssetTagIssued: {
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Epc */
+            epc?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "NFC" | "QR" | "UHF";
+            /**
+             * Tag Id
+             * Format: uuid
+             */
+            tag_id: string;
+            /** Token */
+            token?: string | null;
+            /** Url */
+            url?: string | null;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -1795,6 +1832,31 @@ export interface components {
             /** Zone */
             zone?: string | null;
         };
+        /** TagIssueIn */
+        TagIssueIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "QR" | "NFC";
+        };
+        /**
+         * TagIssued
+         * @description 明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。
+         */
+        TagIssued: {
+            /** Kind */
+            kind: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
+        };
         /** TagOut */
         TagOut: {
             /**
@@ -2148,68 +2210,6 @@ export interface components {
             tue?: components["schemas"]["DayHours"] | null;
             wed?: components["schemas"]["DayHours"] | null;
         };
-        /** TagIssueIn */
-        app__gam__schemas__TagIssueIn: {
-            /** Epc */
-            epc?: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "NFC" | "QR" | "UHF";
-        };
-        /**
-         * TagIssued
-         * @description NFC / QR 的明文链接只在发放时返回一次。
-         */
-        app__gam__schemas__TagIssued: {
-            /**
-             * Asset Id
-             * Format: uuid
-             */
-            asset_id: string;
-            /** Epc */
-            epc?: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "NFC" | "QR" | "UHF";
-            /**
-             * Tag Id
-             * Format: uuid
-             */
-            tag_id: string;
-            /** Token */
-            token?: string | null;
-            /** Url */
-            url?: string | null;
-        };
-        /** TagIssueIn */
-        app__str__schemas__TagIssueIn: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "QR" | "NFC";
-        };
-        /**
-         * TagIssued
-         * @description 明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。
-         */
-        app__str__schemas__TagIssued: {
-            /** Kind */
-            kind: string;
-            /**
-             * Table Id
-             * Format: uuid
-             */
-            table_id: string;
-            /** Token */
-            token: string;
-            /** Url */
-            url: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -2406,7 +2406,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__gam__schemas__TagIssueIn"];
+                "application/json": components["schemas"]["AssetTagIssueIn"];
             };
         };
         responses: {
@@ -2416,7 +2416,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__gam__schemas__TagIssued"];
+                    "application/json": components["schemas"]["AssetTagIssued"];
                 };
             };
             /** @description Validation Error */
@@ -4117,7 +4117,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__str__schemas__TagIssueIn"];
+                "application/json": components["schemas"]["TagIssueIn"];
             };
         };
         responses: {
@@ -4127,7 +4127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__str__schemas__TagIssued"];
+                    "application/json": components["schemas"]["TagIssued"];
                 };
             };
             /** @description Validation Error */
