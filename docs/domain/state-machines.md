@@ -93,7 +93,7 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| ON_SHELF | ON_TABLE | 扫盒子或从列表选择，登记到某桌 | 顾客（只能登记到自己已绑定的玩家所在的桌）；店员 `gam.placement.manage` | 目标桌有 OPEN 会话；扩展需要本桌已有兼容的基础版（AC-09），否则拒绝，店员可覆盖 ◐ | `GAME_PLACED` |
+| ON_SHELF | ON_TABLE | 扫盒子或从列表选择，登记到某桌 | 顾客（只能登记到自己已绑定的玩家所在的桌）；店员 `gam.placement.manage` | 目标桌有 OPEN 会话；扩展在本桌没有兼容的基础版时**只提示、不拒绝**（2026-12-06 确认，AC-09） | `GAME_PLACED` |
 | TO_RESHELVE | ON_TABLE | 同上：另一桌直接拿去（R29） | 同上 | 同上；对应的归位工单自动取消 | `GAME_PLACED` |
 | ON_TABLE | ON_TABLE | 改桌或修正桌号（R27） | 顾客或店员 | 目标桌有 OPEN 会话；旧记录结束（MOVED / CORRECTED），新建一条 | `GAME_MOVED` |
 | ON_TABLE / TO_RESHELVE | ON_SHELF | 归位 | **只有店员** `gam.reshelve`（R30） | — | `GAME_RESHELVED` |
@@ -171,7 +171,7 @@ stateDiagram-v2
 | 类型 | 何时打开 | 何时自动关闭 |
 |---|---|---|
 | DEBT 欠款 | `STAFF_CHECKOUT_DEBT` | 对应订单 `ORDER_PAID` |
-| OVERTIME_SEAT 超时未结账 | 玩家计时超过阈值，或营业结束时仍有计费中的玩家（阈值可配置 ◐） | 玩家关闭 |
+| OVERTIME_SEAT 超时未结账 | 营业结束时仍有计费中的玩家（2026-12-06 确认：默认只在打烊时提醒；"计时超过 N 小时也提醒"做成可配置，默认关闭） | 玩家关闭 |
 | RENTAL_OVERDUE 租借逾期 | S12 | S12 |
 | DEVICE_OFFLINE 设备离线 | IoT 轨道 | 设备恢复 |
 
