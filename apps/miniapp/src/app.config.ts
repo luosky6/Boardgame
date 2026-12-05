@@ -21,6 +21,8 @@ export default defineAppConfig({
       name: 'staff',
       pages: [
         'S01Tables/index',
+        'S02Register/index',
+        'S03Session/index',
         'S05Games/index',
         'S06Copy/index',
         'S07Checkout/index',

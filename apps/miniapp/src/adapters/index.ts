@@ -27,6 +27,6 @@ export const scan: ScanAdapter = isWeapp ? weappScan : mockScan
 export const notify: NotifyAdapter = isWeapp ? weappNotify : mockNotify
 export const track: TrackAdapter = isWeapp ? weappTrack : mockTrack
 
-export { clipboard, confirm, nav, request, storage, toast } from './platform'
-export type { HttpResponse } from './platform'
+export { clipboard, confirm, layout, nav, request, storage, toast } from './platform'
+export type { HttpResponse, MeasuredRect } from './platform'
 export type { AuthAdapter, NotifyAdapter, PayAdapter, ScanAdapter, TrackAdapter }

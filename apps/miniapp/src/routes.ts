@@ -14,6 +14,8 @@ export const ROUTES = {
   },
   staff: {
     S01Tables: '/staff/S01Tables/index',
+    S02Register: '/staff/S02Register/index',
+    S03Session: '/staff/S03Session/index',
     S05Games: '/staff/S05Games/index',
     S06Copy: '/staff/S06Copy/index',
     S07Checkout: '/staff/S07Checkout/index',

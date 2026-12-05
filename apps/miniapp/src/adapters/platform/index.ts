@@ -61,3 +61,25 @@ export async function request<T>(
   })
   return { status: res.statusCode, data: res.data }
 }
+
+export interface MeasuredRect {
+  id: string
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** 元素位置（相对视口），桌况拖动换桌时用来判断松手落在哪张桌卡上 */
+export const layout = {
+  measure: (selector: string): Promise<MeasuredRect[]> =>
+    new Promise((resolve) => {
+      Taro.createSelectorQuery()
+        .selectAll(selector)
+        .boundingClientRect()
+        .exec((res) => {
+          const rows = (res?.[0] ?? []) as Array<{ id: string; left: number; top: number; width: number; height: number }>
+          resolve(rows.map((r) => ({ id: r.id, left: r.left, top: r.top, width: r.width, height: r.height })))
+        })
+    })
+}
