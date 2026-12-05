@@ -10,7 +10,7 @@
 
 1. `service_status = MAINTENANCE` → **停用**
 2. 存在未关闭的桌位会话 → **占用**
-3. 其他 → **空闲**
+3. 其他 → **空闲**；空闲且有指定该桌的未到店预约时，显示为**已预定**（S7，见 §7）
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
@@ -137,10 +137,13 @@ stateDiagram-v2
 | 从 | 到 | 触发 | 操作者 | 事件 |
 |---|---|---|---|---|
 | — | PENDING | 创建预约；需要押金时等待支付 ◐ | 顾客 | `RESERVATION_CREATED` |
+| — | CONFIRMED | **店员代建预约**（电话预定）：填时间、人数、简短备注（不写电话号码等个人资料），可以指定桌位；不收押金 | 店员 `rsv.manage` | `RESERVATION_CREATED` + `RESERVATION_CONFIRMED` |
 | PENDING | CONFIRMED | 押金已付，或无需押金 / 店员确认 ◐ | 系统 / 店员 `rsv.manage` | `RESERVATION_CONFIRMED` |
 | PENDING / CONFIRMED | CANCELLED | 顾客或店员取消（押金退还规则 D5） | 顾客 / 店员 | `RESERVATION_CANCELLED` |
 | CONFIRMED | ARRIVED | 锁桌时关联了这条预约 | 系统（订阅 `TABLE_LOCKED`） | `RESERVATION_ARRIVED` |
-| CONFIRMED | NO_SHOW | 超过保留时间未到（时长可配置 ◐），释放预留桌位 | 系统 | `RESERVATION_NO_SHOW` |
+| CONFIRMED | NO_SHOW | 超过预约时间 N 分钟未到（N 可配置 ◐），自动取消并释放预留桌位，提醒店员 | 系统 | `RESERVATION_NO_SHOW` |
+
+**预留桌位**（2026-12-06 决定，S7 实现）：指定了桌位的 CONFIRMED 预约，在桌况上把该桌显示为"已预定 19:00"（展示状态，由预约推导，桌位表不存）。店员**仍可以给别的客人登记到这张桌**，但要二次确认（"此桌 19:00 已预定，确定继续？"）；预约的客人到店时，店员登记时关联这条预约（RSV-02）。
 
 ## 8. 拼团 `party`
 
