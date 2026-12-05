@@ -11,7 +11,7 @@ from app.plt.models import AuditLog
 from app.plt.service import audit, config
 
 T0 = datetime(2026, 12, 1, tzinfo=UTC)
-ACTOR = Principal(actor_type="STAFF", actor_id="s1")
+ACTOR = Principal(actor_type="USER", actor_id="s1")
 
 
 async def test_audit_record_redacts_personal_fields():

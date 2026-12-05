@@ -5,6 +5,7 @@ description = "桌游店数字化运营系统后端（模块化单体）"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "cryptography>=51.0.1",
     "fastapi>=0.165.1",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
