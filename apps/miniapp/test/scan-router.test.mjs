@@ -23,7 +23,15 @@ test('前缀码：后台登录、邀请、身份码保留原文交给后端校�
 })
 
 test('无法识别：桌号明文、其他路径、非法令牌', () => {
-  for (const v of ['T001', 'https://x.com/g/abc12345', 'https://x.com/t/短', 'https://x.com/t/a/b', '']) {
+  for (const v of ['T001', 'https://x.com/x/abc12345', 'https://x.com/t/短', 'https://x.com/t/a/b', '']) {
     assert.equal(parseScan(v).kind, 'unknown')
   }
+})
+
+test('S3 盒子链接：/g/<token> 解析为桌游', () => {
+  for (const url of [`http://localhost:8080/g/${TOKEN}`, `https://store.example.com/g/${TOKEN}/?from=nfc`, `/g/${TOKEN}`]) {
+    assert.deepEqual(parseScan(url), { kind: 'game', token: TOKEN })
+  }
+  assert.equal(parseScan('https://store.example.com/g/短').kind, 'unknown')
+  assert.equal(parseScan(`https://store.example.com/x/${TOKEN}`).kind, 'unknown')
 })
