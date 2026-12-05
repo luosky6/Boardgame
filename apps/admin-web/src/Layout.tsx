@@ -1,20 +1,30 @@
-import { Outlet, useLocation, useNavigate } from 'react-router'
-import { Layout as TLayout, Menu } from 'tdesign-react'
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { Button, Layout as TLayout, Loading, Menu, Space } from 'tdesign-react'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
+import { useLogout, useSession } from './session'
 
 const { Header, Aside, Content } = TLayout
 
-/** 左侧菜单 + 顶部栏（门店、当前用户、消息中心；S1 为占位） */
+/** 左侧菜单（按权限点过滤）+ 顶部栏。未登录跳到扫码登录页。 */
 export function Layout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const active = pathname.split('/')[1] || 'overview'
+  const { token, session, loading, error, can } = useSession()
+  const logout = useLogout()
+  if (!token || error) return <Navigate to='/login' replace />
+  if (loading || !session) return <Loading fullscreen />
+
+  const items = MENU.filter((m) => can(m.perm))
+  const active = pathname.split('/')[1]
+  if (!active || !items.some((m) => m.path === active)) {
+    return items.length ? <Navigate to={`/${items[0].path}`} replace /> : <Navigate to='/login' replace />
+  }
   return (
     <TLayout style={{ minHeight: '100vh' }}>
       <Aside>
         <Menu value={active} onChange={(v) => navigate(`/${v}`)} logo={<strong style={{ paddingLeft: 16 }}>桌游店后台</strong>}>
-          {MENU.map((m) => (
+          {items.map((m) => (
             <Menu.MenuItem key={m.path} value={m.path}>
               {m.title}
             </Menu.MenuItem>
@@ -23,12 +33,16 @@ export function Layout() {
       </Aside>
       <TLayout>
         <Header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
-          <span>门店：S001（占位）</span>
-          <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <span>门店：S001</span>
+          <Space align='center'>
             <HealthTag />
-            <span>消息中心（占位）</span>
-            <span>未登录（S2 接入）</span>
-          </span>
+            <span>
+              {session.staff?.display_name}（{session.staff?.role_name}）
+            </span>
+            <Button variant='text' onClick={logout}>
+              退出
+            </Button>
+          </Space>
         </Header>
         <Content style={{ padding: 24 }}>
           <Outlet />
