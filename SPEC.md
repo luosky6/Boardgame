@@ -1,6 +1,6 @@
 # 桌游店数字化运营系统 — 项目总纲（SPEC）
 
-> 版本：v1.15-draft · 更新：2026-12-05
+> 版本：v1.16-draft · 更新：2026-12-06
 > 本文件是项目**唯一总纲**，负责说明"做什么、为什么、做到哪"；规则和设计细节放在 `docs/` 子文档中，这里只保留摘要和链接。
 > 需求、规则或架构有变更时，先改本文件或对应的子文档，再开发。
 
@@ -454,3 +454,4 @@ docs/
 | v1.13-draft | 2026-12-05 | S2 实现完成：erd.md 补充 IAM 会话、身份码、邀请码、后台登录票据和 STR 桌型表；events.md 新增 IAM / STR 事件；[接口约定](docs/architecture/api-conventions.md)补充鉴权、令牌类接口的幂等例外和列表分页；计划外改动见 [tasks](docs/slices/S2/tasks.md)。业务规则无变化 |
 | v1.14-draft | 2026-12-05 | S3 规格冻结：扩展作为作品挂在基础作品下（统一 assets.md 与 erd.md，erd §4 去掉 `is_expansion` 和 `EXPANSION_OF`）；难度为 1~5 整数，机制和推荐标签用词表；批量导入为 UTF-8 CSV 一行一盒；顾客端 C-02、C-03 基础版并入 S3 |
 | v1.15-draft | 2026-12-05 | S3 实现完成：erd.md §4 补 `tag_credential.value`、`import_batch.file_sha256`、`game_copy.note`；events.md 新增 `ASSET_TAG_BOUND` / `ASSET_TAG_REVOKED` / `GAME_CATALOG_IMPORTED`；[接口约定](docs/architecture/api-conventions.md)补充盒子标签 `/g/<令牌>`；批量导入增加可选列（别名、封面图链接、规则简介）；种子数据可从集石（本机，不进仓库）或 BGG 生成真实桌游目录，缺省为虚构数据（S3 Q6 修订）。计划外改动见 [tasks](docs/slices/S3/tasks.md) |
+| v1.16-draft | 2026-12-06 | S4 规格冻结、方案审核；营业会话改为**座位模型**：锁桌时按桌位容量生成座位，店员把已到的人对应的座位设为已入桌并开始计时，顾客扫码只选座位绑定（已入桌的继承开始时间，空座从绑定时计时），后来的人由店员设为已入桌或自己绑定空座（core-flow R1/R3/R4/R6、state-machines §2 新增 EMPTY、erd §3） |

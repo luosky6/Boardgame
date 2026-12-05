@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,10 +17,11 @@ RELEASED = "RELEASED"
 ALL_CLOSED = "ALL_CLOSED"
 MOVED_OUT = "MOVED_OUT"
 
-# 席位（state-machines §2；QUOTED / CLOSED / CLOSED_WITH_DEBT 在 S5 加入）
-ACTIVE = "ACTIVE"
+# 席位 = 座位（state-machines §2；QUOTED / CLOSED / CLOSED_WITH_DEBT 在 S5 加入）
+EMPTY = "EMPTY"  # 空座：已锁定、无人入座、不计时
+ACTIVE = "ACTIVE"  # 已入桌、计时中
 REMOVED = "REMOVED"
-SEAT_STATUSES = (ACTIVE, REMOVED)
+SEAT_STATUSES = (EMPTY, ACTIVE, REMOVED)
 # 计费中的状态：S5 加 QUOTED，同时重建 uq_seat_user_billing
 BILLING_STATUSES = (ACTIVE,)
 
@@ -28,6 +29,9 @@ LOCK = "LOCK"
 ADDED = "ADDED"
 JOIN = "JOIN"
 ORIGINS = (LOCK, ADDED, JOIN)
+
+# 移除的座位类型
+CLOSE_REMOVED = "REMOVED"
 
 # 席位时间线
 EV_ADDED = "ADDED"
@@ -91,7 +95,11 @@ class TableSession(Base):
 
 
 class Seat(Base):
-    """席位：一个人的计时单位。user_id 为空 = 同行人（挂在 payer_user_id 名下）。"""
+    """席位 = 桌上的座位，一个人的计时单位。
+
+    空座（EMPTY）不计时；已入桌（ACTIVE）从 started_at 计时。user_id 为空的已入桌座位是同行人，
+    挂在 payer_user_id 名下；已绑定用户的座位 payer_user_id 是本人。
+    """
 
     __tablename__ = "seat"
     __table_args__ = (
@@ -99,7 +107,20 @@ class Seat(Base):
         CheckConstraint(_in("origin", ORIGINS), name="origin"),
         CheckConstraint("seq_no >= 1", name="seq_no"),
         CheckConstraint("(user_id IS NULL) = (claimed_at IS NULL)", name="claimed"),
-        UniqueConstraint("table_session_id", "seq_no"),
+        CheckConstraint(
+            f"(status = '{EMPTY}') = (origin IS NULL)"
+            f" AND (status = '{EMPTY}') = (started_at IS NULL)"
+            f" AND (status <> '{EMPTY}' OR user_id IS NULL)",
+            name="empty",
+        ),
+        # 未移除的座位号不重复
+        Index(
+            "uq_seat_session_seq",
+            "table_session_id",
+            "seq_no",
+            unique=True,
+            postgresql_where=text(f"status <> '{REMOVED}'"),
+        ),
         # 一个用户最多一个计费中的席位（R5）
         Index(
             "uq_seat_user_billing",
@@ -115,11 +136,11 @@ class Seat(Base):
     store_id: Mapped[uuid.UUID]
     table_session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.table_session.id"))
     seq_no: Mapped[int]
-    origin: Mapped[str] = mapped_column(String(16))
-    status: Mapped[str] = mapped_column(String(24), server_default=ACTIVE)
+    origin: Mapped[str | None] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(24), server_default=EMPTY)
     user_id: Mapped[uuid.UUID | None]
     claimed_at: Mapped[datetime | None]
-    started_at: Mapped[datetime]
+    started_at: Mapped[datetime | None]
     payer_user_id: Mapped[uuid.UUID | None]
     billing_end_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
