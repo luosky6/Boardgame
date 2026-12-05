@@ -15,6 +15,12 @@ from app.mbr.service.memberships import (
 )
 from app.mbr.service.panel import member_panel
 from app.mbr.service.products import create_product, list_products
+from app.mbr.service.reports import (
+    LedgerEntry,
+    ledger_entries,
+    memberships_by_orders,
+    wallet_totals,
+)
 from app.mbr.service.wallet import (
     PayPlan,
     WalletDebit,
@@ -32,6 +38,10 @@ from app.mbr.service.wallet import (
 
 __all__ = [
     "BenefitConfig",
+    "LedgerEntry",
+    "ledger_entries",
+    "memberships_by_orders",
+    "wallet_totals",
     "MemberBenefit",
     "MemberPanel",
     "PayPlan",

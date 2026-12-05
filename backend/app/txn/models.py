@@ -461,3 +461,83 @@ class Refund(Base):
     created_at: Mapped[datetime]
     created_by: Mapped[uuid.UUID | None]
     completed_at: Mapped[datetime | None]
+
+
+# 对账（S5d，spec §4.1）
+RECON_CHANNELS = (WECHAT, VOUCHER, CASH, OTHER_OFFLINE)
+RECON_IMPORT = "IMPORT"  # 导入对方账单
+RECON_COUNT = "COUNT"  # 录入清点金额
+RECON_BALANCED = "BALANCED"
+RECON_HAS_DIFF = "HAS_DIFF"
+RECON_RESOLVED = "RESOLVED"
+ITEM_PAY = "PAY"
+ITEM_REFUND = "REFUND"
+ITEM_VOUCHER = "VOUCHER"
+ITEM_TOTAL = "TOTAL"
+MATCHED = "MATCHED"
+AMOUNT_MISMATCH = "AMOUNT_MISMATCH"
+ONLY_EXTERNAL = "ONLY_EXTERNAL"
+ONLY_INTERNAL = "ONLY_INTERNAL"
+
+
+class ReconciliationBatch(Base):
+    """一次对账：某渠道某营业日。同渠道同日可多次，以最新为准。"""
+
+    __tablename__ = "reconciliation_batch"
+    __table_args__ = (
+        CheckConstraint(_in("channel", RECON_CHANNELS), name="channel"),
+        CheckConstraint(_in("source", (RECON_IMPORT, RECON_COUNT)), name="source"),
+        CheckConstraint(
+            _in("status", (RECON_BALANCED, RECON_HAS_DIFF, RECON_RESOLVED)), name="status"
+        ),
+        CheckConstraint(
+            "(channel = 'VOUCHER') = (platform IS NOT NULL)", name="platform_for_voucher"
+        ),
+        Index("ix_reconciliation_batch_day", "store_id", "business_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    channel: Mapped[str] = mapped_column(String(16))
+    platform: Mapped[str | None] = mapped_column(String(16))
+    business_day: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16))
+    internal_fen: Mapped[int]
+    external_fen: Mapped[int]
+    matched_count: Mapped[int]
+    diff_count: Mapped[int]
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+
+
+class ReconciliationItem(Base):
+    """一条比对结果。处理差异只填说明，不改任何订单或资金。"""
+
+    __tablename__ = "reconciliation_item"
+    __table_args__ = (
+        CheckConstraint(
+            _in("kind", (ITEM_PAY, ITEM_REFUND, ITEM_VOUCHER, ITEM_TOTAL)), name="kind"
+        ),
+        CheckConstraint(
+            _in("result", (MATCHED, AMOUNT_MISMATCH, ONLY_EXTERNAL, ONLY_INTERNAL)),
+            name="result",
+        ),
+        Index("ix_reconciliation_item_batch", "batch_id", "seq"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.reconciliation_batch.id"))
+    seq: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(8))
+    result: Mapped[str] = mapped_column(String(16))
+    ref_id: Mapped[uuid.UUID | None]
+    order_id: Mapped[uuid.UUID | None]
+    external_ref: Mapped[str | None] = mapped_column(String(64))
+    internal_fen: Mapped[int | None]
+    external_fen: Mapped[int | None]
+    resolved_at: Mapped[datetime | None]
+    resolved_by: Mapped[uuid.UUID | None]
+    resolution_note: Mapped[str | None] = mapped_column(String(200))

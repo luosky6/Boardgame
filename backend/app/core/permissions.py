@@ -45,6 +45,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("txn.pricing.manage", "价格版本、促销、优惠券、商品、团购券类型", "交易", False),
     _P("txn.voucher.redeem", "核销团购券", "交易", True),
     _P("txn.finance.view", "订单、支付、对账", "交易", False),
+    _P("txn.reconcile", "新建对账、处理对账差异", "交易", False),
     # MBR 会员
     _P("mbr.student.verify", "学生资格核验", "会员", True),
     _P("mbr.product.manage", "会员产品、权益版本", "会员", False),

@@ -1821,6 +1821,166 @@
         "title": "CustomerBindIn",
         "type": "object"
       },
+      "DailyReport": {
+        "description": "一天（或合计）的收入与收款。负数项（优惠、退款）按负数给出。",
+        "properties": {
+          "adjustment_fen": {
+            "default": 0,
+            "title": "Adjustment Fen",
+            "type": "integer"
+          },
+          "business_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Day"
+          },
+          "collected": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Collected",
+            "type": "object"
+          },
+          "debt_new_fen": {
+            "default": 0,
+            "title": "Debt New Fen",
+            "type": "integer"
+          },
+          "debt_repaid_fen": {
+            "default": 0,
+            "title": "Debt Repaid Fen",
+            "type": "integer"
+          },
+          "member_discount_fen": {
+            "default": 0,
+            "title": "Member Discount Fen",
+            "type": "integer"
+          },
+          "membership_fen": {
+            "default": 0,
+            "title": "Membership Fen",
+            "type": "integer"
+          },
+          "membership_sales_fen": {
+            "default": 0,
+            "title": "Membership Sales Fen",
+            "type": "integer"
+          },
+          "product_fen": {
+            "default": 0,
+            "title": "Product Fen",
+            "type": "integer"
+          },
+          "refund_fen": {
+            "default": 0,
+            "title": "Refund Fen",
+            "type": "integer"
+          },
+          "revenue_fen": {
+            "default": 0,
+            "title": "Revenue Fen",
+            "type": "integer"
+          },
+          "seat_time_fen": {
+            "default": 0,
+            "title": "Seat Time Fen",
+            "type": "integer"
+          },
+          "topup_bonus_fen": {
+            "default": 0,
+            "title": "Topup Bonus Fen",
+            "type": "integer"
+          },
+          "topup_principal_fen": {
+            "default": 0,
+            "title": "Topup Principal Fen",
+            "type": "integer"
+          },
+          "voucher_diff_fen": {
+            "default": 0,
+            "title": "Voucher Diff Fen",
+            "type": "integer"
+          },
+          "wallet_bonus_fen": {
+            "default": 0,
+            "title": "Wallet Bonus Fen",
+            "type": "integer"
+          },
+          "wallet_discount_fen": {
+            "default": 0,
+            "title": "Wallet Discount Fen",
+            "type": "integer"
+          },
+          "wallet_refund_fen": {
+            "default": 0,
+            "title": "Wallet Refund Fen",
+            "type": "integer"
+          },
+          "wallet_spend_bonus_fen": {
+            "default": 0,
+            "title": "Wallet Spend Bonus Fen",
+            "type": "integer"
+          },
+          "wallet_spend_principal_fen": {
+            "default": 0,
+            "title": "Wallet Spend Principal Fen",
+            "type": "integer"
+          },
+          "wallet_void_fen": {
+            "default": 0,
+            "title": "Wallet Void Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_day"
+        ],
+        "title": "DailyReport",
+        "type": "object"
+      },
+      "DailyReportOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DailyReport"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "debt_outstanding_fen": {
+            "title": "Debt Outstanding Fen",
+            "type": "integer"
+          },
+          "total": {
+            "$ref": "#/components/schemas/DailyReport"
+          },
+          "wallet_bonus_fen": {
+            "title": "Wallet Bonus Fen",
+            "type": "integer"
+          },
+          "wallet_principal_fen": {
+            "title": "Wallet Principal Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "total",
+          "wallet_principal_fen",
+          "wallet_bonus_fen",
+          "debt_outstanding_fen"
+        ],
+        "title": "DailyReportOut",
+        "type": "object"
+      },
       "DayHours": {
         "additionalProperties": false,
         "properties": {
@@ -3563,6 +3723,52 @@
         "title": "PaymentOut",
         "type": "object"
       },
+      "PaymentRow": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "by_staff": {
+            "title": "By Staff",
+            "type": "boolean"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_code": {
+            "title": "Order Code",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_code",
+          "channel",
+          "amount_fen",
+          "confirmed_at",
+          "by_staff"
+        ],
+        "title": "PaymentRow",
+        "type": "object"
+      },
       "PaymentStatusOut": {
         "properties": {
           "amount_fen": {
@@ -4052,6 +4258,394 @@
         "title": "ReasonIn",
         "type": "object"
       },
+      "ReconBatchBrief": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "diff_count": {
+            "title": "Diff Count",
+            "type": "integer"
+          },
+          "external_fen": {
+            "title": "External Fen",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "internal_fen": {
+            "title": "Internal Fen",
+            "type": "integer"
+          },
+          "matched_count": {
+            "title": "Matched Count",
+            "type": "integer"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "platform",
+          "business_day",
+          "source",
+          "status",
+          "internal_fen",
+          "external_fen",
+          "matched_count",
+          "diff_count",
+          "created_at"
+        ],
+        "title": "ReconBatchBrief",
+        "type": "object"
+      },
+      "ReconBatchOut": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "diff_count": {
+            "title": "Diff Count",
+            "type": "integer"
+          },
+          "external_fen": {
+            "title": "External Fen",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "internal_fen": {
+            "title": "Internal Fen",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReconItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "matched_count": {
+            "title": "Matched Count",
+            "type": "integer"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "platform",
+          "business_day",
+          "source",
+          "status",
+          "internal_fen",
+          "external_fen",
+          "matched_count",
+          "diff_count",
+          "created_at",
+          "items"
+        ],
+        "title": "ReconBatchOut",
+        "type": "object"
+      },
+      "ReconIn": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "WECHAT",
+              "VOUCHER",
+              "CASH",
+              "OTHER_OFFLINE"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "counted_fen": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted Fen"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9_]{1,16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "rows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReconRowIn"
+            },
+            "maxItems": 5000,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "channel",
+          "business_day"
+        ],
+        "title": "ReconIn",
+        "type": "object"
+      },
+      "ReconItemOut": {
+        "properties": {
+          "external_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Fen"
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "internal_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Fen"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "order_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Code"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "kind",
+          "result",
+          "ref_id",
+          "order_id",
+          "external_ref",
+          "internal_fen",
+          "external_fen",
+          "resolved_at",
+          "resolution_note"
+        ],
+        "title": "ReconItemOut",
+        "type": "object"
+      },
+      "ReconResolveIn": {
+        "properties": {
+          "note": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "ReconResolveIn",
+        "type": "object"
+      },
+      "ReconRowIn": {
+        "description": "对方账单的一行。微信：PAY / REFUND + 单号；团购：VOUCHER + 券码，金额为结算价。",
+        "properties": {
+          "amount_fen": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "PAY",
+              "REFUND",
+              "VOUCHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "amount_fen"
+        ],
+        "title": "ReconRowIn",
+        "type": "object"
+      },
       "RefundIn": {
         "properties": {
           "amount_fen": {
@@ -4225,6 +4819,70 @@
           "completed_at"
         ],
         "title": "RefundOut",
+        "type": "object"
+      },
+      "RefundRow": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_code": {
+            "title": "Order Code",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "order_code",
+          "channel",
+          "amount_fen",
+          "status",
+          "reason",
+          "created_at",
+          "completed_at"
+        ],
+        "title": "RefundRow",
         "type": "object"
       },
       "RegisterIn": {
@@ -13674,6 +14332,115 @@
         ]
       }
     },
+    "/api/v1/txn/me/orders": {
+      "get": {
+        "operationId": "my_orders_api_v1_txn_me_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderBrief"
+                  },
+                  "title": "Response My Orders Api V1 Txn Me Orders Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Orders",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/me/orders/{order_id}": {
+      "get": {
+        "operationId": "my_order_api_v1_txn_me_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Order",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
     "/api/v1/txn/member-pricing": {
       "get": {
         "operationId": "get_member_pricing_api_v1_txn_member_pricing_get",
@@ -14515,6 +15282,88 @@
         ]
       }
     },
+    "/api/v1/txn/payments": {
+      "get": {
+        "operationId": "list_payments_api_v1_txn_payments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "business_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentRow"
+                  },
+                  "title": "Response List Payments Api V1 Txn Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Payments",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
     "/api/v1/txn/payments/{payment_id}": {
       "get": {
         "operationId": "payment_status_api_v1_txn_payments__payment_id__get",
@@ -14896,6 +15745,394 @@
           }
         },
         "summary": "Retire Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/reconciliation-items/{item_id}/resolve": {
+      "post": {
+        "operationId": "resolve_reconciliation_item_api_v1_txn_reconciliation_items__item_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Reconciliation Item",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/reconciliations": {
+      "get": {
+        "operationId": "list_reconciliations_api_v1_txn_reconciliations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "business_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReconBatchBrief"
+                  },
+                  "title": "Response List Reconciliations Api V1 Txn Reconciliations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reconciliations",
+        "tags": [
+          "txn"
+        ]
+      },
+      "post": {
+        "operationId": "create_reconciliation_api_v1_txn_reconciliations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Reconciliation",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/reconciliations/{batch_id}": {
+      "get": {
+        "operationId": "get_reconciliation_api_v1_txn_reconciliations__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Reconciliation",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/refunds": {
+      "get": {
+        "operationId": "list_refunds_api_v1_txn_refunds_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "business_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RefundRow"
+                  },
+                  "title": "Response List Refunds Api V1 Txn Refunds Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Refunds",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/reports/daily": {
+      "get": {
+        "operationId": "daily_report_api_v1_txn_reports_daily_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily Report",
         "tags": [
           "txn"
         ]
