@@ -136,7 +136,7 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 事件 |
 |---|---|---|---|---|
-| — | PENDING | 创建预约；需要押金时等待支付 ◐ | 顾客 | `RESERVATION_CREATED` |
+| — | PENDING | 创建预约；需要押金时等待支付（押金默认不收） | 顾客 | `RESERVATION_CREATED` |
 | — | CONFIRMED | **店员代建预约**（电话预定）：填时间、人数、简短备注（不写电话号码等个人资料），可以指定桌位；不收押金 | 店员 `rsv.manage` | `RESERVATION_CREATED` + `RESERVATION_CONFIRMED` |
 | PENDING | CONFIRMED | 押金已付，或无需押金 / 店员确认 ◐ | 系统 / 店员 `rsv.manage` | `RESERVATION_CONFIRMED` |
 | PENDING / CONFIRMED | CANCELLED | 顾客或店员取消（押金退还规则 D5） | 顾客 / 店员 | `RESERVATION_CANCELLED` |
@@ -152,8 +152,8 @@ stateDiagram-v2
 | — | OPEN | 发起拼团 | `PARTY_CREATED` |
 | OPEN | FULL | 人数达到上限（自动） | `PARTY_JOINED` |
 | FULL | OPEN | 有人退出 | `PARTY_LEFT` |
-| OPEN / FULL | CONFIRMED | 成团：达到最低人数后由发起人确认，或到截止时间自动判断 ◐ | `PARTY_CONFIRMED` |
-| OPEN / FULL / CONFIRMED | CANCELLED | 发起人或店员取消；截止时人数不足 ◐ | `PARTY_CANCELLED` |
+| OPEN / FULL | CONFIRMED | 成团：达到最低人数时自动成团（2026-12-06 确认） | `PARTY_CONFIRMED` |
+| OPEN / FULL / CONFIRMED | CANCELLED | 发起人或店员取消；截止时人数不足自动取消并通知成员（2026-12-06 确认） | `PARTY_CANCELLED` |
 | CONFIRMED | COMPLETED | 锁桌时关联了这个拼团 | `PARTY_ARRIVED` |
 
 ## 9. 工单 `service_ticket`
