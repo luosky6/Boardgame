@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订SES、TXN 接口说明） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -64,9 +64,11 @@ IOT ──► GAM（在桌登记接口）
 | `is_user_at_table(user_id, table_id)` | 用户是否在这张桌绑定了计费中的玩家（GAM 用来校验顾客登记在桌） |
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
-| `register_bind_check(fn)` | 绑定前的检查钩子，其他模块注册（S5 起 TXN 注册"有欠款不能绑定"，R18），返回错误时 409 `SES_BIND_BLOCKED` |
+| `register_bind_check(fn)` | 绑定前的检查钩子，返回错误时 409 `SES_BIND_BLOCKED` |
+| `start_checkout` / `cancel_checkout` / `renew_quote` / `get_checkout` / `list_open_checkouts` | 结账单（S5a，店员接口调用） |
+| `close_with_debt` / `write_off` | 代结账转欠款、登记坏账（S5a） |
 
-SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计时不能注销"的检查（`app/ses/hooks.py`）。
+SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计时不能注销"的检查，并注册"有欠款不能绑定"（调用 `txn.has_outstanding_debt`，R18）和 `ORDER_PAID` 的订阅者 `ses.checkout`（结账订单付清 → 关闭玩家、完成结账、释放桌位），都在 `app/ses/hooks.py`。依赖方向始终是 SES → TXN：TXN 不知道 SES 的存在。
 
 ### GAM 桌游资产
 
@@ -85,12 +87,12 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 
 | 方法 | 用途 |
 |---|---|
-| `quote(store_id, bill_to_user_id, seat_items, at, pay_with_wallet)` | 生成报价订单。`seat_items` 由 SES 传入：每个玩家的分段（桌位、起止时间）、绑定的用户（可空，会员价按配置取玩家本人或付款的用户）；TXN 向 STR 查询桌型，不读 SES 的表 |
-| `requote(order_id, at)` | 作废旧订单，生成新报价 |
-| `void(order_id, reason)` | 作废订单 |
-| `create_debt_order(...)` | 代结账，生成 OUTSTANDING 订单 |
-| `has_outstanding_debt(user_id)` | 是否有欠款（绑定玩家前校验） |
-| `get_order(order_id)` | 订单摘要 |
+| `quote(checkout_id, items, actor)` | 生成报价订单（一张结账单一张订单，每个玩家一行）。`items` 是 `SeatQuoteItem`（玩家 ID、访客编号、绑定的用户、分段 `SeatSegment(table_id, start, end)`），由 SES 从玩家时间线推出；TXN 向 STR 查桌型、营业日和打烊时刻，不读 SES 的表。S5b 加会员权益和储值参数 |
+| `void_order(order_id, reason)` | 作废报价（取消结账、重新报价）；有付款或进行中的线上支付时 409 `TXN_ORDER_HAS_PAYMENT` |
+| `create_debt_orders(items)` / `create_write_off_orders(items)` | 代结账转欠款（每个玩家一张 OUTSTANDING 订单）、登记坏账（WRITTEN_OFF 订单） |
+| `has_outstanding_debt(user_id)` / `list_debts(user_id)` | 是否有欠款、欠款列表 |
+| `get_order(order_id)` | 订单详情 |
+| `list_versions` / `create_version` / `publish_version` | 价格版本（种子数据用；后台走 TXN 自己的接口） |
 
 ### MBR 会员
 
