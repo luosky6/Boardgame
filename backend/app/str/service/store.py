@@ -69,6 +69,7 @@ async def update_store(
     store.contact_phone = data.contact_phone
     store.business_hours = data.business_hours.to_json()
     store.business_day_cutoff = data.business_day_cutoff
+    store.quote_hold_minutes = data.quote_hold_minutes
     store.version += 1
     store.updated_at = clock.now()
     await session.flush()

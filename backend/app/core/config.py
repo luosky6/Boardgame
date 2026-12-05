@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     admin_session_hours: int = 12
     # 对外访问地址：桌位标签链接等使用（正式环境是 https 域名）
     public_base_url: str = "http://localhost:8080"
+    # 支付适配器（mock 仅限开发 / 测试环境）；线上支付多久没回调就关闭
+    pay_provider: str = "mock"
+    pay_timeout_minutes: int = 5
 
     @field_validator("app_secret", mode="before")
     @classmethod
@@ -67,6 +70,8 @@ class Settings(BaseSettings):
             raise RuntimeError("生产环境必须设置 APP_SECRET（至少 32 个字符的随机值）")
         if self.wechat_auth_adapter == "mock":
             raise RuntimeError("生产环境不能使用模拟登录（WECHAT_AUTH_ADAPTER=mock）")
+        if self.pay_provider == "mock":
+            raise RuntimeError("生产环境不能使用模拟支付（PAY_PROVIDER=mock）")
 
 
 @lru_cache

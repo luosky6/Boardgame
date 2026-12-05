@@ -25,6 +25,7 @@ from app.plt import api as plt_api
 from app.ses import api as ses_api
 from app.ses import hooks as _ses_hooks  # noqa: F401 — 注册停用 / 注销检查
 from app.str import api as str_api
+from app.txn import api as txn_api
 
 logger = logging.getLogger("app.access")
 
@@ -87,10 +88,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(str_api.router)
     app.include_router(gam_api.router)
     app.include_router(ses_api.router)
+    app.include_router(txn_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 
         app.include_router(dev_api.router)
+        from app.txn import dev_api as txn_dev_api
+
+        app.include_router(txn_dev_api.router)
     return app
 
 

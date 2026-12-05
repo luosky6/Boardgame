@@ -21,7 +21,10 @@ class Store(Base):
     """门店。S1 起门店 ID 由编号生成（app.core.store.store_id_for_code）。"""
 
     __tablename__ = "store"
-    __table_args__ = {"schema": SCHEMA}
+    __table_args__ = (
+        CheckConstraint("quote_hold_minutes BETWEEN 1 AND 120", name="quote_hold_minutes"),
+        {"schema": SCHEMA},
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(16), unique=True)
@@ -33,6 +36,8 @@ class Store(Base):
     business_hours: Mapped[dict[str, Any]]
     # 营业日切日时刻：早于它的时刻算前一个营业日（billing-rules §2.2）
     business_day_cutoff: Mapped[time] = mapped_column(Time, server_default=text("'06:00'"))
+    # 结账报价保留分钟数（core-flow R12，默认 10）
+    quote_hold_minutes: Mapped[int] = mapped_column(server_default="10")
     version: Mapped[int] = mapped_column(server_default="1")
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(server_default=text("now()"))

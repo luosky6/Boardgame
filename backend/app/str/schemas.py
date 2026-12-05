@@ -29,6 +29,7 @@ class StoreOut(_Out):
     contact_phone: str | None
     business_hours: WeeklyHours
     business_day_cutoff: time
+    quote_hold_minutes: int
     version: int
 
 
@@ -38,6 +39,7 @@ class StoreUpdate(BaseModel):
     contact_phone: Annotated[str, StringConstraints(max_length=32)] | None = None
     business_hours: WeeklyHours
     business_day_cutoff: time
+    quote_hold_minutes: Annotated[int, Field(ge=1, le=120)] = 10
     version: int
 
 

@@ -17,14 +17,28 @@ RELEASED = "RELEASED"
 ALL_CLOSED = "ALL_CLOSED"
 MOVED_OUT = "MOVED_OUT"
 
-# 玩家（state-machines §2；QUOTED / CLOSED / CLOSED_WITH_DEBT / WRITTEN_OFF 在 S5 加入）
+# 玩家（state-machines §2）
 ACTIVE = "ACTIVE"  # 计时中
+QUOTED = "QUOTED"  # 在结账单里，已报价待支付
+CLOSED = "CLOSED"  # 已结账
+CLOSED_WITH_DEBT = "CLOSED_WITH_DEBT"  # 代结账转欠款
+WRITTEN_OFF = "WRITTEN_OFF"  # 登记坏账
 REMOVED = "REMOVED"  # 登记错，移除，不收费
-SEAT_STATUSES = (ACTIVE, REMOVED)
-# 计费中的状态：S5 加 QUOTED，同时重建 uq_seat_user_billing
-BILLING_STATUSES = (ACTIVE,)
+SEAT_STATUSES = (ACTIVE, QUOTED, CLOSED, CLOSED_WITH_DEBT, WRITTEN_OFF, REMOVED)
+# 计费中的状态：仍占用桌位、仍算"一人一个计费中玩家"（R5）
+BILLING_STATUSES = (ACTIVE, QUOTED)
 
-CLOSE_REMOVED = "REMOVED"  # close_type：登记错移除，不收费
+# close_type
+CLOSE_REMOVED = "REMOVED"  # 登记错移除，不收费
+CLOSE_PAID = "PAID"
+CLOSE_DEBT = "DEBT"
+CLOSE_WRITTEN_OFF = "WRITTEN_OFF"
+CLOSE_TYPES = (CLOSE_REMOVED, CLOSE_PAID, CLOSE_DEBT, CLOSE_WRITTEN_OFF)
+
+# 结账单（state-machines §5）
+CHECKOUT_OPEN = "OPEN"
+CHECKOUT_CANCELLED = "CANCELLED"
+CHECKOUT_COMPLETED = "COMPLETED"
 
 # 绑定方式
 BY_STAFF = "STAFF"
@@ -41,6 +55,9 @@ EV_REMOVED = "REMOVED"
 EV_MOVED_IN = "MOVED_IN"
 EV_MOVED_OUT = "MOVED_OUT"
 EV_START_CORRECTED = "START_CORRECTED"
+EV_QUOTED = "QUOTED"  # 被选进结账单
+EV_QUOTE_CANCELLED = "QUOTE_CANCELLED"  # 取消结账，继续计时
+EV_CLOSED = "CLOSED"  # 结账 / 代结账 / 坏账
 SEAT_EVENT_TYPES = (
     EV_ADDED,
     EV_BOUND,
@@ -50,6 +67,9 @@ SEAT_EVENT_TYPES = (
     EV_MOVED_IN,
     EV_MOVED_OUT,
     EV_START_CORRECTED,
+    EV_QUOTED,
+    EV_QUOTE_CANCELLED,
+    EV_CLOSED,
 )
 
 
@@ -105,6 +125,7 @@ class Seat(Base):
         CheckConstraint(_in("bound_by", (BY_STAFF, BY_USER)), name="bound_by"),
         CheckConstraint("(user_id IS NULL) = (bound_by IS NULL)", name="bound_by_set"),
         CheckConstraint(f"char_length(note) <= {NOTE_MAX}", name="note_len"),
+        CheckConstraint(_in("close_type", CLOSE_TYPES), name="close_type"),
         UniqueConstraint("table_session_id", "seq_no", name="uq_seat_session_seq"),
         UniqueConstraint("store_id", "business_day", "label", name="uq_seat_label"),
         # 一个用户最多绑定一个计费中的玩家（R5）
@@ -156,3 +177,50 @@ class SeatEvent(Base):
     actor_id: Mapped[uuid.UUID | None]
     payload: Mapped[dict[str, object]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     occurred_at: Mapped[datetime]
+
+
+class Checkout(Base):
+    """结账单：店员选中的若干玩家（可跨桌，R15）+ 当前报价订单（TXN）。"""
+
+    __tablename__ = "checkout"
+    __table_args__ = (
+        CheckConstraint(
+            _in("status", (CHECKOUT_OPEN, CHECKOUT_CANCELLED, CHECKOUT_COMPLETED)), name="status"
+        ),
+        Index("ix_checkout_status", "store_id", "status"),
+        Index("ix_checkout_order", "order_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16), server_default=CHECKOUT_OPEN)
+    initiated_by: Mapped[uuid.UUID]  # staff_id
+    order_id: Mapped[uuid.UUID]  # 当前订单（TXN），重新报价后换成新订单
+    requested_at: Mapped[datetime]
+    completed_at: Mapped[datetime | None]
+    cancelled_at: Mapped[datetime | None]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class CheckoutSeat(Base):
+    """结账单里的玩家。一个玩家同一时间只能在一张未完成的结账单里（R32）。"""
+
+    __tablename__ = "checkout_seat"
+    __table_args__ = (
+        Index(
+            "uq_checkout_seat_active",
+            "seat_id",
+            unique=True,
+            postgresql_where=text("active"),
+        ),
+        Index("ix_checkout_seat_checkout", "checkout_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    checkout_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.checkout.id"))
+    seat_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.seat.id"))
+    end_override_at: Mapped[datetime | None]  # 店员填的实际离开时间
+    end_reason: Mapped[str | None] = mapped_column(String(200))
+    active: Mapped[bool] = mapped_column(server_default=text("true"))

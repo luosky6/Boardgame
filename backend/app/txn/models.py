@@ -1,0 +1,240 @@
+"""TXN 计费与交易模块的表（schema: txn）。字段说明见 docs/architecture/erd.md §5。
+
+金额一律整数分（硬性规则 3）；订单行、支付只追加，金额不改（硬性规则 4）。
+"""
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+
+SCHEMA = "txn"
+
+# 价格版本
+DRAFT = "DRAFT"
+PUBLISHED = "PUBLISHED"
+RETIRED = "RETIRED"
+
+# 日类型
+WORKDAY = "WORKDAY"
+HOLIDAY = "HOLIDAY"
+
+# 订单（state-machines §6）
+QUOTED = "QUOTED"  # 待支付的报价，带 quote_expires_at
+OUTSTANDING = "OUTSTANDING"  # 欠款（代结账转欠款）
+PAID = "PAID"
+VOIDED = "VOIDED"  # 取消结账或过期重报
+WRITTEN_OFF = "WRITTEN_OFF"  # 坏账，终态，不计入收入
+ORDER_STATUSES = (QUOTED, OUTSTANDING, PAID, VOIDED, WRITTEN_OFF)
+PAYABLE = (QUOTED, OUTSTANDING)
+
+# 订单来源
+SRC_CHECKOUT = "CHECKOUT"
+SRC_SEAT_DEBT = "SEAT_DEBT"
+SRC_WRITE_OFF = "WRITE_OFF"
+ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF)
+
+# 订单行
+LINE_SEAT_TIME = "SEAT_TIME"
+LINE_ADJUSTMENT = "ADJUSTMENT"
+LINE_KINDS = (LINE_SEAT_TIME, LINE_ADJUSTMENT)
+
+# 支付
+WECHAT = "WECHAT"
+CASH = "CASH"
+OTHER_OFFLINE = "OTHER_OFFLINE"
+CHANNELS = (WECHAT, CASH, OTHER_OFFLINE)
+OFFLINE_CHANNELS = (CASH, OTHER_OFFLINE)
+
+INITIATED = "INITIATED"
+CONFIRMED = "CONFIRMED"
+FAILED = "FAILED"
+CLOSED = "CLOSED"
+PAYMENT_STATUSES = (INITIATED, CONFIRMED, FAILED, CLOSED)
+
+
+def _in(col: str, values: tuple[str, ...]) -> str:
+    return f"{col} IN ({', '.join(repr(v) for v in values)})"
+
+
+class PricingVersion(Base):
+    """价格版本（billing-rules §2.1）。config 的结构见 app/txn/pricing.py PricingConfig。"""
+
+    __tablename__ = "pricing_version"
+    __table_args__ = (
+        CheckConstraint(_in("status", (DRAFT, PUBLISHED, RETIRED)), name="status"),
+        CheckConstraint(
+            f"status = '{DRAFT}' OR effective_from IS NOT NULL", name="published_has_from"
+        ),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_to > effective_from", name="effective_range"
+        ),
+        UniqueConstraint("store_id", "version_no", name="uq_pricing_version_no"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    version_no: Mapped[int]
+    name: Mapped[str] = mapped_column(String(64))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), server_default=DRAFT)
+    effective_from: Mapped[datetime | None]
+    effective_to: Mapped[datetime | None]
+    published_by: Mapped[uuid.UUID | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class Holiday(Base):
+    """节假日日历：覆盖"周六周日为周末节假日"的默认规则（调休上班日设为 WORKDAY）。"""
+
+    __tablename__ = "holiday"
+    __table_args__ = (
+        CheckConstraint(_in("day_type", (WORKDAY, HOLIDAY)), name="day_type"),
+        UniqueConstraint("store_id", "day", name="uq_holiday_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    day: Mapped[date] = mapped_column(Date)
+    day_type: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(String(32))
+
+
+class SalesOrder(Base):
+    """订单。结账：一张结账单一张订单，每个玩家一行（R33）。欠款 = OUTSTANDING 订单。"""
+
+    __tablename__ = "sales_order"
+    __table_args__ = (
+        CheckConstraint(_in("status", ORDER_STATUSES), name="status"),
+        CheckConstraint(_in("source_type", ORDER_SOURCES), name="source_type"),
+        CheckConstraint("adjust_fen <= 0", name="adjust_non_positive"),
+        CheckConstraint("total_fen = subtotal_fen + adjust_fen AND total_fen >= 0", name="total"),
+        CheckConstraint("paid_fen >= 0", name="paid_non_negative"),
+        UniqueConstraint("store_id", "code", name="uq_sales_order_code"),
+        UniqueConstraint("pay_code", name="uq_sales_order_pay_code"),
+        Index("ix_sales_order_user_status", "bill_to_user_id", "status"),
+        Index("ix_sales_order_source", "source_type", "source_id"),
+        Index("ix_sales_order_business_day", "store_id", "business_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    code: Mapped[str] = mapped_column(String(24))  # 对人展示：O20261206-0001
+    pay_code: Mapped[str] = mapped_column(String(32))  # 订单码链接 /p/<pay_code>
+    business_day: Mapped[date] = mapped_column(Date)
+    bill_to_user_id: Mapped[uuid.UUID | None]  # 欠款人；结账订单为空（店员结账）
+    source_type: Mapped[str] = mapped_column(String(16))
+    source_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    subtotal_fen: Mapped[int]
+    adjust_fen: Mapped[int] = mapped_column(server_default="0")
+    total_fen: Mapped[int]
+    paid_fen: Mapped[int] = mapped_column(server_default="0")
+    pricing_version_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
+    quote_expires_at: Mapped[datetime | None]
+    overpaid: Mapped[bool] = mapped_column(server_default=text("false"))  # 作废后又收到支付
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+    voided_at: Mapped[datetime | None]
+    paid_at: Mapped[datetime | None]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class OrderLine(Base):
+    """订单行，只追加。SEAT_TIME：一个玩家的时长费；ADJUSTMENT：改价（负数）。"""
+
+    __tablename__ = "order_line"
+    __table_args__ = (
+        CheckConstraint(_in("kind", LINE_KINDS), name="kind"),
+        CheckConstraint(
+            f"(kind = '{LINE_SEAT_TIME}' AND amount_fen >= 0)"
+            f" OR (kind = '{LINE_ADJUSTMENT}' AND amount_fen <= 0)",
+            name="amount_sign",
+        ),
+        Index("ix_order_line_order", "order_id"),
+        Index("ix_order_line_ref", "ref_type", "ref_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
+    seq: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(16))
+    ref_type: Mapped[str | None] = mapped_column(String(16))  # SEAT
+    ref_id: Mapped[uuid.UUID | None]
+    description: Mapped[str] = mapped_column(String(128))
+    minutes: Mapped[int | None]
+    amount_fen: Mapped[int]
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+
+
+class Payment(Base):
+    """一笔支付。金额不可改；线上支付以服务端验签回调为准（AC-07）。"""
+
+    __tablename__ = "payment"
+    __table_args__ = (
+        CheckConstraint(_in("channel", CHANNELS), name="channel"),
+        CheckConstraint(_in("status", PAYMENT_STATUSES), name="status"),
+        CheckConstraint("amount_fen > 0", name="amount_positive"),
+        Index(
+            "uq_payment_provider_txn",
+            "channel",
+            "provider_txn_id",
+            unique=True,
+            postgresql_where=text("provider_txn_id IS NOT NULL"),
+        ),
+        # 同一订单同一时间只有一笔进行中的线上支付
+        Index(
+            "uq_payment_order_initiated",
+            "order_id",
+            unique=True,
+            postgresql_where=text(f"status = '{INITIATED}'"),
+        ),
+        Index("ix_payment_order", "order_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
+    channel: Mapped[str] = mapped_column(String(16))
+    amount_fen: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16))
+    provider_txn_id: Mapped[str | None] = mapped_column(String(64))
+    prepay: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # 给客户端的支付参数，不含密钥
+    payer_user_id: Mapped[uuid.UUID | None]
+    recorded_by: Mapped[uuid.UUID | None]  # 线下收款登记的店员
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime | None]
+    confirmed_at: Mapped[datetime | None]
+    closed_at: Mapped[datetime | None]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class PaymentAllocation(Base):
+    """一笔支付分摊到订单（S5a 每笔支付只对应一张订单，结构支持多张）。"""
+
+    __tablename__ = "payment_allocation"
+    __table_args__ = (
+        CheckConstraint("amount_fen > 0", name="amount_positive"),
+        UniqueConstraint("payment_id", "order_id", name="uq_payment_allocation"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.payment.id"))
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
+    amount_fen: Mapped[int]
+    created_at: Mapped[datetime]
