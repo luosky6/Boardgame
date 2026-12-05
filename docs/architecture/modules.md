@@ -53,6 +53,7 @@ IOT ──► GAM（在桌登记接口）
 | `get_table(table_id)` / `list_tables(store_id)` | 桌位档案和 `service_status` |
 | `resolve_table_tag(token)` | 桌位二维码 / NFC → table_id |
 | `get_shelf_zone(zone_id)` | 货架信息 |
+| `business_day(at)` / `day_bounds(first, last)` / `day_resolver()` | 营业日换算；营业日范围的 UTC 时间窗；批量把时刻换成营业日（S5d 报表、对账） |
 
 ### SES 营业会话
 
@@ -114,6 +115,7 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `topup_refund_quote(user_id, order_id)` / `refund_topup(...)` | S5c：充值退款参考金额；扣本金并按比例作废赠送 |
 | `membership_refund_quote(order_id, paid_fen)` / `refund_membership(order_id)` | S5c：会员卡退款参考金额（剩余天数比例）；卡置 REFUNDED |
 | `balance(user_id)` / `get_settings()` / `is_student(user_id)` | 查询 |
+| `ledger_entries(start, end)` / `wallet_totals()` / `memberships_by_orders(order_ids)` | S5d 收入日报用：时间窗内的储值流水、全店储值余额、会员卡订单的有效期（不含个人资料） |
 | `member_panel(user_id)` | 店员 / 店长看的顾客面板 |
 
 ### RSV 预约与组局

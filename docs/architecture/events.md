@@ -99,6 +99,8 @@
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
 | `VOUCHER_REVERSED` | redemption_id, order_id, refund_id | — |
+| `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
+| `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
 | `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | —（会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅） |
 
 ### MBR 会员

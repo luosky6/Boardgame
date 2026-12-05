@@ -210,6 +210,16 @@ stateDiagram-v2
 | 团购券核销 `voucher_redemption` | — | REDEEMED | 核销 | `VOUCHER_REDEEMED` |
 | 团购券核销 | REDEEMED | REVERSED | 对这笔 VOUCHER 支付整张退款；券码可再次核销 | `VOUCHER_REVERSED` |
 
+## 10c. 对账批次 `reconciliation_batch`（S5d）
+
+| 从 | 到 | 触发 | 事件 |
+|---|---|---|---|
+| — | BALANCED 已平 | 新建对账，全部一致 | `RECONCILIATION_COMPLETED` |
+| — | HAS_DIFF 有差异 | 新建对账，有金额不一致 / 只在对方 / 只在系统 | `RECONCILIATION_COMPLETED` |
+| HAS_DIFF | RESOLVED 已处理 | 最后一条差异填写说明（`txn.reconcile`） | `RECONCILIATION_ITEM_RESOLVED` |
+
+- 比对结果本身不改；处理只写 `resolved_at` 和说明。重新对账生成新批次，旧批次保留。
+
 ## 11. 之后的切片
 
 | 对象 | 状态 | 何时细化 |

@@ -6,6 +6,7 @@
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
 // S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
 // S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
+// S5d：后台 M-08 收入日报与对账分页可打开；API 现金对账得到比对结果；顾客 C-13 看到自己的账单。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -374,4 +375,42 @@ test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → �
   assert.equal(ref.status, 200)
   assert.equal(ref.data.refunded_fen, 600)
   assert.equal(ref.data.refunds[0].status, 'SUCCEEDED')
+})
+
+test('对账与账单：后台收入日报、对账分页；现金对账；顾客 C-13 我的账单', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
+  const rep = await api(`/api/v1/txn/reports/daily?from=${day}&to=${day}`, { token: mgr })
+  assert.equal(rep.status, 200)
+  assert.equal(rep.data.days.length, 1)
+  // 营业日按切日时刻划分，凌晨跑时"今天"可能还没到；对昨天对账总是可以的
+  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
+  const recon = await api('/api/v1/txn/reconciliations', {
+    method: 'POST',
+    token: mgr,
+    body: { channel: 'CASH', business_day: yesterday, counted_fen: 0 }
+  })
+  assert.equal(recon.status, 201)
+  assert.equal(recon.data.items.length, 1)
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/finance`)
+  await admin.page.getByText('收入日报', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText('经营收入', { exact: true }).first().waitFor(TIMEOUT)
+  await admin.page.getByText('对账', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText('新建对账').waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+
+  const cust = await newPage()
+  await miniappLogin(cust.page, '演示顾客')
+  await cust.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await cust.page.goto(`${BASE}/m/#/customer/C13Bills/index`)
+  await cust.page.reload()
+  await cust.page.getByText(/已付清|还没有账单/).first().waitFor(TIMEOUT)
+  assert.deepEqual(cust.errors, [])
+  await cust.close()
 })

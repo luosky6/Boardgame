@@ -101,7 +101,10 @@
 | `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE/WALLET/VOUCHER), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | store_id, order_id, payment_id, channel, amount_fen(>0), status(PENDING/SUCCEEDED/FAILED), line_ids(jsonb), reason, provider_refund_id, created_at, created_by, completed_at | 只追加；按支付逐笔退，同一笔支付累计退款 ≤ 支付金额（S5c） |
-| `reconciliation_batch` / `reconciliation_item` | channel, period, file_ref / payment_id, external_ref, result | 对账 |
+| `reconciliation_batch` | store_id, channel(WECHAT/VOUCHER/CASH/OTHER_OFFLINE), platform(VOUCHER 必填), business_day, source(IMPORT/COUNT), status(BALANCED/HAS_DIFF/RESOLVED), internal_fen, external_fen, matched_count, diff_count, created_at, created_by | 一次对账（S5d）；同渠道同日可多次，以最新为准；CHECK 只有 VOUCHER 带 platform |
+| `reconciliation_item` | batch_id(FK), seq, kind(PAY/REFUND/VOUCHER/TOTAL), result(MATCHED/AMOUNT_MISMATCH/ONLY_EXTERNAL/ONLY_INTERNAL), ref_id(支付 / 退款 / 核销), order_id, external_ref, internal_fen, external_fen, resolved_at, resolved_by, resolution_note | 比对结果；处理差异只填说明，不改订单或资金 |
+
+收入日报不落表：按订单、支付、退款和储值流水实时计算（`txn/service/reports.py`，口径见 metrics §3 与 S5d spec §4.2）。
 
 **欠款**不单独建表：代结账产生的订单状态为 `OUTSTANDING`，补缴就是支付这张订单。"某用户是否有欠款"由 TXN 的 service 回答。
 
