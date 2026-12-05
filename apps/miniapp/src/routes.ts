@@ -8,6 +8,7 @@ export const ROUTES = {
     C10Party: '/customer/C10Party/index',
     C11Me: '/customer/C11Me/index',
     C05Table: '/customer/C05Table/index',
+    C06Play: '/customer/C06Play/index',
     C15Login: '/customer/C15Login/index',
     /** 员工邀请确认（IA 未编号，S2 新增）：任何登录用户扫邀请码后打开 */
     InviteConfirm: '/customer/InviteConfirm/index'

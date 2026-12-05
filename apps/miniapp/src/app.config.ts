@@ -12,6 +12,7 @@ export default defineAppConfig({
         'C10Party/index',
         'C11Me/index',
         'C05Table/index',
+        'C06Play/index',
         'C15Login/index',
         'InviteConfirm/index'
       ]

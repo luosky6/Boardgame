@@ -30,6 +30,7 @@ body {
 }
 
 .card__title {
+  display: block;
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
@@ -68,4 +69,10 @@ body {
 
 .center {
   text-align: center;
+}
+
+.play-elapsed {
+  font-size: 64px;
+  font-weight: 600;
+  margin: var(--space-3) 0;
 }
