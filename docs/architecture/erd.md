@@ -40,7 +40,7 @@
 |---|---|---|
 | `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), version | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2） |
 | `table_type` | store_id, code, name, sort, billing_mode(PER_SEAT/PER_TABLE，◐ 预留) | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2）。`billing_mode` 是包间等按桌收费的配置项（2026-12-06 决定预留，规则在 D5；加字段时随 S5 迁移） |
-| `store_table` | store_id, code(T001), name, capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
+| `store_table` | store_id, code(T001), name, short_name(简称，可空，如 T1；用作访客编号前缀，2026-12-06 加入), capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 唯一 (store_id, short_name) WHERE short_name 不为空；桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
 | `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
 | `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
 | `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/OTHER), ref_id, geometry(jsonb) | 二维地图 |
