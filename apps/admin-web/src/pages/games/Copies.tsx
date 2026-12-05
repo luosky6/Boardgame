@@ -1,0 +1,368 @@
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { api, unwrap, type Schemas } from '../../api'
+import { Qr, qrDataUrl } from '../../components/Qr'
+import { fmtTime, useWrite } from '../common'
+import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus } from './shared'
+import { useQuery } from '@tanstack/react-query'
+
+const PAGE = 200
+type TagIssued = Schemas['AssetTagIssued']
+
+/** 库存：筛选、入库、详情抽屉（归属层、状态、退役、标签发放 / 撤销、位置历史） */
+export function Copies() {
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState<CopyStatus | ''>('')
+  const [shelf, setShelf] = useState<string>('')
+  const [applied, setApplied] = useState({ q: '', status: '' as CopyStatus | '', shelf: '' })
+  const [adding, setAdding] = useState(false)
+  const [openId, setOpenId] = useState<string>()
+  const { data: layers = [] } = useLayers()
+
+  const list = useInfiniteQuery({
+    queryKey: ['gam', 'copies', applied],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/gam/copies', {
+          params: {
+            query: {
+              q: applied.q || undefined,
+              status: applied.status || undefined,
+              shelf_zone_id: applied.shelf || undefined,
+              after_code: pageParam,
+              limit: PAGE
+            }
+          }
+        })
+      ),
+    getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].code : undefined)
+  })
+  const rows = list.data?.pages.flat() ?? []
+
+  return (
+    <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
+      <Space>
+        <Input placeholder='编号或作品名' value={q} onChange={(v) => setQ(String(v))} clearable style={{ width: 220 }} />
+        <Select
+          placeholder='状态（默认不含退役）'
+          clearable
+          style={{ width: 200 }}
+          value={status}
+          options={Object.entries(STATUS).map(([value, s]) => ({ label: s.label, value }))}
+          onChange={(v) => setStatus((v as CopyStatus) ?? '')}
+        />
+        <Select
+          placeholder='归属货架层'
+          clearable
+          filterable
+          style={{ width: 160 }}
+          value={shelf}
+          options={layers.map((l) => ({ label: l.code, value: l.id }))}
+          onChange={(v) => setShelf((v as string) ?? '')}
+        />
+        <Button onClick={() => setApplied({ q: q.trim(), status, shelf })}>查询</Button>
+        <Button theme='primary' onClick={() => setAdding(true)}>
+          入库
+        </Button>
+      </Space>
+      <Table
+        rowKey='id'
+        loading={list.isLoading}
+        data={rows}
+        columns={[
+          { colKey: 'code', title: '编号', width: 200 },
+          { colKey: 'title_name', title: '作品' },
+          { colKey: 'edition_name', title: '版本', cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
+          { colKey: 'status', title: '状态', width: 100, cell: ({ row }: { row: Copy }) => <Tag theme={STATUS[row.status].theme}>{STATUS[row.status].label}</Tag> },
+          { colKey: 'home_shelf_code', title: '归属层', width: 110 },
+          { colKey: 'note', title: '备注', ellipsis: true },
+          {
+            colKey: 'op',
+            title: '操作',
+            width: 90,
+            cell: ({ row }: { row: Copy }) => (
+              <Button variant='text' onClick={() => setOpenId(row.id)}>
+                详情
+              </Button>
+            )
+          }
+        ]}
+      />
+      {list.hasNextPage && (
+        <Button variant='outline' loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+          加载更多
+        </Button>
+      )}
+      {adding && <AddCopies onClose={() => setAdding(false)} />}
+      <Drawer visible={!!openId} size='640px' header='库存详情' footer={false} onClose={() => setOpenId(undefined)}>
+        {openId && <CopyPanel id={openId} />}
+      </Drawer>
+    </Space>
+  )
+}
+
+function AddCopies({ onClose }: { onClose: () => void }) {
+  const { data: titles = [] } = useAllTitles()
+  const { data: layers = [] } = useLayers()
+  const [titleId, setTitleId] = useState<string>()
+  const { data: title } = useTitle(titleId)
+  const [f, setF] = useState<{ edition_id?: string; count: number; code: string; shelf?: string; note: string }>({ count: 1, code: '', note: '' })
+  const [created, setCreated] = useState<Copy[]>()
+  const save = useWrite(
+    () =>
+      unwrap(
+        api.POST('/api/v1/gam/copies', {
+          body: {
+            edition_id: f.edition_id!,
+            count: f.count,
+            code: f.count === 1 ? f.code.trim() || null : null,
+            home_shelf_zone_id: f.shelf ?? null,
+            note: f.note.trim() || null
+          }
+        })
+      ),
+    [['gam']],
+    '已入库'
+  )
+  return (
+    <Dialog
+      visible
+      width={600}
+      header='入库'
+      onClose={onClose}
+      confirmBtn={created ? '完成' : '入库'}
+      confirmLoading={save.isPending}
+      onConfirm={() => (created ? onClose() : f.edition_id && save.mutate(undefined, { onSuccess: setCreated }))}
+    >
+      {created ? (
+        <Space direction='vertical'>
+          <Typography.Text>已入库 {created.length} 盒：</Typography.Text>
+          {created.map((c) => (
+            <Typography.Text key={c.id} copyable>
+              {c.code}
+            </Typography.Text>
+          ))}
+          <Typography.Text theme='secondary'>可以在库存详情里为每盒发放标签。</Typography.Text>
+        </Space>
+      ) : (
+        <Space direction='vertical' style={{ width: '100%' }}>
+          <Select
+            label='作品：'
+            filterable
+            value={titleId}
+            options={titles.map((t) => ({ label: `${t.code} ${t.name}`, value: t.id }))}
+            onChange={(v) => {
+              setTitleId(String(v))
+              setF({ ...f, edition_id: undefined })
+            }}
+          />
+          <Select
+            label='版本：'
+            value={f.edition_id}
+            disabled={!title}
+            placeholder={title && !title.editions.length ? '这款作品还没有版本，请先在作品详情里新增' : ''}
+            options={(title?.editions ?? []).map((e) => ({ label: `${e.code} ${e.name}（${e.language}）`, value: e.id }))}
+            onChange={(v) => setF({ ...f, edition_id: String(v) })}
+          />
+          <InputNumber label='盒数：' min={1} max={50} value={f.count} onChange={(v) => setF({ ...f, count: Number(v) })} />
+          {f.count === 1 && <Input label='编号：' placeholder='留空自动分配' value={f.code} onChange={(v) => setF({ ...f, code: String(v) })} />}
+          <Select label='归属货架层：' clearable filterable value={f.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setF({ ...f, shelf: (v as string) || undefined })} />
+          <Input label='备注：' maxlength={200} value={f.note} onChange={(v) => setF({ ...f, note: String(v) })} />
+        </Space>
+      )}
+    </Dialog>
+  )
+}
+
+function CopyPanel({ id }: { id: string }) {
+  const { data: c } = useQuery({
+    queryKey: ['gam', 'copy', id],
+    queryFn: () => unwrap(api.GET('/api/v1/gam/copies/{copy_id}', { params: { path: { copy_id: id } } }))
+  })
+  const { data: layers = [] } = useLayers()
+  const [home, setHome] = useState<{ shelf?: string; note: string }>()
+  const [next, setNext] = useState<{ status: CopyStatus; reason: string }>()
+  const [epc, setEpc] = useState('')
+  const [issued, setIssued] = useState<TagIssued>()
+
+  const update = useWrite(
+    (x: CopyDetail) =>
+      unwrap(
+        api.PUT('/api/v1/gam/copies/{copy_id}', {
+          params: { path: { copy_id: x.id } },
+          body: { home_shelf_zone_id: home?.shelf ?? null, note: home?.note.trim() || null, version: x.version }
+        })
+      ),
+    [['gam']]
+  )
+  const change = useWrite(
+    (x: CopyDetail) =>
+      unwrap(
+        api.POST('/api/v1/gam/copies/{copy_id}/status', {
+          params: { path: { copy_id: x.id } },
+          body: { status: next!.status, reason: next!.reason.trim() || null, version: x.version }
+        })
+      ),
+    [['gam']],
+    '状态已更新'
+  )
+  const issue = useWrite(
+    (kind: 'NFC' | 'QR' | 'UHF') =>
+      unwrap(api.POST('/api/v1/gam/copies/{copy_id}/tags', { params: { path: { copy_id: id } }, body: { kind, epc: kind === 'UHF' ? epc : null } })),
+    [['gam']],
+    '已发放'
+  )
+  const revoke = useWrite(
+    (tagId: string) => unwrap(api.POST('/api/v1/gam/tags/{tag_id}/revoke', { params: { path: { tag_id: tagId } } })),
+    [['gam']],
+    '已撤销'
+  )
+
+  if (!c) return null
+  const print = () => {
+    if (!issued?.url) return
+    const w = window.open('', '_blank')
+    if (!w) return
+    w.document.title = `桌游 ${c.code}`
+    w.document.body.innerHTML = `<div style="text-align:center;font-family:sans-serif">
+      <h2>${c.title_name}</h2><img src="${qrDataUrl(issued.url, 8)}" /><p>${c.code}</p></div>`
+    w.print()
+  }
+  const retired = c.status === 'RETIRED'
+
+  return (
+    <Space direction='vertical' style={{ width: '100%' }}>
+      <Typography.Title level='h5'>
+        {c.title_name} · {c.code}
+      </Typography.Title>
+      <Space align='center'>
+        <Tag theme={STATUS[c.status].theme}>{STATUS[c.status].label}</Tag>
+        <Typography.Text>
+          {c.edition_code} {c.edition_name}（{c.language}） · 归属层 {c.home_shelf_code ?? '未设置'}
+        </Typography.Text>
+      </Space>
+      {c.note && <Typography.Text theme='secondary'>备注：{c.note}</Typography.Text>}
+
+      {!retired && (
+        <Space breakLine>
+          <Button size='small' onClick={() => setHome({ shelf: c.home_shelf_zone_id ?? undefined, note: c.note ?? '' })}>
+            改归属层 / 备注
+          </Button>
+          {TRANSITIONS[c.status].map((s) => (
+            <Button key={s} size='small' theme={s === 'RETIRED' ? 'danger' : 'default'} onClick={() => setNext({ status: s, reason: '' })}>
+              {s === 'RETIRED' ? '退役' : `改为${STATUS[s].label}`}
+            </Button>
+          ))}
+        </Space>
+      )}
+
+      <Typography.Title level='h6'>标签</Typography.Title>
+      {!retired && (
+        <Space align='center' breakLine>
+          <Button size='small' onClick={() => issue.mutate('NFC', { onSuccess: setIssued })}>
+            发放 / 更换 NFC
+          </Button>
+          <Button size='small' onClick={() => issue.mutate('QR', { onSuccess: setIssued })}>
+            发放 / 更换二维码
+          </Button>
+          <Input size='small' placeholder='UHF EPC（十六进制）' value={epc} onChange={(v) => setEpc(String(v))} style={{ width: 220 }} />
+          <Button size='small' disabled={!epc.trim()} onClick={() => issue.mutate('UHF', { onSuccess: () => setEpc('') })}>
+            登记 UHF
+          </Button>
+        </Space>
+      )}
+      <Table
+        rowKey='id'
+        size='small'
+        data={c.tags}
+        empty='还没有发放标签'
+        columns={[
+          { colKey: 'kind', title: '类型', width: 70 },
+          { colKey: 'epc', title: 'EPC', cell: ({ row }: { row: Schemas['TagOut'] }) => row.epc ?? '—' },
+          { colKey: 'status', title: '状态', width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Tag theme='success'>有效</Tag> : <Tag>已撤销</Tag>) },
+          { colKey: 'bound_at', title: '发放时间', cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
+          {
+            colKey: 'op',
+            title: '操作',
+            width: 80,
+            cell: ({ row }: { row: Schemas['TagOut'] }) =>
+              row.status === 'ACTIVE' && (
+                <Popconfirm content='撤销后这个标签立即失效，确定？' onConfirm={() => revoke.mutate(row.id)}>
+                  <Button variant='text' theme='danger'>
+                    撤销
+                  </Button>
+                </Popconfirm>
+              )
+          }
+        ]}
+      />
+
+      <Typography.Title level='h6'>位置历史</Typography.Title>
+      <Table
+        rowKey='from_at'
+        size='small'
+        data={c.locations}
+        empty='暂无'
+        columns={[
+          { colKey: 'location_code', title: '位置', cell: ({ row }: { row: Schemas['LocationOut'] }) => row.location_code ?? row.location_type },
+          { colKey: 'from_at', title: '开始', cell: ({ row }: { row: Schemas['LocationOut'] }) => fmtTime(row.from_at) },
+          { colKey: 'to_at', title: '结束', cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : '当前') }
+        ]}
+      />
+
+      <Dialog
+        visible={!!home}
+        header='归属层与备注'
+        onClose={() => setHome(undefined)}
+        confirmLoading={update.isPending}
+        onConfirm={() => update.mutate(c, { onSuccess: () => setHome(undefined) })}
+      >
+        {home && (
+          <Space direction='vertical' style={{ width: '100%' }}>
+            <Select label='归属货架层：' clearable filterable value={home.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setHome({ ...home, shelf: (v as string) || undefined })} />
+            <Input label='备注：' maxlength={200} value={home.note} onChange={(v) => setHome({ ...home, note: String(v) })} />
+          </Space>
+        )}
+      </Dialog>
+
+      <Dialog
+        visible={!!next}
+        header={next?.status === 'RETIRED' ? '退役（不可恢复）' : `改为${next ? STATUS[next.status].label : ''}`}
+        onClose={() => setNext(undefined)}
+        confirmLoading={change.isPending}
+        onConfirm={() => change.mutate(c, { onSuccess: () => setNext(undefined) })}
+      >
+        {next && (
+          <Input
+            label={next.status === 'RETIRED' ? '原因（必填）：' : '备注：'}
+            maxlength={200}
+            value={next.reason}
+            onChange={(v) => setNext({ ...next, reason: String(v) })}
+          />
+        )}
+      </Dialog>
+
+      <Dialog
+        visible={!!issued}
+        header={issued ? `${c.code} 的${issued.kind === 'NFC' ? ' NFC ' : issued.kind === 'QR' ? '二维码' : ' UHF '}标签` : ''}
+        cancelBtn={null}
+        confirmBtn={issued?.kind === 'QR' ? '打印' : '完成'}
+        onConfirm={() => (issued?.kind === 'QR' ? print() : setIssued(undefined))}
+        onClose={() => setIssued(undefined)}
+      >
+        {issued?.url && (
+          <Space direction='vertical'>
+            {issued.kind === 'QR' && <Qr text={issued.url} />}
+            <Typography.Text copyable>{issued.url}</Typography.Text>
+            <Typography.Text theme='warning'>
+              链接只显示这一次，关掉后无法再查看；同一盒同类旧标签已失效。
+              {issued.kind === 'NFC' ? '请用写卡工具把链接写入 NFC 标签。' : ''}
+            </Typography.Text>
+          </Space>
+        )}
+      </Dialog>
+    </Space>
+  )
+}

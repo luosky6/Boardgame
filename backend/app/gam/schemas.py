@@ -241,12 +241,12 @@ class CopyPublic(BaseModel):
     language: str
 
 
-class TagIssueIn(BaseModel):
+class AssetTagIssueIn(BaseModel):
     kind: TagKind
     epc: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
 
     @model_validator(mode="after")
-    def _epc(self) -> TagIssueIn:
+    def _epc(self) -> AssetTagIssueIn:
         if self.kind == "UHF" and not self.epc:
             raise ValueError("UHF 标签需要填写 EPC")
         if self.kind != "UHF" and self.epc:
@@ -254,7 +254,7 @@ class TagIssueIn(BaseModel):
         return self
 
 
-class TagIssued(BaseModel):
+class AssetTagIssued(BaseModel):
     """NFC / QR 的明文链接只在发放时返回一次。"""
 
     tag_id: uuid.UUID

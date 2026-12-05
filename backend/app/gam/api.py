@@ -10,6 +10,8 @@ from app.core.auth import OptionalPrincipal, Principal, require_permission, requ
 from app.core.db import DbSession
 from app.gam import service
 from app.gam.schemas import (
+    AssetTagIssued,
+    AssetTagIssueIn,
     CopyDetail,
     CopyIn,
     CopyOut,
@@ -25,8 +27,6 @@ from app.gam.schemas import (
     ImportResult,
     RelationIn,
     RelationOut,
-    TagIssued,
-    TagIssueIn,
     TermIn,
     TermKind,
     TermOut,
@@ -321,8 +321,8 @@ async def update_copy(
 
 @router.post("/copies/{copy_id}/tags", status_code=201)
 async def issue_tag(
-    copy_id: uuid.UUID, body: TagIssueIn, session: DbSession, principal: Catalog
-) -> TagIssued:
+    copy_id: uuid.UUID, body: AssetTagIssueIn, session: DbSession, principal: Catalog
+) -> AssetTagIssued:
     """发放或更换盒子标签。NFC / QR 返回一次性明文链接，所以不走幂等记录。"""
     return await service.issue_tag(session, copy_id, body, actor=principal)
 

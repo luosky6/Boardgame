@@ -35,6 +35,8 @@ from app.gam.models import (
     TagCredential,
 )
 from app.gam.schemas import (
+    AssetTagIssued,
+    AssetTagIssueIn,
     CopyDetail,
     CopyIn,
     CopyOut,
@@ -42,8 +44,6 @@ from app.gam.schemas import (
     CopyStatusIn,
     CopyUpdate,
     LocationOut,
-    TagIssued,
-    TagIssueIn,
     TagOut,
 )
 from app.plt.service import audit, events
@@ -391,8 +391,8 @@ def normalize_epc(raw: str) -> str:
 
 
 async def issue_tag(
-    session: AsyncSession, copy_id: uuid.UUID, data: TagIssueIn, *, actor: Principal
-) -> TagIssued:
+    session: AsyncSession, copy_id: uuid.UUID, data: AssetTagIssueIn, *, actor: Principal
+) -> AssetTagIssued:
     """发放或更换凭证：同一盒同一种类只有一个有效，旧的立即撤销（GAM-04）。"""
     copy, asset, _, _ = await _load(session, copy_id, lock=True)
     if copy.status == RETIRED:
@@ -449,7 +449,7 @@ async def issue_tag(
         entity_key=f"copy:{asset.id}",
         actor=actor,
     )
-    return TagIssued(
+    return AssetTagIssued(
         tag_id=tag.id,
         asset_id=asset.id,
         kind=data.kind,
