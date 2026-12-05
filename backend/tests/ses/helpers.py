@@ -14,6 +14,7 @@ from app.core.errors import AppError
 from app.core.permissions import STAFF_DEFAULT_CODES
 from app.iam import service as iam_service
 from app.plt.models import Outbox
+from app.ses import hooks as _hooks  # noqa: F401 — 注册停用 / 注销检查
 from app.ses import service
 from app.ses.models import Seat, SeatEvent
 from app.ses.schemas import CustomerBindIn, RegisterIn, SessionOut
