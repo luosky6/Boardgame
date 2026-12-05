@@ -1,8 +1,9 @@
-"""S1-AC-11、S2-AC-12：种子数据可以重复导入，不报错、不产生重复数据。"""
+"""S1-AC-11、S2-AC-12、S3-AC-10：种子数据可以重复导入，不报错、不产生重复数据。"""
 
 from sqlalchemy import func, select
 
 from app.core.db import UnitOfWork
+from app.gam.models import Asset, GameTitle, ImportBatch, VocabularyTerm
 from app.iam import service as iam
 from app.iam.models import AppUser, Staff
 from app.plt.models import ConfigVersion
@@ -29,6 +30,10 @@ async def test_seed_is_idempotent():
         assert await _count(s, ShelfZone) == 20
         assert await _count(s, AppUser) == 3
         assert await _count(s, Staff) == 2
+        assert await _count(s, GameTitle) == 80
+        assert await _count(s, Asset) == 291
+        assert await _count(s, VocabularyTerm) == 23
+        assert await _count(s, ImportBatch) == 1  # 第二次全部匹配，不再导入
         assert await config.get(s, "system.timezone") == {"business_timezone": "Asia/Shanghai"}
         assert (await store.get_store(s)).code == "S001"  # 门店 ID 与 current_store_id() 一致
         roles = {r.code for r in await iam.list_roles(s)}

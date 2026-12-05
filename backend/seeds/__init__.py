@@ -3,6 +3,7 @@
 - 每个模块一个函数 `seed_<模块>(session)`，只通过该模块的公开 service 写入（硬性规则 1）。
 - 必须可以重复执行：已存在就跳过，不产生重复数据（S1-AC-11）。
 - 只放演示和测试需要的数据，不放真实价格和个人资料。
+- S3 起：词表、约 80 款虚构作品、约 300 盒库存（seeds/gam.py）。
 - S2 起：门店 S001（ID 与 app.core.store 生成的一致）、演示桌型 / 桌位 / 货架、演示账号。
 - 桌型、桌位数量、营业时间都是**演示数据**，不是门店的真实配置。
 """
@@ -18,6 +19,7 @@ from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
 from app.str.schemas import ShelfIn, TableIn, TableTypeIn
+from seeds.gam import seed_gam
 
 SEED_ACTOR = Principal(actor_type="SYSTEM", actor_id="seed")
 
@@ -110,7 +112,11 @@ async def seed_iam(session: AsyncSession) -> list[str]:
     return created
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam]
+async def _seed_gam(session: AsyncSession) -> list[str]:
+    return await seed_gam(session, SEED_ACTOR)
+
+
+SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam]
 
 
 async def run_all(session: AsyncSession) -> list[str]:
