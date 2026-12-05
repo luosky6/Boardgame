@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05） · 更新：2026-12-05 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v1.1**（议程 D4，2026-12-05；2026-12-06 席位增加空座 EMPTY） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -19,12 +19,14 @@
 
 ## 2. 席位 `seat`
 
-状态：ACTIVE 计时中 · QUOTED 已报价待支付 · CLOSED 已结账 · CLOSED_WITH_DEBT 代结账转欠款 · REMOVED 已移除（不收费）
-是否被认领（`user_id` 是否为空）是独立属性，不是状态。来源 `origin`：LOCK 锁桌生成 / ADDED 后加 / JOIN 入桌时新建。
+席位就是桌上的**座位**。状态：EMPTY 空座（不计时）· ACTIVE 已入桌、计时中 · QUOTED 已报价待支付 · CLOSED 已结账 · CLOSED_WITH_DEBT 代结账转欠款 · REMOVED 已移除（不收费）
+是否被认领（`user_id` 是否为空，即是否绑定了用户）是独立属性，不是状态。来源 `origin`（入桌方式，空座为空）：LOCK 锁桌时设为已入桌 / ADDED 锁桌后由店员或付款人设为已入桌 / JOIN 顾客绑定空座时开始计时。
 
 ```mermaid
 stateDiagram-v2
-  [*] --> ACTIVE: 锁桌生成 / 加席位 / 入桌新建
+  [*] --> EMPTY: 锁桌按容量生成 / 加座位
+  [*] --> ACTIVE: 锁桌时设为已入桌
+  EMPTY --> ACTIVE: 店员或付款人设为已入桌 / 顾客绑定空座
   ACTIVE --> ACTIVE: 认领 · 解除认领 · 修正开始时间 · 移桌 · 改付款人
   ACTIVE --> QUOTED: 发起结账
   QUOTED --> ACTIVE: 取消结账（计时连续）
@@ -40,12 +42,13 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| — | ACTIVE（未认领，LOCK） | 锁桌，生成 N 个席位，`started_at` = 锁桌时间 | 店员 `ses.table.lock` | 见 §3 | `TABLE_LOCKED`（含席位清单） |
-| — | ACTIVE（未认领，ADDED） | 加席位，`started_at` = 当前时间 | 店员 `ses.seat.add`，或本桌付款人 | 桌位会话 OPEN | `SEAT_ADDED` |
-| — | ACTIVE（已认领，JOIN） | 入桌时没有空席位，新建并认领 | 顾客；或店员代入桌 `ses.seat.join_on_behalf` | 同"认领" | `SEAT_ADDED` + `SEAT_CLAIMED` |
-| ACTIVE 未认领 | ACTIVE 已认领 | 入桌认领：取开始时间最早的空席位，继承其 `started_at` | 顾客；或店员代入桌 | 桌位会话 OPEN；该用户没有计费中的席位（R5）；**没有欠款**（R18）；用户明确确认（R7） | `SEAT_CLAIMED` |
-| ACTIVE 已认领 | ACTIVE 未认领 | 移除入桌，且席位来源为 LOCK 或 ADDED：**只解除认领**，席位变回同行人，计时不变 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_UNCLAIMED` |
-| ACTIVE | REMOVED | 移除入桌，且席位来源为 JOIN；或移除一个多登记的未认领席位 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_REMOVED` |
+| — | EMPTY / ACTIVE（未认领，LOCK） | 锁桌：按容量生成座位，店员选的 M 个设为已入桌，`started_at` = 锁桌时间 | 店员 `ses.table.lock` | 见 §3；M ≥ 1 | `TABLE_LOCKED`（含座位清单） |
+| — | EMPTY | 加座位（座位不够时，超出容量需二次确认） | 店员 `ses.seat.add` | 桌位会话 OPEN | `SEAT_ADDED` |
+| EMPTY | ACTIVE（未认领，ADDED） | 设为已入桌（R6），`started_at` = 当前时间或店员填的实际入桌时间 | 店员 `ses.seat.add`，或本桌付款人（只能用当前时间） | 桌位会话 OPEN；时间不早于锁桌时间、不晚于当前时间 | `SEAT_ADDED` |
+| EMPTY | ACTIVE（已认领，JOIN） | 顾客选空座绑定，从绑定时开始计时 | 顾客；或店员代入桌 `ses.seat.join_on_behalf` | 同"绑定" | `SEAT_ADDED` + `SEAT_CLAIMED` |
+| ACTIVE 未认领 | ACTIVE 已认领 | 绑定：顾客选择已入桌、未绑定的座位，继承其 `started_at` | 顾客；或店员代入桌 | 桌位会话 OPEN；该用户没有计费中的席位（R5）；**没有欠款**（R18）；用户明确确认（R7） | `SEAT_CLAIMED` |
+| ACTIVE 已认领 | ACTIVE 未认领 | 移除入桌，且来源为 LOCK 或 ADDED：**只解除绑定**，座位变回同行人，计时不变 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_UNCLAIMED` |
+| ACTIVE | REMOVED（原位补一个 EMPTY） | 移除入桌，且来源为 JOIN；或移除一个多登记的未认领座位。不收费；容量以内的座位号补回空座 | 店员 `ses.seat.remove` | 需填原因 | `SEAT_REMOVED` |
 | ACTIVE | ACTIVE | 修正开始时间（R28） | 店员 `ses.seat.correct_start` | 需填原因；新时间不晚于当前时间；可一次修正整桌 | `SEAT_START_CORRECTED` |
 | ACTIVE | ACTIVE | 换桌 / 合桌 / 拆桌，移到另一个桌位会话 | 店员 `ses.seats.move` | 席位必须是 ACTIVE（报价中的先取消）；目标会话 OPEN，或目标桌空闲时自动锁桌 | `SEATS_MOVED` |
 | ACTIVE | ACTIVE | 改付款人：本桌未认领席位挂到新付款人名下 | 当前付款人，或店员 `ses.payer.change` | 新付款人已在本桌认领席位 | `PAYER_CHANGED` |
@@ -61,8 +64,8 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
 |---|---|---|---|---|---|
-| — | OPEN | 锁桌：登记人数 N（≥1），可指定付款人，可关联预约 / 拼团 | 店员 `ses.table.lock` | 桌位 IN_SERVICE 且没有未关闭的会话 | `TABLE_LOCKED` |
-| OPEN | RELEASED | **自动释放**：最后一个席位进入 CLOSED / CLOSED_WITH_DEBT / REMOVED | 系统 | 全部席位已关闭或移除 | `TABLE_RELEASED`（reason=ALL_CLOSED） |
+| — | OPEN | 锁桌：按容量生成座位，已到人数 M（≥1）个设为已入桌，可指定付款人，可关联预约 / 拼团 | 店员 `ses.table.lock` | 桌位 IN_SERVICE 且没有未关闭的会话 | `TABLE_LOCKED` |
+| OPEN | RELEASED | **自动释放**：最后一个已入桌的座位进入 CLOSED / CLOSED_WITH_DEBT / REMOVED（空座不算） | 系统 | 没有 ACTIVE / QUOTED 的座位 | `TABLE_RELEASED`（reason=ALL_CLOSED） |
 | OPEN | RELEASED | 换桌 / 合桌后，本会话的席位全部被移走 | 系统 | 同上 | `TABLE_RELEASED`（reason=MOVED_OUT） |
 
 **没有强制释放**（2026-12-05 决定）：店员必须把剩余席位逐个处理掉（协助结账、代结账转欠款或移除），最后一个处理完后自动释放。

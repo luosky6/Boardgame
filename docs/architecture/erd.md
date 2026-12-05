@@ -51,7 +51,7 @@
 |---|---|---|
 | `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), initial_seat_count, payer_user_id, released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
 | `session_link` | table_session_id, kind(RESERVATION/PARTY), ref_id | 锁桌时关联的预约或拼团（取代"签到"） |
-| `seat` | store_id, table_session_id, seq_no, **origin(LOCK/ADDED/JOIN)**, status, user_id(认领人，可空), claimed_at, started_at, payer_user_id(未认领时由谁付), billing_end_at, closed_at, close_type(PAID/DEBT/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；状态见 state-machines §2 |
+| `seat` | store_id, table_session_id, seq_no(座位号), **origin(LOCK/ADDED/JOIN，空座为空)**, status(EMPTY/ACTIVE/…), user_id(认领人，可空), claimed_at, started_at(空座为空), payer_user_id(未认领时由谁付), billing_end_at, closed_at, close_type(PAID/DEBT/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no) WHERE status ≠ REMOVED；状态见 state-machines §2 |
 | `checkout` | store_id, table_session_id, initiated_by_user_id / initiated_by_staff_id, kind(SELF/STAFF_ASSISTED/STAFF_DEBT), status(OPEN/CANCELLED/COMPLETED), billing_end_at, order_id, version | 一次结账，可包含多个席位（付款人 + 同行人） |
 | `checkout_seat` | checkout_id, seat_id | 唯一 (seat_id) WHERE 所属结账 OPEN |
 | `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；席位时间线（认领、解除认领、移动、开始时间修正等） |

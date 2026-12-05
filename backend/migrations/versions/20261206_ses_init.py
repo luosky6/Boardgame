@@ -1,8 +1,8 @@
-"""ses_init：SES 营业会话模块的初始表（桌位会话、席位、席位时间线）
+"""ses_init：SES 营业会话模块的初始表（桌位会话、座位、席位时间线）
 
 Revision ID: 0005
 Revises: 0004
-Create Date: 2026-12-06 00:28:48.153084
+Create Date: 2026-12-06 01:03:01.810496
 """
 
 from collections.abc import Sequence
@@ -61,18 +61,22 @@ def upgrade() -> None:
         sa.Column("store_id", sa.Uuid(), nullable=False),
         sa.Column("table_session_id", sa.Uuid(), nullable=False),
         sa.Column("seq_no", sa.Integer(), nullable=False),
-        sa.Column("origin", sa.String(length=16), nullable=False),
-        sa.Column("status", sa.String(length=24), server_default="ACTIVE", nullable=False),
+        sa.Column("origin", sa.String(length=16), nullable=True),
+        sa.Column("status", sa.String(length=24), server_default="EMPTY", nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=True),
         sa.Column("claimed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("payer_user_id", sa.Uuid(), nullable=True),
         sa.Column("billing_end_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("close_type", sa.String(length=16), nullable=True),
         sa.Column("version", sa.Integer(), server_default="1", nullable=False),
+        sa.CheckConstraint(
+            "(status = 'EMPTY') = (origin IS NULL) AND (status = 'EMPTY') = (started_at IS NULL) AND (status <> 'EMPTY' OR user_id IS NULL)",
+            name=op.f("ck_seat_empty"),
+        ),
         sa.CheckConstraint("origin IN ('LOCK', 'ADDED', 'JOIN')", name=op.f("ck_seat_origin")),
-        sa.CheckConstraint("status IN ('ACTIVE', 'REMOVED')", name=op.f("ck_seat_status")),
+        sa.CheckConstraint("status IN ('EMPTY', 'ACTIVE', 'REMOVED')", name=op.f("ck_seat_status")),
         sa.CheckConstraint(
             "(user_id IS NULL) = (claimed_at IS NULL)", name=op.f("ck_seat_claimed")
         ),
@@ -83,13 +87,18 @@ def upgrade() -> None:
             name=op.f("fk_seat_table_session_id_table_session"),
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_seat")),
-        sa.UniqueConstraint(
-            "table_session_id", "seq_no", name=op.f("uq_seat_table_session_id_seq_no")
-        ),
         schema="ses",
     )
     op.create_index(
         "ix_seat_session_status", "seat", ["table_session_id", "status"], unique=False, schema="ses"
+    )
+    op.create_index(
+        "uq_seat_session_seq",
+        "seat",
+        ["table_session_id", "seq_no"],
+        unique=True,
+        schema="ses",
+        postgresql_where=sa.text("status <> 'REMOVED'"),
     )
     op.create_index(
         "uq_seat_user_billing",
@@ -152,6 +161,12 @@ def downgrade() -> None:
         table_name="seat",
         schema="ses",
         postgresql_where=sa.text("status IN ('ACTIVE') AND user_id IS NOT NULL"),
+    )
+    op.drop_index(
+        "uq_seat_session_seq",
+        table_name="seat",
+        schema="ses",
+        postgresql_where=sa.text("status <> 'REMOVED'"),
     )
     op.drop_index("ix_seat_session_status", table_name="seat", schema="ses")
     op.drop_table("seat", schema="ses")

@@ -1,6 +1,6 @@
 # S4 营业会话核心 — 技术方案（plan）
 
-> 状态：**已审核**（2026-12-06，用户确认） · 更新：2026-12-06
+> 状态：**已审核**（2026-12-06，用户确认；同日按座位模型修订 §2、§3、§5、§9） · 更新：2026-12-06
 > 对应规格：[spec.md](spec.md)（已冻结）
 
 ## 1. 涉及模块
@@ -21,13 +21,13 @@
 | 表 | 要点 |
 |---|---|
 | `table_session` | `store_id`、`table_id`（只存 ID，不建跨模块外键）、`status`(OPEN/RELEASED)、`locked_at`、`locked_by`、`initial_seat_count`、`payer_user_id`（可空）、`released_at`、`release_reason`(ALL_CLOSED/MOVED_OUT)、`version`。部分唯一索引 `(table_id) WHERE status='OPEN'`（AC-01）；CHECK：RELEASED 时 `released_at`、`release_reason` 不为空 |
-| `seat` | `store_id`、`table_session_id`、`seq_no`（会话内从 1 递增，移入的席位接着编号）、`origin`(LOCK/ADDED/JOIN)、`status`(ACTIVE/REMOVED；S5 加 QUOTED/CLOSED/CLOSED_WITH_DEBT)、`user_id`（可空 = 同行人）、`claimed_at`、`started_at`、`payer_user_id`、`billing_end_at`、`closed_at`、`close_type`、`version`。部分唯一索引 `(user_id) WHERE status='ACTIVE' AND user_id IS NOT NULL`（R5，S5 把 QUOTED 加进条件）；唯一 `(table_session_id, seq_no)`；索引 `(table_session_id, status)` |
+| `seat` | 座位。`store_id`、`table_session_id`、`seq_no`（座位号：锁桌时 1…容量，加座位接着编号）、`origin`(LOCK/ADDED/JOIN，空座为空)、`status`(EMPTY/ACTIVE/REMOVED；S5 加 QUOTED/CLOSED/CLOSED_WITH_DEBT)、`user_id`（可空 = 同行人）、`claimed_at`、`started_at`（空座为空）、`payer_user_id`、`billing_end_at`、`closed_at`、`close_type`、`version`。部分唯一索引 `(user_id) WHERE status='ACTIVE' AND user_id IS NOT NULL`（R5，S5 把 QUOTED 加进条件）；唯一 `(table_session_id, seq_no) WHERE status <> 'REMOVED'`；CHECK：EMPTY ⇔ `origin`、`started_at` 为空且未绑定；索引 `(table_session_id, status)` |
 | `seat_event` | `seat_id`、`table_session_id`、`type`(CLAIMED/UNCLAIMED/REMOVED/ADDED/MOVED_IN/MOVED_OUT/START_CORRECTED/PAYER_CHANGED)、`actor_type`、`actor_id`、`payload` jsonb、`occurred_at`。只追加，索引 `(seat_id, occurred_at)` |
 
 **并发做法**：
 
 - 锁桌：直接插入，靠部分唯一索引兜底，`IntegrityError` → 409 `SES_TABLE_OCCUPIED`。
-- 同一会话上的所有写操作先 `SELECT … FOR UPDATE` 锁住 `table_session` 行，把对同一桌的操作串行化（两人抢最后一个空席位时，后到的会看到席位已被认领，转而新建 JOIN 席位或按容量拒绝）。
+- 同一会话上的所有写操作先 `SELECT … FOR UPDATE` 锁住 `table_session` 行，把对同一桌的操作串行化（两人同时绑定同一个座位时，后到的会看到座位已被绑定，返回 409 `SES_SEAT_TAKEN`）。
 - 同一用户在两桌并发入桌：锁的是不同会话，由 `seat` 上的部分唯一索引兜底 → 409 `SES_ALREADY_SEATED`；事前也会先查一次，以便正常情况下返回带桌号的友好提示。
 - 移桌涉及两个会话：按 `table_session.id` 排序后依次加锁，避免死锁；目标桌空闲时新建会话，同样靠唯一索引兜底（并发时 409，提示刷新）。
 
@@ -38,19 +38,20 @@
 | 方法 | 路径 | 调用方 | 权限 | 说明 |
 |---|---|---|---|---|
 | GET | `/board` | 店员 | 在职员工 | 桌况（S-01）：每张桌（来自 STR `list_tables`）+ OPEN 会话摘要（会话 ID、锁桌时间、席位数、已认领数、付款人昵称、最近一次认领时间）。定时刷新用 |
-| POST | `/sessions` | 店员 | `ses.table.lock` | 锁桌：`{table_id, seat_count, payer_identity_code?, allow_over_capacity}`。桌位停用 409；`seat_count` 超过容量且未带 `allow_over_capacity` → 409 `SES_OVER_CAPACITY`（前端二次确认后带上标记重提，新幂等键） |
+| POST | `/sessions` | 店员 | `ses.table.lock` | 锁桌：`{table_id, seated_count, payer_identity_code?, allow_over_capacity}`：按容量生成座位，前 `seated_count` 个设为已入桌。桌位停用 409；`seated_count` 超过容量且未带 `allow_over_capacity` → 409 `SES_OVER_CAPACITY`（前端二次确认后带上标记重提，新幂等键） |
 | GET | `/sessions/{id}` | 店员 | 在职员工 | 会话详情（S-03）：桌位、付款人、全部席位（含已移除的，带用户昵称和用户编号）、席位时间线 |
-| POST | `/sessions/{id}/seats` | 店员 / 付款人 | `ses.seat.add` 或本桌付款人 | 加席位 `{count, allow_over_capacity}`；付款人不能超容量（见 §9） |
-| POST | `/sessions/{id}/join-on-behalf` | 店员 | `ses.seat.join_on_behalf` | 代入桌 `{identity_code, allow_over_capacity}`，规则同顾客入桌 |
-| POST | `/seats/{id}/remove` | 店员 | `ses.seat.remove` | `{reason}`：LOCK/ADDED 已认领 → 解除认领；JOIN → REMOVED；未认领 → REMOVED。审计 |
+| POST | `/sessions/{id}/seat-in` | 店员 / 付款人 | `ses.seat.add` 或本桌付款人 | 把空座设为已入桌 `{seat_ids, started_at?}`：`started_at` 只有店员能填，范围 `locked_at ≤ t ≤ now` |
+| POST | `/sessions/{id}/seats` | 店员 | `ses.seat.add` | 加空座 `{count, allow_over_capacity}`（座位不够时） |
+| POST | `/sessions/{id}/join-on-behalf` | 店员 | `ses.seat.join_on_behalf` | 代入桌 `{seat_id, identity_code}`，规则同顾客入桌 |
+| POST | `/seats/{id}/remove` | 店员 | `ses.seat.remove` | `{reason}`：LOCK/ADDED 已绑定 → 解除绑定；JOIN 或未绑定 → REMOVED，座位号在容量以内时补回空座。审计 |
 | POST | `/sessions/{id}/correct-start` | 店员 | `ses.seat.correct_start` | `{seat_ids, started_at, reason}`：只改 ACTIVE 席位；`business_day_start(now) ≤ started_at ≤ now`，否则 400 `SES_START_OUT_OF_RANGE`。审计 |
 | POST | `/sessions/{id}/payer` | 店员 / 付款人 | `ses.payer.change` 或本桌付款人 | `{user_id}`：新付款人须在本桌有 ACTIVE 席位，否则 409 `SES_PAYER_NOT_SEATED` |
 | POST | `/sessions/{id}/move` | 店员 | `ses.seats.move` | `{seat_ids, target_table_id, allow_over_capacity}`：目标有 OPEN 会话就并入，空闲就自动锁桌；目标 = 原桌 400；目标停用 409 |
 | GET | `/tables/{token}` | 任何人（可不登录） | 公开 | C-05：桌位公开信息（STR `resolve_tag`）+ `occupied`；登录时再带 `my_seat`（若在本桌）。不返回任何人的信息。失效令牌 410 |
-| POST | `/join` | 已登录用户 | 登录 | 入桌 `{table_token}`：校验令牌 → 桌位 → OPEN 会话 → 未在其他桌计费 → 认领最早空席位或新建 JOIN 席位（容量）→ 无付款人时成为付款人 |
+| POST | `/join` | 已登录用户 | 登录 | 入桌 `{table_token, seat_id}`：校验令牌 → 桌位 → OPEN 会话 → 座位属于本会话 → 未在其他桌计费 → 绑定（已入桌：继承开始时间；空座：从现在计时，来源 JOIN）→ 无付款人时成为付款人 |
 | GET | `/me/current` | 已登录用户 | 登录 | C-06 / C-01：我当前的席位和会话（没有返回 `null`）：桌号、我的 `started_at`、是否付款人、本桌席位列表（序号、开始时间、是否已认领、是否付款人、已认领者昵称、是否我自己；同行人挂在谁名下） |
 
-- 付款人可做的操作（加席位、改付款人）与店员共用同一接口：有权限点或是本桌当前付款人二者满足其一。路由遍历测试中把它们登记为"员工权限点 + 付款人"。
+- 付款人可做的操作（设为已入桌、改付款人）与店员共用同一接口：有权限点或是本桌当前付款人二者满足其一。路由遍历测试中把它们登记为"员工权限点 + 付款人"。
 - 入桌必须带桌位令牌（§4.2），只凭 `table_id` 的入桌接口不存在。
 - 错误码：`SES_TABLE_OCCUPIED`、`SES_TABLE_NOT_LOCKED`、`SES_TABLE_IN_MAINTENANCE`、`SES_ALREADY_SEATED`（details 带桌号）、`SES_OVER_CAPACITY`、`SES_SEAT_NOT_ACTIVE`、`SES_PAYER_NOT_SEATED`、`SES_START_OUT_OF_RANGE`、`SES_MOVE_SAME_TABLE`；令牌问题沿用 STR 的 404 / 410。
 
@@ -61,7 +62,7 @@ payload 按 events.md SES 节，只放 ID 和时间，不放昵称、手机号�
 | 事件 | 触发 | source_type |
 |---|---|---|
 | `TABLE_LOCKED` | 锁桌；移桌到空闲桌时自动锁桌 | SYSTEM_FACT |
-| `SEAT_ADDED` | 加席位（含锁桌生成的席位不单发，已在 `TABLE_LOCKED.seat_ids` 中） | SYSTEM_FACT |
+| `SEAT_ADDED` | 空座变为已入桌（店员 / 付款人设为已入桌，或顾客绑定空座）；锁桌时设为已入桌的座位不单发，已在 `TABLE_LOCKED.seat_ids` 中；空座本身不发事件 | SYSTEM_FACT |
 | `SEAT_CLAIMED` | 入桌、代入桌、锁桌时付款人自动认领 | SYSTEM_FACT |
 | `SEAT_UNCLAIMED` / `SEAT_REMOVED` | 移除入桌 | SYSTEM_FACT |
 | `SEAT_START_CORRECTED` | 修正开始时间（一次一条，含全部 seat_ids） | STAFF_REPORTED |
@@ -76,11 +77,11 @@ payload 按 events.md SES 节，只放 ID 和时间，不放昵称、手机号�
 | 终端 | 页面 / 组件 | 说明 |
 |---|---|---|
 | 小程序 | S-01 桌况 | 由 S2 的桌位列表改为桌况列表：每桌显示空闲 / 占用 / 停用、已认领/席位数、最早开始时间；空闲桌点"锁桌"进 S-02，占用桌进 S-03；有新入桌的桌标"新"（本机记录各会话最后查看时间）；页面显示时每 10 秒刷新；停用 / 恢复保留 |
-| 小程序 | S-02 锁桌向导 | 选桌（可从 S-01 带入）→ 人数 → 可选扫身份码指定付款人 → 确认；超容量时二次确认 |
-| 小程序 | S-03 会话详情 | 席位列表（状态、来源、认领人、开始时间、已计时长）；操作：加席位、代入桌（扫身份码）、移除（填原因）、修正开始时间（单个或整桌，填原因）、改付款人、移桌（进 S-04）；10 秒刷新；时间线折叠显示 |
+| 小程序 | S-02 锁桌向导 | 选桌（可从 S-01 带入）→ 锁定 → 座位图里点选已到的人坐的座位（可加座位，超容量二次确认）→ 可选扫身份码指定付款人 → 确认 |
+| 小程序 | S-03 会话详情 | 席位列表（状态、来源、认领人、开始时间、已计时长）；操作：把空座设为已入桌（可填入桌时间）、加座位、代入桌（选座位后扫身份码）、移除（填原因）、修正开始时间（单个或整桌，填原因）、改付款人、移桌（进 S-04）；10 秒刷新；时间线折叠显示 |
 | 小程序 | S-04 换桌 | 勾选席位 → 选目标桌（显示空闲 / 占用）→ 确认 |
-| 小程序 | C-05 桌位页 | 改用 `/ses/tables/{token}`：未锁定 → "请联系店员"；已锁定 → "确认入桌"（未登录先去登录再回来）；已在本桌 → 直接进 C-06 |
-| 小程序 | C-06 游玩中心（基础版） | 桌号、我的已计时长（每秒走字，用 `server_time` 校正）、我是否付款人、同行人 / 同桌列表；付款人可加席位、转让付款人 |
+| 小程序 | C-05 桌位页 | 改用 `/ses/tables/{token}`：未锁定 → "请联系店员"；已锁定 → 座位列表（已入桌未绑定的显示开始时间、空座、已绑定的不可选）→ 选座 → "确认入桌"（未登录先去登录再回来）；已在本桌 → 直接进 C-06 |
+| 小程序 | C-06 游玩中心（基础版） | 桌号、我的已计时长（每秒走字，用 `server_time` 校正）、我是否付款人、同行人 / 同桌列表；付款人可把空座设为已入桌、转让付款人 |
 | 小程序 | C-01 首页 | 有当前席位时显示"游玩中心"卡片（桌号 + 已计时长），点进 C-06 |
 | 小程序 | 计时组件 | `components/Elapsed`：输入 `started_at` 与时钟偏差，显示 时:分（C-06 带秒） |
 | 后台 | — | 本切片无新页面（店长用小程序操作；后台桌况在后续切片） |
@@ -101,7 +102,7 @@ payload 按 events.md SES 节，只放 ID 和时间，不放昵称、手机号�
 |---|---|
 | S4-AC-01 | pytest：两个独立连接并发锁同一张桌（`asyncio.gather`），只有一个 201，另一个 409；数据库只有一个 OPEN 会话 |
 | S4-AC-02 | pytest：未锁定桌入桌 409 `SES_TABLE_NOT_LOCKED`；`/tables/{token}` 不含人员信息 |
-| S4-AC-03、04 | pytest：用可控时钟（`clock` 冻结）锁 4 人桌 → 3 人入桌继承 10:00 → 第 5 人 JOIN 从 10:30；原席位不变 |
+| S4-AC-03、04 | pytest：用可控时钟（`clock` 冻结）6 人桌锁 4 人 → 3 人绑定继承 10:00 → 第 5 人绑定空座 JOIN 从 10:30；原座位不变 |
 | S4-AC-05 | pytest：第一个入桌者成为付款人、未认领席位转挂；转让后再转挂 |
 | S4-AC-06 | pytest：自助入桌超容量 409 `SES_OVER_CAPACITY`；代入桌不带确认 409、带确认成功 |
 | S4-AC-07 | pytest：已在 T001 再入 T002 409（顺序 + 并发两种） |
@@ -130,11 +131,12 @@ payload 按 events.md SES 节，只放 ID 和时间，不放昵称、手机号�
 ## 9. 规格中未写、由本方案确定的技术细节（请审核）
 
 - **同桌列表显示昵称**：C-06 的同桌列表显示已认领者的昵称（用户自己填的公开资料），不显示手机号、用户编号；转让付款人时需要靠昵称选人。
-- **付款人加席位不能超容量**：spec 只说"店员可超容量"，付款人加席位按顾客对待，超容量时提示联系店员。
+- **付款人不能加座位**：付款人只能把已有空座设为已入桌（且只能用当前时间）；加座位、超容量只有店员能做。
 - **超容量确认**：接口用 `allow_over_capacity` 标记表示"已二次确认"，没带标记时返回 409 `SES_OVER_CAPACITY`，前端弹确认框后重提。
-- **锁桌时付款人自动认领的席位**：认领序号 1 的 LOCK 席位，计 `SEAT_CLAIMED`。
-- **移入席位的编号**：在目标会话里接着编号，`seat_event` 记录 MOVED_OUT / MOVED_IN 以及原会话。席位行本身不复制，只改 `table_session_id`（保留 seat_id，方便追溯）。
-- **移桌到空闲桌**自动锁桌时，`locked_by` = 操作的店员，`locked_at` = 移桌时间，`initial_seat_count` = 移入的席位数，`payer_user_id` 取移入席位中第一个已认领的付款人。
+- **锁桌时付款人自动绑定的座位**：1 号座位，计 `SEAT_CLAIMED`。
+- **锁桌时已入桌的座位**：取座位号 1…M（店员在座位图里选的是"几个"，座位号只是编号，不对应实际椅子）。
+- **移入座位的编号**：优先占用目标会话最小的空座号（该空座行删除，空座没有业务历史），没有空座就接着编号；原会话移出的座位号补回空座。`seat_event` 记录 MOVED_OUT / MOVED_IN 以及原会话。座位行本身不复制，只改 `table_session_id` 和 `seq_no`（保留 seat_id，方便追溯）。
+- **移桌到空闲桌**自动锁桌时，`locked_by` = 操作的店员，`locked_at` = 移桌时间，按容量生成座位，`initial_seat_count` = 移入的座位数，`payer_user_id` 取移入席位中第一个已认领的付款人。
 - **C-05 未登录可看**：未锁定 / 已锁定的状态不需要登录就能看；点"确认入桌"时才要求登录。
 - **IAM 注销检查**：计费中（有 ACTIVE 席位）的用户不能注销账号（S2 预留的钩子）。
 - **后台本切片无页面**；店长通过小程序店员端操作。

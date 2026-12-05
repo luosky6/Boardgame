@@ -1,5 +1,6 @@
 """STR 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
+from app.str.schemas import TableOut  # 公开接口的返回类型，供调用方标注
 from app.str.service.store import (
     business_day,
     business_day_start,
@@ -29,6 +30,7 @@ from app.str.service.tables import (
 
 __all__ = [
     "MaintenanceCheck",
+    "TableOut",
     "business_day",
     "business_day_start",
     "business_hours_on",
