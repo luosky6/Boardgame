@@ -52,8 +52,11 @@ export const ses = {
   move: (seatIds: string[], targetTableId: string) =>
     call<MoveOut>(`${API}/seats/move`, { method: 'POST', body: { seat_ids: seatIds, target_table_id: targetTableId } }),
   // 结账（S5a）
-  startCheckout: (seatIds: string[], endOverrides: EndOverride[] = []) =>
-    call<Checkout>(`${API}/checkouts`, { method: 'POST', body: { seat_ids: seatIds, end_overrides: endOverrides } }),
+  startCheckout: (seatIds: string[], endOverrides: EndOverride[] = [], payerText?: string) =>
+    call<Checkout>(`${API}/checkouts`, {
+      method: 'POST',
+      body: { seat_ids: seatIds, end_overrides: endOverrides, payer_text: payerText ?? null }
+    }),
   checkouts: () => call<CheckoutBrief[]>(`${API}/checkouts`),
   checkout: (id: string) => call<Checkout>(`${API}/checkouts/${id}`),
   cancelCheckout: (id: string) => call<Checkout>(`${API}/checkouts/${id}/cancel`, { method: 'POST' }),

@@ -5,6 +5,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { ses } from '@/services/ses'
 import { clockText, timeToIso } from '@/services/timer'
+import { txn } from '@/services/txn'
 
 export interface OpSeat {
   id: string
@@ -87,12 +88,22 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     setTime(next === 'correct' ? clockText(seats[0].startedAt) : '')
   }
 
+  /** 会员价按付款人算（PAYER，S5b）时可扫付款人的会员码；不扫按玩家本人算 */
+  const payerText = async (): Promise<string | undefined> => {
+    const mode = await txn.memberPricing().catch(() => null)
+    if (mode?.identity !== 'PAYER') return undefined
+    if (!(await confirm('会员价按付款人算', '要扫付款人的会员码吗？不扫则按每位玩家本人的会员卡计算。'))) return undefined
+    return (await scan.scan())?.value
+  }
+
   const checkout = async (overrides: { at: string; reason: string } | null = null) => {
+    const payer = await payerText()
     setBusy(true)
     try {
       const co = await ses.startCheckout(
         seats.map((s) => s.id),
-        overrides ? seats.map((s) => ({ seat_id: s.id, ended_at: overrides.at, reason: overrides.reason })) : []
+        overrides ? seats.map((s) => ({ seat_id: s.id, ended_at: overrides.at, reason: overrides.reason })) : [],
+        payer
       )
       setOp(undefined)
       setText('')

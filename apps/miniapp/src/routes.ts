@@ -7,6 +7,7 @@ export const ROUTES = {
     C03Game: '/customer/C03Game/index',
     C10Party: '/customer/C10Party/index',
     C11Me: '/customer/C11Me/index',
+    C12Member: '/customer/C12Member/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',

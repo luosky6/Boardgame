@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { nav, pay, toast } from '@/adapters'
+import { confirm, nav, pay, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -9,9 +9,11 @@ import { remainText, yuan } from '@/services/money'
 import { clockOffset } from '@/services/timer'
 import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
 
+const KIND_TITLE: Record<string, string> = { SEAT_DEBT: '补缴欠款', MEMBERSHIP: '购买会员卡', TOPUP: '储值充值' }
+
 /**
  * C-07 订单支付（S5a spec §4.3、§4.4）：扫店员出示的订单码或从"我的欠款"进入。
- * 只显示访客编号、分钟和金额；点"微信支付"才发起支付。支付结果以后端回调为准（C-08 等待确认）。
+ * 只显示访客编号、分钟和金额；点"微信支付"或"储值支付"才发起支付（S5b 加储值支付）。支付结果以后端回调为准（C-08 等待确认）。
  */
 export default function C07Pay() {
   const { params } = useRouter()
@@ -62,6 +64,26 @@ export default function C07Pay() {
     }
   }
 
+  const payWallet = async () => {
+    if (!order) return
+    const enough = order.my_wallet_fen >= order.wallet_price_fen
+    const msg = enough
+      ? `从储值余额扣 ${yuan(order.wallet_price_fen)}`
+      : `余额 ${yuan(order.my_wallet_fen)} 不够，先全部扣除，剩余部分再用其他方式支付`
+    if (!(await confirm('储值支付', msg))) return
+    setBusy(true)
+    try {
+      const o = await txn.payWallet(code)
+      setOrder(o)
+      toast(o.status === 'PAID' ? '支付成功' : '已用储值支付一部分')
+    } catch (e) {
+      toast(errorText(e))
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (error) {
     return (
       <View className='page'>
@@ -76,7 +98,7 @@ export default function C07Pay() {
   const remain = order.status === 'QUOTED' && order.paid_fen === 0 ? remainText(order.quote_expires_at, now + offset) : null
   return (
     <View className='page'>
-      <Text className='page__title'>{order.kind === 'SEAT_DEBT' ? '补缴欠款' : '订单支付'}</Text>
+      <Text className='page__title'>{KIND_TITLE[order.kind] ?? '订单支付'}</Text>
       <View className='card'>
         <View className='row'>
           <Text className='card__title'>订单 {order.code}</Text>
@@ -104,12 +126,23 @@ export default function C07Pay() {
             <Text className='card__title error'>{yuan(order.due_fen)}</Text>
           </View>
         )}
+        {payable && order.wallet_allowed && order.wallet_price_fen < order.due_fen && (
+          <View className='row'>
+            <Text className='muted'>用储值支付</Text>
+            <Text className='muted'>{yuan(order.wallet_price_fen)}</Text>
+          </View>
+        )}
         {order.expired && <Text className='error'>报价已过期，请让店员重新报价后再扫码</Text>}
         {remain && <Text className='muted'>请在 {remain} 内完成支付</Text>}
       </View>
       {payable && !order.expired && (
         <Button type='primary' loading={busy || undefined} onClick={payNow}>
           微信支付 {yuan(order.due_fen)}
+        </Button>
+      )}
+      {payable && !order.expired && order.wallet_allowed && order.my_wallet_fen > 0 && (
+        <Button loading={busy || undefined} onClick={payWallet}>
+          储值支付 {yuan(order.wallet_price_fen)}（余额 {yuan(order.my_wallet_fen)}）
         </Button>
       )}
       {order.status === 'PAID' && <View className='card center'>已付清，谢谢光临</View>}

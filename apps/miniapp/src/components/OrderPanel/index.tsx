@@ -1,6 +1,6 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
-import { toast } from '@/adapters'
+import { confirm, scan, toast } from '@/adapters'
 import QrCode from '@/components/QrCode'
 import { errorText } from '@/services/api'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
@@ -28,7 +28,7 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
 
 /**
  * 订单明细与收款（S-07 结账单、欠款补缴共用）：每个玩家一行、改价行、已付 / 应付；
- * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、打折抹零免单。金额全部由后端计算。
+ * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单。金额全部由后端计算。
  */
 export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const [now, setNow] = useState(() => Date.now() + offset)
@@ -71,6 +71,16 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     if (fen === null || fen <= 0) return toast('请输入正确的金额')
     if (fen > order.due_fen) return toast(`不能超过未付金额 ${yuan(order.due_fen)}`)
     return run(() => txn.offline(order.id, CHANNELS[channel].value, fen), '已登记收款')
+  }
+
+  /** 扫顾客动态会员码扣储值：扫码只识别身份，确认后才扣款（硬性规则 7） */
+  const walletPay = async () => {
+    const result = await scan.scan()
+    if (!result) return
+    const price = order.wallet_price_fen < order.due_fen ? `（储值价 ${yuan(order.wallet_price_fen)}）` : ''
+    if (!(await confirm('扣储值', `从顾客储值扣款支付 ${yuan(order.due_fen)}${price}？余额不足时扣完余额，剩余再收。`)))
+      return
+    await run(() => txn.walletPay(order.id, result.value), '已扣储值')
   }
 
   const doAdjust = () => {
@@ -118,6 +128,12 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           <Text className='error'>{yuan(order.due_fen)}</Text>
         </View>
       )}
+      {payable && order.wallet_price_fen < order.due_fen && (
+        <View className='row'>
+          <Text className='muted'>储值支付价</Text>
+          <Text className='muted'>{yuan(order.wallet_price_fen)}</Text>
+        </View>
+      )}
       {order.status === 'QUOTED' && order.paid_fen === 0 && (
         <Text className={expired ? 'error' : 'muted'}>{expired ? '报价已过期，请重新报价' : `报价保留 ${remain}`}</Text>
       )}
@@ -132,6 +148,11 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
             </Button>
           )}
           <Button onClick={() => setMode('qr')}>出示订单码（顾客扫码支付）</Button>
+          {can('txn.payment.offline') && order.source_type !== 'TOPUP' && (
+            <Button loading={busy || undefined} onClick={walletPay}>
+              扫会员码扣储值
+            </Button>
+          )}
           {adjustOptions.length > 0 && <Button onClick={() => setMode('adjust')}>改价</Button>}
         </View>
       )}
