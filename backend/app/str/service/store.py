@@ -1,7 +1,9 @@
 """门店、营业时间、营业日（STR-01）。"""
 
 import uuid
-from datetime import date, datetime, time
+from collections.abc import Callable
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,6 +107,28 @@ async def business_day_start(
     return domain.business_day_start(
         at or clock.now(), cutoff=store.business_day_cutoff, tz=store.timezone
     )
+
+
+async def day_bounds(
+    session: AsyncSession, first: date, last: date | None = None, store_id: uuid.UUID | None = None
+) -> tuple[datetime, datetime]:
+    """营业日 first ~ last（含）的时间窗 [开始, 结束)，UTC。报表、对账按它取数。"""
+    store = await _load(session, store_id)
+    zone = ZoneInfo(store.timezone)
+    end_day = (last or first) + timedelta(days=1)
+    return (
+        datetime.combine(first, store.business_day_cutoff, zone).astimezone(UTC),
+        datetime.combine(end_day, store.business_day_cutoff, zone).astimezone(UTC),
+    )
+
+
+async def day_resolver(
+    session: AsyncSession, store_id: uuid.UUID | None = None
+) -> Callable[[datetime], date]:
+    """返回"时刻 → 营业日"的函数（只读一次门店配置），给批量统计用。"""
+    store = await _load(session, store_id)
+    cutoff, tz = store.business_day_cutoff, store.timezone
+    return lambda at: domain.business_day(at, cutoff=cutoff, tz=tz)
 
 
 async def business_hours_on(

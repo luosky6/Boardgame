@@ -431,3 +431,129 @@ class RefundOptionsOut(BaseModel):
 
 
 OrderOut.model_rebuild()
+
+
+# ---------- 对账（S5d spec §4.1） ----------
+
+ReconRef = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+class ReconRowIn(BaseModel):
+    """对方账单的一行。微信：PAY / REFUND + 单号；团购：VOUCHER + 券码，金额为结算价。"""
+
+    kind: Literal["PAY", "REFUND", "VOUCHER"]
+    ref: ReconRef
+    amount_fen: Annotated[int, Field(strict=True, ge=0, le=100_000_000)]
+
+
+class ReconIn(BaseModel):
+    channel: Literal["WECHAT", "VOUCHER", "CASH", "OTHER_OFFLINE"]
+    platform: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Z0-9_]{1,16}$"),
+        ]
+        | None
+    ) = None
+    business_day: date
+    rows: Annotated[list[ReconRowIn], Field(max_length=5000)] = []
+    counted_fen: Annotated[int, Field(strict=True, ge=0, le=100_000_000)] | None = None
+
+
+class ReconResolveIn(BaseModel):
+    note: Reason
+
+
+class ReconItemOut(_Out):
+    id: uuid.UUID
+    seq: int
+    kind: str
+    result: str
+    ref_id: uuid.UUID | None
+    order_id: uuid.UUID | None
+    order_code: str | None = None
+    external_ref: str | None
+    internal_fen: int | None
+    external_fen: int | None
+    resolved_at: datetime | None
+    resolution_note: str | None
+
+
+class ReconBatchBrief(_Out):
+    id: uuid.UUID
+    channel: str
+    platform: str | None
+    business_day: date
+    source: str
+    status: str
+    internal_fen: int
+    external_fen: int
+    matched_count: int
+    diff_count: int
+    created_at: datetime
+
+
+class ReconBatchOut(ReconBatchBrief):
+    items: list[ReconItemOut]
+
+
+# ---------- 支付 / 退款列表（S5d spec §4.3） ----------
+
+
+class PaymentRow(BaseModel):
+    id: uuid.UUID
+    order_id: uuid.UUID
+    order_code: str
+    channel: str
+    amount_fen: int
+    confirmed_at: datetime
+    by_staff: bool  # 店员登记的（线下、团购券、扫码扣储值）
+
+
+class RefundRow(BaseModel):
+    id: uuid.UUID
+    order_id: uuid.UUID
+    order_code: str
+    channel: str
+    amount_fen: int
+    status: str
+    reason: str
+    created_at: datetime
+    completed_at: datetime | None
+
+
+# ---------- 收入日报（S5d spec §4.2） ----------
+
+
+class DailyReport(BaseModel):
+    """一天（或合计）的收入与收款。负数项（优惠、退款）按负数给出。"""
+
+    business_day: date | None  # 合计行为空
+    seat_time_fen: int = 0
+    product_fen: int = 0
+    member_discount_fen: int = 0  # REDEMPTION + MEMBER_DISCOUNT（≤ 0）
+    wallet_discount_fen: int = 0  # ≤ 0
+    adjustment_fen: int = 0  # ≤ 0
+    wallet_bonus_fen: int = 0  # 储值赠送抵扣（≤ 0）
+    voucher_diff_fen: int = 0  # 团购券差价：结算价 − 抵扣金额（≤ 0）
+    membership_fen: int = 0  # 会员卡摊销
+    refund_fen: int = 0  # 经营订单退款（≤ 0）
+    revenue_fen: int = 0  # 经营收入
+    collected: dict[str, int] = {}  # 收款：渠道 → 支付 − 退款
+    membership_sales_fen: int = 0  # 售卡收款（不算收入）
+    topup_principal_fen: int = 0
+    topup_bonus_fen: int = 0
+    wallet_spend_principal_fen: int = 0  # 储值消费（正数）
+    wallet_spend_bonus_fen: int = 0
+    wallet_refund_fen: int = 0  # 退回储值（正数）
+    wallet_void_fen: int = 0  # 作废 / 扣回（正数）
+    debt_new_fen: int = 0
+    debt_repaid_fen: int = 0
+
+
+class DailyReportOut(BaseModel):
+    days: list[DailyReport]
+    total: DailyReport
+    wallet_principal_fen: int  # 全店当前储值余额
+    wallet_bonus_fen: int
+    debt_outstanding_fen: int  # 全店当前欠款余额

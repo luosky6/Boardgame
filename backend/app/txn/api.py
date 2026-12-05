@@ -23,6 +23,7 @@ from app.txn.schemas import (
     CategoryOut,
     CategoryUpdate,
     ChargeOut,
+    DailyReportOut,
     DebtLookupIn,
     HolidayItem,
     HolidaysIn,
@@ -31,14 +32,20 @@ from app.txn.schemas import (
     OrderBrief,
     OrderOut,
     PayInitOut,
+    PaymentRow,
     PaymentStatusOut,
     PayOrderOut,
     PricingVersionIn,
     PricingVersionOut,
     PricingVersionUpdate,
     PublishIn,
+    ReconBatchBrief,
+    ReconBatchOut,
+    ReconIn,
+    ReconResolveIn,
     RefundIn,
     RefundOptionsOut,
+    RefundRow,
     TopupOrderIn,
     UserDebtsOut,
     VoucherRedeemIn,
@@ -51,10 +58,13 @@ from app.txn.service import (
     benefits,
     catalog,
     charges,
+    finance,
     orders,
     pay,
     pricing,
+    recon,
     refunds,
+    reports,
     sales,
     vouchers,
 )
@@ -69,6 +79,7 @@ PricingAdmin = Annotated[Principal, require_permission("txn.pricing.manage")]
 Finance = Annotated[Principal, require_permission("txn.finance.view")]
 Redeemer = Annotated[Principal, require_permission("txn.voucher.redeem")]
 Refunder = Annotated[Principal, require_permission("txn.refund")]
+Reconciler = Annotated[Principal, require_permission("txn.reconcile")]
 
 
 async def _idem(
@@ -605,3 +616,114 @@ async def create_refund(
         {"id": str(order_id), **body.model_dump(mode="json")},
         lambda: refunds.refund(session, order_id, body, actor=principal),
     )
+
+
+# ---------- 财务：支付 / 退款列表、对账、收入日报（S5d） ----------
+
+Limit = Annotated[int, Query(ge=1, le=500)]
+
+
+@router.get("/payments")
+async def list_payments(
+    session: DbSession,
+    _: Finance,
+    business_day: date | None = None,
+    channel: str | None = None,
+    limit: Limit = 200,
+) -> list[PaymentRow]:
+    return await finance.list_payments(
+        session, business_day=business_day, channel=channel, limit=limit
+    )
+
+
+@router.get("/refunds")
+async def list_refunds(
+    session: DbSession,
+    _: Finance,
+    business_day: date | None = None,
+    channel: str | None = None,
+    limit: Limit = 200,
+) -> list[RefundRow]:
+    return await finance.list_refunds(
+        session, business_day=business_day, channel=channel, limit=limit
+    )
+
+
+@router.get("/reconciliations")
+async def list_reconciliations(
+    session: DbSession,
+    _: Finance,
+    business_day: date | None = None,
+    channel: str | None = None,
+    limit: Limit = 100,
+) -> list[ReconBatchBrief]:
+    return await recon.list_batches(
+        session, business_day=business_day, channel=channel, limit=limit
+    )
+
+
+@router.get("/reconciliations/{batch_id}")
+async def get_reconciliation(batch_id: uuid.UUID, session: DbSession, _: Finance) -> ReconBatchOut:
+    return await recon.get_batch(session, batch_id)
+
+
+@router.post("/reconciliations", status_code=201, response_model=ReconBatchOut)
+async def create_reconciliation(
+    body: ReconIn, session: DbSession, principal: Reconciler, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "reconcile",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: recon.create(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.post("/reconciliation-items/{item_id}/resolve", response_model=ReconBatchOut)
+async def resolve_reconciliation_item(
+    item_id: uuid.UUID,
+    body: ReconResolveIn,
+    session: DbSession,
+    principal: Reconciler,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "reconcile_resolve",
+        principal,
+        key,
+        {"id": str(item_id), **body.model_dump(mode="json")},
+        lambda: recon.resolve_item(session, item_id, body.note, actor=principal),
+    )
+
+
+@router.get("/reports/daily")
+async def daily_report(
+    session: DbSession,
+    _: Finance,
+    from_: Annotated[date, Query(alias="from")],
+    to: date,
+) -> DailyReportOut:
+    return await reports.daily(session, from_, to)
+
+
+@router.get("/me/orders")
+async def my_orders(
+    session: DbSession,
+    principal: CurrentPrincipal,
+    before: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> list[OrderBrief]:
+    assert principal.user_id is not None
+    return await finance.my_orders(session, principal.user_id, before=before, limit=limit)
+
+
+@router.get("/me/orders/{order_id}")
+async def my_order(
+    order_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> OrderOut:
+    assert principal.user_id is not None
+    return await finance.my_order(session, principal.user_id, order_id)

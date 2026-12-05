@@ -1856,6 +1856,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/me/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Orders */
+        get: operations["my_orders_api_v1_txn_me_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/me/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Order */
+        get: operations["my_order_api_v1_txn_me_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/member-pricing": {
         parameters: {
             query?: never;
@@ -2099,6 +2133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["list_payments_api_v1_txn_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/payments/{payment_id}": {
         parameters: {
             query?: never;
@@ -2196,6 +2247,92 @@ export interface paths {
         put?: never;
         /** Retire Pricing */
         post: operations["retire_pricing_api_v1_txn_pricing_versions__version_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/reconciliation-items/{item_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Reconciliation Item */
+        post: operations["resolve_reconciliation_item_api_v1_txn_reconciliation_items__item_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reconciliations */
+        get: operations["list_reconciliations_api_v1_txn_reconciliations_get"];
+        put?: never;
+        /** Create Reconciliation */
+        post: operations["create_reconciliation_api_v1_txn_reconciliations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/reconciliations/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reconciliation */
+        get: operations["get_reconciliation_api_v1_txn_reconciliations__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Refunds */
+        get: operations["list_refunds_api_v1_txn_refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily Report */
+        get: operations["daily_report_api_v1_txn_reports_daily_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3072,6 +3209,128 @@ export interface components {
              */
             seat_id: string;
         };
+        /**
+         * DailyReport
+         * @description 一天（或合计）的收入与收款。负数项（优惠、退款）按负数给出。
+         */
+        DailyReport: {
+            /**
+             * Adjustment Fen
+             * @default 0
+             */
+            adjustment_fen: number;
+            /** Business Day */
+            business_day: string | null;
+            /**
+             * Collected
+             * @default {}
+             */
+            collected: {
+                [key: string]: number;
+            };
+            /**
+             * Debt New Fen
+             * @default 0
+             */
+            debt_new_fen: number;
+            /**
+             * Debt Repaid Fen
+             * @default 0
+             */
+            debt_repaid_fen: number;
+            /**
+             * Member Discount Fen
+             * @default 0
+             */
+            member_discount_fen: number;
+            /**
+             * Membership Fen
+             * @default 0
+             */
+            membership_fen: number;
+            /**
+             * Membership Sales Fen
+             * @default 0
+             */
+            membership_sales_fen: number;
+            /**
+             * Product Fen
+             * @default 0
+             */
+            product_fen: number;
+            /**
+             * Refund Fen
+             * @default 0
+             */
+            refund_fen: number;
+            /**
+             * Revenue Fen
+             * @default 0
+             */
+            revenue_fen: number;
+            /**
+             * Seat Time Fen
+             * @default 0
+             */
+            seat_time_fen: number;
+            /**
+             * Topup Bonus Fen
+             * @default 0
+             */
+            topup_bonus_fen: number;
+            /**
+             * Topup Principal Fen
+             * @default 0
+             */
+            topup_principal_fen: number;
+            /**
+             * Voucher Diff Fen
+             * @default 0
+             */
+            voucher_diff_fen: number;
+            /**
+             * Wallet Bonus Fen
+             * @default 0
+             */
+            wallet_bonus_fen: number;
+            /**
+             * Wallet Discount Fen
+             * @default 0
+             */
+            wallet_discount_fen: number;
+            /**
+             * Wallet Refund Fen
+             * @default 0
+             */
+            wallet_refund_fen: number;
+            /**
+             * Wallet Spend Bonus Fen
+             * @default 0
+             */
+            wallet_spend_bonus_fen: number;
+            /**
+             * Wallet Spend Principal Fen
+             * @default 0
+             */
+            wallet_spend_principal_fen: number;
+            /**
+             * Wallet Void Fen
+             * @default 0
+             */
+            wallet_void_fen: number;
+        };
+        /** DailyReportOut */
+        DailyReportOut: {
+            /** Days */
+            days: components["schemas"]["DailyReport"][];
+            /** Debt Outstanding Fen */
+            debt_outstanding_fen: number;
+            total: components["schemas"]["DailyReport"];
+            /** Wallet Bonus Fen */
+            wallet_bonus_fen: number;
+            /** Wallet Principal Fen */
+            wallet_principal_fen: number;
+        };
         /** DayHours */
         DayHours: {
             /**
@@ -3816,6 +4075,32 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** PaymentRow */
+        PaymentRow: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** By Staff */
+            by_staff: boolean;
+            /** Channel */
+            channel: string;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+        };
         /** PaymentStatusOut */
         PaymentStatusOut: {
             /** Amount Fen */
@@ -4009,6 +4294,148 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReconBatchBrief */
+        ReconBatchBrief: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Channel */
+            channel: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diff Count */
+            diff_count: number;
+            /** External Fen */
+            external_fen: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Fen */
+            internal_fen: number;
+            /** Matched Count */
+            matched_count: number;
+            /** Platform */
+            platform: string | null;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+        };
+        /** ReconBatchOut */
+        ReconBatchOut: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Channel */
+            channel: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diff Count */
+            diff_count: number;
+            /** External Fen */
+            external_fen: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Fen */
+            internal_fen: number;
+            /** Items */
+            items: components["schemas"]["ReconItemOut"][];
+            /** Matched Count */
+            matched_count: number;
+            /** Platform */
+            platform: string | null;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+        };
+        /** ReconIn */
+        ReconIn: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "WECHAT" | "VOUCHER" | "CASH" | "OTHER_OFFLINE";
+            /** Counted Fen */
+            counted_fen?: number | null;
+            /** Platform */
+            platform?: string | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ReconRowIn"][];
+        };
+        /** ReconItemOut */
+        ReconItemOut: {
+            /** External Fen */
+            external_fen: number | null;
+            /** External Ref */
+            external_ref: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Fen */
+            internal_fen: number | null;
+            /** Kind */
+            kind: string;
+            /** Order Code */
+            order_code?: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Ref Id */
+            ref_id: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Result */
+            result: string;
+            /** Seq */
+            seq: number;
+        };
+        /** ReconResolveIn */
+        ReconResolveIn: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * ReconRowIn
+         * @description 对方账单的一行。微信：PAY / REFUND + 单号；团购：VOUCHER + 券码，金额为结算价。
+         */
+        ReconRowIn: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PAY" | "REFUND" | "VOUCHER";
+            /** Ref */
+            ref: string;
+        };
         /** RefundIn */
         RefundIn: {
             /** Amount Fen */
@@ -4083,6 +4510,36 @@ export interface components {
              * Format: uuid
              */
             payment_id: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+        };
+        /** RefundRow */
+        RefundRow: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Channel */
+            channel: string;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
             /** Reason */
             reason: string;
             /** Status */
@@ -9073,6 +9530,69 @@ export interface operations {
             };
         };
     };
+    my_orders_api_v1_txn_me_orders_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_order_api_v1_txn_me_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_member_pricing_api_v1_txn_member_pricing_get: {
         parameters: {
             query?: never;
@@ -9541,6 +10061,39 @@ export interface operations {
             };
         };
     };
+    list_payments_api_v1_txn_payments_get: {
+        parameters: {
+            query?: {
+                business_day?: string | null;
+                channel?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     payment_status_api_v1_txn_payments__payment_id__get: {
         parameters: {
             query?: never;
@@ -9754,6 +10307,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_reconciliation_item_api_v1_txn_reconciliation_items__item_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reconciliations_api_v1_txn_reconciliations_get: {
+        parameters: {
+            query?: {
+                business_day?: string | null;
+                channel?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconBatchBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reconciliation_api_v1_txn_reconciliations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reconciliation_api_v1_txn_reconciliations__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_refunds_api_v1_txn_refunds_get: {
+        parameters: {
+            query?: {
+                business_day?: string | null;
+                channel?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    daily_report_api_v1_txn_reports_daily_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportOut"];
                 };
             };
             /** @description Validation Error */

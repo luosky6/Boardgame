@@ -355,7 +355,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S5a 计费与结账 | TXN-01~03、TXN-05~07、TXN-12、SES-07/08；TXN-08 中的打折、免单 | ✓ | 已完成（[spec](docs/slices/S5a/spec.md) · [tasks](docs/slices/S5a/tasks.md)） | AC-05/06/07（支付回调）/22 |
 | S5b 会员与储值 | MBR-01~05、MBR-07、MBR-06（叠加默认互斥、替别人付款）；TXN-02 会员权益、TXN-07 会员价按谁算；储值支付折扣 | ✓ | 已完成（[spec](docs/slices/S5b/spec.md) · [tasks](docs/slices/S5b/tasks.md)） | AC-07（储值并发）/08 |
 | S5c 点单、团购券与退款 | TXN-04、TXN-06（团购券）、TXN-08（退款）；会员卡与储值退款 | ✓ | 已完成（[spec](docs/slices/S5c/spec.md) · [tasks](docs/slices/S5c/tasks.md)） | AC-16（收款、退款） |
-| S5d 对账与收入 | TXN-09、TXN-10；顾客账单 C-13；M-08 支付与退款列表 | ✓ | 未开始 | AC-16（对账） |
+| S5d 对账与收入 | TXN-09、TXN-10；顾客账单 C-13；M-08 支付与退款列表 | ✓ | 进行中（[spec](docs/slices/S5d/spec.md) · [tasks](docs/slices/S5d/tasks.md)） | AC-16（对账） |
 | S6 在桌、归位与游玩中心 | GAM-05/06/08、SES-11/12 | ✓ | 未开始 | AC-09/10/12 |
 | S7 预约与拼团 | RSV-01~09（不含候补、拼团审核） | ✓ | 未开始 | AC-14 |
 | S8 门店运营 | OPS-01~07、OPS-09、PLT-02 | ✓ | 未开始 | AC-15 |
