@@ -1152,6 +1152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ses/me/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Charges
+         * @description 我的玩家还没结账的点单（C-06）。
+         */
+        get: operations["my_charges_api_v1_ses_me_charges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ses/me/current": {
         parameters: {
             query?: never;
@@ -1166,6 +1186,26 @@ export interface paths {
         get: operations["my_current_api_v1_ses_me_current_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/product-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Product Order
+         * @description 点单（C-09）：顾客给自己点；店员带 seat_id 替玩家点。
+         */
+        post: operations["place_product_order_api_v1_ses_product_orders_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1297,6 +1337,23 @@ export interface paths {
          * @description 店员扫会员码绑定（会员码只做身份识别，不进幂等记录）。
          */
         post: operations["bind_seat_api_v1_ses_seats__seat_id__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/{seat_id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seat Charges */
+        get: operations["seat_charges_api_v1_ses_seats__seat_id__charges_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1602,6 +1659,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/admin/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Categories */
+        get: operations["list_categories_api_v1_txn_admin_product_categories_get"];
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_v1_txn_admin_product_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/product-categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Category */
+        put: operations["update_category_api_v1_txn_admin_product_categories__category_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Products */
+        get: operations["list_products_api_v1_txn_admin_products_get"];
+        put?: never;
+        /** Create Product */
+        post: operations["create_product_api_v1_txn_admin_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Product */
+        put: operations["update_product_api_v1_txn_admin_products__product_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/voucher-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Voucher Types Admin */
+        get: operations["list_voucher_types_admin_api_v1_txn_admin_voucher_types_get"];
+        put?: never;
+        /** Create Voucher Type */
+        post: operations["create_voucher_type_api_v1_txn_admin_voucher_types_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/voucher-types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Voucher Type */
+        put: operations["update_voucher_type_api_v1_txn_admin_voucher_types__type_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Catalog
+         * @description 顾客点单目录：在用分类下的在售商品。
+         */
+        get: operations["get_catalog_api_v1_txn_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/charges/{charge_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Charge */
+        post: operations["cancel_charge_api_v1_txn_charges__charge_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/debts/lookup": {
         parameters: {
             query?: never;
@@ -1766,6 +1965,57 @@ export interface paths {
          * @description 店员登记线下收款（现金、店内收款码等）。
          */
         post: operations["offline_payment_api_v1_txn_orders__order_id__offline_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}/refund-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refund Options */
+        get: operations["refund_options_api_v1_txn_orders__order_id__refund_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Refund */
+        post: operations["create_refund_api_v1_txn_orders__order_id__refunds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redeem Voucher */
+        post: operations["redeem_voucher_api_v1_txn_orders__order_id__vouchers_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1981,6 +2231,26 @@ export interface paths {
          * @description M-07：某用户的欠款。
          */
         get: operations["user_debts_api_v1_txn_users__user_id__debts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/voucher-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Voucher Types
+         * @description 店员核销时可选的券类型（在用的）。
+         */
+        get: operations["list_voucher_types_api_v1_txn_voucher_types_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2266,6 +2536,247 @@ export interface components {
             version: number;
             /** Zone */
             zone: string | null;
+        };
+        /** CartItem */
+        CartItem: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Qty */
+            qty: number;
+        };
+        /** CatalogCategory */
+        CatalogCategory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pay Timing */
+            pay_timing: string;
+            /** Products */
+            products: components["schemas"]["CatalogProductOut"][];
+        };
+        /** CatalogOut */
+        CatalogOut: {
+            /** Categories */
+            categories: components["schemas"]["CatalogCategory"][];
+        };
+        /** CatalogProductIn */
+        CatalogProductIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Status
+             * @default ON_SALE
+             * @enum {string}
+             */
+            status: "ON_SALE" | "OFF_SALE";
+        };
+        /** CatalogProductOut */
+        CatalogProductOut: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /** Sort */
+            sort: number;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+        };
+        /** CatalogProductUpdate */
+        CatalogProductUpdate: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Status
+             * @default ON_SALE
+             * @enum {string}
+             */
+            status: "ON_SALE" | "OFF_SALE";
+            /** Version */
+            version: number;
+        };
+        /** CategoryIn */
+        CategoryIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Member Discount Allowed
+             * @default true
+             */
+            member_discount_allowed: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Pay Timing
+             * @enum {string}
+             */
+            pay_timing: "AT_CHECKOUT" | "IMMEDIATE";
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Wallet Allowed
+             * @default true
+             */
+            wallet_allowed: boolean;
+            /**
+             * Wallet Discount Allowed
+             * @default true
+             */
+            wallet_discount_allowed: boolean;
+        };
+        /** CategoryOut */
+        CategoryOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Member Discount Allowed */
+            member_discount_allowed: boolean;
+            /** Name */
+            name: string;
+            /** Pay Timing */
+            pay_timing: string;
+            /** Sort */
+            sort: number;
+            /** Version */
+            version: number;
+            /** Wallet Allowed */
+            wallet_allowed: boolean;
+            /** Wallet Discount Allowed */
+            wallet_discount_allowed: boolean;
+        };
+        /** CategoryUpdate */
+        CategoryUpdate: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Member Discount Allowed
+             * @default true
+             */
+            member_discount_allowed: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Pay Timing
+             * @enum {string}
+             */
+            pay_timing: "AT_CHECKOUT" | "IMMEDIATE";
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /** Version */
+            version: number;
+            /**
+             * Wallet Allowed
+             * @default true
+             */
+            wallet_allowed: boolean;
+            /**
+             * Wallet Discount Allowed
+             * @default true
+             */
+            wallet_discount_allowed: boolean;
+        };
+        /** ChargeOut */
+        ChargeOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Order Id */
+            order_id: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Qty */
+            qty: number;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /** Status */
+            status: string;
+            /** Unit Price Fen */
+            unit_price_fen: number;
         };
         /** CheckoutBrief */
         CheckoutBrief: {
@@ -3067,6 +3578,11 @@ export interface components {
             paid_fen: number;
             /** Pay Code */
             pay_code: string;
+            /**
+             * Refunded Fen
+             * @default 0
+             */
+            refunded_fen: number;
             /** Source Type */
             source_type: string;
             /** Status */
@@ -3158,6 +3674,13 @@ export interface components {
             payments: components["schemas"]["PaymentOut"][];
             /** Quote Expires At */
             quote_expires_at: string | null;
+            /** Refunded Fen */
+            refunded_fen: number;
+            /**
+             * Refunds
+             * @default []
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /**
              * Server Time
              * Format: date-time
@@ -3176,6 +3699,13 @@ export interface components {
             subtotal_fen: number;
             /** Total Fen */
             total_fen: number;
+            /**
+             * Vouchers
+             * @default []
+             */
+            vouchers: components["schemas"]["VoucherRedemptionOut"][];
+            /** Wallet Cap Fen */
+            wallet_cap_fen: number;
             /** Wallet Discountable Fen */
             wallet_discountable_fen: number;
             /** Wallet Price Fen */
@@ -3260,6 +3790,8 @@ export interface components {
             total_fen: number;
             /** Wallet Allowed */
             wallet_allowed: boolean;
+            /** Wallet Cap Fen */
+            wallet_cap_fen: number;
             /** Wallet Price Fen */
             wallet_price_fen: number;
         };
@@ -3385,6 +3917,22 @@ export interface components {
              */
             sort: number;
         };
+        /**
+         * ProductOrderIn
+         * @description 点单。店员代点必须带 seat_id；顾客不带（用自己计费中的玩家）。
+         */
+        ProductOrderIn: {
+            /** Items */
+            items: components["schemas"]["CartItem"][];
+            /** Seat Id */
+            seat_id?: string | null;
+        };
+        /** ProductOrderOut */
+        ProductOrderOut: {
+            /** Charges */
+            charges: components["schemas"]["ChargeOut"][];
+            order: components["schemas"]["OrderOut"] | null;
+        };
         /** ProductOut */
         ProductOut: {
             benefit: components["schemas"]["BenefitConfig"];
@@ -3460,6 +4008,85 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /** RefundIn */
+        RefundIn: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Line Ids
+             * @default []
+             */
+            line_ids: string[];
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** RefundOption */
+        RefundOption: {
+            /** Channel */
+            channel: string;
+            /** Full Only */
+            full_only: boolean;
+            /** Note */
+            note: string;
+            /** Paid Fen */
+            paid_fen: number;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Refundable Fen */
+            refundable_fen: number;
+            /** Suggested Fen */
+            suggested_fen: number;
+        };
+        /** RefundOptionsOut */
+        RefundOptionsOut: {
+            /** Options */
+            options: components["schemas"]["RefundOption"][];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Source Type */
+            source_type: string;
+        };
+        /** RefundOut */
+        RefundOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Channel */
+            channel: string;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Ids */
+            line_ids: string[];
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
         };
         /**
          * RegisterIn
@@ -4494,6 +5121,120 @@ export interface components {
              */
             started_at: string;
         };
+        /** VoucherRedeemIn */
+        VoucherRedeemIn: {
+            /** Code */
+            code: string;
+            /** Seat Id */
+            seat_id?: string | null;
+            /**
+             * Voucher Type Id
+             * Format: uuid
+             */
+            voucher_type_id: string;
+        };
+        /** VoucherRedemptionOut */
+        VoucherRedemptionOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Platform */
+            platform: string;
+            /** Seat Id */
+            seat_id: string | null;
+            /** Settle Price Fen */
+            settle_price_fen: number;
+            /** Status */
+            status: string;
+        };
+        /** VoucherTypeIn */
+        VoucherTypeIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Face Fen */
+            face_fen?: number | null;
+            /** Hours */
+            hours?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "FIXED_AMOUNT" | "HOURS";
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: string;
+            /** Settle Price Fen */
+            settle_price_fen: number;
+        };
+        /** VoucherTypeOut */
+        VoucherTypeOut: {
+            /** Active */
+            active: boolean;
+            /** Face Fen */
+            face_fen: number | null;
+            /** Hours */
+            hours: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: string;
+            /** Settle Price Fen */
+            settle_price_fen: number;
+            /** Version */
+            version: number;
+        };
+        /** VoucherTypeUpdate */
+        VoucherTypeUpdate: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Face Fen */
+            face_fen?: number | null;
+            /** Hours */
+            hours?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "FIXED_AMOUNT" | "HOURS";
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: string;
+            /** Settle Price Fen */
+            settle_price_fen: number;
+            /** Version */
+            version: number;
+        };
         /** WalletAdjustIn */
         WalletAdjustIn: {
             /** Amount Fen */
@@ -4575,6 +5316,11 @@ export interface components {
             thu?: components["schemas"]["DayHours"] | null;
             tue?: components["schemas"]["DayHours"] | null;
             wed?: components["schemas"]["DayHours"] | null;
+        };
+        /** _CancelIn */
+        _CancelIn: {
+            /** Reason */
+            reason: string;
         };
     };
     responses: never;
@@ -6864,6 +7610,26 @@ export interface operations {
             };
         };
     };
+    my_charges_api_v1_ses_me_charges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"][];
+                };
+            };
+        };
+    };
     my_current_api_v1_ses_me_current_get: {
         parameters: {
             query?: never;
@@ -6880,6 +7646,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MySeatOut"] | null;
+                };
+            };
+        };
+    };
+    place_product_order_api_v1_ses_product_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7118,6 +7919,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seat_charges_api_v1_ses_seats__seat_id__charges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"][];
                 };
             };
             /** @description Validation Error */
@@ -7789,6 +8621,339 @@ export interface operations {
             };
         };
     };
+    list_categories_api_v1_txn_admin_product_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+        };
+    };
+    create_category_api_v1_txn_admin_product_categories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_api_v1_txn_admin_product_categories__category_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_txn_admin_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProductOut"][];
+                };
+            };
+        };
+    };
+    create_product_api_v1_txn_admin_products_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_v1_txn_admin_products__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProductUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_voucher_types_admin_api_v1_txn_admin_voucher_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherTypeOut"][];
+                };
+            };
+        };
+    };
+    create_voucher_type_api_v1_txn_admin_voucher_types_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherTypeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherTypeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_voucher_type_api_v1_txn_admin_voucher_types__type_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherTypeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_api_v1_txn_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogOut"];
+                };
+            };
+        };
+    };
+    cancel_charge_api_v1_txn_charges__charge_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["_CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lookup_debts_api_v1_txn_debts_lookup_post: {
         parameters: {
             query?: never;
@@ -8114,6 +9279,111 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OfflinePaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_options_api_v1_txn_orders__order_id__refund_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_refund_api_v1_txn_orders__order_id__refunds_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeem_voucher_api_v1_txn_orders__order_id__vouchers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherRedeemIn"];
             };
         };
         responses: {
@@ -8559,6 +9829,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_voucher_types_api_v1_txn_voucher_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherTypeOut"][];
                 };
             };
         };

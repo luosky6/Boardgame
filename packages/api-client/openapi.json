@@ -566,6 +566,496 @@
         "title": "BoardTable",
         "type": "object"
       },
+      "CartItem": {
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "qty"
+        ],
+        "title": "CartItem",
+        "type": "object"
+      },
+      "CatalogCategory": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_timing": {
+            "title": "Pay Timing",
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pay_timing",
+          "products"
+        ],
+        "title": "CatalogCategory",
+        "type": "object"
+      },
+      "CatalogOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "title": "CatalogOut",
+        "type": "object"
+      },
+      "CatalogProductIn": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 16,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "status": {
+            "default": "ON_SALE",
+            "enum": [
+              "ON_SALE",
+              "OFF_SALE"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "code",
+          "name",
+          "price_fen"
+        ],
+        "title": "CatalogProductIn",
+        "type": "object"
+      },
+      "CatalogProductOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "category_id",
+          "code",
+          "name",
+          "price_fen",
+          "status",
+          "sort",
+          "description",
+          "version"
+        ],
+        "title": "CatalogProductOut",
+        "type": "object"
+      },
+      "CatalogProductUpdate": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 16,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "status": {
+            "default": "ON_SALE",
+            "enum": [
+              "ON_SALE",
+              "OFF_SALE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_id",
+          "code",
+          "name",
+          "price_fen",
+          "version"
+        ],
+        "title": "CatalogProductUpdate",
+        "type": "object"
+      },
+      "CategoryIn": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "member_discount_allowed": {
+            "default": true,
+            "title": "Member Discount Allowed",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_timing": {
+            "enum": [
+              "AT_CHECKOUT",
+              "IMMEDIATE"
+            ],
+            "title": "Pay Timing",
+            "type": "string"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "wallet_allowed": {
+            "default": true,
+            "title": "Wallet Allowed",
+            "type": "boolean"
+          },
+          "wallet_discount_allowed": {
+            "default": true,
+            "title": "Wallet Discount Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "pay_timing"
+        ],
+        "title": "CategoryIn",
+        "type": "object"
+      },
+      "CategoryOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "member_discount_allowed": {
+            "title": "Member Discount Allowed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_timing": {
+            "title": "Pay Timing",
+            "type": "string"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "wallet_allowed": {
+            "title": "Wallet Allowed",
+            "type": "boolean"
+          },
+          "wallet_discount_allowed": {
+            "title": "Wallet Discount Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sort",
+          "pay_timing",
+          "wallet_allowed",
+          "member_discount_allowed",
+          "wallet_discount_allowed",
+          "active",
+          "version"
+        ],
+        "title": "CategoryOut",
+        "type": "object"
+      },
+      "CategoryUpdate": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "member_discount_allowed": {
+            "default": true,
+            "title": "Member Discount Allowed",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pay_timing": {
+            "enum": [
+              "AT_CHECKOUT",
+              "IMMEDIATE"
+            ],
+            "title": "Pay Timing",
+            "type": "string"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "wallet_allowed": {
+            "default": true,
+            "title": "Wallet Allowed",
+            "type": "boolean"
+          },
+          "wallet_discount_allowed": {
+            "default": true,
+            "title": "Wallet Discount Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "pay_timing",
+          "version"
+        ],
+        "title": "CategoryUpdate",
+        "type": "object"
+      },
+      "ChargeOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unit_price_fen": {
+            "title": "Unit Price Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "seat_id",
+          "product_id",
+          "name",
+          "unit_price_fen",
+          "qty",
+          "status",
+          "order_id",
+          "created_at"
+        ],
+        "title": "ChargeOut",
+        "type": "object"
+      },
       "CheckoutBrief": {
         "properties": {
           "expired": {
@@ -2526,6 +3016,11 @@
             "title": "Pay Code",
             "type": "string"
           },
+          "refunded_fen": {
+            "default": 0,
+            "title": "Refunded Fen",
+            "type": "integer"
+          },
           "source_type": {
             "title": "Source Type",
             "type": "string"
@@ -2753,6 +3248,18 @@
             ],
             "title": "Quote Expires At"
           },
+          "refunded_fen": {
+            "title": "Refunded Fen",
+            "type": "integer"
+          },
+          "refunds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "title": "Refunds",
+            "type": "array"
+          },
           "server_time": {
             "format": "date-time",
             "title": "Server Time",
@@ -2777,6 +3284,18 @@
           },
           "total_fen": {
             "title": "Total Fen",
+            "type": "integer"
+          },
+          "vouchers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VoucherRedemptionOut"
+            },
+            "title": "Vouchers",
+            "type": "array"
+          },
+          "wallet_cap_fen": {
+            "title": "Wallet Cap Fen",
             "type": "integer"
           },
           "wallet_discountable_fen": {
@@ -2805,6 +3324,8 @@
           "due_fen",
           "wallet_discountable_fen",
           "wallet_price_fen",
+          "wallet_cap_fen",
+          "refunded_fen",
           "quote_expires_at",
           "expired",
           "overpaid",
@@ -2966,6 +3487,10 @@
             "title": "Wallet Allowed",
             "type": "boolean"
           },
+          "wallet_cap_fen": {
+            "title": "Wallet Cap Fen",
+            "type": "integer"
+          },
           "wallet_price_fen": {
             "title": "Wallet Price Fen",
             "type": "integer"
@@ -2980,6 +3505,7 @@
           "due_fen",
           "wallet_allowed",
           "wallet_price_fen",
+          "wallet_cap_fen",
           "my_wallet_fen",
           "quote_expires_at",
           "expired",
@@ -3284,6 +3810,64 @@
         "title": "ProductIn",
         "type": "object"
       },
+      "ProductOrderIn": {
+        "description": "点单。店员代点必须带 seat_id；顾客不带（用自己计费中的玩家）。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItem"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ProductOrderIn",
+        "type": "object"
+      },
+      "ProductOrderOut": {
+        "properties": {
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeOut"
+            },
+            "title": "Charges",
+            "type": "array"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "charges",
+          "order"
+        ],
+        "title": "ProductOrderOut",
+        "type": "object"
+      },
       "ProductOut": {
         "properties": {
           "benefit": {
@@ -3466,6 +4050,181 @@
           "reason"
         ],
         "title": "ReasonIn",
+        "type": "object"
+      },
+      "RefundIn": {
+        "properties": {
+          "amount_fen": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "line_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Line Ids",
+            "type": "array"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "amount_fen",
+          "reason"
+        ],
+        "title": "RefundIn",
+        "type": "object"
+      },
+      "RefundOption": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "full_only": {
+            "title": "Full Only",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "paid_fen": {
+            "title": "Paid Fen",
+            "type": "integer"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "refundable_fen": {
+            "title": "Refundable Fen",
+            "type": "integer"
+          },
+          "suggested_fen": {
+            "title": "Suggested Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payment_id",
+          "channel",
+          "paid_fen",
+          "refundable_fen",
+          "suggested_fen",
+          "full_only",
+          "note"
+        ],
+        "title": "RefundOption",
+        "type": "object"
+      },
+      "RefundOptionsOut": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RefundOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "source_type",
+          "options"
+        ],
+        "title": "RefundOptionsOut",
+        "type": "object"
+      },
+      "RefundOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Line Ids",
+            "type": "array"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "payment_id",
+          "channel",
+          "amount_fen",
+          "status",
+          "reason",
+          "line_ids",
+          "created_at",
+          "completed_at"
+        ],
+        "title": "RefundOut",
         "type": "object"
       },
       "RegisterIn": {
@@ -6087,6 +6846,312 @@
         "title": "VisitorOut",
         "type": "object"
       },
+      "VoucherRedeemIn": {
+        "properties": {
+          "code": {
+            "maxLength": 60,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
+          "voucher_type_id": {
+            "format": "uuid",
+            "title": "Voucher Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voucher_type_id",
+          "code"
+        ],
+        "title": "VoucherRedeemIn",
+        "type": "object"
+      },
+      "VoucherRedemptionOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
+          "settle_price_fen": {
+            "title": "Settle Price Fen",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "code",
+          "payment_id",
+          "seat_id",
+          "amount_fen",
+          "settle_price_fen",
+          "status",
+          "created_at"
+        ],
+        "title": "VoucherRedemptionOut",
+        "type": "object"
+      },
+      "VoucherTypeIn": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "face_fen": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Fen"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "kind": {
+            "enum": [
+              "FIXED_AMOUNT",
+              "HOURS"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "platform": {
+            "pattern": "^[A-Z0-9_]{1,16}$",
+            "title": "Platform",
+            "type": "string"
+          },
+          "settle_price_fen": {
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Settle Price Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "platform",
+          "name",
+          "kind",
+          "settle_price_fen"
+        ],
+        "title": "VoucherTypeIn",
+        "type": "object"
+      },
+      "VoucherTypeOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "face_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Fen"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "settle_price_fen": {
+            "title": "Settle Price Fen",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "kind",
+          "face_fen",
+          "hours",
+          "settle_price_fen",
+          "active",
+          "version"
+        ],
+        "title": "VoucherTypeOut",
+        "type": "object"
+      },
+      "VoucherTypeUpdate": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "face_fen": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Fen"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "kind": {
+            "enum": [
+              "FIXED_AMOUNT",
+              "HOURS"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "platform": {
+            "pattern": "^[A-Z0-9_]{1,16}$",
+            "title": "Platform",
+            "type": "string"
+          },
+          "settle_price_fen": {
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Settle Price Fen",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "platform",
+          "name",
+          "kind",
+          "settle_price_fen",
+          "version"
+        ],
+        "title": "VoucherTypeUpdate",
+        "type": "object"
+      },
       "WalletAdjustIn": {
         "properties": {
           "amount_fen": {
@@ -6287,6 +7352,21 @@
           }
         },
         "title": "WeeklyHours",
+        "type": "object"
+      },
+      "_CancelIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "_CancelIn",
         "type": "object"
       }
     }
@@ -10176,6 +11256,32 @@
         ]
       }
     },
+    "/api/v1/ses/me/charges": {
+      "get": {
+        "description": "我的玩家还没结账的点单（C-06）。",
+        "operationId": "my_charges_api_v1_ses_me_charges_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChargeOut"
+                  },
+                  "title": "Response My Charges Api V1 Ses Me Charges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Charges",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
     "/api/v1/ses/me/current": {
       "get": {
         "description": "我正在计时的玩家（只含本人）。",
@@ -10201,6 +11307,67 @@
           }
         },
         "summary": "My Current",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/product-orders": {
+      "post": {
+        "description": "点单（C-09）：顾客给自己点；店员带 seat_id 替玩家点。",
+        "operationId": "place_product_order_api_v1_ses_product_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Place Product Order",
         "tags": [
           "ses"
         ]
@@ -10651,6 +11818,53 @@
           }
         },
         "summary": "Bind Seat",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/{seat_id}/charges": {
+      "get": {
+        "operationId": "seat_charges_api_v1_ses_seats__seat_id__charges_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChargeOut"
+                  },
+                  "title": "Response Seat Charges Api V1 Ses Seats  Seat Id  Charges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Seat Charges",
         "tags": [
           "ses"
         ]
@@ -11736,6 +12950,557 @@
         ]
       }
     },
+    "/api/v1/txn/admin/product-categories": {
+      "get": {
+        "operationId": "list_categories_api_v1_txn_admin_product_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryOut"
+                  },
+                  "title": "Response List Categories Api V1 Txn Admin Product Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Categories",
+        "tags": [
+          "txn"
+        ]
+      },
+      "post": {
+        "operationId": "create_category_api_v1_txn_admin_product_categories_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Category",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/admin/product-categories/{category_id}": {
+      "put": {
+        "operationId": "update_category_api_v1_txn_admin_product_categories__category_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Category",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/admin/products": {
+      "get": {
+        "operationId": "list_products_api_v1_txn_admin_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogProductOut"
+                  },
+                  "title": "Response List Products Api V1 Txn Admin Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Products",
+        "tags": [
+          "txn"
+        ]
+      },
+      "post": {
+        "operationId": "create_product_api_v1_txn_admin_products_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Product",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/admin/products/{product_id}": {
+      "put": {
+        "operationId": "update_product_api_v1_txn_admin_products__product_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogProductUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Product",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/admin/voucher-types": {
+      "get": {
+        "operationId": "list_voucher_types_admin_api_v1_txn_admin_voucher_types_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VoucherTypeOut"
+                  },
+                  "title": "Response List Voucher Types Admin Api V1 Txn Admin Voucher Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Voucher Types Admin",
+        "tags": [
+          "txn"
+        ]
+      },
+      "post": {
+        "operationId": "create_voucher_type_api_v1_txn_admin_voucher_types_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherTypeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherTypeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Voucher Type",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/admin/voucher-types/{type_id}": {
+      "put": {
+        "operationId": "update_voucher_type_api_v1_txn_admin_voucher_types__type_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Type Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherTypeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherTypeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Voucher Type",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/catalog": {
+      "get": {
+        "description": "顾客点单目录：在用分类下的在售商品。",
+        "operationId": "get_catalog_api_v1_txn_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Catalog",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/charges/{charge_id}/cancel": {
+      "post": {
+        "operationId": "cancel_charge_api_v1_txn_charges__charge_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "charge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Charge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/_CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Charge",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
     "/api/v1/txn/debts/lookup": {
       "post": {
         "description": "店员扫顾客会员码查欠款（只查询，不触发任何操作）。",
@@ -12329,6 +14094,189 @@
           }
         },
         "summary": "Offline Payment",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}/refund-options": {
+      "get": {
+        "operationId": "refund_options_api_v1_txn_orders__order_id__refund_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refund Options",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}/refunds": {
+      "post": {
+        "operationId": "create_refund_api_v1_txn_orders__order_id__refunds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Refund",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}/vouchers": {
+      "post": {
+        "operationId": "redeem_voucher_api_v1_txn_orders__order_id__vouchers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherRedeemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem Voucher",
         "tags": [
           "txn"
         ]
@@ -13052,6 +15000,32 @@
           }
         },
         "summary": "User Debts",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/voucher-types": {
+      "get": {
+        "description": "店员核销时可选的券类型（在用的）。",
+        "operationId": "list_voucher_types_api_v1_txn_voucher_types_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VoucherTypeOut"
+                  },
+                  "title": "Response List Voucher Types Api V1 Txn Voucher Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Voucher Types",
         "tags": [
           "txn"
         ]

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -24,9 +24,13 @@ from app.mbr import service as mbr
 from app.plt.service import audit, events
 from app.str import service as str_service
 from app.txn.models import (
+    CHARGE_BILLED,
+    CHARGE_PENDING,
     CONFIRMED,
     INITIATED,
     LINE_ADJUSTMENT,
+    LINE_MEMBER_DISCOUNT,
+    LINE_PRODUCT,
     LINE_REDEMPTION,
     LINE_SEAT_TIME,
     LINE_WALLET_DISCOUNT,
@@ -35,6 +39,7 @@ from app.txn.models import (
     PAYABLE,
     QUOTED,
     SRC_CHECKOUT,
+    SRC_PRODUCT,
     SRC_SEAT_DEBT,
     SRC_TOPUP,
     SRC_WRITE_OFF,
@@ -44,7 +49,10 @@ from app.txn.models import (
     OrderLine,
     Payment,
     PaymentAllocation,
+    PendingCharge,
+    Refund,
     SalesOrder,
+    VoucherRedemption,
 )
 from app.txn.pricing import PricingError, Segment, day_type_of, seat_fee
 from app.txn.schemas import (
@@ -54,7 +62,9 @@ from app.txn.schemas import (
     OrderLineOut,
     OrderOut,
     PaymentOut,
+    RefundOut,
     SeatQuoteItem,
+    VoucherRedemptionOut,
 )
 from app.txn.service import benefits
 from app.txn.service import pricing as pricing_service
@@ -125,16 +135,56 @@ def pay_url(pay_code: str) -> str:
     return f"{get_settings().public_base_url.rstrip('/')}/p/{pay_code}"
 
 
-async def discountable_fen(session: AsyncSession, order: SalesOrder) -> int:
-    """可享受储值支付折扣的金额（spec §4.6）：时长费订单里，没用卡或所用卡可叠加的玩家的
+WALLET_DISCOUNT_SOURCES = (*TIME_SOURCES, SRC_PRODUCT)
 
-    （时长费 − 会员优惠），扣掉已有的储值折扣，不超过未付金额。
-    """
-    if order.source_type not in TIME_SOURCES:
-        return 0
-    lines = list(
-        (await session.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars()
+
+async def _lines(session: AsyncSession, order_id: uuid.UUID) -> list[OrderLine]:
+    return list(
+        (await session.execute(select(OrderLine).where(OrderLine.order_id == order_id))).scalars()
     )
+
+
+def _product_net(lines: list[OrderLine], flag: str, want: bool) -> int:
+    """商品行里分类规则 flag == want 的净额（扣掉会员商品折扣分到这部分的金额）。"""
+    gross = sum(
+        x.amount_fen
+        for x in lines
+        if x.kind == LINE_PRODUCT and bool(x.snapshot.get(flag, True)) == want
+    )
+    key = {"wallet_discount_allowed": "wd_cut", "wallet_allowed": "blocked_cut"}[flag]
+    cut = sum(int(x.snapshot.get(key, 0)) for x in lines if x.kind == LINE_MEMBER_DISCOUNT)
+    return max(gross - cut, 0)
+
+
+def _wallet_discount_ok(snapshot: dict[str, object]) -> bool:
+    return bool(snapshot.get("wallet_allowed", True)) and bool(
+        snapshot.get("wallet_discount_allowed", True)
+    )
+
+
+async def wallet_cap(
+    session: AsyncSession, order: SalesOrder, lines: list[OrderLine] | None = None
+) -> int:
+    """储值最多能付多少（S5c spec §4.4）：未付金额 − 不允许储值的商品净额。"""
+    due = max(order.total_fen - order.paid_fen, 0) if order.status in PAYABLE else 0
+    if order.source_type == SRC_TOPUP or due == 0:
+        return 0
+    lines = lines if lines is not None else await _lines(session, order.id)
+    return max(due - _product_net(lines, "wallet_allowed", False), 0)
+
+
+async def discountable_fen(
+    session: AsyncSession, order: SalesOrder, lines: list[OrderLine] | None = None
+) -> int:
+    """可享受储值支付折扣的金额（S5b spec §4.6、S5c spec §4.4）：
+
+    - 时长费：没用卡或所用卡可叠加的玩家的（时长费 − 会员优惠）；
+    - 商品：分类允许储值支付且允许储值折扣的商品净额；
+    扣掉已有的储值折扣覆盖的部分，不超过储值能付的上限。
+    """
+    if order.source_type not in WALLET_DISCOUNT_SOURCES:
+        return 0
+    lines = lines if lines is not None else await _lines(session, order.id)
     seat_amount = {x.ref_id: x.amount_fen for x in lines if x.kind == LINE_SEAT_TIME}
     for x in lines:
         if x.kind == LINE_REDEMPTION:
@@ -144,11 +194,16 @@ async def discountable_fen(session: AsyncSession, order: SalesOrder) -> int:
             else:
                 seat_amount.pop(sid, None)
     base = sum(seat_amount.values())
+    gross = sum(
+        x.amount_fen for x in lines if x.kind == LINE_PRODUCT and _wallet_discount_ok(x.snapshot)
+    )
+    cut = sum(int(x.snapshot.get("wd_cut", 0)) for x in lines if x.kind == LINE_MEMBER_DISCOUNT)
+    base += max(gross - cut, 0)
     # 已经享受过储值折扣的原价部分（折扣行快照里记了覆盖的原价）
     base -= sum(
         int(x.snapshot.get("covered_fen", 0)) for x in lines if x.kind == LINE_WALLET_DISCOUNT
     )
-    return max(0, min(base, order.total_fen - order.paid_fen))
+    return max(0, min(base, await wallet_cap(session, order, lines)))
 
 
 async def wallet_price(session: AsyncSession, order: SalesOrder) -> tuple[int, int]:
@@ -174,6 +229,18 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
             .order_by(Payment.confirmed_at)
         )
     ).scalars()
+    refunds = (
+        await session.execute(
+            select(Refund).where(Refund.order_id == order.id).order_by(Refund.created_at)
+        )
+    ).scalars()
+    vouchers = (
+        await session.execute(
+            select(VoucherRedemption)
+            .where(VoucherRedemption.order_id == order.id)
+            .order_by(VoucherRedemption.created_at)
+        )
+    ).scalars()
     now = clock.now()
     wallet = await wallet_price(session, order)
     return OrderOut(
@@ -197,10 +264,14 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
         payment_in_progress=await has_initiated_payment(session, order.id),
         wallet_discountable_fen=wallet[0],
         wallet_price_fen=wallet[1],
+        wallet_cap_fen=await wallet_cap(session, order),
+        refunded_fen=order.refunded_fen,
         created_at=order.created_at,
         paid_at=order.paid_at,
         lines=[OrderLineOut.model_validate(x) for x in lines],
         payments=[PaymentOut.model_validate(p) for p in payments],
+        refunds=[RefundOut.model_validate(r) for r in refunds],
+        vouchers=[VoucherRedemptionOut.model_validate(v) for v in vouchers],
         server_time=now,
     )
 
@@ -389,6 +460,118 @@ async def _seat_lines(
     return lines, sorted({str(p.version_id) for p in priced})
 
 
+@dataclass
+class ProductItem:
+    """一行商品的输入：来自待结账点单（charge_id）或下单即付的购物车。"""
+
+    product_id: uuid.UUID
+    name: str
+    unit_price_fen: int
+    qty: int
+    rules: dict[str, object]
+    charge_id: uuid.UUID | None = None
+    seat_id: uuid.UUID | None = None
+
+
+def _share(cut: int, part: int, base: int) -> int:
+    return round_half_up(Fraction(cut * part, base)) if base else 0
+
+
+async def product_lines(
+    session: AsyncSession,
+    items: list[ProductItem],
+    *,
+    label: str,
+    owner: uuid.UUID | None,
+    others: bool,
+    day: date,
+    with_discount: bool,
+) -> list[_Line]:
+    """商品行 + 一行会员商品折扣（S5c spec §4.3：按玩家合计、四舍五入一次）。"""
+    lines = [
+        _Line(
+            LINE_PRODUCT,
+            it.unit_price_fen * it.qty,
+            f"{label}{it.name} ×{it.qty}",
+            "CHARGE" if it.charge_id else "PRODUCT",
+            it.charge_id or it.product_id,
+            None,
+            {
+                "product_id": str(it.product_id),
+                "seat_id": str(it.seat_id) if it.seat_id else None,
+                "unit_price_fen": it.unit_price_fen,
+                "qty": it.qty,
+                **it.rules,
+            },
+        )
+        for it in items
+    ]
+    if not (with_discount and owner and items):
+        return lines
+    found = await benefits.product_discount(session, owner, day, others=others)
+    if found is None:
+        return lines
+    pct, card = found
+
+    def amount(pred: object) -> int:
+        return sum(
+            it.unit_price_fen * it.qty
+            for it in items
+            if it.rules.get("member_discount_allowed", True) and pred(it)  # type: ignore[operator]
+        )
+
+    base = amount(lambda it: True)
+    cut = base - round_half_up(Fraction(base * pct, 100))
+    if cut <= 0:
+        return lines
+    wd = amount(lambda it: _wallet_discount_ok(it.rules))
+    blocked = amount(lambda it: not it.rules.get("wallet_allowed", True))
+    lines.append(
+        _Line(
+            LINE_MEMBER_DISCOUNT,
+            -cut,
+            f"{label}会员商品折扣（{card.product_name} {pct}%）",
+            "MEMBERSHIP",
+            card.membership_id,
+            None,
+            {
+                "membership_id": str(card.membership_id),
+                "benefit_version_id": str(card.benefit_version_id),
+                "pct": pct,
+                "base_fen": base,
+                "wd_cut": _share(cut, wd, base),
+                "blocked_cut": _share(cut, blocked, base),
+                "for_others": others,
+            },
+        )
+    )
+    return lines
+
+
+def charge_item(c: PendingCharge) -> ProductItem:
+    return ProductItem(
+        product_id=c.product_id,
+        name=c.name,
+        unit_price_fen=c.unit_price_fen,
+        qty=c.qty,
+        rules=dict(c.rules),
+        charge_id=c.id,
+        seat_id=c.seat_id,
+    )
+
+
+async def _lock_pending(session: AsyncSession, seat_ids: list[uuid.UUID]) -> list[PendingCharge]:
+    if not seat_ids:
+        return []
+    rows = await session.execute(
+        select(PendingCharge)
+        .where(PendingCharge.seat_id.in_(seat_ids), PendingCharge.status == CHARGE_PENDING)
+        .order_by(PendingCharge.created_at, PendingCharge.id)
+        .with_for_update()
+    )
+    return list(rows.scalars())
+
+
 async def _create_order(
     session: AsyncSession,
     *,
@@ -473,14 +656,40 @@ async def _time_order(
     expires_at: datetime | None = None,
     payer_user_id: uuid.UUID | None = None,
 ) -> SalesOrder:
-    """时长费订单。坏账订单不享受会员权益（open-questions #12）。"""
-    lines, versions = await _seat_lines(
-        session,
-        items,
-        with_benefits=source_type in TIME_SOURCES,
-        payer_user_id=payer_user_id,
+    """时长费订单，带上这些玩家的待结账点单（S5c spec §4.3）。
+
+    坏账订单不享受会员权益和会员商品折扣（open-questions #12）。
+    """
+    with_benefits = source_type in TIME_SOURCES
+    seat_lines, versions = await _seat_lines(
+        session, items, with_benefits=with_benefits, payer_user_id=payer_user_id
     )
-    return await _create_order(
+    charges = await _lock_pending(session, [it.seat_id for it in items])
+    mode = (await benefits.get_member_pricing(session)).identity if with_benefits else "SEAT_USER"
+    groups: list[list[_Line]] = []
+    for x in seat_lines:
+        if x.kind == LINE_SEAT_TIME:
+            groups.append([])
+        groups[-1].append(x)
+    lines: list[_Line] = []
+    for it, group in zip(items, groups, strict=True):
+        lines.extend(group)
+        mine = [charge_item(c) for c in charges if c.seat_id == it.seat_id]
+        if not mine:
+            continue
+        owner, others = benefits.owner_of(mode, it.user_id, payer_user_id)
+        lines.extend(
+            await product_lines(
+                session,
+                mine,
+                label=f"{it.label} ",
+                owner=owner,
+                others=others,
+                day=date.fromisoformat(str(group[0].snapshot["business_day"])),
+                with_discount=with_benefits,
+            )
+        )
+    order = await _create_order(
         session,
         lines=lines,
         source_type=source_type,
@@ -492,6 +701,11 @@ async def _time_order(
         pricing_version_ids=versions,
         seat_ids=[it.seat_id for it in items],
     )
+    for c in charges:
+        c.status, c.order_id = CHARGE_BILLED, order.id
+        c.version += 1
+    await session.flush()
+    return order
 
 
 async def quote(
@@ -535,6 +749,12 @@ async def void_order(
     order.status = VOIDED
     order.voided_at = clock.now()
     order.version += 1
+    # 取消结账时点单保留（billing-rules §5）：回到待结账
+    await session.execute(
+        update(PendingCharge)
+        .where(PendingCharge.order_id == order.id, PendingCharge.status == CHARGE_BILLED)
+        .values(status=CHARGE_PENDING, order_id=None, version=PendingCharge.version + 1)
+    )
     await session.flush()
     await publish(session, order, "ORDER_VOIDED", {"reason": reason}, actor=actor)
 

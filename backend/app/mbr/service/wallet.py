@@ -24,6 +24,7 @@ from app.mbr.models import (
     BONUS,
     BONUS_BUCKET,
     PRINCIPAL,
+    REFUND,
     REVERSAL,
     SPEND,
     TOPUP,
@@ -355,3 +356,106 @@ async def ledger(
         stmt.order_by(WalletLedger.created_at.desc(), WalletLedger.id).limit(limit)
     )
     return [LedgerOut.model_validate(e) for e in rows.scalars()]
+
+
+# ---------- 退款（S5c spec §4.6） ----------
+
+
+async def refund_payment(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    payment_id: uuid.UUID,
+    amount_fen: int,
+    refund_id: uuid.UUID,
+    actor: Principal,
+) -> None:
+    """储值支付的退款：按这笔支付原来扣的本金 / 赠送比例退回（REFUND 流水）。
+
+    多次部分退款按累计金额计算比例，合计不漂移。同一 refund_id 只退一次。
+    """
+    spends = await _already(session, f"pay:{payment_id}")
+    if not spends:
+        raise Conflict("MBR_WALLET_PAYMENT_NOT_FOUND", "找不到这笔储值支付的扣款流水")
+    p0 = -sum(e.amount_fen for e in spends if e.bucket == PRINCIPAL)
+    b0 = -sum(e.amount_fen for e in spends if e.bucket == BONUS_BUCKET)
+    account = await _account(session, user_id, lock=True, create=False)
+    assert account is not None
+    key = f"refund:{refund_id}"
+    if await _already(session, key):
+        return
+    back = (
+        await session.execute(
+            select(WalletLedger).where(
+                WalletLedger.account_id == account.id,
+                WalletLedger.type == REFUND,
+                WalletLedger.ref_type == "PAYMENT",
+                WalletLedger.ref_id == payment_id,
+            )
+        )
+    ).scalars()
+    back_list = list(back)
+    done_p = sum(e.amount_fen for e in back_list if e.bucket == PRINCIPAL)
+    done_total = sum(e.amount_fen for e in back_list)
+    if done_total + amount_fen > p0 + b0:
+        raise AppError("MBR_WALLET_REFUND_TOO_MUCH", "退回金额超过这笔储值支付")
+    target_p = round_half_up(Fraction((done_total + amount_fen) * p0, p0 + b0))
+    p = min(max(target_p - done_p, 0), amount_fen)
+    await _post(
+        session,
+        account,
+        [(REFUND, PRINCIPAL, p), (REFUND, BONUS_BUCKET, amount_fen - p)],
+        key=key,
+        ref_type="PAYMENT",
+        ref_id=payment_id,
+        reason=None,
+        actor=actor,
+    )
+
+
+async def _topup_amounts(session: AsyncSession, order_id: uuid.UUID) -> tuple[int, int]:
+    entries = await _already(session, f"topup:{order_id}")
+    if not entries:
+        raise Conflict("MBR_TOPUP_NOT_CREDITED", "这张充值订单还没有入账")
+    principal = sum(e.amount_fen for e in entries if e.bucket == PRINCIPAL)
+    bonus = sum(e.amount_fen for e in entries if e.bucket == BONUS_BUCKET)
+    return principal, bonus
+
+
+async def topup_refund_quote(
+    session: AsyncSession, *, user_id: uuid.UUID, order_id: uuid.UUID
+) -> int:
+    """充值退款参考金额：min(这笔充值的本金, 当前本金余额)。"""
+    principal, _ = await _topup_amounts(session, order_id)
+    account = await _account(session, user_id, lock=False, create=False)
+    return min(principal, account.principal_fen if account else 0)
+
+
+async def refund_topup(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    order_id: uuid.UUID,
+    amount_fen: int,
+    refund_id: uuid.UUID,
+    actor: Principal,
+) -> None:
+    """充值退款：本金 −X（REFUND）；这笔充值的赠送金额按 X ÷ 充值本金 作废（REVERSAL）。"""
+    principal, bonus = await _topup_amounts(session, order_id)
+    account = await _account(session, user_id, lock=True, create=False)
+    key = f"refund:{refund_id}"
+    if account is not None and await _already(session, key):
+        return
+    if account is None or account.principal_fen < amount_fen:
+        raise Conflict("MBR_WALLET_INSUFFICIENT", "当前储值本金不足退款金额")
+    void = min(account.bonus_fen, round_half_up(Fraction(bonus * amount_fen, principal)))
+    await _post(
+        session,
+        account,
+        [(REFUND, PRINCIPAL, -amount_fen), (REVERSAL, BONUS_BUCKET, -void)],
+        key=key,
+        ref_type="ORDER",
+        ref_id=order_id,
+        reason="充值退款，赠送金额按比例作废",
+        actor=actor,
+    )

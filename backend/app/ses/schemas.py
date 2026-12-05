@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.auth import Reason
 from app.ses.models import NOTE_MAX
+from app.txn import service as txn
 from app.txn.service import OrderOut
 
 # 扫码得到的原文（会员码 bg:id:...、桌位令牌），由后端解析
@@ -261,3 +262,13 @@ class CheckoutBrief(BaseModel):
     total_fen: int
     paid_fen: int
     expired: bool
+
+
+# ---------- 点单（S5c） ----------
+
+
+class ProductOrderIn(BaseModel):
+    """点单。店员代点必须带 seat_id；顾客不带（用自己计费中的玩家）。"""
+
+    items: Annotated[list[txn.CartItem], Field(min_length=1, max_length=20)]
+    seat_id: uuid.UUID | None = None

@@ -24,6 +24,7 @@ from app.ses.schemas import (
     MoveOut,
     MySeatOut,
     NoteIn,
+    ProductOrderIn,
     RegisterIn,
     RemoveIn,
     SessionOut,
@@ -31,6 +32,7 @@ from app.ses.schemas import (
     TableEntryOut,
     UnbindIn,
 )
+from app.txn import service as txn
 
 router = APIRouter(prefix="/api/v1/ses", tags=["ses"])
 
@@ -106,7 +108,36 @@ async def my_current(session: DbSession, principal: CurrentPrincipal) -> MySeatO
     return await service.my_current(session, principal=principal)
 
 
+@router.get("/me/charges")
+async def my_charges(session: DbSession, principal: CurrentPrincipal) -> list[txn.ChargeOut]:
+    """我的玩家还没结账的点单（C-06）。"""
+    if principal.user_id is None:
+        return []
+    return await service.my_charges(session, principal.user_id)
+
+
+@router.post("/product-orders", status_code=201, response_model=txn.ProductOrderOut)
+async def place_product_order(
+    body: ProductOrderIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    """点单（C-09）：顾客给自己点；店员带 seat_id 替玩家点。"""
+    return await _idem(
+        session,
+        "product_order",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: service.place_order(session, body, actor=principal),
+        status=201,
+    )
+
+
 # ---------- 店员 ----------
+
+
+@router.get("/seats/{seat_id}/charges", dependencies=[staff_dep()])
+async def seat_charges(seat_id: uuid.UUID, session: DbSession) -> list[txn.ChargeOut]:
+    return await service.seat_charges(session, seat_id)
 
 
 @router.get("/board", dependencies=[staff_dep()])

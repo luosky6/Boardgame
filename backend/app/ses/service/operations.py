@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.errors import AppError, Forbidden
+from app.core.errors import AppError, Conflict, Forbidden
 from app.plt.service import audit
 from app.ses.models import (
     CLOSE_REMOVED,
@@ -25,6 +25,7 @@ from app.ses.service.common import (
     session_out,
 )
 from app.str import service as str_service
+from app.txn import service as txn
 
 
 def _require_staff(actor: Principal) -> None:
@@ -57,6 +58,10 @@ async def remove_seats(
     sessions, seats = await lock_sessions_of(session, data.seat_ids)
     for seat in seats:
         require_active(seat)
+        if await txn.has_pending_charges(session, seat.id):
+            raise Conflict(
+                "SES_SEAT_HAS_CHARGES", f"{seat.label} 还有未结账的点单，请先取消点单再移除"
+            )
     now = clock.now()
     for seat in seats:
         seat.status = REMOVED

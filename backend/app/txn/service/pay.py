@@ -40,6 +40,7 @@ from app.txn.service.orders import (
     ensure_payable,
     is_expired,
     load_order,
+    wallet_cap,
     wallet_price,
 )
 
@@ -74,6 +75,7 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
     ).scalars()
     now = clock.now()
     _, wallet_fen = await wallet_price(session, order)
+    cap = await wallet_cap(session, order)
     assert user.user_id is not None
     return PayOrderOut(
         code=order.code,
@@ -81,7 +83,8 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
         kind=order.source_type,
         total_fen=order.total_fen,
         paid_fen=order.paid_fen,
-        wallet_allowed=order.source_type != SRC_TOPUP,
+        wallet_allowed=order.source_type != SRC_TOPUP and cap > 0,
+        wallet_cap_fen=cap,
         wallet_price_fen=wallet_fen,
         my_wallet_fen=(await mbr.balance(session, user.user_id)).total_fen,
         due_fen=max(order.total_fen - order.paid_fen, 0)
