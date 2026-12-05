@@ -26,6 +26,7 @@ from app.ses.models import (
     ALL_CLOSED,
     BILLING_STATUSES,
     OPEN,
+    QUOTED,
     RELEASED,
     Seat,
     SeatEvent,
@@ -227,6 +228,8 @@ async def next_seq_no(session: AsyncSession, session_id: uuid.UUID) -> int:
 
 
 def require_active(seat: Seat) -> None:
+    if seat.status == QUOTED:
+        raise Conflict("SES_SEAT_NOT_ACTIVE", f"{seat.label} 正在结账中，请先取消结账")
     if seat.status != ACTIVE:
         raise Conflict("SES_SEAT_NOT_ACTIVE", f"{seat.label} 已经结束，不能再操作")
 

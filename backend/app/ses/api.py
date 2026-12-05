@@ -14,6 +14,10 @@ from app.ses import service
 from app.ses.schemas import (
     BindIn,
     BoardOut,
+    CheckoutBrief,
+    CheckoutIn,
+    CheckoutOut,
+    CloseSeatsIn,
     CorrectStartIn,
     CustomerBindIn,
     MoveIn,
@@ -37,6 +41,9 @@ Binder = Annotated[Principal, require_permission("ses.seat.bind")]
 Remover = Annotated[Principal, require_permission("ses.seat.remove")]
 Corrector = Annotated[Principal, require_permission("ses.seat.correct_start")]
 Mover = Annotated[Principal, require_permission("ses.seats.move")]
+Cashier = Annotated[Principal, require_permission("ses.checkout.assist")]
+DebtTaker = Annotated[Principal, require_permission("ses.checkout.debt")]
+WriterOff = Annotated[Principal, require_permission("ses.checkout.write_off")]
 
 
 def _scope(name: str, p: Principal) -> str:
@@ -226,4 +233,92 @@ async def move_seats(
         key,
         body.model_dump(mode="json"),
         lambda: service.move_seats(session, body, actor=principal),
+    )
+
+
+# ---------- 结账（S5a） ----------
+
+
+@router.post("/checkouts", status_code=201, response_model=CheckoutOut)
+async def start_checkout(
+    body: CheckoutIn, session: DbSession, principal: Cashier, key: IdemKey
+) -> JSONResponse:
+    """发起结账：选中的玩家进入结账中，生成报价订单（保留时间见门店设置）。"""
+    return await _idem(
+        session,
+        "checkout.start",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: service.start_checkout(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.get("/checkouts", dependencies=[staff_dep()])
+async def list_checkouts(session: DbSession) -> list[CheckoutBrief]:
+    """未完成的结账单（S-07 列表）。"""
+    return await service.list_open_checkouts(session)
+
+
+@router.get("/checkouts/{checkout_id}", dependencies=[staff_dep()])
+async def get_checkout(checkout_id: uuid.UUID, session: DbSession) -> CheckoutOut:
+    return await service.get_checkout(session, checkout_id)
+
+
+@router.post("/checkouts/{checkout_id}/cancel", response_model=CheckoutOut)
+async def cancel_checkout(
+    checkout_id: uuid.UUID, session: DbSession, principal: Cashier, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "checkout.cancel",
+        principal,
+        key,
+        {"id": str(checkout_id)},
+        lambda: service.cancel_checkout(session, checkout_id, actor=principal),
+    )
+
+
+@router.post("/checkouts/{checkout_id}/renew", response_model=CheckoutOut)
+async def renew_quote(
+    checkout_id: uuid.UUID, session: DbSession, principal: Cashier, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "checkout.renew",
+        principal,
+        key,
+        {"id": str(checkout_id)},
+        lambda: service.renew_quote(session, checkout_id, actor=principal),
+    )
+
+
+@router.post("/seats/debt", response_model=list[SessionOut])
+async def close_with_debt(
+    body: CloseSeatsIn, session: DbSession, principal: DebtTaker, key: IdemKey
+) -> JSONResponse:
+    """代结账转欠款（店长）：已绑定的玩家按离开时间计费，生成欠款订单。"""
+    return await _idem(
+        session,
+        "seats.debt",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: service.close_with_debt(session, body, actor=principal),
+    )
+
+
+@router.post("/seats/write-off", response_model=list[SessionOut])
+async def write_off(
+    body: CloseSeatsIn, session: DbSession, principal: WriterOff, key: IdemKey
+) -> JSONResponse:
+    """登记坏账（店长）：未绑定的玩家按离开时间计费，订单不计入收入。"""
+    return await _idem(
+        session,
+        "seats.write_off",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: service.write_off(session, body, actor=principal),
     )

@@ -78,6 +78,7 @@ async def board(session: AsyncSession) -> BoardOut:
                     BoardSeat(
                         id=s.id,
                         label=s.label,
+                        status=s.status,  # type: ignore[arg-type]
                         note=s.note,
                         nickname=nicknames.get(s.user_id) if s.user_id else None,
                         bound=s.user_id is not None,
@@ -109,6 +110,7 @@ async def _my_seat_out(session: AsyncSession, seat: Seat) -> MySeatOut:
         table_id=table.id,
         table_code=table.code,
         started_at=seat.started_at,
+        status=seat.status,  # type: ignore[arg-type]
         server_time=clock.now(),
     )
 

@@ -8,11 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.auth import Reason
 from app.ses.models import NOTE_MAX
+from app.txn.service import OrderOut
 
 # 扫码得到的原文（会员码 bg:id:...、桌位令牌），由后端解析
 CodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=NOTE_MAX)]
-SeatStatus = Literal["ACTIVE", "REMOVED"]
+SeatStatus = Literal["ACTIVE", "QUOTED", "CLOSED", "CLOSED_WITH_DEBT", "WRITTEN_OFF", "REMOVED"]
 BoundBy = Literal["STAFF", "USER"]
 
 
@@ -77,6 +78,29 @@ class MoveIn(BaseModel):
     target_table_id: uuid.UUID
 
 
+class EndOverride(BaseModel):
+    """个别玩家的实际离开时间（不早于开始、不晚于此刻），必须填原因。"""
+
+    seat_id: uuid.UUID
+    ended_at: datetime
+    reason: Reason
+
+
+class CheckoutIn(BaseModel):
+    """发起结账：可跨桌选多个计时中的玩家（R15）。"""
+
+    seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    end_overrides: list[EndOverride] = Field(default_factory=list, max_length=50)
+
+
+class CloseSeatsIn(BaseModel):
+    """代结账转欠款 / 登记坏账：按实际离开时间（不填 = 此刻）计费，必须填原因。"""
+
+    seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    ended_at: datetime | None = None
+    reason: Reason
+
+
 # ---------- 响应 ----------
 
 
@@ -90,6 +114,7 @@ class SeatOut(_Out):
     note: str | None
     status: SeatStatus
     started_at: datetime
+    billing_end_at: datetime | None
     user_id: uuid.UUID | None
     bound_at: datetime | None
     bound_by: BoundBy | None
@@ -141,6 +166,7 @@ class MySeatOut(BaseModel):
     table_id: uuid.UUID
     table_code: str
     started_at: datetime
+    status: Literal["ACTIVE", "QUOTED"] = "ACTIVE"
     server_time: datetime
 
 
@@ -163,6 +189,7 @@ class TableEntryOut(BaseModel):
 class BoardSeat(BaseModel):
     id: uuid.UUID
     label: str
+    status: Literal["ACTIVE", "QUOTED"]
     note: str | None
     nickname: str | None
     bound: bool
@@ -195,3 +222,38 @@ class BoardOut(BaseModel):
 class MoveOut(BaseModel):
     target: SessionOut
     released_session_ids: list[uuid.UUID]
+
+
+class CheckoutSeatOut(BaseModel):
+    seat_id: uuid.UUID
+    label: str
+    table_code: str
+    status: SeatStatus
+    started_at: datetime
+    billing_end_at: datetime | None
+    end_override_at: datetime | None
+    end_reason: str | None
+
+
+class CheckoutOut(BaseModel):
+    """结账单 + 当前订单（S-07）。"""
+
+    id: uuid.UUID
+    status: Literal["OPEN", "CANCELLED", "COMPLETED"]
+    requested_at: datetime
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+    seats: list[CheckoutSeatOut]
+    order: OrderOut
+    server_time: datetime
+
+
+class CheckoutBrief(BaseModel):
+    id: uuid.UUID
+    status: str
+    requested_at: datetime
+    labels: list[str]
+    order_code: str
+    total_fen: int
+    paid_fen: int
+    expired: bool

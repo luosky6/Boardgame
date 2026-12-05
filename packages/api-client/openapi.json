@@ -1,6 +1,56 @@
 {
   "components": {
     "schemas": {
+      "AdjustIn": {
+        "description": "改价。\n\nDISCOUNT 按整数百分比打折（90 = 9 折）；ROUND_OFF 抹零（减去 amount_fen）；\nWAIVE 免单（减免全部未付）。",
+        "properties": {
+          "amount_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Fen"
+          },
+          "kind": {
+            "enum": [
+              "DISCOUNT",
+              "ROUND_OFF",
+              "WAIVE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "title": "AdjustIn",
+        "type": "object"
+      },
       "AssetTagIssueIn": {
         "properties": {
           "epc": {
@@ -269,11 +319,20 @@
             "format": "date-time",
             "title": "Started At",
             "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "QUOTED"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "label",
+          "status",
           "note",
           "nickname",
           "bound",
@@ -389,6 +448,282 @@
           "over_capacity"
         ],
         "title": "BoardTable",
+        "type": "object"
+      },
+      "CheckoutBrief": {
+        "properties": {
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "order_code": {
+            "title": "Order Code",
+            "type": "string"
+          },
+          "paid_fen": {
+            "title": "Paid Fen",
+            "type": "integer"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requested_at",
+          "labels",
+          "order_code",
+          "total_fen",
+          "paid_fen",
+          "expired"
+        ],
+        "title": "CheckoutBrief",
+        "type": "object"
+      },
+      "CheckoutIn": {
+        "description": "发起结账：可跨桌选多个计时中的玩家（R15）。",
+        "properties": {
+          "end_overrides": {
+            "items": {
+              "$ref": "#/components/schemas/EndOverride"
+            },
+            "maxItems": 50,
+            "title": "End Overrides",
+            "type": "array"
+          },
+          "seat_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Seat Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seat_ids"
+        ],
+        "title": "CheckoutIn",
+        "type": "object"
+      },
+      "CheckoutOut": {
+        "description": "结账单 + 当前订单（S-07）。",
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderOut"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutSeatOut"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requested_at",
+          "completed_at",
+          "cancelled_at",
+          "seats",
+          "order",
+          "server_time"
+        ],
+        "title": "CheckoutOut",
+        "type": "object"
+      },
+      "CheckoutSeatOut": {
+        "properties": {
+          "billing_end_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing End At"
+          },
+          "end_override_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Override At"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "QUOTED",
+              "CLOSED",
+              "CLOSED_WITH_DEBT",
+              "WRITTEN_OFF",
+              "REMOVED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "title": "Table Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "label",
+          "table_code",
+          "status",
+          "started_at",
+          "billing_end_at",
+          "end_override_at",
+          "end_reason"
+        ],
+        "title": "CheckoutSeatOut",
+        "type": "object"
+      },
+      "CloseSeatsIn": {
+        "description": "代结账转欠款 / 登记坏账：按实际离开时间（不填 = 此刻）计费，必须填原因。",
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "seat_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Seat Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seat_ids",
+          "reason"
+        ],
+        "title": "CloseSeatsIn",
         "type": "object"
       },
       "CopyDetail": {
@@ -876,6 +1211,21 @@
         "title": "DayHours",
         "type": "object"
       },
+      "DebtLookupIn": {
+        "properties": {
+          "text": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "DebtLookupIn",
+        "type": "object"
+      },
       "DeletionBlocked": {
         "properties": {
           "reasons": {
@@ -1038,6 +1388,34 @@
         "title": "EditionUpdate",
         "type": "object"
       },
+      "EndOverride": {
+        "description": "个别玩家的实际离开时间（不早于开始、不晚于此刻），必须填原因。",
+        "properties": {
+          "ended_at": {
+            "format": "date-time",
+            "title": "Ended At",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "ended_at",
+          "reason"
+        ],
+        "title": "EndOverride",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1049,6 +1427,65 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HolidayItem": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "day_type": {
+            "enum": [
+              "WORKDAY",
+              "HOLIDAY"
+            ],
+            "title": "Day Type",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "day",
+          "day_type"
+        ],
+        "title": "HolidayItem",
+        "type": "object"
+      },
+      "HolidaysIn": {
+        "description": "整年替换：只能包含该年的日期。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 2000.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "items"
+        ],
+        "title": "HolidaysIn",
         "type": "object"
       },
       "IdentityCodeOut": {
@@ -1575,6 +2012,15 @@
             "title": "Started At",
             "type": "string"
           },
+          "status": {
+            "default": "ACTIVE",
+            "enum": [
+              "ACTIVE",
+              "QUOTED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "table_code": {
             "title": "Table Code",
             "type": "string"
@@ -1608,6 +2054,562 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "OfflinePaymentIn": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "channel": {
+            "enum": [
+              "CASH",
+              "OTHER_OFFLINE"
+            ],
+            "title": "Channel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "amount_fen"
+        ],
+        "title": "OfflinePaymentIn",
+        "type": "object"
+      },
+      "OrderBrief": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "paid_fen": {
+            "title": "Paid Fen",
+            "type": "integer"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "business_day",
+          "source_type",
+          "status",
+          "total_fen",
+          "paid_fen",
+          "created_at"
+        ],
+        "title": "OrderBrief",
+        "type": "object"
+      },
+      "OrderLineOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          },
+          "ref_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Type"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "title": "Snapshot",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "kind",
+          "ref_type",
+          "ref_id",
+          "description",
+          "minutes",
+          "amount_fen",
+          "snapshot",
+          "reason",
+          "created_at"
+        ],
+        "title": "OrderLineOut",
+        "type": "object"
+      },
+      "OrderOut": {
+        "properties": {
+          "adjust_fen": {
+            "title": "Adjust Fen",
+            "type": "integer"
+          },
+          "bill_to_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill To User Id"
+          },
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_fen": {
+            "title": "Due Fen",
+            "type": "integer"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "overpaid": {
+            "title": "Overpaid",
+            "type": "boolean"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "paid_fen": {
+            "title": "Paid Fen",
+            "type": "integer"
+          },
+          "pay_code": {
+            "title": "Pay Code",
+            "type": "string"
+          },
+          "payment_in_progress": {
+            "title": "Payment In Progress",
+            "type": "boolean"
+          },
+          "payments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "quote_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Expires At"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal_fen": {
+            "title": "Subtotal Fen",
+            "type": "integer"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "pay_code",
+          "business_day",
+          "bill_to_user_id",
+          "source_type",
+          "source_id",
+          "status",
+          "subtotal_fen",
+          "adjust_fen",
+          "total_fen",
+          "paid_fen",
+          "due_fen",
+          "quote_expires_at",
+          "expired",
+          "overpaid",
+          "payment_in_progress",
+          "created_at",
+          "paid_at",
+          "server_time"
+        ],
+        "title": "OrderOut",
+        "type": "object"
+      },
+      "Overtime": {
+        "additionalProperties": false,
+        "description": "打烊之后的加班费。\n\nNONE 不单独计价（按正常时长算）；HOURLY 每小时单价；FIXED 一次性固定加收。",
+        "properties": {
+          "fixed_fen": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Fixed Fen",
+            "type": "integer"
+          },
+          "hourly_fen": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Hourly Fen",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "NONE",
+            "enum": [
+              "NONE",
+              "HOURLY",
+              "FIXED"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "Overtime",
+        "type": "object"
+      },
+      "PayInitOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "payload": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Payload",
+            "type": "object"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "amount_fen",
+          "payload"
+        ],
+        "title": "PayInitOut",
+        "type": "object"
+      },
+      "PayLineOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          }
+        },
+        "required": [
+          "description",
+          "minutes",
+          "amount_fen"
+        ],
+        "title": "PayLineOut",
+        "type": "object"
+      },
+      "PayOrderOut": {
+        "description": "C-07：订单公开视图。只含访客编号、分钟、金额，不含其他人的身份。",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "due_fen": {
+            "title": "Due Fen",
+            "type": "integer"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "paid_fen": {
+            "title": "Paid Fen",
+            "type": "integer"
+          },
+          "quote_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Expires At"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "kind",
+          "total_fen",
+          "paid_fen",
+          "due_fen",
+          "quote_expires_at",
+          "expired",
+          "lines",
+          "server_time"
+        ],
+        "title": "PayOrderOut",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "amount_fen",
+          "status",
+          "created_at",
+          "confirmed_at"
+        ],
+        "title": "PaymentOut",
+        "type": "object"
+      },
+      "PaymentStatusOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "order_status": {
+            "title": "Order Status",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "status",
+          "order_status",
+          "amount_fen"
+        ],
+        "title": "PaymentStatusOut",
+        "type": "object"
+      },
       "PhoneIn": {
         "properties": {
           "code": {
@@ -1621,6 +2623,209 @@
           "code"
         ],
         "title": "PhoneIn",
+        "type": "object"
+      },
+      "PricingConfig": {
+        "additionalProperties": false,
+        "description": "价格版本的 config（jsonb）。rates[日类型][桌型 ID] = Rate。",
+        "properties": {
+          "overtime": {
+            "$ref": "#/components/schemas/Overtime"
+          },
+          "rates": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/Rate"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "enum": [
+                "WORKDAY",
+                "HOLIDAY"
+              ]
+            },
+            "title": "Rates",
+            "type": "object"
+          },
+          "rounding": {
+            "$ref": "#/components/schemas/Rounding"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "start_minutes": {
+            "default": 0,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Start Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "PricingConfig",
+        "type": "object"
+      },
+      "PricingVersionIn": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/PricingConfig"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config"
+        ],
+        "title": "PricingVersionIn",
+        "type": "object"
+      },
+      "PricingVersionOut": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/PricingConfig"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "name",
+          "config",
+          "status",
+          "effective_from",
+          "effective_to",
+          "created_at",
+          "version"
+        ],
+        "title": "PricingVersionOut",
+        "type": "object"
+      },
+      "PricingVersionUpdate": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/PricingConfig"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "config",
+          "version"
+        ],
+        "title": "PricingVersionUpdate",
+        "type": "object"
+      },
+      "PublishIn": {
+        "properties": {
+          "effective_from": {
+            "format": "date-time",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "effective_from",
+          "version"
+        ],
+        "title": "PublishIn",
+        "type": "object"
+      },
+      "Rate": {
+        "additionalProperties": false,
+        "description": "一个（日类型 × 桌型）的每小时单价和当日封顶（空 = 不封顶）。",
+        "properties": {
+          "cap_fen": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Fen"
+          },
+          "hourly_fen": {
+            "minimum": 0.0,
+            "title": "Hourly Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hourly_fen"
+        ],
+        "title": "Rate",
         "type": "object"
       },
       "RegisterIn": {
@@ -1850,6 +3055,37 @@
         "title": "RoleUpdate",
         "type": "object"
       },
+      "Rounding": {
+        "additionalProperties": false,
+        "description": "超出起步后的取整：MINUTE 按分钟折算；BLOCK 按 block_minutes 向上取整。两者都有宽限分钟。",
+        "properties": {
+          "block_minutes": {
+            "default": 30,
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Block Minutes",
+            "type": "integer"
+          },
+          "grace_minutes": {
+            "default": 0,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Grace Minutes",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "MINUTE",
+            "enum": [
+              "MINUTE",
+              "BLOCK"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "Rounding",
+        "type": "object"
+      },
       "SeatEventOut": {
         "properties": {
           "actor_type": {
@@ -1889,6 +3125,18 @@
       "SeatOut": {
         "description": "玩家（店员视图）。",
         "properties": {
+          "billing_end_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing End At"
+          },
           "bound_at": {
             "anyOf": [
               {
@@ -1982,6 +3230,10 @@
           "status": {
             "enum": [
               "ACTIVE",
+              "QUOTED",
+              "CLOSED",
+              "CLOSED_WITH_DEBT",
+              "WRITTEN_OFF",
               "REMOVED"
             ],
             "title": "Status",
@@ -2024,6 +3276,7 @@
           "note",
           "status",
           "started_at",
+          "billing_end_at",
           "user_id",
           "bound_at",
           "bound_by",
@@ -2446,6 +3699,10 @@
             "title": "Name",
             "type": "string"
           },
+          "quote_hold_minutes": {
+            "title": "Quote Hold Minutes",
+            "type": "integer"
+          },
           "timezone": {
             "title": "Timezone",
             "type": "string"
@@ -2464,6 +3721,7 @@
           "contact_phone",
           "business_hours",
           "business_day_cutoff",
+          "quote_hold_minutes",
           "version"
         ],
         "title": "StoreOut",
@@ -2508,6 +3766,13 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "quote_hold_minutes": {
+            "default": 10,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Quote Hold Minutes",
+            "type": "integer"
           },
           "version": {
             "title": "Version",
@@ -3921,6 +5186,50 @@
           "phone_masked"
         ],
         "title": "UserBrief",
+        "type": "object"
+      },
+      "UserDebtsOut": {
+        "properties": {
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/OrderBrief"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "total_due_fen": {
+            "title": "Total Due Fen",
+            "type": "integer"
+          },
+          "user_code": {
+            "title": "User Code",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "user_code",
+          "nickname",
+          "orders",
+          "total_due_fen"
+        ],
+        "title": "UserDebtsOut",
         "type": "object"
       },
       "ValidationError": {
@@ -6725,6 +8034,254 @@
         ]
       }
     },
+    "/api/v1/ses/checkouts": {
+      "get": {
+        "description": "未完成的结账单（S-07 列表）。",
+        "operationId": "list_checkouts_api_v1_ses_checkouts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckoutBrief"
+                  },
+                  "title": "Response List Checkouts Api V1 Ses Checkouts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Checkouts",
+        "tags": [
+          "ses"
+        ]
+      },
+      "post": {
+        "description": "发起结账：选中的玩家进入结账中，生成报价订单（保留时间见门店设置）。",
+        "operationId": "start_checkout_api_v1_ses_checkouts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Checkout",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/checkouts/{checkout_id}": {
+      "get": {
+        "operationId": "get_checkout_api_v1_ses_checkouts__checkout_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkout_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Checkout Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Checkout",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/checkouts/{checkout_id}/cancel": {
+      "post": {
+        "operationId": "cancel_checkout_api_v1_ses_checkouts__checkout_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkout_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Checkout Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Checkout",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/checkouts/{checkout_id}/renew": {
+      "post": {
+        "operationId": "renew_quote_api_v1_ses_checkouts__checkout_id__renew_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkout_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Checkout Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renew Quote",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
     "/api/v1/ses/me/current": {
       "get": {
         "description": "我正在计时的玩家（只含本人）。",
@@ -6814,6 +8371,71 @@
           }
         },
         "summary": "Correct Start",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/debt": {
+      "post": {
+        "description": "代结账转欠款（店长）：已绑定的玩家按离开时间计费，生成欠款订单。",
+        "operationId": "close_with_debt_api_v1_ses_seats_debt_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSeatsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response Close With Debt Api V1 Ses Seats Debt Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close With Debt",
         "tags": [
           "ses"
         ]
@@ -6999,6 +8621,71 @@
           }
         },
         "summary": "Swap Binding",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/write-off": {
+      "post": {
+        "description": "登记坏账（店长）：未绑定的玩家按离开时间计费，订单不计入收入。",
+        "operationId": "write_off_api_v1_ses_seats_write_off_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSeatsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response Write Off Api V1 Ses Seats Write Off Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Off",
         "tags": [
           "ses"
         ]
@@ -8152,6 +9839,951 @@
         "summary": "Resolve Tag",
         "tags": [
           "str"
+        ]
+      }
+    },
+    "/api/v1/txn/debts/lookup": {
+      "post": {
+        "description": "店员扫顾客会员码查欠款（只查询，不触发任何操作）。",
+        "operationId": "lookup_debts_api_v1_txn_debts_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebtLookupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDebtsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lookup Debts",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/holidays": {
+      "get": {
+        "operationId": "list_holidays_api_v1_txn_holidays_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayItem"
+                  },
+                  "title": "Response List Holidays Api V1 Txn Holidays Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Holidays",
+        "tags": [
+          "txn"
+        ]
+      },
+      "put": {
+        "operationId": "replace_holidays_api_v1_txn_holidays_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaysIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayItem"
+                  },
+                  "title": "Response Replace Holidays Api V1 Txn Holidays Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Holidays",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/me/debts": {
+      "get": {
+        "operationId": "my_debts_api_v1_txn_me_debts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDebtsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Debts",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders": {
+      "get": {
+        "operationId": "list_orders_api_v1_txn_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "business_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderBrief"
+                  },
+                  "title": "Response List Orders Api V1 Txn Orders Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Orders",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}": {
+      "get": {
+        "operationId": "get_order_api_v1_txn_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}/adjust": {
+      "post": {
+        "description": "打折、抹零（txn.discount）、免单（txn.waive），按改价类型在服务里校验权限点。",
+        "operationId": "adjust_order_api_v1_txn_orders__order_id__adjust_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adjust Order",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/orders/{order_id}/offline-payments": {
+      "post": {
+        "description": "店员登记线下收款（现金、店内收款码等）。",
+        "operationId": "offline_payment_api_v1_txn_orders__order_id__offline_payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflinePaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Offline Payment",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pay/{pay_code}": {
+      "get": {
+        "description": "C-07：扫订单码打开。欠款订单只有欠款人本人能看到。",
+        "operationId": "pay_view_api_v1_txn_pay__pay_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pay_code",
+            "required": true,
+            "schema": {
+              "title": "Pay Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pay View",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pay/{pay_code}/wechat": {
+      "post": {
+        "operationId": "pay_wechat_api_v1_txn_pay__pay_code__wechat_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pay_code",
+            "required": true,
+            "schema": {
+              "title": "Pay Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayInitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pay Wechat",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/payments/{payment_id}": {
+      "get": {
+        "operationId": "payment_status_api_v1_txn_payments__payment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Payment Status",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pricing-versions": {
+      "get": {
+        "operationId": "list_pricing_api_v1_txn_pricing_versions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PricingVersionOut"
+                  },
+                  "title": "Response List Pricing Api V1 Txn Pricing Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Pricing",
+        "tags": [
+          "txn"
+        ]
+      },
+      "post": {
+        "operationId": "create_pricing_api_v1_txn_pricing_versions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pricing-versions/{version_id}": {
+      "put": {
+        "operationId": "update_pricing_api_v1_txn_pricing_versions__version_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingVersionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pricing-versions/{version_id}/copy": {
+      "post": {
+        "operationId": "copy_pricing_api_v1_txn_pricing_versions__version_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pricing-versions/{version_id}/publish": {
+      "post": {
+        "operationId": "publish_pricing_api_v1_txn_pricing_versions__version_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pricing-versions/{version_id}/retire": {
+      "post": {
+        "operationId": "retire_pricing_api_v1_txn_pricing_versions__version_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Pricing",
+        "tags": [
+          "txn"
         ]
       }
     },
