@@ -20,6 +20,7 @@ from app.mbr.benefits import BenefitConfig
 from app.mbr.models import (
     ACTIVE,
     ON_SALE,
+    REFUNDED,
     SUSPENDED,
     BenefitVersion,
     EntitlementRedemption,
@@ -322,3 +323,53 @@ async def user_of(session: AsyncSession, membership_id: uuid.UUID) -> uuid.UUID:
     if uid is None:
         raise NotFound("MBR_MEMBERSHIP_NOT_FOUND", "会员卡不存在")
     return uid
+
+
+# ---------- 退款（S5c spec §4.6） ----------
+
+
+async def _by_order(
+    session: AsyncSession, order_id: uuid.UUID, *, lock: bool = False
+) -> Membership:
+    stmt = select(Membership).where(
+        Membership.source_order_id == order_id, Membership.store_id == current_store_id()
+    )
+    if lock:
+        stmt = stmt.with_for_update()
+    m = (await session.execute(stmt)).scalar_one_or_none()
+    if m is None:
+        raise NotFound("MBR_MEMBERSHIP_NOT_FOUND", "这张订单没有开通会员卡")
+    return m
+
+
+async def membership_refund_quote(session: AsyncSession, order_id: uuid.UUID, paid_fen: int) -> int:
+    """会员卡退款参考金额：已付 × 剩余天数 ÷ 总天数（向下取整）；已退款的卡为 0。"""
+    m = await _by_order(session, order_id)
+    if m.status == REFUNDED:
+        return 0
+    today = await str_service.business_day(session)
+    total = (m.valid_to_day - m.valid_from_day).days + 1
+    remaining = (m.valid_to_day - max(today, m.valid_from_day)).days + 1
+    remaining = max(0, min(total, remaining))
+    return paid_fen * remaining // total
+
+
+async def refund_membership(
+    session: AsyncSession, order_id: uuid.UUID, *, reason: str, actor: Principal
+) -> None:
+    """会员卡订单退款成功：会员卡变为 REFUNDED（不再用于计费，历史核销不变）。重复调用安全。"""
+    m = await _by_order(session, order_id, lock=True)
+    if m.status == REFUNDED:
+        return
+    before = m.status
+    m.status = REFUNDED
+    m.suspended_reason = reason
+    m.version += 1
+    await session.flush()
+    await events.publish(
+        session,
+        "MEMBERSHIP_REFUNDED",
+        {"membership_id": str(m.id), "order_id": str(order_id), "from_status": before},
+        entity_refs={"user_id": str(m.user_id), "membership_id": str(m.id)},
+        actor=actor,
+    )

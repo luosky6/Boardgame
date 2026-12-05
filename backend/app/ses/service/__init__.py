@@ -1,5 +1,6 @@
 """SES 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
+from app.ses.service.charges import my_charges, place_order, seat_charges
 from app.ses.service.checkout import (
     cancel_checkout,
     close_with_debt,
@@ -31,6 +32,9 @@ from app.ses.service.queries import (
 )
 
 __all__ = [
+    "my_charges",
+    "place_order",
+    "seat_charges",
     "cancel_checkout",
     "close_with_debt",
     "get_checkout",

@@ -38,6 +38,7 @@ from app.txn.service.orders import (
     has_initiated_payment,
     load_order,
     order_out,
+    wallet_cap,
 )
 
 
@@ -133,13 +134,16 @@ async def pay_with_wallet(
     due = order.total_fen - order.paid_fen
     if due <= 0:
         raise Conflict("TXN_ORDER_NOT_PAYABLE", "订单已付清")
+    cap = await wallet_cap(session, order)
+    if cap <= 0:
+        raise Conflict("TXN_WALLET_NOT_ALLOWED", "这张订单剩下的商品不能用储值支付")
     e = await discountable_fen(session, order)
     payment_id = new_id()
     debit = await mbr.pay(
         session,
         user_id=payer_user_id,
         discountable_fen=e,
-        plain_fen=due - e,
+        plain_fen=cap - e,
         payment_id=payment_id,
         actor=actor,
     )

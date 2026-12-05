@@ -39,7 +39,8 @@ SRC_SEAT_DEBT = "SEAT_DEBT"
 SRC_WRITE_OFF = "WRITE_OFF"
 SRC_MEMBERSHIP = "MEMBERSHIP"  # 购买会员卡（S5b）
 SRC_TOPUP = "TOPUP"  # 储值充值（S5b）
-ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF, SRC_MEMBERSHIP, SRC_TOPUP)
+SRC_PRODUCT = "PRODUCT"  # 下单即付的商品（S5c）
+ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF, SRC_MEMBERSHIP, SRC_TOPUP, SRC_PRODUCT)
 TIME_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT)  # 时长费订单：享受会员权益、储值支付折扣
 
 # 订单行
@@ -49,6 +50,8 @@ LINE_MEMBERSHIP = "MEMBERSHIP"
 LINE_TOPUP = "TOPUP"
 LINE_REDEMPTION = "REDEMPTION"  # 会员权益优惠（负数）
 LINE_WALLET_DISCOUNT = "WALLET_DISCOUNT"  # 储值支付折扣（负数）
+LINE_PRODUCT = "PRODUCT"  # 商品（S5c）
+LINE_MEMBER_DISCOUNT = "MEMBER_DISCOUNT"  # 会员商品折扣（负数，S5c）
 LINE_KINDS = (
     LINE_SEAT_TIME,
     LINE_ADJUSTMENT,
@@ -56,16 +59,19 @@ LINE_KINDS = (
     LINE_TOPUP,
     LINE_REDEMPTION,
     LINE_WALLET_DISCOUNT,
+    LINE_PRODUCT,
+    LINE_MEMBER_DISCOUNT,
 )
-POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP)
-NEGATIVE_LINES = (LINE_ADJUSTMENT, LINE_REDEMPTION, LINE_WALLET_DISCOUNT)
+POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP, LINE_PRODUCT)
+NEGATIVE_LINES = (LINE_ADJUSTMENT, LINE_REDEMPTION, LINE_WALLET_DISCOUNT, LINE_MEMBER_DISCOUNT)
 
 # 支付
 WECHAT = "WECHAT"
 CASH = "CASH"
 OTHER_OFFLINE = "OTHER_OFFLINE"
 WALLET = "WALLET"  # 储值（S5b），即时确认
-CHANNELS = (WECHAT, CASH, OTHER_OFFLINE, WALLET)
+VOUCHER = "VOUCHER"  # 团购券（S5c），即时确认
+CHANNELS = (WECHAT, CASH, OTHER_OFFLINE, WALLET, VOUCHER)
 OFFLINE_CHANNELS = (CASH, OTHER_OFFLINE)
 
 INITIATED = "INITIATED"
@@ -73,6 +79,26 @@ CONFIRMED = "CONFIRMED"
 FAILED = "FAILED"
 CLOSED = "CLOSED"
 PAYMENT_STATUSES = (INITIATED, CONFIRMED, FAILED, CLOSED)
+
+# 商品（S5c）
+AT_CHECKOUT = "AT_CHECKOUT"
+IMMEDIATE = "IMMEDIATE"
+ON_SALE = "ON_SALE"
+OFF_SALE = "OFF_SALE"
+CHARGE_PENDING = "PENDING"
+CHARGE_BILLED = "BILLED"
+CHARGE_CANCELLED = "CANCELLED"
+
+# 团购券
+FIXED_AMOUNT = "FIXED_AMOUNT"
+HOURS = "HOURS"
+REDEEMED = "REDEEMED"
+REVERSED = "REVERSED"
+
+# 退款
+REFUND_PENDING = "PENDING"
+REFUND_SUCCEEDED = "SUCCEEDED"
+REFUND_FAILED = "FAILED"
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -135,6 +161,7 @@ class SalesOrder(Base):
         CheckConstraint("adjust_fen <= 0", name="adjust_non_positive"),
         CheckConstraint("total_fen = subtotal_fen + adjust_fen AND total_fen >= 0", name="total"),
         CheckConstraint("paid_fen >= 0", name="paid_non_negative"),
+        CheckConstraint("refunded_fen >= 0 AND refunded_fen <= paid_fen", name="refunded_range"),
         UniqueConstraint("store_id", "code", name="uq_sales_order_code"),
         UniqueConstraint("pay_code", name="uq_sales_order_pay_code"),
         Index("ix_sales_order_user_status", "bill_to_user_id", "status"),
@@ -156,6 +183,7 @@ class SalesOrder(Base):
     adjust_fen: Mapped[int] = mapped_column(server_default="0")
     total_fen: Mapped[int]
     paid_fen: Mapped[int] = mapped_column(server_default="0")
+    refunded_fen: Mapped[int] = mapped_column(server_default="0")  # 成功退款合计（S5c）
     pricing_version_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
     quote_expires_at: Mapped[datetime | None]
     overpaid: Mapped[bool] = mapped_column(server_default=text("false"))  # 作废后又收到支付
@@ -255,3 +283,181 @@ class PaymentAllocation(Base):
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
     amount_fen: Mapped[int]
     created_at: Mapped[datetime]
+
+
+# ---------- 商品与点单（S5c） ----------
+
+
+class ProductCategory(Base):
+    """商品分类：支付时机与储值、折扣规则按分类配置（billing-rules §5）。"""
+
+    __tablename__ = "product_category"
+    __table_args__ = (
+        CheckConstraint(_in("pay_timing", (AT_CHECKOUT, IMMEDIATE)), name="pay_timing"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(32))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    pay_timing: Mapped[str] = mapped_column(String(16))
+    wallet_allowed: Mapped[bool]
+    member_discount_allowed: Mapped[bool]
+    wallet_discount_allowed: Mapped[bool]
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class Product(Base):
+    __tablename__ = "product"
+    __table_args__ = (
+        CheckConstraint(_in("status", (ON_SALE, OFF_SALE)), name="status"),
+        CheckConstraint("price_fen > 0", name="price_positive"),
+        UniqueConstraint("store_id", "code", name="uq_product_code"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.product_category.id"))
+    code: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(32))
+    price_fen: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16), server_default=ON_SALE)
+    sort: Mapped[int] = mapped_column(server_default="0")
+    description: Mapped[str | None] = mapped_column(String(200))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class PendingCharge(Base):
+    """挂到结账的点单：记在玩家上，结账时并入订单（billing-rules §5）。"""
+
+    __tablename__ = "pending_charge"
+    __table_args__ = (
+        CheckConstraint(
+            _in("status", (CHARGE_PENDING, CHARGE_BILLED, CHARGE_CANCELLED)), name="status"
+        ),
+        CheckConstraint("qty BETWEEN 1 AND 99", name="qty_range"),
+        CheckConstraint("unit_price_fen > 0", name="price_positive"),
+        CheckConstraint(
+            f"(status = '{CHARGE_BILLED}') = (order_id IS NOT NULL)", name="billed_has_order"
+        ),
+        Index("ix_pending_charge_seat", "seat_id", "status"),
+        Index("ix_pending_charge_order", "order_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    seat_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID | None]  # 点单的顾客；店员代点为空
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.product.id"))
+    name: Mapped[str] = mapped_column(String(32))
+    unit_price_fen: Mapped[int]
+    qty: Mapped[int]
+    rules: Mapped[dict[str, Any]] = mapped_column(JSONB)  # 点单时的分类规则快照
+    status: Mapped[str] = mapped_column(String(16), server_default=CHARGE_PENDING)
+    order_id: Mapped[uuid.UUID | None]
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]  # 代点的店员
+    cancelled_at: Mapped[datetime | None]
+    cancelled_by: Mapped[uuid.UUID | None]
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+# ---------- 团购券（S5c） ----------
+
+
+class VoucherType(Base):
+    __tablename__ = "voucher_type"
+    __table_args__ = (
+        CheckConstraint(_in("kind", (FIXED_AMOUNT, HOURS)), name="kind"),
+        CheckConstraint(
+            f"(kind = '{FIXED_AMOUNT}' AND face_fen > 0 AND hours IS NULL)"
+            f" OR (kind = '{HOURS}' AND hours > 0 AND face_fen IS NULL)",
+            name="kind_fields",
+        ),
+        CheckConstraint("settle_price_fen >= 0", name="settle_non_negative"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    platform: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(16))
+    face_fen: Mapped[int | None]
+    hours: Mapped[int | None]
+    settle_price_fen: Mapped[int]
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class VoucherRedemption(Base):
+    """团购券核销：一笔 VOUCHER 支付对应一条。同一平台同一券码只能有一条有效核销。"""
+
+    __tablename__ = "voucher_redemption"
+    __table_args__ = (
+        CheckConstraint(_in("status", (REDEEMED, REVERSED)), name="status"),
+        CheckConstraint("amount_fen > 0", name="amount_positive"),
+        UniqueConstraint("payment_id", name="uq_voucher_redemption_payment"),
+        Index(
+            "uq_voucher_redemption_code",
+            "store_id",
+            "platform",
+            "code",
+            unique=True,
+            postgresql_where=text(f"status = '{REDEEMED}'"),
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    voucher_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.voucher_type.id"))
+    platform: Mapped[str] = mapped_column(String(16))
+    code: Mapped[str] = mapped_column(String(40))
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
+    payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.payment.id"))
+    seat_id: Mapped[uuid.UUID | None]
+    amount_fen: Mapped[int]
+    settle_price_fen: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16), server_default=REDEEMED)
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+    reversed_at: Mapped[datetime | None]
+
+
+# ---------- 退款（S5c） ----------
+
+
+class Refund(Base):
+    """退款：只追加；退回原支付渠道（billing-rules §7）。"""
+
+    __tablename__ = "refund"
+    __table_args__ = (
+        CheckConstraint(
+            _in("status", (REFUND_PENDING, REFUND_SUCCEEDED, REFUND_FAILED)), name="status"
+        ),
+        CheckConstraint(_in("channel", CHANNELS), name="channel"),
+        CheckConstraint("amount_fen > 0", name="amount_positive"),
+        Index("ix_refund_order", "order_id"),
+        Index("ix_refund_payment", "payment_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.sales_order.id"))
+    payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.payment.id"))
+    channel: Mapped[str] = mapped_column(String(16))
+    amount_fen: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16))
+    line_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
+    reason: Mapped[str] = mapped_column(String(200))
+    provider_refund_id: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+    completed_at: Mapped[datetime | None]

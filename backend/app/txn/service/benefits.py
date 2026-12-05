@@ -162,6 +162,29 @@ async def apply_benefits(
     return out
 
 
+def owner_of(
+    mode: str, seat_user_id: uuid.UUID | None, payer_user_id: uuid.UUID | None
+) -> tuple[uuid.UUID | None, bool]:
+    """会员价按谁算：返回（用谁的会员卡，是否算"替别人付款"）。"""
+    if mode == "PAYER" and payer_user_id is not None:
+        return payer_user_id, seat_user_id != payer_user_id
+    return seat_user_id, False
+
+
+async def product_discount(
+    session: AsyncSession, owner: uuid.UUID, day: date, *, others: bool
+) -> tuple[int, mbr.MemberBenefit] | None:
+    """会员商品折扣（S5c spec §4.3）：有效卡中最低的商品折扣；不占每日次数。"""
+    best: tuple[int, mbr.MemberBenefit] | None = None
+    for card in await mbr.benefits_for(session, owner, day):
+        if others and not card.config.discount_for_others:
+            continue
+        pct = card.config.product_discount_pct
+        if pct < 100 and (best is None or pct < best[0]):
+            best = (pct, card)
+    return best
+
+
 async def on_paid(session: AsyncSession, order: SalesOrder, *, actor: Principal) -> None:
     """订单付清后的会员处理，与付清在同一事务（plan §1）。重复调用安全。"""
     if order.source_type not in (SRC_MEMBERSHIP, SRC_TOPUP, *TIME_SOURCES):

@@ -34,6 +34,21 @@ class Notification:
     success: bool
 
 
+@dataclass(frozen=True)
+class RefundRequest:
+    refund_id: str  # 我们的退款 ID（out_refund_no）
+    payment_id: str  # 原支付（out_trade_no）
+    provider_txn_id: str | None
+    amount_fen: int  # 本次退款
+    total_fen: int  # 原支付金额
+
+
+@dataclass(frozen=True)
+class RefundResult:
+    status: str  # SUCCEEDED / PENDING（等异步通知）/ FAILED
+    provider_refund_id: str | None
+
+
 class SignatureError(Exception):
     pass
 
@@ -49,6 +64,10 @@ class PayProvider(Protocol):
 
     def query(self, payment_id: str) -> Notification | None:
         """主动查询支付结果；还没支付返回 None。"""
+        ...
+
+    def refund(self, req: RefundRequest) -> RefundResult:
+        """申请退款（退回原支付）。正式实现多为异步：返回 PENDING，结果以通知或查询为准。"""
         ...
 
 
@@ -94,6 +113,12 @@ class MockPayProvider:
     def query(self, payment_id: str) -> Notification | None:
         return None
 
+    def refund(self, req: RefundRequest) -> RefundResult:
+        """模拟：直接成功。金额异常时失败（不会发生，服务层已校验）。"""
+        if req.amount_fen <= 0 or req.amount_fen > req.total_fen:
+            return RefundResult("FAILED", None)
+        return RefundResult("SUCCEEDED", f"mock_refund_{req.refund_id.replace('-', '')}")
+
 
 class WechatPayProvider:
     """微信支付 v3（JSAPI / 小程序）。接手方实现：统一下单、回调证书验签与解密、查单。"""
@@ -105,6 +130,9 @@ class WechatPayProvider:
         raise SignatureError("微信支付尚未配置")
 
     def query(self, payment_id: str) -> Notification | None:
+        raise NotImplementedError("微信支付尚未配置")
+
+    def refund(self, req: RefundRequest) -> RefundResult:
         raise NotImplementedError("微信支付尚未配置")
 
 

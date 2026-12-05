@@ -6,14 +6,23 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
-from app.core.auth import CurrentPrincipal, Principal, require_permission
+from app.core.auth import CurrentPrincipal, Principal, Reason, require_permission
 from app.core.auth import require_staff as staff_dep
 from app.core.db import DbSession
 from app.iam import service as iam_service
 from app.plt.service import idempotency
 from app.txn.schemas import (
     AdjustIn,
+    CatalogOut,
+    CatalogProductIn,
+    CatalogProductOut,
+    CatalogProductUpdate,
+    CategoryIn,
+    CategoryOut,
+    CategoryUpdate,
+    ChargeOut,
     DebtLookupIn,
     HolidayItem,
     HolidaysIn,
@@ -28,11 +37,27 @@ from app.txn.schemas import (
     PricingVersionOut,
     PricingVersionUpdate,
     PublishIn,
+    RefundIn,
+    RefundOptionsOut,
     TopupOrderIn,
     UserDebtsOut,
+    VoucherRedeemIn,
+    VoucherTypeIn,
+    VoucherTypeOut,
+    VoucherTypeUpdate,
     WalletPayIn,
 )
-from app.txn.service import benefits, orders, pay, pricing, sales
+from app.txn.service import (
+    benefits,
+    catalog,
+    charges,
+    orders,
+    pay,
+    pricing,
+    refunds,
+    sales,
+    vouchers,
+)
 from app.txn.service.benefits import MemberPricing
 
 router = APIRouter(prefix="/api/v1/txn", tags=["txn"])
@@ -42,6 +67,8 @@ Staff = Annotated[Principal, staff_dep()]
 Cashier = Annotated[Principal, require_permission("txn.payment.offline")]
 PricingAdmin = Annotated[Principal, require_permission("txn.pricing.manage")]
 Finance = Annotated[Principal, require_permission("txn.finance.view")]
+Redeemer = Annotated[Principal, require_permission("txn.voucher.redeem")]
+Refunder = Annotated[Principal, require_permission("txn.refund")]
 
 
 async def _idem(
@@ -391,3 +418,190 @@ async def wechat_callback(request: Request, session: DbSession) -> JSONResponse:
     if ok:
         return JSONResponse({"code": "SUCCESS", "message": "成功"})
     return JSONResponse({"code": "FAIL", "message": "未入账"}, status_code=400)
+
+
+# ---------- 商品目录与团购券类型（S5c） ----------
+
+
+@router.get("/catalog")
+async def get_catalog(session: DbSession, _: CurrentPrincipal) -> CatalogOut:
+    """顾客点单目录：在用分类下的在售商品。"""
+    return await catalog.catalog(session)
+
+
+@router.get("/admin/product-categories")
+async def list_categories(session: DbSession, _: PricingAdmin) -> list[CategoryOut]:
+    return await catalog.list_categories(session)
+
+
+@router.post("/admin/product-categories", status_code=201, response_model=CategoryOut)
+async def create_category(
+    body: CategoryIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "category.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: catalog.create_category(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.put("/admin/product-categories/{category_id}", response_model=CategoryOut)
+async def update_category(
+    category_id: uuid.UUID,
+    body: CategoryUpdate,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "category.update",
+        principal,
+        key,
+        {"id": str(category_id), **body.model_dump(mode="json")},
+        lambda: catalog.update_category(session, category_id, body, actor=principal),
+    )
+
+
+@router.get("/admin/products")
+async def list_products(session: DbSession, _: PricingAdmin) -> list[CatalogProductOut]:
+    return await catalog.list_products(session)
+
+
+@router.post("/admin/products", status_code=201, response_model=CatalogProductOut)
+async def create_product(
+    body: CatalogProductIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "product.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: catalog.create_product(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.put("/admin/products/{product_id}", response_model=CatalogProductOut)
+async def update_product(
+    product_id: uuid.UUID,
+    body: CatalogProductUpdate,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "product.update",
+        principal,
+        key,
+        {"id": str(product_id), **body.model_dump(mode="json")},
+        lambda: catalog.update_product(session, product_id, body, actor=principal),
+    )
+
+
+@router.get("/admin/voucher-types")
+async def list_voucher_types_admin(session: DbSession, _: PricingAdmin) -> list[VoucherTypeOut]:
+    return await catalog.list_voucher_types(session)
+
+
+@router.post("/admin/voucher-types", status_code=201, response_model=VoucherTypeOut)
+async def create_voucher_type(
+    body: VoucherTypeIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "voucher_type.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: catalog.create_voucher_type(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.put("/admin/voucher-types/{type_id}", response_model=VoucherTypeOut)
+async def update_voucher_type(
+    type_id: uuid.UUID,
+    body: VoucherTypeUpdate,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "voucher_type.update",
+        principal,
+        key,
+        {"id": str(type_id), **body.model_dump(mode="json")},
+        lambda: catalog.update_voucher_type(session, type_id, body, actor=principal),
+    )
+
+
+# ---------- 点单取消、团购券核销、退款（S5c） ----------
+
+
+class _CancelIn(BaseModel):
+    reason: Reason
+
+
+@router.post("/charges/{charge_id}/cancel", response_model=ChargeOut)
+async def cancel_charge(
+    charge_id: uuid.UUID, body: _CancelIn, session: DbSession, principal: Cashier, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "charge.cancel",
+        principal,
+        key,
+        {"id": str(charge_id), **body.model_dump(mode="json")},
+        lambda: charges.cancel_charge(session, charge_id, reason=body.reason, actor=principal),
+    )
+
+
+@router.get("/voucher-types")
+async def list_voucher_types(session: DbSession, _: Redeemer) -> list[VoucherTypeOut]:
+    """店员核销时可选的券类型（在用的）。"""
+    return await catalog.list_voucher_types(session, active_only=True)
+
+
+@router.post("/orders/{order_id}/vouchers", response_model=OrderOut)
+async def redeem_voucher(
+    order_id: uuid.UUID,
+    body: VoucherRedeemIn,
+    session: DbSession,
+    principal: Redeemer,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "voucher.redeem",
+        principal,
+        key,
+        {"id": str(order_id), **body.model_dump(mode="json")},
+        lambda: vouchers.redeem(session, order_id, body, actor=principal),
+    )
+
+
+@router.get("/orders/{order_id}/refund-options")
+async def refund_options(order_id: uuid.UUID, session: DbSession, _: Refunder) -> RefundOptionsOut:
+    return await refunds.refund_options(session, order_id)
+
+
+@router.post("/orders/{order_id}/refunds", response_model=OrderOut)
+async def create_refund(
+    order_id: uuid.UUID, body: RefundIn, session: DbSession, principal: Refunder, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "refund",
+        principal,
+        key,
+        {"id": str(order_id), **body.model_dump(mode="json")},
+        lambda: refunds.refund(session, order_id, body, actor=principal),
+    )
