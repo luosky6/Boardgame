@@ -57,6 +57,9 @@ COLUMNS = [
     "推荐标签",
     "归属货架层",
     "备注",
+    "别名",
+    "封面图链接",
+    "规则简介",
 ]
 REQUIRED = ["作品名", "版本名", "语言"]
 MAX_ROWS = 5000
@@ -81,6 +84,9 @@ def template() -> str:
         "",
         "R001-L01",
         "",
+        "",
+        "",
+        "",
     ]
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -99,7 +105,7 @@ class TitlePlan:
     base_key: str | None
     code: str | None
     existing: GameTitle | None = None
-    attrs: dict[str, int] = field(default_factory=dict)
+    attrs: dict[str, object] = field(default_factory=dict)
     term_ids: list[uuid.UUID] = field(default_factory=list)
     line: int = 0
 
@@ -272,7 +278,15 @@ def _plan_row(
             raise _RowError(f"「{col}」不能为空")
     name = row["作品名"]
     base_name = row.get("所属基础作品") or None
-    for col, limit in (("作品名", 64), ("版本名", 64), ("语言", 32), ("出版社", 64), ("备注", 200)):
+    for col, limit in (
+        ("作品名", 64),
+        ("版本名", 64),
+        ("语言", 32),
+        ("出版社", 64),
+        ("备注", 200),
+        ("封面图链接", 500),
+        ("规则简介", 2000),
+    ):
         if len(row.get(col, "")) > limit:
             raise _RowError(f"「{col}」超过 {limit} 个字")
 
@@ -315,8 +329,11 @@ def _plan_row(
                 "max_players": _int(row, "人数上限", 1, 99),
                 "duration_min": _int(row, "时长", 1, 1440),
                 "difficulty": _int(row, "难度", 1, 5),
+                "aliases": [a[:64] for a in _split(row.get("别名", ""))][:10],
+                "cover_url": row.get("封面图链接") or None,
+                "rules_summary": row.get("规则简介") or None,
             }
-            if tp.attrs["min_players"] > tp.attrs["max_players"]:
+            if _int(row, "人数下限", 1, 99) > _int(row, "人数上限", 1, 99):
                 raise _RowError("人数下限不能大于上限")
             for col, kind in (("机制", MECHANIC), ("推荐标签", STAFF_TAG)):
                 for word in _split(row.get(col, "")):
@@ -462,7 +479,6 @@ async def run_import(session: AsyncSession, data: ImportIn, *, actor: Principal)
             kind=EXPANSION if base else BASE,
             base_title_id=base.id if base else None,
             name=tp.name,
-            aliases=[],
             tutorial_links=[],
             **tp.attrs,
         )

@@ -1,6 +1,6 @@
 # 接口约定
 
-> 状态：**已确认**（S1，S2 补充鉴权与令牌） · 更新：2026-12-05 · 关联：PLT-03、PLT-04、IAM-06 · SPEC §14 · 来源：[S1 plan §3](../slices/S1/plan.md)
+> 状态：**已确认**（S1，S2 补充鉴权与令牌，S3 补充盒子标签） · 更新：2026-12-05 · 关联：PLT-03、PLT-04、IAM-06 · SPEC §14 · 来源：[S1 plan §3](../slices/S1/plan.md)
 
 所有后端接口都遵守本约定。新增约定先改这里，再写代码。
 
@@ -49,7 +49,7 @@
 - 同一个键、不同的请求体：返回 409 `PLT_IDEMPOTENCY_CONFLICT`。
 - 用户点"重试"时沿用同一个键；用户重新发起操作时生成新键。
 - 实现：路由用 `idempotency.require_key` 取键，在同一个事务里用 `idempotency.run` 包住业务逻辑；返回 JSON 的接口用 `idempotency.respond`（见 `backend/app/str/api.py`）。
-- **例外：签发令牌或一次性密钥的接口不走幂等记录**，因为幂等记录会把响应（含明文令牌）存进数据库。包括：登录 `auth/wechat-login`、后台登录票据及扫码确认 `admin-login/*`、身份码 `me/identity-code`、邀请码 `staff-invites`、桌位标签 `tables/{id}/tags`。重复提交只会多生成一个码，没有其他副作用；前端调用时不带幂等键。
+- **例外：签发令牌或一次性密钥的接口不走幂等记录**，因为幂等记录会把响应（含明文令牌）存进数据库。包括：登录 `auth/wechat-login`、后台登录票据及扫码确认 `admin-login/*`、身份码 `me/identity-code`、邀请码 `staff-invites`、桌位标签 `tables/{id}/tags`、盒子标签 `gam/copies/{id}/tags`（S3）。重复提交只会多生成一个码，没有其他副作用；前端调用时不带幂等键。
 
 ## 5. 请求追踪与日志
 
@@ -63,7 +63,7 @@
 - 每次请求实时解析身份和权限点（停用员工、改权限立即生效）。依赖：`CurrentPrincipal`（必须登录）、`OptionalPrincipal`、`require_staff()`（在职员工）、`require_permission(code)`（权限点）。
 - 错误码：未登录或令牌无效 401 `CORE_AUTH_REQUIRED` / `CORE_AUTH_INVALID`；不是员工 403 `CORE_STAFF_REQUIRED`；缺权限点 403 `CORE_PERMISSION_DENIED`（`details.permission` 给出缺少的权限点）。
 - 需原因的权限点（permissions.md §3）：请求体带 `reason` 字段（1~200 字），写入审计日志。
-- 码值格式（扫码只打开页面，硬性规则 7）：桌位标签 `{PUBLIC_BASE_URL}/t/<令牌>`（Nginx 跳到小程序 C-05）；后台登录 `bg:login:<密钥>`；员工邀请 `bg:invite:<码>`；顾客身份码 `bg:id:<令牌>`。
+- 码值格式（扫码只打开页面，硬性规则 7）：桌位标签 `{PUBLIC_BASE_URL}/t/<令牌>`（Nginx 跳到小程序 C-05）；盒子标签 `{PUBLIC_BASE_URL}/g/<令牌>`（Nginx 跳到 C-03，店员模式转 S-06，S3）；后台登录 `bg:login:<密钥>`；员工邀请 `bg:invite:<码>`；顾客身份码 `bg:id:<令牌>`。
 - 前端：小程序令牌存在适配层 storage，`services/api.ts` 统一加令牌和幂等键，401 回登录页；后台令牌存 localStorage，401 回扫码登录页。
 
 ## 7. 前端类型

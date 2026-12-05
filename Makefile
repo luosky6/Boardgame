@@ -9,7 +9,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
 BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
-        migrate migration seed bgg-catalog api test test-backend test-frontend lint lint-backend \
+        migrate migration seed bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
         lint-frontend weapp backup reset smoke
 
 WEB_PORT ?= 8080
@@ -58,6 +58,9 @@ seed: ## 导入种子数据（可以重复执行）
 
 bgg-catalog: ## 用 BGG 官方 API 重新生成种子桌游目录（需要 .env 里的 BGG_TOKEN）
 	$(BACKEND) python -m seeds.bgg_fetch
+
+gstone-catalog: ## 从集石生成本地测试桌游目录（只存本机，不进仓库）
+	$(BACKEND) python -m seeds.gstone_fetch
 
 api: ## 导出 OpenAPI 并重新生成 packages/api-client
 	$(BACKEND) python -m app.openapi_export ../packages/api-client/openapi.json

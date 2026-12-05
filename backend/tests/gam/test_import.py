@@ -108,3 +108,19 @@ async def test_template_and_http_import():
             headers={"Idempotency-Key": "imp-2"},
         )
         assert r.status_code == 400 and r.json()["code"] == "GAM_IMPORT_INVALID"
+
+
+async def test_optional_alias_cover_summary_columns():
+    await make_world()
+    csv_ = (
+        "作品名,版本名,语言,盒序号,人数下限,人数上限,时长,难度,别名,封面图链接,规则简介\n"
+        "星港贸易,中文版,中文,1,2,4,60,2,Star Port|星港,https://img.example.com/a.jpg,轮流交易货物。\n"
+    )
+    async with UnitOfWork() as s:
+        await service.run_import(s, _in(csv_), actor=MANAGER)
+    async with UnitOfWork() as s:
+        (brief,) = await service.search_titles(s, q="star port")
+        detail = await service.get_title(s, brief.id)
+    assert detail.aliases == ["Star Port", "星港"]
+    assert detail.cover_url == "https://img.example.com/a.jpg"
+    assert detail.rules_summary == "轮流交易货物。"

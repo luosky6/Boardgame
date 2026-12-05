@@ -1,7 +1,9 @@
 """GAM 种子数据（S3-AC-10）：词表、约 80 款作品（含 15 款扩展）、约 300 盒库存。
 
-- 有 seeds/data/bgg-catalog.csv（make bgg-catalog 用 BGG 官方 API 生成，Powered by BGG）
-  时用真实桌游的事实字段；没有时用程序生成的虚构作品。
+- 数据来源按优先级：
+  1. seeds/data/gstone-catalog.csv（make gstone-catalog 从集石生成，含简介和封面链接；只存本机）；
+  2. seeds/data/bgg-catalog.csv（make bgg-catalog 用 BGG 官方 API 生成，Powered by BGG）；
+  3. 都没有时用程序生成的虚构作品（CI 用这个）。
 - 作品和库存通过 GAM 的批量导入 service 写入（和店长导入 CSV 走同一条路径）。
 - 每一行都带盒序号，所以重复执行时全部匹配到已有库存，不会重复建。
 """
@@ -84,12 +86,16 @@ def _rows() -> list[tuple[str, ...]]:
     return rows
 
 
-BGG_CSV = Path(__file__).parent / "data" / "bgg-catalog.csv"
+SOURCES = [
+    Path(__file__).parent / "data" / "gstone-catalog.csv",
+    Path(__file__).parent / "data" / "bgg-catalog.csv",
+]
 
 
 def catalog_csv() -> str:
-    if BGG_CSV.exists():
-        return BGG_CSV.read_text(encoding="utf-8")
+    for path in SOURCES:
+        if path.exists():
+            return path.read_text(encoding="utf-8")
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(HEADER)

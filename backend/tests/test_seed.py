@@ -1,5 +1,8 @@
 """S1-AC-11、S2-AC-12、S3-AC-10：种子数据可以重复导入，不报错、不产生重复数据。"""
 
+import csv
+import io
+
 from sqlalchemy import func, select
 
 from app.core.db import UnitOfWork
@@ -31,8 +34,8 @@ async def test_seed_is_idempotent():
         assert await _count(s, ShelfZone) == 20
         assert await _count(s, AppUser) == 3
         assert await _count(s, Staff) == 2
-        rows = catalog_csv().strip().splitlines()[1:]
-        assert await _count(s, GameTitle) == len({r.split(",")[0] for r in rows})
+        rows = list(csv.DictReader(io.StringIO(catalog_csv())))
+        assert await _count(s, GameTitle) == len({r["作品名"] for r in rows})
         assert await _count(s, Asset) == len(rows)
         assert await _count(s, VocabularyTerm) == 23
         assert await _count(s, ImportBatch) == 1  # 第二次全部匹配，不再导入

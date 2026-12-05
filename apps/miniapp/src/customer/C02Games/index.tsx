@@ -1,4 +1,4 @@
-import { Button, Input, Text, View } from '@tarojs/components'
+import { Button, Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
@@ -111,19 +111,22 @@ export default function C02Games() {
         </View>
       )}
       {items?.map((t) => (
-        <View key={t.id} className='card' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
-          <View className='row'>
-            <Text className='card__title'>
-              {t.name}
-              {t.kind === 'EXPANSION' ? '（扩展）' : ''}
-            </Text>
-            <Text className={t.available_count > 0 ? '' : 'muted'}>{t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}</Text>
-          </View>
-          <View className='muted'>
-            <Text>
-              {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
-              {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
-            </Text>
+        <View key={t.id} className='card game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
+          {t.cover_url && <Image className='game-thumb' src={t.cover_url} mode='aspectFill' lazyLoad />}
+          <View className='game-item__body'>
+            <View className='row'>
+              <Text className='card__title'>
+                {t.name}
+                {t.kind === 'EXPANSION' ? '（扩展）' : ''}
+              </Text>
+              <Text className={t.available_count > 0 ? '' : 'muted'}>{t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}</Text>
+            </View>
+            <View className='muted'>
+              <Text>
+                {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+                {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
+              </Text>
+            </View>
           </View>
         </View>
       ))}

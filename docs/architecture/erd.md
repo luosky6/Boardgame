@@ -69,9 +69,9 @@
 | `game_edition` | title_id, code(G0001-V01 / G0001-E01-V01), name, language, publisher, version | 版本（S3 去掉 is_expansion，扩展改由作品表达） |
 | `edition_relation` | from_edition_id, to_edition_id, kind(REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 版本之间的关系，不靠编号前缀推断；不允许成环。扩展属于哪个基础作品由 `game_title.base_title_id` 表达（S3） |
 | `asset` | store_id, code, asset_type(GAME_COPY/DEVICE) | 资产统称 |
-| `game_copy` | asset_id(PK), edition_id, **status**, home_shelf_zone_id, version | 状态见 state-machines §4 |
-| `import_batch` | store_id, file_name, row_count, created_titles, created_editions, created_copies, actor_id, created_at | 批量导入批次记录（S3） |
-| `tag_credential` | asset_id, kind(NFC/UHF/QR), token, status(ACTIVE/REVOKED), bound_at, revoked_at | 唯一 (kind, token) WHERE ACTIVE；保留历史 |
+| `game_copy` | asset_id(PK), edition_id, **status**, home_shelf_zone_id, note, version | 状态见 state-machines §4 |
+| `import_batch` | store_id, file_name, file_sha256, row_count, created_titles, created_editions, created_copies, actor_id, created_at | 批量导入批次记录（S3） |
+| `tag_credential` | asset_id, kind(NFC/UHF/QR), value, status(ACTIVE/REVOKED), bound_at, revoked_at | value：NFC/QR 存令牌的 SHA-256，UHF 存规范化 EPC；唯一 (kind, value) WHERE ACTIVE、唯一 (asset_id, kind) WHERE ACTIVE；保留历史（S3） |
 | `table_placement` | copy_id, table_session_id, table_id, placed_at, placed_by_type(USER/STAFF/RFID), placed_by_id, ended_at, end_reason(MOVED/RESHELVED/TABLE_RELEASED/CORRECTED) | **唯一 (copy_id) WHERE ended_at IS NULL** |
 | `asset_location_history` | asset_id, location_type(SHELF/TABLE/RENTED/MAINTENANCE), location_id, from_at, to_at | 位置历史 |
 | `component_manifest` | copy_id, items(jsonb), version | 配件清单 |

@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -76,7 +76,10 @@
 | `GAME_MOVED` | copy_id, from_table_id, to_table_id, reason(MOVED/CORRECTED) | — |
 | `GAME_TO_RESHELVE` | copy_id, table_id | OPS → 生成归位工单 |
 | `GAME_RESHELVED` | copy_id, shelf_zone_id | OPS → 完成归位工单；PLT → 想玩清单提醒 |
-| `ASSET_STATE_CHANGED` | copy_id, from_status, to_status, reason | — |
+| `ASSET_STATE_CHANGED` | copy_id, from_status, to_status, reason | —（S3：送检、送修、上架、退役） |
+| `ASSET_TAG_BOUND` | asset_id, kind(NFC/QR/UHF) | —（payload 不含令牌或 EPC）（S3） |
+| `ASSET_TAG_REVOKED` | asset_id, kind | —（S3） |
+| `GAME_CATALOG_IMPORTED` | batch_id, new_titles, new_editions, new_copies, matched_copies | —（批量导入整批完成）（S3） |
 | `GAME_RENTED` / `RENTAL_RETURNED` / `RENTAL_OVERDUE` | — | S12 |
 
 ### TXN 交易
