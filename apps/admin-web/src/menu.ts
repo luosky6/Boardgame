@@ -15,7 +15,7 @@ export const MENU: MenuItem[] = [
   { id: 'M-04', path: 'store', title: '门店', summary: '门店信息与营业时间、桌位与桌型、货架、标签、地图编辑器', perm: ['str.layout.manage'] },
   { id: 'M-05', path: 'games', title: '桌游', summary: '作品、版本、库存、扩展与兼容关系、标签凭证、批量导入', perm: ['gam.catalog.manage'] },
   { id: 'M-06', path: 'rules', title: '规则配置中心', summary: '价格、节假日、促销、优惠券、会员产品、储值档位、商品分类规则', perm: ['plt.config.manage', 'txn.pricing.manage', 'mbr.product.manage'] },
-  { id: 'M-07', path: 'members', title: '用户与会员', summary: '用户、会员卡、储值、欠款、学生资格', perm: ['iam.user.view'] },
+  { id: 'M-07', path: 'members', title: '用户与会员', summary: '用户、会员卡、储值、欠款、学生资格', perm: ['iam.user.view', 'mbr.product.manage', 'mbr.wallet.adjust'] },
   { id: 'M-08', path: 'finance', title: '财务', summary: '订单、支付、退款、对账', perm: ['txn.finance.view'] },
   { id: 'M-09', path: 'staff', title: '员工', summary: '员工、角色与权限点、工作量', perm: ['iam.staff.manage'] },
   { id: 'M-10', path: 'templates', title: '模板', summary: '工单模板、检查清单模板', perm: ['ops.checklist.template'] },

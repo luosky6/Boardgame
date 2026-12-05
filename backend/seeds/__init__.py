@@ -7,6 +7,7 @@
 - S2 起：门店 S001（ID 与 app.core.store 生成的一致）、演示桌型 / 桌位 / 货架、演示账号。
 - 桌型、桌位数量、营业时间都是**演示数据**，不是门店的真实配置。
 - S5a 起：一个演示价格版本（金额是虚构的，不是门店真实价格，D5 定价后由店长在后台发布新版本）。
+- S5b 起：演示会员产品（学生月卡、周中月卡、年卡）和充值档位，金额与权益都是虚构的。
 """
 
 from datetime import UTC, datetime, time
@@ -16,6 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import Principal
 from app.core.store import current_store_id, store_id_for_code
 from app.iam import service as iam
+from app.mbr import service as mbr
+from app.mbr.schemas import ProductIn
 from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
@@ -158,7 +161,65 @@ async def seed_txn(session: AsyncSession) -> list[str]:
     return ["pricing:demo"]
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn]
+def _rules(workday: object, holiday: object) -> dict[str, object]:
+    def one(v: object) -> dict[str, object]:
+        if isinstance(v, int):
+            return {"mode": "DISCOUNT", "rate_pct": v}
+        return {"mode": v}
+
+    return {"WORKDAY": {"default": one(workday)}, "HOLIDAY": {"default": one(holiday)}}
+
+
+# 演示会员产品（虚构）：编号、名称、售价（分）、有效天数、工作日规则、周末规则、需学生资格
+DEMO_PRODUCTS = (
+    ("STU30", "学生月卡（演示）", 9900, 30, "FREE", 80, True),
+    ("WEEK30", "周中月卡（演示）", 19900, 30, "FREE", "NONE", False),
+    ("YEAR", "年卡（演示）", 99900, 365, 70, 85, False),
+)
+
+
+async def seed_mbr(session: AsyncSession) -> list[str]:
+    """演示会员产品与充值档位。已有任何会员产品就跳过产品；储值规则只在没有任何版本时写入。"""
+    created: list[str] = []
+    if await mbr.ensure_default_settings(
+        session,
+        mbr.WalletSettings.model_validate(
+            {
+                "tiers": [
+                    {"amount_fen": 10000, "bonus_fen": 0},
+                    {"amount_fen": 30000, "bonus_fen": 3000},
+                    {"amount_fen": 50000, "bonus_fen": 8000},
+                ],
+                "pay_discount_pct": 95,
+            }
+        ),
+    ):
+        created.append("config:mbr.wallet")
+    if await mbr.list_products(session, on_sale_only=False):
+        return created
+    for code, name, price, days, workday, holiday, student in DEMO_PRODUCTS:
+        await mbr.create_product(
+            session,
+            ProductIn(
+                code=code,
+                name=name,
+                price_fen=price,
+                benefit=mbr.BenefitConfig.model_validate(
+                    {
+                        "valid_days": days,
+                        "requires_student": student,
+                        "time_rules": _rules(workday, holiday),
+                        "daily_limit": 1,
+                    }
+                ),
+            ),
+            actor=SEED_ACTOR,
+        )
+        created.append(f"membership_product:{code}")
+    return created
+
+
+SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr]
 
 
 async def run_all(session: AsyncSession) -> list[str]:

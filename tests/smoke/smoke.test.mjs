@@ -4,6 +4,7 @@
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
+// S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -265,4 +266,57 @@ test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟�
   await waitReleased(mgr, t.table_id)
   assert.deepEqual(cust.errors, [])
   await cust.close()
+})
+
+test('会员中心：C-12 选档位充值 → 模拟微信支付 → 余额到账', async () => {
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const before = (await api('/api/v1/mbr/me', { token: cust })).data.wallet.principal_fen
+  const p = await newPage()
+  await miniappLogin(p.page, '演示顾客')
+  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.goto(`${BASE}/m/#/customer/C12Member/index`)
+  await p.page.reload()
+  await p.page.getByText('充 ¥100.00', { exact: true }).click(TIMEOUT)
+  await p.page.getByText('储值充值').first().waitFor(TIMEOUT)
+  await p.page.getByText(/微信支付 ¥100\.00/).click(TIMEOUT)
+  await p.page.getByText('成功', { exact: true }).click(TIMEOUT)
+  await p.page.getByText('订单已付清').first().waitFor(TIMEOUT)
+  const after = (await api('/api/v1/mbr/me', { token: cust })).data.wallet.principal_fen
+  assert.equal(after - before, 10000)
+  assert.deepEqual(p.errors, [])
+  await p.close()
+})
+
+test('储值支付：店员结账 → 顾客打开 /p/<支付码> → 储值支付 → 付清、桌位释放', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  // 先充值 300（店员线下收款），保证余额够
+  const top = await api('/api/v1/txn/topup-orders', { method: 'POST', token: cust, body: { amount_fen: 30000 } })
+  assert.equal(top.status, 201)
+  const paid = await api(`/api/v1/txn/orders/${top.data.id}/offline-payments`, {
+    method: 'POST',
+    token: mgr,
+    body: { channel: 'CASH', amount_fen: 30000 }
+  })
+  assert.equal(paid.data.status, 'PAID')
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const co = await api('/api/v1/ses/checkouts', {
+    method: 'POST',
+    token: mgr,
+    body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] }
+  })
+  assert.equal(co.status, 201)
+
+  const p = await newPage()
+  await miniappLogin(p.page, '演示顾客')
+  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
+  await p.page.reload()
+  await p.page.getByText(/储值支付 ¥/).click(TIMEOUT)
+  await p.page.getByText('确定', { exact: true }).last().click(TIMEOUT)
+  await p.page.getByText('已付清，谢谢光临').first().waitFor(TIMEOUT)
+  await waitReleased(mgr, t.table_id)
+  assert.deepEqual(p.errors, [])
+  await p.close()
 })

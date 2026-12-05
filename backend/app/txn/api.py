@@ -289,6 +289,12 @@ async def lookup_debts(body: DebtLookupIn, session: DbSession) -> UserDebtsOut:
     return await _user_debts(session, user.id)
 
 
+@router.get("/users/{user_id}/debts")
+async def user_debts(user_id: uuid.UUID, session: DbSession, _: Finance) -> UserDebtsOut:
+    """M-07：某用户的欠款。"""
+    return await _user_debts(session, user_id)
+
+
 # ---------- 顾客 ----------
 
 
