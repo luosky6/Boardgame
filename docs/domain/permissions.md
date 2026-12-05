@@ -48,7 +48,8 @@
 | `txn.refund` / `txn.discount` / `txn.waive` | 退款、打折抹零、免单 | **✗ 只有店长，可分配** ✅ | 是 |
 | `txn.pricing.manage` | 价格版本、促销、优惠券、商品、团购券类型 | ✗ ◐ | |
 | `txn.voucher.redeem` | 核销团购券 | ✓ ◐ | |
-| `txn.finance.view` | 订单、支付、对账 | ✗ ◐ | |
+| `txn.finance.view` | 订单、支付、退款列表，对账结果，收入日报 | ✗ ◐ | |
+| `txn.reconcile` | 新建对账、处理对账差异（S5d） | ✗ ◐ | |
 | **MBR 会员** | | | |
 | `mbr.student.verify` | 学生资格核验 | ✓ ◐ | |
 | `mbr.product.manage` | 会员产品、权益版本 | ✗ ◐ | |
