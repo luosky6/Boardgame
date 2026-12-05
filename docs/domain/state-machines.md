@@ -124,12 +124,13 @@ stateDiagram-v2
 | 订单 | — | WRITTEN_OFF 坏账 | 登记坏账；终态，不计入收入 | `QUOTE_CREATED` |
 | 订单 | QUOTED | VOIDED 作废 | 取消结账，或过期重报 | `ORDER_VOIDED` |
 | 订单 | QUOTED / OUTSTANDING | PAID | 已确认的支付金额达到应付金额 | `ORDER_PAID` |
-| 订单 | PAID | PARTIALLY_REFUNDED / REFUNDED | 退款（D5） | `REFUND_ISSUED` |
+| 订单 | PAID（及有付款的 OUTSTANDING / VOIDED） | 状态不变 | 退款：`refunded_fen` 累加；部分退 / 全退由 `refunded_fen` 与 `paid_fen` 推导，不另设状态（S5c） | `REFUND_ISSUED` |
 | 支付 | — | INITIATED | 发起线上支付 | — |
 | 支付 | INITIATED | CONFIRMED | 服务端验签回调，或主动查询确认 | `PAYMENT_CONFIRMED` |
 | 支付 | INITIATED | FAILED / CLOSED | 支付失败或超时关闭 | — |
 | 支付 | — | CONFIRMED | 店员登记线下收款或美团券 `txn.payment.offline` | `PAYMENT_CONFIRMED` |
 | 支付 | — | CONFIRMED | 储值支付（顾客 C-07，或店员扫会员码），同一事务扣储值 | `PAYMENT_CONFIRMED` |
+| 支付 | — | CONFIRMED | 核销团购券（channel VOUCHER，`txn.voucher.redeem`） | `VOUCHER_REDEEMED` |
 
 - 已经有部分支付（例如储值已扣一部分）的订单不再过期。
 - 报价过期之前发起、过期之后才回调成功的支付，照常入账。
@@ -191,10 +192,23 @@ stateDiagram-v2
 | — | ACTIVE | 会员卡订单付清（续费从最后一张同产品卡到期次日开始） | `MEMBERSHIP_ACTIVATED` |
 | ACTIVE | SUSPENDED | 店长停用，必须填原因 `mbr.product.manage` | `MEMBERSHIP_SUSPENDED` |
 | SUSPENDED | ACTIVE | 店长恢复，必须填原因；有效期不顺延 | `MEMBERSHIP_RESUMED` |
-| ACTIVE / SUSPENDED | REFUNDED | 退款（S5c） | — |
+| ACTIVE / SUSPENDED | REFUNDED | 会员卡订单第一笔退款成功（终态，不再用于计费） | `MEMBERSHIP_REFUNDED` |
 
 - "已到期"不是状态：`valid_to_day` 早于营业日即视为到期，不能用于计费。
 - 停用期间不能用于计费；已核销的不受影响。
+
+## 10b. 点单、退款、团购券（S5c）
+
+| 对象 | 从 | 到 | 触发 | 事件 |
+|---|---|---|---|---|
+| 点单 `pending_charge` | — | PENDING | 点挂到结账的商品 | `PRODUCT_ORDERED` |
+| 点单 | PENDING | BILLED | 结账报价时并入订单 | — |
+| 点单 | BILLED | PENDING | 订单作废（取消结账、重新报价） | — |
+| 点单 | PENDING | CANCELLED | 店员取消，必须填原因 | `CHARGE_CANCELLED` |
+| 退款 `refund` | — | SUCCEEDED | 线下、储值、团购券立即成功；微信由适配层同步返回成功（失败则整笔回滚） | `REFUND_ISSUED` |
+| 退款 | PENDING | SUCCEEDED / FAILED | 预留给正式微信退款的异步通知（接手方实现） | — |
+| 团购券核销 `voucher_redemption` | — | REDEEMED | 核销 | `VOUCHER_REDEEMED` |
+| 团购券核销 | REDEEMED | REVERSED | 对这笔 VOUCHER 支付整张退款；券码可再次核销 | `VOUCHER_REVERSED` |
 
 ## 11. 之后的切片
 
