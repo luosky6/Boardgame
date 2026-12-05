@@ -1,0 +1,16 @@
+# 前端镜像：构建小程序 H5 和后台，交给 Nginx 托管，并反向代理后端。构建上下文是仓库根目录。
+FROM node:26-slim AS build
+RUN npm install -g pnpm@12.14.0
+WORKDIR /repo
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/ packages/
+COPY apps/miniapp/package.json apps/miniapp/
+COPY apps/admin-web/package.json apps/admin-web/
+RUN pnpm install --frozen-lockfile
+COPY apps/ apps/
+RUN pnpm --filter miniapp build:h5 && pnpm --filter admin-web build
+
+FROM nginx:1.29-alpine
+COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/apps/miniapp/dist/h5 /usr/share/nginx/html/m
+COPY --from=build /repo/apps/admin-web/dist /usr/share/nginx/html/admin

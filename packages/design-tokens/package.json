@@ -1,0 +1,18 @@
+{
+  "name": "@boardgame/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "三端共用的设计令牌（占位主题）。换肤只改 tokens.json。见 docs/ui/design-system.md",
+  "type": "module",
+  "exports": {
+    "./tokens.json": "./tokens.json",
+    "./nutui.css": "./dist/nutui.css",
+    "./tdesign.css": "./dist/tdesign.css",
+    "./app.css": "./dist/app.css"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test test/",
+    "lint": "node src/build.mjs --check"
+  }
+}

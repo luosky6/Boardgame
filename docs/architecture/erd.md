@@ -1,0 +1,168 @@
+# 数据模型（ERD）
+
+> 状态：**已冻结 v1**（议程 D4，2026-12-05） · 更新：2026-12-05 · 关联：全部模块 · SPEC §7
+> 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
+> 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
+
+## 0. 通用约定
+
+| 项 | 约定 |
+|---|---|
+| 模块与 schema | **每个模块一个 PostgreSQL schema**（`iam`、`str`、`ses`、`gam`、`txn`、`mbr`、`rsv`、`ops`、`dat`、`plt`、`iot`），模块只读写自己 schema 中的表 |
+| 主键 | `id uuid`，由应用生成 UUIDv7（按时间有序）。业务编号（如 T001、G0001-V01-C001）另存 `code` 列，同一门店内唯一，不作主键 |
+| 跨模块引用 | 只存对方的 `id`，**不建外键**；存在性和状态由调用方通过对方的 service 校验。模块内部正常使用外键 |
+| 门店 | 所有核心表带 `store_id` |
+| 时间 | `timestamptz`，统一存 UTC；字段名以 `_at` 结尾 |
+| 金额 | `bigint`，单位为分，字段名以 `_fen` 结尾；禁止浮点 |
+| 并发 | 有状态的表带 `version int`，更新时做乐观锁检查；活跃状态的唯一性用**部分唯一索引**保证 |
+| 审计字段 | `created_at`、`updated_at`；操作人记在事件和审计日志里，不在每张表上重复 |
+| 只追加的表 | 资金流水、审计日志、业务事件、席位事件：不提供 UPDATE / DELETE，出错用冲正或修正记录 |
+| SQL 保留字 | 表名撞到保留字时改名（`app_user`、`store_table`、`sales_order`），API 和代码里仍使用术语表的名字 |
+
+## 1. IAM 身份
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `app_user` | code(U000001), nickname, avatar_url, phone_enc, status(ACTIVE/DISABLED/DELETED), show_in_companions(默认 false), deleted_at | 手机号加密存储，可为空；注销后匿名化，见 [privacy.md](../domain/privacy.md) |
+| `wechat_identity` | user_id, app_id, openid, unionid | 唯一 (app_id, openid) |
+| `user_credential` | user_id, kind(NFC/QR/CARD/WALLET_PASS), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash) WHERE status=ACTIVE；只存哈希 |
+| `staff` | user_id, store_id, display_name, role_id, status(ACTIVE/DISABLED) | 唯一 (store_id, user_id)。店员本身也是用户，可以以顾客身份入桌 |
+| `role` | store_id, code, name, is_preset | 预设：`staff` 店员、`manager` 店长 |
+| `role_permission` | role_id, permission_code | 权限点在代码中定义，见 [permissions.md](../domain/permissions.md) |
+
+## 2. STR 门店
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `store` | code, name, timezone, business_hours(jsonb) | 营业日跨午夜规则 ◐，存在配置中 |
+| `store_table` | store_id, code(T001), name, capacity, zone, table_type, **service_status(IN_SERVICE/MAINTENANCE)** | 桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
+| `table_tag` | table_id, kind(QR/NFC), token, status(ACTIVE/REVOKED) | 唯一 (token) WHERE ACTIVE |
+| `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
+| `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/OTHER), ref_id, geometry(jsonb) | 二维地图 |
+
+## 3. SES 营业会话
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), initial_seat_count, payer_user_id, released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
+| `session_link` | table_session_id, kind(RESERVATION/PARTY), ref_id | 锁桌时关联的预约或拼团（取代"签到"） |
+| `seat` | store_id, table_session_id, seq_no, **origin(LOCK/ADDED/JOIN)**, status, user_id(认领人，可空), claimed_at, started_at, payer_user_id(未认领时由谁付), billing_end_at, closed_at, close_type(PAID/DEBT/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；状态见 state-machines §2 |
+| `checkout` | store_id, table_session_id, initiated_by_user_id / initiated_by_staff_id, kind(SELF/STAFF_ASSISTED/STAFF_DEBT), status(OPEN/CANCELLED/COMPLETED), billing_end_at, order_id, version | 一次结账，可包含多个席位（付款人 + 同行人） |
+| `checkout_seat` | checkout_id, seat_id | 唯一 (seat_id) WHERE 所属结账 OPEN |
+| `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；席位时间线（认领、解除认领、移动、开始时间修正等） |
+
+说明：
+- **签到已取消。** 到店历史由已认领的席位推导；预约和拼团的到店，以锁桌时的 `session_link` 为准。
+- 付款人：`table_session.payer_user_id` 是本桌当前付款人；未认领席位的 `seat.payer_user_id` 记录它挂在谁名下。合桌后，各席位保留原来的付款人（core-flow R23）。
+
+## 4. GAM 桌游资产
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `game_title` | code(G0001), name, mechanics[], difficulty, min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), staff_tags[], attributes(jsonb) | 作品；详情页区块的数据来源（见 ui/information-architecture §4） |
+| `game_edition` | title_id, code(G0001-V01), language, publisher, is_expansion | 版本；扩展也是一个版本记录 |
+| `edition_relation` | from_edition_id, to_edition_id, kind(EXPANSION_OF/REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 不靠编号前缀推断 |
+| `asset` | store_id, code, asset_type(GAME_COPY/DEVICE) | 资产统称 |
+| `game_copy` | asset_id(PK), edition_id, **status**, home_shelf_zone_id, version | 状态见 state-machines §4 |
+| `tag_credential` | asset_id, kind(NFC/UHF/QR), token, status(ACTIVE/REVOKED), bound_at, revoked_at | 唯一 (kind, token) WHERE ACTIVE；保留历史 |
+| `table_placement` | copy_id, table_session_id, table_id, placed_at, placed_by_type(USER/STAFF/RFID), placed_by_id, ended_at, end_reason(MOVED/RESHELVED/TABLE_RELEASED/CORRECTED) | **唯一 (copy_id) WHERE ended_at IS NULL** |
+| `asset_location_history` | asset_id, location_type(SHELF/TABLE/RENTED/MAINTENANCE), location_id, from_at, to_at | 位置历史 |
+| `component_manifest` | copy_id, items(jsonb), version | 配件清单 |
+| `maintenance_record` | copy_id, kind, description, cost_fen, opened_at, closed_at | — |
+| `wishlist_item` | user_id, title_id | 唯一 (user_id, title_id) |
+| `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
+| `rental` / `deposit_ledger` | — | ⏸ S12，届时补充 |
+
+## 5. TXN 计费与交易
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `pricing_version` | store_id, version_no, strategy_code, config(jsonb), effective_from, effective_to, status(DRAFT/PUBLISHED/RETIRED) | 结构在 D5 定 |
+| `product_category` | store_id, name, pay_timing(AT_CHECKOUT/IMMEDIATE), wallet_allowed, member_discount_allowed, wallet_discount_allowed | 点单规则按分类配置 |
+| `product` | store_id, code, name, category_id, price_fen, status | 商品 |
+| `promotion` | store_id, kind(LIMITED_DISCOUNT/PACKAGE/NEW_CUSTOMER/WALLET_PAY_DISCOUNT), config(jsonb), stackable, priority, effective_from, effective_to, status | 自动生效的优惠 |
+| `coupon_template` / `user_coupon` | kind(满减/折扣/抵扣时长), config / user_id, template_id, status(ISSUED/LOCKED/USED/EXPIRED), used_order_id | 一张券只能用一次：结账报价时锁定，订单作废时释放 |
+| `voucher_type` / `voucher_redemption` | platform, kind(FIXED_AMOUNT/HOURS), settle_price_fen / voucher_code, order_id, staff_id | 团购券；唯一 (platform, voucher_code) |
+| `pending_charge` | store_id, user_id, seat_id, product_id, qty, unit_price_fen, status(PENDING/BILLED/CANCELLED) | 游玩中点单，结账时并入订单；是否改为即时支付在 D5 定 ◐ |
+| `sales_order` | store_id, code, bill_to_user_id, source_type(CHECKOUT/PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT), source_id, **status**, subtotal_fen, discount_fen, total_fen, paid_fen, refunded_fen, pricing_version_id, quote_expires_at, version | 状态见 state-machines §6。付款人结账：**一张订单，多行**（自己 + 每个同行人席位各一行） |
+| `order_line` | order_id, kind(SEAT_TIME/PRODUCT/DISCOUNT/REDEMPTION/ADJUSTMENT), ref_type, ref_id(如 seat_id), description, qty, unit_price_fen, amount_fen, snapshot(jsonb) | 创建后不改；统计时按 SEAT_TIME 行拆到席位 |
+| `payment` | store_id, channel(WECHAT/WALLET/CASH/MEITUAN/OTHER_OFFLINE), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, recorded_by_staff_id, confirmed_at | 唯一 (channel, provider_txn_id)；金额不可改 |
+| `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
+| `refund` | payment_id, order_id, amount_fen, status, reason, approved_by_staff_id | 规则在 D5 定 |
+| `reconciliation_batch` / `reconciliation_item` | channel, period, file_ref / payment_id, external_ref, result | 对账 |
+
+**欠款**不单独建表：代结账产生的订单状态为 `OUTSTANDING`，补缴就是支付这张订单。"某用户是否有欠款"由 TXN 的 service 回答。
+
+## 6. MBR 会员
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `membership_product` | store_id, code, name, kind, price_fen, status | 学生卡、期限卡等 |
+| `benefit_version` | product_id, version_no, config(jsonb), effective_from, effective_to | 结构在 D5 定 |
+| `membership` | user_id, product_id, benefit_version_id, valid_from, valid_to, status(ACTIVE/EXPIRED/REFUNDED/SUSPENDED), source_order_id | 会员状态 = 是否有有效 membership |
+| `entitlement_redemption` | membership_id, order_id, seat_id, amount_fen, reversed_by | 只追加 |
+| `wallet_account` | user_id, store_id, principal_fen, bonus_fen, version | 唯一 (user_id, store_id)；余额是账本的缓存 |
+| `wallet_ledger` | account_id, type(TOPUP/BONUS/SPEND/REFUND/REVERSAL), bucket(PRINCIPAL/BONUS), amount_fen(带符号), balance_after_fen, ref_type, ref_id, idempotency_key | 只追加；唯一 (idempotency_key) |
+| `student_verification` | user_id, status(PENDING/APPROVED/REJECTED/EXPIRED), verified_by_staff_id, valid_to | 方式在 D5 定 |
+
+## 7. RSV 预约与组局
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `reservation` | store_id, user_id, start_at, end_at, party_size, wish_title_ids, held_table_id, status, deposit_order_id, version | 状态见 state-machines §7 |
+| `party` | store_id, organizer_user_id, title_id(可空=开放式), start_at, min_size, max_size, experience_req, beginner_friendly, status, version | — |
+| `party_member` | party_id, user_id, status(JOINED/LEFT), joined_at | 唯一 (party_id, user_id) WHERE JOINED；满员用行锁检查 |
+| `waitlist_ticket` | — | ⏸ MVP 之后 |
+
+## 8. OPS 运营
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `service_ticket` | store_id, type(TEACH/RULES/ORDER/CALL/CHECKOUT_HELP/CLEAN/RESHELVE/REPAIR/OTHER), status, table_id, table_session_id, copy_id, source(USER/STAFF/EVENT), requested_by_user_id, assignee_staff_id, created_at, claimed_at, done_at | 归位待办 = type RESHELVE 的工单 |
+| `ticket_event` | ticket_id, type, actor, occurred_at | 只追加 |
+| `checklist_template` / `checklist_item` | store_id, kind(OPEN/CLOSE/DAILY), items | — |
+| `checklist_run` / `checklist_run_item` | template_id, business_day, staff_id / item_id, done, note | — |
+| `shift` / `shift_handover` | staff_id, started_at, ended_at / from_shift_id, to_staff_id, open_items(jsonb), acknowledged_at | — |
+| `exception_case` | store_id, type(DEBT/OVERTIME_SEAT/HEADCOUNT_MISMATCH/RENTAL_OVERDUE/DEVICE_OFFLINE), ref_type, ref_id, status(OPEN/RESOLVED/DISMISSED), opened_at, resolved_at, resolved_by | 唯一 (type, ref_id) WHERE OPEN |
+| `unmet_demand` / `churn_reason` / `staff_work_log` | — | 登记类 |
+
+## 9. PLT 平台
+
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `outbox` | id(=event_id), event_type, schema_version, store_id, entity_key, occurred_at, payload(jsonb), envelope(jsonb), status(PENDING/PUBLISHED/FAILED), attempts, next_attempt_at, last_error, published_at | 业务事务内写入；同一 entity_key 按 occurred_at 顺序投递 |
+| `consumed_event` | consumer, event_id, consumed_at | 主键 (consumer, event_id)，保证订阅者幂等 |
+| `idempotency_record` | scope, key, request_hash, response(jsonb), created_at | 唯一 (scope, key)；接口幂等键 |
+| `audit_log` | store_id, actor_type, actor_id, action, target_type, target_id, reason, before/after(jsonb), occurred_at | 只追加；不含个人资料原文 |
+| `notification` | recipient_type, recipient_id, channel(IN_APP/SUBSCRIBE_MSG/TABLET_WS), template, payload, status | — |
+| `config_version` | store_id, key, version_no, value(jsonb), effective_from, status | 规则配置中心；唯一 (store_id, key, version_no)，store_id 为空表示全店通用 |
+| `job_state` | name, last_started_at, last_finished_at, last_error | 定时任务的运行记录（S1 新增），配合 advisory lock 防止多进程重复执行 |
+
+## 10. DAT 数据
+
+| 表 | 说明 |
+|---|---|
+| `business_event` | 所有领域事件的副本，只追加 |
+| `analytics_event` | 前端埋点 |
+| `metric_definition` | 指标字典及版本 |
+| `daily_metric` | 按营业日汇总的结果 |
+| `personal_report` | 顾客月度 / 年度报告快照（user_id, period, content）；注销时删除 |
+| `data_quality_issue` | 数据质量问题 |
+| `acquisition_channel` / `marketing_campaign` | 渠道码、营销活动 |
+| `external_context` | 天气、节假日、校历 |
+
+## 11. IOT（独立轨道，届时补充）
+
+iot_device, antenna_port, read_zone, device_config_version, rfid_observation, location_estimate, device_health_event。
+
+## 12. 关键约束汇总
+
+| 约束 | 实现 |
+|---|---|
+| 一张桌最多一个未关闭的桌位会话 | `ses.table_session` 部分唯一索引 |
+| 一个用户最多一个计费中的席位 | `ses.seat` 部分唯一索引 |
+| 一盒库存最多一条活跃的在桌记录；在桌与租出互斥 | `gam.table_placement` 部分唯一索引 + `game_copy.status` 乐观锁 |
+| 支付回调不重复入账 | `txn.payment` 唯一 (channel, provider_txn_id) |
+| 钱包不重复扣款 | `mbr.wallet_ledger` 唯一幂等键 + 账户行锁 |
+| 订阅者不重复处理事件 | `plt.consumed_event` 主键 |
+| 拼团不超员、不重复加入 | `rsv.party_member` 部分唯一索引 + 拼团行锁 |

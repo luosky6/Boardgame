@@ -1,0 +1,12 @@
+{
+  "name": "boardgame",
+  "private": true,
+  "description": "桌游店数字化运营系统（前端 monorepo）",
+  "packageManager": "pnpm@12.14.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "lint": "pnpm -r --if-present run lint",
+    "test": "pnpm -r --if-present run test",
+    "build": "pnpm -r --if-present run build"
+  }
+}

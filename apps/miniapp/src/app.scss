@@ -1,0 +1,23 @@
+page,
+body {
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+}
+
+.page {
+  min-height: 100vh;
+  padding: var(--space-4);
+  padding-bottom: 140px;
+  box-sizing: border-box;
+}
+
+.page__title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+.page__hint {
+  color: var(--color-text-secondary);
+}

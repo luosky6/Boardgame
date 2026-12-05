@@ -1,0 +1,13 @@
+# 模块边界检查（CLAUDE.md 硬性规则 1，ADR 0002）。运行：uv run lint-imports
+# 规则见 tools/import_contracts.py；业务模块自动发现，新增模块无需修改本文件。
+
+[importlinter]
+root_packages =
+    app
+include_external_packages = False
+contract_types =
+    module_boundary: tools.import_contracts.ModuleBoundaryContract
+
+[importlinter:contract:module-boundary]
+name = 模块只能通过对方的 service 包协作；app.core 不依赖业务模块
+type = module_boundary

@@ -1,0 +1,120 @@
+# 领域事件
+
+> 状态：**已冻结 v1**（议程 D4） · 更新：2026-12-05 · 关联：DAT-01 · SPEC §7
+
+## 1. 事件信封（所有事件必须包含的字段）
+
+| 字段 | 说明 |
+|---|---|
+| `event_id` | 全局唯一 |
+| `event_type` | 例如 `SEAT_CLAIMED` |
+| `schema_version` | payload 的版本号 |
+| `store_id` | 门店 |
+| `entity_refs` | 关联实体的 ID |
+| `occurred_at` / `received_at` | 业务发生时间 / 系统接收时间（UTC） |
+| `source_type` | SYSTEM_FACT / DEVICE_OBSERVATION / STAFF_REPORTED / USER_REPORTED / INFERRED / EXTERNAL |
+| `source_method` | 产生方式，例如 nfc、qr、staff_app、callback |
+| `actor` | 操作人或设备 |
+| `idempotency_key` | 幂等键 |
+| `correction_of` | 如果是修正事件，指向被修正的原事件 |
+
+**规则**：
+- 事件在业务事务内写入 outbox，提交后再发布。
+- 原始事件和派生事件分开存储。
+- 敏感字段（手机号、支付凭据）不得写入事件和埋点。
+
+## 2. 投递规则
+
+- 发布：业务事务内写 `plt.outbox`，提交后由进程内调度器投递给订阅者；失败重试，次数和间隔可配置。
+- 订阅：每个订阅者用 `plt.consumed_event` 去重，**必须幂等**。同一实体的事件按 `occurred_at` 顺序处理。
+- 所有事件同时由 DAT 写入 `business_event`，下表的"订阅者"一列不再重复写 DAT。
+- 同步与异步的分工：同一用户操作内必须马上成立的事情（例如钱包扣款、核销权益）走对方 service 的同步调用；其余的副作用一律走事件。
+- payload 只放 ID 和必要的业务字段，不放手机号、昵称等个人资料。
+
+## 3. 事件目录
+
+### SES 营业会话
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `TABLE_LOCKED` | table_session_id, table_id, seat_ids, initial_seat_count, payer_user_id, links(预约/拼团) | RSV → 关联的预约变为 ARRIVED、拼团变为 COMPLETED；PLT → 推送平板 |
+| `SEAT_ADDED` | seat_id, origin, started_at, payer_user_id | PLT → 推送平板 |
+| `SEAT_CLAIMED` | seat_id, user_id, started_at | PLT → 推送平板（新入桌提醒，店员可移除） |
+| `SEAT_UNCLAIMED` | seat_id, user_id, reason | PLT → 通知被移除的用户 |
+| `SEAT_REMOVED` | seat_id, user_id(可空), reason | PLT → 通知被移除的用户 |
+| `SEAT_START_CORRECTED` | seat_ids, old_started_at, new_started_at, reason | — |
+| `PAYER_CHANGED` | table_session_id, from_user_id, to_user_id, seat_ids | PLT → 通知新付款人 |
+| `SEATS_MOVED` | seat_ids, from_session_id, to_session_id, to_table_id | GAM → 若店员选择一起移动，转移在桌记录；PLT → 推送平板 |
+| `CHECKOUT_REQUESTED` | checkout_id, seat_ids, billing_end_at, order_id | OPS → 如有超时异常，标记为处理中 |
+| `CHECKOUT_CANCELLED` | checkout_id, seat_ids | — |
+| `QUOTE_RENEWED` | checkout_id, old_order_id, new_order_id, billing_end_at | — |
+| `SEAT_CLOSED` | seat_id, close_type(PAID/DEBT), billing_end_at, order_id | OPS → 关闭该席位的超时异常 |
+| `STAFF_CHECKOUT_DEBT` | checkout_id, user_id, seat_ids, order_id, amount_fen | OPS → 打开 DEBT 异常 |
+| `TABLE_RELEASED` | table_session_id, table_id, reason | GAM → 桌上库存转为待归位；PLT → 推送平板 |
+
+### STR 门店
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `TABLE_SERVICE_CHANGED` | table_id, service_status, reason | PLT → 推送平板 |
+
+### GAM 桌游资产
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `GAME_PLACED` | copy_id, table_session_id, table_id, from_status, placed_by_type | OPS → 若来自待归位，取消归位工单；MBR/PLT → 想玩清单提醒（S10 之后） |
+| `GAME_MOVED` | copy_id, from_table_id, to_table_id, reason(MOVED/CORRECTED) | — |
+| `GAME_TO_RESHELVE` | copy_id, table_id | OPS → 生成归位工单 |
+| `GAME_RESHELVED` | copy_id, shelf_zone_id | OPS → 完成归位工单；PLT → 想玩清单提醒 |
+| `ASSET_STATE_CHANGED` | copy_id, from_status, to_status, reason | — |
+| `GAME_RENTED` / `RENTAL_RETURNED` / `RENTAL_OVERDUE` | — | S12 |
+
+### TXN 交易
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `QUOTE_CREATED` | order_id, source_type, source_id, total_fen, quote_expires_at, status | — |
+| `ORDER_VOIDED` | order_id, reason | — |
+| `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen, allocations | — |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id | SES → 关闭席位、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
+| `REFUND_ISSUED` | refund_id, order_id, amount_fen | MBR → 退款类会员处理（D5） |
+
+### MBR 会员
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `MEMBERSHIP_ACTIVATED` / `MEMBERSHIP_EXPIRED` | membership_id, user_id, product_id, valid_to | PLT → 通知 |
+| `ENTITLEMENT_REDEEMED` | redemption_id, membership_id, order_id, amount_fen | — |
+| `WALLET_POSTED` | ledger_id, account_id, type, amount_fen | — |
+
+### RSV 预约与组局
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `RESERVATION_CREATED` / `_CONFIRMED` / `_CANCELLED` / `_ARRIVED` / `_NO_SHOW` | reservation_id, user_id, start_at, party_size | PLT → 通知顾客和平板 |
+| `PARTY_CREATED` / `PARTY_JOINED` / `PARTY_LEFT` / `PARTY_CONFIRMED` / `PARTY_CANCELLED` / `PARTY_ARRIVED` | party_id, user_id, member_count | PLT → 成团提醒（订阅消息） |
+
+### OPS 运营
+
+| 事件 | 关键 payload | 订阅者 → 动作 |
+|---|---|---|
+| `TICKET_CREATED` / `_CLAIMED` / `_RELEASED` / `_COMPLETED` / `_CANCELLED` | ticket_id, type, table_id, assignee_staff_id | PLT → 推送平板；高优先级走订阅消息 |
+| `EXCEPTION_RAISED` / `EXCEPTION_RESOLVED` | case_id, type, ref_type, ref_id | PLT → 推送平板 |
+
+### IOT（独立轨道）
+
+`RFID_TAG_OBSERVED`、`ASSET_ZONE_CANDIDATE`、`ASSET_ZONE_CONFIRMED`、`RFID_BINDING_CONFLICT`、`DEVICE_OFFLINE`，届时补充。
+
+注意：`ASSET_ZONE_CONFIRMED` 只表示算法判断出了资产所在区域，不代表已经登记为在桌；登记在桌仍要调用 GAM 的接口。
+
+## 4. 定时任务产生的动作
+
+| 任务 | 所属模块 | 动作 |
+|---|---|---|
+| 席位超时检查 | OPS | 读取 SES 的计费中席位，超过阈值打开 OVERTIME_SEAT 异常 |
+| 预约爽约检查 | RSV | 超过保留时间未到的预约 → NO_SHOW |
+| 拼团截止检查 | RSV | 到截止时间按规则成团或取消 ◐ |
+| 会员到期 | MBR | 到期的会员 → EXPIRED |
+| 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |
+| 营业日汇总 | DAT | 生成 `daily_metric` |
+| outbox 投递 | PLT | 投递未发布的事件 |

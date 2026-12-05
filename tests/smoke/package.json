@@ -1,0 +1,14 @@
+{
+  "name": "@boardgame/smoke",
+  "version": "0.1.0",
+  "private": true,
+  "description": "S1-AC-01 冒烟测试：make up 之后，三个页面都能打开并显示后端健康状态",
+  "type": "module",
+  "scripts": {
+    "smoke": "node --test smoke.test.mjs",
+    "install-browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

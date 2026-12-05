@@ -1,0 +1,22 @@
+// 页面和分包。原生 tabBar 只能有一套且必须在主包，所以顾客端和店员端各用自定义标签栏（components/TabBar）。
+export default defineAppConfig({
+  pages: ['pages/index/index'],
+  subPackages: [
+    {
+      root: 'customer',
+      name: 'customer',
+      pages: ['C01Home/index', 'C02Games/index', 'C10Party/index', 'C11Me/index']
+    },
+    {
+      root: 'staff',
+      name: 'staff',
+      pages: ['S01Tables/index', 'S05Games/index', 'S07Checkout/index', 'S09More/index', 'S08Messages/index']
+    }
+  ],
+  window: {
+    backgroundTextStyle: 'light',
+    navigationBarBackgroundColor: '#fff',
+    navigationBarTitleText: '桌游店',
+    navigationBarTextStyle: 'black'
+  }
+})

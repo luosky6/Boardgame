@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+
+# 本地环境与密钥（不得进入仓库，CLAUDE.md 硬性规则 9）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 编辑器与本地工具
+.idea/
+.vscode/
+.DS_Store
+.claude/settings.local.json
+
+# 数据库备份（含个人资料，禁止提交）
+backups/
