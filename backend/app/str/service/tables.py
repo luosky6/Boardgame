@@ -244,6 +244,14 @@ async def set_table_service(
 # ---------- 货架 ----------
 
 
+async def get_shelf(session: AsyncSession, shelf_id: uuid.UUID) -> ShelfOut | None:
+    """给其他模块用（GAM 校验归属货架层）：不存在或不属于本店时返回 None。"""
+    row = await session.get(ShelfZone, shelf_id)
+    if row is None or row.store_id != current_store_id():
+        return None
+    return ShelfOut.model_validate(row)
+
+
 async def list_shelves(session: AsyncSession) -> list[ShelfOut]:
     rows = await session.scalars(
         select(ShelfZone).where(ShelfZone.store_id == current_store_id()).order_by(ShelfZone.code)

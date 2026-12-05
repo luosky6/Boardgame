@@ -4,6 +4,336 @@
  */
 
 export interface paths {
+    "/api/v1/gam/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Copies
+         * @description 库存列表：默认不含退役；按编号排序，用 after_code 翻页。
+         */
+        get: operations["list_copies_api_v1_gam_copies_get"];
+        put?: never;
+        /**
+         * Create Copies
+         * @description 入库：一次一盒或多盒（编号自动分配）。
+         */
+        post: operations["create_copies_api_v1_gam_copies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Copy */
+        get: operations["get_copy_api_v1_gam_copies__copy_id__get"];
+        /**
+         * Update Copy
+         * @description 改归属货架层（写位置历史）、备注。
+         */
+        put: operations["update_copy_api_v1_gam_copies__copy_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Status
+         * @description 送检、送修、上架；退役另需 gam.catalog.manage 且必须填原因。
+         */
+        post: operations["change_status_api_v1_gam_copies__copy_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Tag
+         * @description 发放或更换盒子标签。NFC / QR 返回一次性明文链接，所以不走幂等记录。
+         */
+        post: operations["issue_tag_api_v1_gam_copies__copy_id__tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/edition-relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Relation */
+        post: operations["create_relation_api_v1_gam_edition_relations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/edition-relations/{relation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Relation */
+        delete: operations["delete_relation_api_v1_gam_edition_relations__relation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Edition */
+        post: operations["create_edition_api_v1_gam_editions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/editions/{edition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Edition */
+        put: operations["update_edition_api_v1_gam_editions__edition_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Import
+         * @description 整批导入：有任何错误则整批不导入（400 GAM_IMPORT_INVALID，details.errors 逐行列出）。
+         */
+        post: operations["run_import_api_v1_gam_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Preview
+         * @description 校验并预览，不写库。
+         */
+        post: operations["import_preview_api_v1_gam_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Import Template
+         * @description CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。
+         */
+        get: operations["import_template_api_v1_gam_imports_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/tags/{tag_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Tag */
+        post: operations["revoke_tag_api_v1_gam_tags__tag_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/tags/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve Tag
+         * @description 碰盒子 NFC / 扫码 → 库存公开信息（只打开页面，不触发任何操作）。
+         */
+        get: operations["resolve_tag_api_v1_gam_tags__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Titles
+         * @description 桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。
+         */
+        get: operations["search_titles_api_v1_gam_titles_get"];
+        put?: never;
+        /** Create Title */
+        post: operations["create_title_api_v1_gam_titles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/titles/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Title
+         * @description 作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数。
+         */
+        get: operations["get_title_api_v1_gam_titles__title_id__get"];
+        /** Update Title */
+        put: operations["update_title_api_v1_gam_titles__title_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Terms
+         * @description 词表（机制、推荐标签），含已停用的词（active=false）。
+         */
+        get: operations["list_terms_api_v1_gam_vocabulary_get"];
+        put?: never;
+        /** Create Term */
+        post: operations["create_term_api_v1_gam_vocabulary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/vocabulary/{term_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Term */
+        put: operations["update_term_api_v1_gam_vocabulary__term_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/admin-login/confirm": {
         parameters: {
             query?: never;
@@ -713,6 +1043,165 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /** CopyDetail */
+        CopyDetail: {
+            /** Code */
+            code: string;
+            /** Edition Code */
+            edition_code: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Edition Name */
+            edition_name: string;
+            /** Home Shelf Code */
+            home_shelf_code: string | null;
+            /** Home Shelf Zone Id */
+            home_shelf_zone_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Locations */
+            locations: components["schemas"]["LocationOut"][];
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /** Tags */
+            tags: components["schemas"]["TagOut"][];
+            /** Title Code */
+            title_code: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+            /** Version */
+            version: number;
+        };
+        /** CopyIn */
+        CopyIn: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Home Shelf Zone Id */
+            home_shelf_zone_id?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** CopyOut */
+        CopyOut: {
+            /** Code */
+            code: string;
+            /** Edition Code */
+            edition_code: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Edition Name */
+            edition_name: string;
+            /** Home Shelf Code */
+            home_shelf_code: string | null;
+            /** Home Shelf Zone Id */
+            home_shelf_zone_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /** Title Code */
+            title_code: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CopyPublic
+         * @description 盒子标签解析结果（任何人可见，不含操作人和位置历史）。
+         */
+        CopyPublic: {
+            /** Code */
+            code: string;
+            /** Edition Name */
+            edition_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+        };
+        /** CopyStatusIn */
+        CopyStatusIn: {
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /** Version */
+            version: number;
+        };
+        /** CopyUpdate */
+        CopyUpdate: {
+            /** Home Shelf Zone Id */
+            home_shelf_zone_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Version */
+            version: number;
+        };
         /** DayHours */
         DayHours: {
             /**
@@ -730,6 +1219,56 @@ export interface components {
         DeletionBlocked: {
             /** Reasons */
             reasons: string[];
+        };
+        /** EditionIn */
+        EditionIn: {
+            /** Code */
+            code?: string | null;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher?: string | null;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
+        /** EditionOut */
+        EditionOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher: string | null;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Version */
+            version: number;
+        };
+        /** EditionUpdate */
+        EditionUpdate: {
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher?: string | null;
+            /** Version */
+            version: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -750,6 +1289,59 @@ export interface components {
         IdentityCodeResolveIn: {
             /** Text */
             text: string;
+        };
+        /** ImportIn */
+        ImportIn: {
+            /** Content */
+            content: string;
+            /** File Name */
+            file_name: string;
+        };
+        /** ImportIssue */
+        ImportIssue: {
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+        };
+        /** ImportReport */
+        ImportReport: {
+            /** Errors */
+            errors: components["schemas"]["ImportIssue"][];
+            /** Matched Copies */
+            matched_copies: number;
+            /** New Copies */
+            new_copies: number;
+            /** New Editions */
+            new_editions: number;
+            /** New Titles */
+            new_titles: number;
+            /** Rows */
+            rows: number;
+            /** Warnings */
+            warnings: components["schemas"]["ImportIssue"][];
+        };
+        /** ImportResult */
+        ImportResult: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Errors */
+            errors: components["schemas"]["ImportIssue"][];
+            /** Matched Copies */
+            matched_copies: number;
+            /** New Copies */
+            new_copies: number;
+            /** New Editions */
+            new_editions: number;
+            /** New Titles */
+            new_titles: number;
+            /** Rows */
+            rows: number;
+            /** Warnings */
+            warnings: components["schemas"]["ImportIssue"][];
         };
         /** InviteAcceptIn */
         InviteAcceptIn: {
@@ -782,6 +1374,25 @@ export interface components {
             role_name: string;
             /** Text */
             text: string;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /**
+             * From At
+             * Format: date-time
+             */
+            from_at: string;
+            /** Location Code */
+            location_code?: string | null;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Type */
+            location_type: string;
+            /** To At */
+            to_at: string | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -835,6 +1446,51 @@ export interface components {
         PhoneIn: {
             /** Code */
             code: string;
+        };
+        /** RelationIn */
+        RelationIn: {
+            /**
+             * From Edition Id
+             * Format: uuid
+             */
+            from_edition_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "REQUIRES" | "COMPATIBLE_WITH" | "LANGUAGE_VARIANT_OF";
+            /**
+             * To Edition Id
+             * Format: uuid
+             */
+            to_edition_id: string;
+        };
+        /** RelationOut */
+        RelationOut: {
+            /** From Code */
+            from_code: string;
+            /**
+             * From Edition Id
+             * Format: uuid
+             */
+            from_edition_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "REQUIRES" | "COMPATIBLE_WITH" | "LANGUAGE_VARIANT_OF";
+            /** To Code */
+            to_code: string;
+            /**
+             * To Edition Id
+             * Format: uuid
+             */
+            to_edition_id: string;
         };
         /** RoleIn */
         RoleIn: {
@@ -1139,30 +1795,81 @@ export interface components {
             /** Zone */
             zone?: string | null;
         };
-        /** TagIssueIn */
-        TagIssueIn: {
+        /** TagOut */
+        TagOut: {
+            /**
+             * Bound At
+             * Format: date-time
+             */
+            bound_at: string;
+            /** Epc */
+            epc?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "QR" | "NFC";
-        };
-        /**
-         * TagIssued
-         * @description 明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。
-         */
-        TagIssued: {
-            /** Kind */
-            kind: string;
+            kind: "NFC" | "QR" | "UHF";
+            /** Revoked At */
+            revoked_at: string | null;
             /**
-             * Table Id
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "REVOKED";
+        };
+        /** TermIn */
+        TermIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "MECHANIC" | "STAFF_TAG";
+            /** Name */
+            name: string;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+        };
+        /** TermOut */
+        TermOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Id
              * Format: uuid
              */
-            table_id: string;
-            /** Token */
-            token: string;
-            /** Url */
-            url: string;
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "MECHANIC" | "STAFF_TAG";
+            /** Name */
+            name: string;
+            /** Sort */
+            sort: number;
+        };
+        /** TermUpdate */
+        TermUpdate: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
         };
         /** TicketOut */
         TicketOut: {
@@ -1199,6 +1906,202 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "SCANNED" | "CONFIRMED" | "CLAIMED" | "REJECTED" | "EXPIRED";
+        };
+        /** TitleBrief */
+        TitleBrief: {
+            /**
+             * Available Count
+             * @default 0
+             */
+            available_count: number;
+            /** Base Title Id */
+            base_title_id: string | null;
+            /** Code */
+            code: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "BASE" | "EXPANSION";
+            /** Listed */
+            listed: boolean;
+            /** Max Players */
+            max_players: number;
+            /**
+             * Mechanics
+             * @default []
+             */
+            mechanics: string[];
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /**
+             * Staff Tags
+             * @default []
+             */
+            staff_tags: string[];
+        };
+        /** TitleDetail */
+        TitleDetail: {
+            /** Aliases */
+            aliases: string[];
+            /**
+             * Available Count
+             * @default 0
+             */
+            available_count: number;
+            base: components["schemas"]["TitleRef"] | null;
+            /** Base Title Id */
+            base_title_id: string | null;
+            /** Code */
+            code: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /** Editions */
+            editions: components["schemas"]["EditionOut"][];
+            /** Expansions */
+            expansions: components["schemas"]["TitleRef"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "BASE" | "EXPANSION";
+            /** Listed */
+            listed: boolean;
+            /** Max Players */
+            max_players: number;
+            /**
+             * Mechanics
+             * @default []
+             */
+            mechanics: string[];
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Relations */
+            relations: components["schemas"]["RelationOut"][];
+            /** Rules Summary */
+            rules_summary: string | null;
+            /**
+             * Staff Tags
+             * @default []
+             */
+            staff_tags: string[];
+            /** Term Ids */
+            term_ids: string[];
+            /** Tutorial Links */
+            tutorial_links: components["schemas"]["TutorialLink"][];
+            /** Version */
+            version: number;
+        };
+        /** TitleIn */
+        TitleIn: {
+            /** Aliases */
+            aliases?: string[];
+            /** Base Title Id */
+            base_title_id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Kind
+             * @default BASE
+             * @enum {string}
+             */
+            kind: "BASE" | "EXPANSION";
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Rules Summary */
+            rules_summary?: string | null;
+            /** Term Ids */
+            term_ids?: string[];
+            /** Tutorial Links */
+            tutorial_links?: components["schemas"]["TutorialLink"][];
+        };
+        /** TitleRef */
+        TitleRef: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TitleUpdate */
+        TitleUpdate: {
+            /** Aliases */
+            aliases?: string[];
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Rules Summary */
+            rules_summary?: string | null;
+            /** Term Ids */
+            term_ids?: string[];
+            /** Tutorial Links */
+            tutorial_links?: components["schemas"]["TutorialLink"][];
+            /** Version */
+            version: number;
+        };
+        /** TutorialLink */
+        TutorialLink: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /**
          * UserBrief
@@ -1245,6 +2148,68 @@ export interface components {
             tue?: components["schemas"]["DayHours"] | null;
             wed?: components["schemas"]["DayHours"] | null;
         };
+        /** TagIssueIn */
+        app__gam__schemas__TagIssueIn: {
+            /** Epc */
+            epc?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "NFC" | "QR" | "UHF";
+        };
+        /**
+         * TagIssued
+         * @description NFC / QR 的明文链接只在发放时返回一次。
+         */
+        app__gam__schemas__TagIssued: {
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Epc */
+            epc?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "NFC" | "QR" | "UHF";
+            /**
+             * Tag Id
+             * Format: uuid
+             */
+            tag_id: string;
+            /** Token */
+            token?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** TagIssueIn */
+        app__str__schemas__TagIssueIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "QR" | "NFC";
+        };
+        /**
+         * TagIssued
+         * @description 明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。
+         */
+        app__str__schemas__TagIssued: {
+            /** Kind */
+            kind: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1254,6 +2219,754 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_copies_api_v1_gam_copies_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED") | null;
+                title_id?: string | null;
+                shelf_zone_id?: string | null;
+                after_code?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_copies_api_v1_gam_copies_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_copy_api_v1_gam_copies__copy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_copy_api_v1_gam_copies__copy_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_gam_copies__copy_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_tag_api_v1_gam_copies__copy_id__tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__gam__schemas__TagIssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__gam__schemas__TagIssued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_relation_api_v1_gam_edition_relations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_relation_api_v1_gam_edition_relations__relation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                relation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_edition_api_v1_gam_editions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_edition_api_v1_gam_editions__edition_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_import_api_v1_gam_imports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_preview_api_v1_gam_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_template_api_v1_gam_imports_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    revoke_tag_api_v1_gam_tags__tag_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_tag_api_v1_gam_tags__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyPublic"];
+                };
+            };
+            /** @description 标签已更换失效 */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_titles_api_v1_gam_titles_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                players?: number | null;
+                max_difficulty?: number | null;
+                max_duration?: number | null;
+                mechanic?: string[] | null;
+                kind?: ("BASE" | "EXPANSION") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_title_api_v1_gam_titles_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_title_api_v1_gam_titles__title_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_title_api_v1_gam_titles__title_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_terms_api_v1_gam_vocabulary_get: {
+        parameters: {
+            query?: {
+                kind?: ("MECHANIC" | "STAFF_TAG") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_term_api_v1_gam_vocabulary_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_term_api_v1_gam_vocabulary__term_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                term_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     confirm_ticket_api_v1_iam_admin_login_confirm_post: {
         parameters: {
             query?: never;
@@ -2404,7 +4117,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TagIssueIn"];
+                "application/json": components["schemas"]["app__str__schemas__TagIssueIn"];
             };
         };
         responses: {
@@ -2414,7 +4127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagIssued"];
+                    "application/json": components["schemas"]["app__str__schemas__TagIssued"];
                 };
             };
             /** @description Validation Error */
