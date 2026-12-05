@@ -1,4 +1,4 @@
-import { Text, View } from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import { clipboard, nav, toast } from '@/adapters'
 import { ROUTES } from '@/routes'
 import { players, stars, type TitleDetail } from '@/services/games'
@@ -15,6 +15,7 @@ interface Props {
 export function GameHeader({ title }: Props) {
   return (
     <View className='card'>
+      {title.cover_url && <Image className='game-cover' src={title.cover_url} mode='aspectFit' lazyLoad />}
       <View className='page__title'>
         <Text>{title.name}</Text>
       </View>

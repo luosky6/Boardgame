@@ -68,11 +68,14 @@ IOT ──► GAM（在桌登记接口）
 
 | 方法 | 用途 |
 |---|---|
-| `get_copy(copy_id)` / `resolve_asset_tag(token)` | 库存信息；标签 → copy_id |
+| `get_copy(copy_id)` / `resolve_asset_tag(token)` | 库存信息；标签 → 库存公开信息（S3 已实现） |
 | `list_placements(table_session_id)` | 某桌位会话上的在桌桌游 |
 | `place(copy_id, table_id, actor)` | 登记在桌（IOT 也调用此接口） |
 | `move_placements(copy_ids, to_table_id, actor)` | 随换桌一起移动 |
-| `get_title(title_id)` / `search_titles(query)` | 作品目录 |
+| `get_title(title_id)` / `search_titles(...)` | 作品目录（S3 已实现；顾客只看到上架作品） |
+| `list_copies(...)` / `change_status(copy_id, ...)` | 库存列表与状态（S3 已实现） |
+| `issue_tag` / `revoke_tag` | 盒子标签发放与撤销（S3 已实现，后台调用） |
+| `preview` / `run_import` | CSV 批量导入（S3 已实现；种子数据也走这里） |
 
 ### TXN 计费与交易
 

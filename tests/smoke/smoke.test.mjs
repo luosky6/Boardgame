@@ -1,6 +1,7 @@
 // 完整环境（make up + 种子数据）的冒烟测试。
 // S1-AC-01：顾客端、店员端、后台都能打开并显示后端健康状态（S2 起需要先登录）。
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
+// S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -97,6 +98,38 @@ test('桌位标签：/t/<令牌> 打开 C-05；更换标签后旧链接提示失
   await page.goto(BASE + path(first.url))
   await page.reload() // hash 路由：同一页面只换参数时需要重新加载
   await page.getByText('标签已失效，请联系店员').first().waitFor(TIMEOUT)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('桌游库：C-02 按人数筛选后打开 C-03 详情', async () => {
+  const { page, errors, close } = await newPage()
+  await page.goto(`${BASE}/m/#/customer/C02Games/index`)
+  await page.getByText('盒可用').first().waitFor(TIMEOUT)
+  await page.getByText('筛选').first().click(TIMEOUT)
+  await page.getByText('4人', { exact: true }).first().click(TIMEOUT)
+  const first = page.locator('.game-item').first()
+  await first.waitFor(TIMEOUT)
+  await first.click()
+  await page.getByText('基础信息').first().waitFor(TIMEOUT)
+  await page.getByText(/盒可用|暂无可用/).last().waitFor(TIMEOUT)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('盒子标签：/g/<令牌> 打开桌游详情（未登录的顾客）', async () => {
+  const login = await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })
+  const token = login.data.token
+  const copies = await api('/api/v1/gam/copies?limit=1', { token })
+  assert.equal(copies.status, 200)
+  const copy = copies.data[0]
+  const tag = await api(`/api/v1/gam/copies/${copy.id}/tags`, { method: 'POST', token, body: { kind: 'NFC' } })
+  assert.equal(tag.status, 201)
+
+  const { page, errors, close } = await newPage()
+  await page.goto(BASE + new URL(tag.data.url).pathname)
+  await page.getByText(`你拿着的是 ${copy.code}`).first().waitFor(TIMEOUT)
+  await page.getByText('基础信息').first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
 })

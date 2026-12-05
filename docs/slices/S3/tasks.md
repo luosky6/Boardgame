@@ -26,4 +26,7 @@
 - 小程序平台适配层 `nav` 新增 `redirect`（C-03 在店员模式下替换为 S-06）。
 - GAM 的 `TagIssued` / `TagIssueIn` 改名为 `AssetTagIssued` / `AssetTagIssueIn`，避免与 STR 同名模型在 OpenAPI 里冲突。
 - 后台引入 TDesign 的 React 19 适配器（`tdesign-react/es/_util/react-19-adapter`）：没有它 MessagePlugin 报错，写操作的成功回调会中断（S2 页面同样受影响，一并修复）。
+- 种子数据再改为优先用集石（用户 2026-12-05 表示已取得集石的抓取许可，并要求带简介和图片）：新增 `seeds/gstone_fetch.py`、`make gstone-catalog`。抓取结果含有版权内容，只存本机（`.gitignore`），图片只存集石 CDN 链接；没有本地文件时依次退回 BGG CSV、虚构数据（CI 用虚构数据）。
+- 批量导入新增三个可选列：别名（`|` 分隔）、封面图链接、规则简介（只在新建作品时写入）。
+- 小程序 C-02 列表和 C-03 头部显示封面图；后台作品详情显示封面、别名、规则简介。
 - STR 新增公开接口 `get_shelf`（GAM 校验归属货架层时使用）。

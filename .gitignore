@@ -26,3 +26,7 @@ coverage/
 
 # 数据库备份（含个人资料，禁止提交）
 backups/
+
+# 集石抓取的测试数据（简介和图片链接，版权属于原作者 / 集石）：只留本机，不进仓库
+backend/seeds/data/gstone/
+backend/seeds/data/gstone-catalog.csv

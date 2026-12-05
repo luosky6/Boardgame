@@ -284,11 +284,14 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
           编辑
         </Button>
       </Space>
+      {t.cover_url && <img src={t.cover_url} alt='封面' style={{ maxWidth: 240, maxHeight: 240, objectFit: 'contain' }} />}
+      {t.aliases.length > 0 && <Typography.Text theme='secondary'>别名：{t.aliases.join(' / ')}</Typography.Text>}
       <Typography.Text theme='secondary'>
         {players(t)} 人 · {t.duration_min} 分钟 · 难度 {t.difficulty} · 在架 {t.available_count} 盒
         {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
         {t.staff_tags.length ? ` · 标签：${t.staff_tags.join('、')}` : ''}
       </Typography.Text>
+      {t.rules_summary && <Typography.Paragraph ellipsis={{ row: 4, expandable: true }}>{t.rules_summary}</Typography.Paragraph>}
       {t.base && (
         <Typography.Text>
           基础作品：<Button variant='text' onClick={() => onOpen(t.base!.id)}>{`${t.base.code} ${t.base.name}`}</Button>
