@@ -26,6 +26,10 @@ export const txn = {
   lookupDebts: (text: string) => call<UserDebts>(`${API}/debts/lookup`, { method: 'POST', body: { text } }),
   // 顾客
   myDebts: () => call<UserDebts>(`${API}/me/debts`),
+  /** C-13 我的账单：付款人是自己的订单 */
+  myOrders: (before?: string) =>
+    call<OrderBrief[]>(`${API}/me/orders${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  myOrder: (id: string) => call<Order>(`${API}/me/orders/${id}`),
   payView: (code: string) => call<PayOrder>(`${API}/pay/${encodeURIComponent(code)}`),
   payWechat: (code: string) => call<PayInit>(`${API}/pay/${encodeURIComponent(code)}/wechat`, { method: 'POST' }),
   payWallet: (code: string) => call<PayOrder>(`${API}/pay/${encodeURIComponent(code)}/wallet`, { method: 'POST' }),
@@ -43,4 +47,13 @@ export const ORDER_STATUS: Record<string, string> = {
   PAID: '已付清',
   VOIDED: '已作废',
   WRITTEN_OFF: '已登记坏账'
+}
+
+export const SOURCE_TEXT: Record<string, string> = {
+  CHECKOUT: '结账',
+  SEAT_DEBT: '欠款',
+  WRITE_OFF: '坏账',
+  MEMBERSHIP: '会员卡',
+  TOPUP: '储值充值',
+  PRODUCT: '点单'
 }
