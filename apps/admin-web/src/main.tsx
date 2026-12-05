@@ -12,9 +12,11 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Layout } from './Layout'
 import { MENU } from './menu'
 import { Audit } from './pages/Audit'
+import { FinancePage } from './pages/finance'
 import { GamesPage } from './pages/games'
 import { Login } from './pages/Login'
 import { Placeholder } from './pages/Placeholder'
+import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
 import { StorePage } from './pages/Store'
 
@@ -22,6 +24,8 @@ const PAGES: Record<string, ReactNode> = {
   store: <StorePage />,
   games: <GamesPage />,
   staff: <StaffPage />,
+  rules: <RulesPage />,
+  finance: <FinancePage />,
   audit: <Audit />
 }
 

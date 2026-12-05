@@ -76,6 +76,7 @@ function StoreForm() {
             contact_phone: s.contact_phone || null,
             business_hours: s.business_hours,
             business_day_cutoff: s.business_day_cutoff,
+            quote_hold_minutes: s.quote_hold_minutes,
             version: s.version
           }
         })
@@ -126,6 +127,16 @@ function StoreForm() {
           onChange={(v) => set({ business_day_cutoff: `${v}:00` })}
         />
         <Typography.Text theme='secondary'>早于这个时刻的时间算前一个营业日</Typography.Text>
+      </Space>
+      <Space align='center'>
+        <span>结账报价保留：</span>
+        <InputNumber
+          min={1}
+          max={120}
+          value={form.quote_hold_minutes}
+          onChange={(v) => set({ quote_hold_minutes: Number(v) || 10 })}
+        />
+        <Typography.Text theme='secondary'>分钟，过期未付款要重新报价</Typography.Text>
       </Space>
       <Button loading={save.isPending} onClick={() => save.mutate(form)}>
         保存
