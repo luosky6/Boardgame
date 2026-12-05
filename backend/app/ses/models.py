@@ -24,6 +24,8 @@ SEAT_STATUSES = (ACTIVE, REMOVED)
 # 计费中的状态：S5 加 QUOTED，同时重建 uq_seat_user_billing
 BILLING_STATUSES = (ACTIVE,)
 
+CLOSE_REMOVED = "REMOVED"  # close_type：登记错移除，不收费
+
 # 绑定方式
 BY_STAFF = "STAFF"
 BY_USER = "USER"
