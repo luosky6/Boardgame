@@ -2,6 +2,7 @@
 // S1-AC-01：顾客端、店员端、后台都能打开并显示后端健康状态（S2 起需要先登录）。
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
+// S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -62,7 +63,7 @@ test('顾客端 H5：未登录进入登录页，模拟登录后到首页并显�
 test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示店员')
-  await page.getByText('T001').first().waitFor(TIMEOUT)
+  await page.locator('.board-table').first().waitFor(TIMEOUT)
   await page.getByText('演示店员 · 店员').first().waitFor(TIMEOUT)
   assert.match(page.url(), /staff\/S01Tables/)
   assert.deepEqual(errors, [])
@@ -94,7 +95,7 @@ test('桌位标签：/t/<令牌> 打开 C-05；更换标签后旧链接提示失
   const { page, errors, close } = await newPage()
   await page.goto(BASE + path(second.url))
   await page.getByText('T001').first().waitFor(TIMEOUT)
-  await page.getByText('请联系店员开台').first().waitFor(TIMEOUT)
+  await page.getByText(/还没开台|已开台/).first().waitFor(TIMEOUT)
   await page.goto(BASE + path(first.url))
   await page.reload() // hash 路由：同一页面只换参数时需要重新加载
   await page.getByText('标签已失效，请联系店员').first().waitFor(TIMEOUT)
@@ -132,4 +133,72 @@ test('盒子标签：/g/<令牌> 打开桌游详情（未登录的顾客）', as
   await page.getByText('基础信息').first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
+})
+
+test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 → 释放', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  // 重复运行时先清掉演示顾客正在计时的玩家
+  const mine = (await api('/api/v1/ses/me/current', { token: cust })).data
+  if (mine) {
+    const r = await api('/api/v1/ses/seats/remove', {
+      method: 'POST',
+      token: mgr,
+      body: { seat_ids: [mine.seat_id], reason: '冒烟测试清理' }
+    })
+    assert.equal(r.status, 200)
+  }
+  const board = (await api('/api/v1/ses/board', { token: mgr })).data
+  const free = board.tables.filter((t) => !t.session_id && t.service_status === 'IN_SERVICE')
+  assert.ok(free.length >= 2, '至少需要两张空闲桌')
+  const [a, b] = free
+  const tag = (await api(`/api/v1/str/tables/${a.table_id}/tags`, { method: 'POST', token: mgr, body: { kind: 'QR' } })).data
+
+  // 店员：在 A 桌 +1 登记
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  const cardA = staff.page.locator(`#tb-${a.table_id}`)
+  await cardA.getByText('+1').click(TIMEOUT)
+  const seat = cardA.locator('.seat').first()
+  await seat.waitFor(TIMEOUT)
+  const label = (await seat.innerText()).split('\n')[0].trim()
+  assert.match(label, /^[A-Za-z]+\d+-\d{2}$/)
+
+  // 顾客：扫 A 桌码 → 登录 → 选自己的编号"就是我" → 游玩中心
+  const cust1 = await newPage()
+  await cust1.page.goto(BASE + new URL(tag.url).pathname)
+  await cust1.page.getByText('登录并绑定我的计时').click(TIMEOUT)
+  await cust1.page.getByText('微信登录').first().click(TIMEOUT)
+  await cust1.page.getByText('演示顾客').first().click(TIMEOUT)
+  const row = cust1.page.locator('.row', { hasText: label })
+  await row.getByText('就是我').click(TIMEOUT)
+  await cust1.page.getByText('确定').last().click(TIMEOUT)
+  await cust1.page.getByText('结账请到前台').first().waitFor(TIMEOUT)
+  await cust1.page.getByText(`访客编号 ${label}`).first().waitFor(TIMEOUT)
+
+  // 店员：选中玩家 → 换桌 → 点 B 桌 → 确认；A 桌释放
+  await staff.page.reload()
+  await cardA.locator('.seat').first().click(TIMEOUT)
+  await staff.page.getByText('换桌（选中后点目标桌）').click(TIMEOUT)
+  await staff.page.locator(`#tb-${b.table_id}`).click(TIMEOUT)
+  await staff.page.getByText('确定').last().click(TIMEOUT)
+  const cardB = staff.page.locator(`#tb-${b.table_id}`)
+  await cardB.locator('.seat').first().waitFor(TIMEOUT)
+  await cardA.getByText('空闲').waitFor(TIMEOUT)
+  const moved = (await api('/api/v1/ses/me/current', { token: cust })).data
+  assert.equal(moved.table_id, b.table_id)
+  assert.equal(moved.label, label) // 换桌后编号不变
+
+  // 店员：打开 B 桌 → 选中 → 移除（填原因）→ 本桌释放
+  await cardB.click()
+  await staff.page.getByText(label).first().click(TIMEOUT)
+  await staff.page.getByText('移除', { exact: true }).click(TIMEOUT)
+  await staff.page.locator('input[placeholder="原因（必填）"]').fill('冒烟测试')
+  await staff.page.getByText('确认', { exact: true }).click(TIMEOUT)
+  await staff.page.getByText(/本桌已释放/).first().waitFor(TIMEOUT)
+  assert.equal((await api('/api/v1/ses/me/current', { token: cust })).data, null)
+
+  assert.deepEqual([...staff.errors, ...cust1.errors], [])
+  await staff.close()
+  await cust1.close()
 })

@@ -63,6 +63,10 @@ IOT ──► GAM（在桌登记接口）
 | `get_active_seat(user_id)` | 用户当前计费中的玩家 |
 | `is_user_at_table(user_id, table_id)` | 用户是否在这张桌绑定了计费中的玩家（GAM 用来校验顾客登记在桌） |
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
+| `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
+| `register_bind_check(fn)` | 绑定前的检查钩子，其他模块注册（S5 起 TXN 注册"有欠款不能绑定"，R18），返回错误时 409 `SES_BIND_BLOCKED` |
+
+SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计时不能注销"的检查（`app/ses/hooks.py`）。
 
 ### GAM 桌游资产
 

@@ -51,12 +51,13 @@
 |---|---|---|
 | `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
 | `session_link` | table_session_id, kind(RESERVATION/PARTY), ref_id | 锁桌时关联的预约或拼团（取代"签到"） |
-| `seat` | store_id, table_session_id, seq_no(本会话内的登记顺序), business_day, label(访客编号，如 T2-03), note(店员备注，可空), status(ACTIVE/QUOTED/CLOSED/CLOSED_WITH_DEBT/WRITTEN_OFF/REMOVED), started_at, added_by(staff_id), user_id(绑定的用户，可空), bound_at, billing_end_at, closed_at, close_type(PAID/DEBT/WRITTEN_OFF/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no)；唯一 (store_id, business_day, label)（R35）；状态见 state-machines §2 |
+| `seat` | store_id, table_session_id, seq_no(本会话内的登记顺序), business_day, label(访客编号，如 T2-03), note(店员备注，可空), status(ACTIVE/QUOTED/CLOSED/CLOSED_WITH_DEBT/WRITTEN_OFF/REMOVED), started_at, added_by(staff_id), user_id(绑定的用户，可空), bound_at, bound_by(STAFF/USER), billing_end_at, closed_at, close_type(PAID/DEBT/WRITTEN_OFF/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no)；唯一 (store_id, business_day, label)（R35）；状态见 state-machines §2 |
 | `checkout` | store_id, initiated_by(staff_id), status(OPEN/CANCELLED/COMPLETED), billing_end_at, end_at_reason(店员填实际离开时间时), order_id, version | 一次结账，只由店员发起，可包含**全店任意**计费中的玩家（可跨桌，core-flow R12、R15） |
 | `checkout_seat` | checkout_id, seat_id | **唯一 (seat_id) WHERE 所属结账 OPEN**（R32） |
 | `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；玩家时间线（登记、绑定、解除绑定、移动、开始时间修正等） |
 
 说明：
+- 实现进度：S4 已建 `table_session`、`seat`（状态先只有 ACTIVE / REMOVED）、`seat_event`；`checkout`、`checkout_seat` 及 QUOTED 等结账状态在 S5 加入，`session_link` 在 S7 加入。
 - **签到已取消。** 到店历史由已绑定的玩家推导；预约和拼团的到店，以锁桌时的 `session_link` 为准。
 - **没有"付款人"字段**（2026-12-06，core-flow v2）：结账一律由店员操作，谁付哪些玩家在结账时决定，记录在 `checkout` 和订单上；每个玩家在订单里单独一行（R33）。
 - 欠款归属玩家绑定的用户（R17）；未绑定玩家的坏账记在订单上（R34），不归属任何用户。
