@@ -4,6 +4,7 @@ export const ROUTES = {
   customer: {
     C01Home: '/customer/C01Home/index',
     C02Games: '/customer/C02Games/index',
+    C03Game: '/customer/C03Game/index',
     C10Party: '/customer/C10Party/index',
     C11Me: '/customer/C11Me/index',
     C05Table: '/customer/C05Table/index',
@@ -14,6 +15,7 @@ export const ROUTES = {
   staff: {
     S01Tables: '/staff/S01Tables/index',
     S05Games: '/staff/S05Games/index',
+    S06Copy: '/staff/S06Copy/index',
     S07Checkout: '/staff/S07Checkout/index',
     S09More: '/staff/S09More/index',
     S08Messages: '/staff/S08Messages/index',

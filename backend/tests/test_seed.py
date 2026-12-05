@@ -11,6 +11,7 @@ from app.plt.service import config
 from app.str import service as store
 from app.str.models import ShelfZone, Store, StoreTable
 from seeds import run_all
+from seeds.gam import catalog_csv
 
 
 async def _count(s, model) -> int:  # type: ignore[no-untyped-def]
@@ -30,8 +31,9 @@ async def test_seed_is_idempotent():
         assert await _count(s, ShelfZone) == 20
         assert await _count(s, AppUser) == 3
         assert await _count(s, Staff) == 2
-        assert await _count(s, GameTitle) == 80
-        assert await _count(s, Asset) == 291
+        rows = catalog_csv().strip().splitlines()[1:]
+        assert await _count(s, GameTitle) == len({r.split(",")[0] for r in rows})
+        assert await _count(s, Asset) == len(rows)
         assert await _count(s, VocabularyTerm) == 23
         assert await _count(s, ImportBatch) == 1  # 第二次全部匹配，不再导入
         assert await config.get(s, "system.timezone") == {"business_timezone": "Asia/Shanghai"}

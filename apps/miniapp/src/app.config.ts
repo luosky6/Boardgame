@@ -8,6 +8,7 @@ export default defineAppConfig({
       pages: [
         'C01Home/index',
         'C02Games/index',
+        'C03Game/index',
         'C10Party/index',
         'C11Me/index',
         'C05Table/index',
@@ -21,6 +22,7 @@ export default defineAppConfig({
       pages: [
         'S01Tables/index',
         'S05Games/index',
+        'S06Copy/index',
         'S07Checkout/index',
         'S09More/index',
         'S08Messages/index',

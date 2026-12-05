@@ -10,6 +10,10 @@ export function openScanned(value: string, isStaff: boolean) {
     case 'table':
       nav.to(`${ROUTES.customer.C05Table}?token=${target.token}`)
       return
+    case 'game':
+      // 盒子标签：店员 → 库存详情，顾客 → 桌游详情（IA §1）
+      nav.to(isStaff ? `${ROUTES.staff.S06Copy}?tag=${target.token}` : `${ROUTES.customer.C03Game}?tag=${target.token}`)
+      return
     case 'invite':
       nav.to(ROUTES.customer.InviteConfirm + q(target.text))
       return

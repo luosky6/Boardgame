@@ -5,6 +5,8 @@ export const nav = {
   to: (url: string) => Taro.navigateTo({ url }),
   /** 标签页之间切换：用 redirect，避免页面栈堆积 */
   switchTab: (url: string) => Taro.redirectTo({ url }),
+  /** 替换当前页（例如 C-03 在店员模式下转到 S-06） */
+  redirect: (url: string) => Taro.redirectTo({ url }),
   reLaunch: (url: string) => Taro.reLaunch({ url }),
   back: () => Taro.navigateBack(),
   /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */

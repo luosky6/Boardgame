@@ -22,4 +22,6 @@
 
 ## 计划外改动
 - PLT `audit.record` 写入前把 before/after 转成 JSON 可序列化的值（UUID、时间等），避免各模块自己转换。
+- 种子数据改用 BGG 官方 API 的真实桌游（用户 2026-12-05 决定，见 spec Q6）：新增 `seeds/bgg_fetch.py`、`make bgg-catalog`、开发依赖 defusedxml，`.env.example` 增加 `BGG_TOKEN`。
+- 小程序平台适配层 `nav` 新增 `redirect`（C-03 在店员模式下替换为 S-06）。
 - STR 新增公开接口 `get_shelf`（GAM 校验归属货架层时使用）。
