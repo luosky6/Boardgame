@@ -1,15 +1,19 @@
 """PLT 的路由：健康检查，以及仅在开发 / 测试环境启用的接口。"""
 
-from typing import Any
+import uuid
+from datetime import datetime
+from typing import Annotated, Any
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.core import db
-from app.core.auth import CurrentPrincipal
+from app.core.auth import CurrentPrincipal, require_permission
+from app.core.db import DbSession
+from app.plt.service import audit
 
 public_router = APIRouter(tags=["health"])
 api_router = APIRouter(prefix="/api/v1/plt", tags=["plt"])
@@ -49,3 +53,29 @@ async def ready() -> Any:
 async def ping(principal: CurrentPrincipal) -> dict[str, str]:
     """需要鉴权的探活接口，用于验证鉴权占位依赖。"""
     return {"status": "ok", "actor_type": principal.actor_type}
+
+
+@api_router.get("/audit", dependencies=[require_permission("plt.audit.view")])
+async def audit_log(
+    session: DbSession,
+    actor_id: str | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    action_prefix: str | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    before_id: uuid.UUID | None = None,
+) -> list[audit.AuditEntry]:
+    """审计日志查询（PLT-01）。"""
+    return await audit.query(
+        session,
+        actor_id=actor_id,
+        target_type=target_type,
+        target_id=target_id,
+        action_prefix=action_prefix,
+        since=since,
+        until=until,
+        limit=limit,
+        before_id=before_id,
+    )

@@ -1,11 +1,19 @@
-"""S1-AC-11：种子数据可以重复导入，不报错、不产生重复数据。"""
+"""S1-AC-11、S2-AC-12：种子数据可以重复导入，不报错、不产生重复数据。"""
 
 from sqlalchemy import func, select
 
 from app.core.db import UnitOfWork
+from app.iam import service as iam
+from app.iam.models import AppUser, Staff
 from app.plt.models import ConfigVersion
 from app.plt.service import config
+from app.str import service as store
+from app.str.models import ShelfZone, Store, StoreTable
 from seeds import run_all
+
+
+async def _count(s, model) -> int:  # type: ignore[no-untyped-def]
+    return (await s.execute(select(func.count()).select_from(model))).scalar_one()
 
 
 async def test_seed_is_idempotent():
@@ -14,10 +22,14 @@ async def test_seed_is_idempotent():
     async with UnitOfWork() as session:
         second = await run_all(session)
     assert first and second == []
-    async with UnitOfWork() as session:
-        count = (
-            await session.execute(select(func.count()).select_from(ConfigVersion))
-        ).scalar_one()
-        tz = await config.get(session, "system.timezone")
-    assert count == len(first)
-    assert tz == {"business_timezone": "Asia/Shanghai"}
+    async with UnitOfWork() as s:
+        assert await _count(s, ConfigVersion) == 1
+        assert await _count(s, Store) == 1
+        assert await _count(s, StoreTable) == 8
+        assert await _count(s, ShelfZone) == 20
+        assert await _count(s, AppUser) == 3
+        assert await _count(s, Staff) == 2
+        assert await config.get(s, "system.timezone") == {"business_timezone": "Asia/Shanghai"}
+        assert (await store.get_store(s)).code == "S001"  # 门店 ID 与 current_store_id() 一致
+        roles = {r.code for r in await iam.list_roles(s)}
+    assert roles == {"manager", "staff"}

@@ -60,6 +60,11 @@ class LoginOut(BaseModel):
     staff: StaffInfo | None
 
 
+class SessionInfo(BaseModel):
+    user: MeOut
+    staff: StaffInfo | None
+
+
 class PhoneIn(BaseModel):
     code: Annotated[str, StringConstraints(min_length=1, max_length=256)]
 

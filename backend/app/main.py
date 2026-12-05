@@ -17,9 +17,11 @@ from app.core.logging import (
     reset_request_id,
     set_request_id,
 )
+from app.iam import api as iam_api
 from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
 from app.iam import service as iam_service
 from app.plt import api as plt_api
+from app.str import api as str_api
 
 logger = logging.getLogger("app.access")
 
@@ -78,6 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(plt_api.public_router)
     app.include_router(plt_api.api_router)
+    app.include_router(iam_api.router)
+    app.include_router(str_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 
