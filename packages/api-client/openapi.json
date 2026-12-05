@@ -96,6 +96,423 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "CopyDetail": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "edition_code": {
+            "title": "Edition Code",
+            "type": "string"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "edition_name": {
+            "title": "Edition Name",
+            "type": "string"
+          },
+          "home_shelf_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Code"
+          },
+          "home_shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Zone Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LocationOut"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "ON_SHELF",
+              "INSPECTION",
+              "MAINTENANCE",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagOut"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title_code": {
+            "title": "Title Code",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "edition_id",
+          "edition_code",
+          "edition_name",
+          "language",
+          "title_id",
+          "title_code",
+          "title_name",
+          "home_shelf_zone_id",
+          "home_shelf_code",
+          "note",
+          "version",
+          "tags",
+          "locations"
+        ],
+        "title": "CopyDetail",
+        "type": "object"
+      },
+      "CopyIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "count": {
+            "default": 1,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "home_shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Zone Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "edition_id"
+        ],
+        "title": "CopyIn",
+        "type": "object"
+      },
+      "CopyOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "edition_code": {
+            "title": "Edition Code",
+            "type": "string"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "edition_name": {
+            "title": "Edition Name",
+            "type": "string"
+          },
+          "home_shelf_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Code"
+          },
+          "home_shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Zone Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "ON_SHELF",
+              "INSPECTION",
+              "MAINTENANCE",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title_code": {
+            "title": "Title Code",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "edition_id",
+          "edition_code",
+          "edition_name",
+          "language",
+          "title_id",
+          "title_code",
+          "title_name",
+          "home_shelf_zone_id",
+          "home_shelf_code",
+          "note",
+          "version"
+        ],
+        "title": "CopyOut",
+        "type": "object"
+      },
+      "CopyPublic": {
+        "description": "盒子标签解析结果（任何人可见，不含操作人和位置历史）。",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "edition_name": {
+            "title": "Edition Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ON_SHELF",
+              "INSPECTION",
+              "MAINTENANCE",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "title_id",
+          "title_name",
+          "edition_name",
+          "language"
+        ],
+        "title": "CopyPublic",
+        "type": "object"
+      },
+      "CopyStatusIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "ON_SHELF",
+              "INSPECTION",
+              "MAINTENANCE",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "CopyStatusIn",
+        "type": "object"
+      },
+      "CopyUpdate": {
+        "properties": {
+          "home_shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Shelf Zone Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "CopyUpdate",
+        "type": "object"
+      },
       "DayHours": {
         "additionalProperties": false,
         "properties": {
@@ -131,6 +548,152 @@
           "reasons"
         ],
         "title": "DeletionBlocked",
+        "type": "object"
+      },
+      "EditionIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "language": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "language"
+        ],
+        "title": "EditionIn",
+        "type": "object"
+      },
+      "EditionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title_id",
+          "code",
+          "name",
+          "language",
+          "publisher",
+          "version"
+        ],
+        "title": "EditionOut",
+        "type": "object"
+      },
+      "EditionUpdate": {
+        "properties": {
+          "language": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "language",
+          "version"
+        ],
+        "title": "EditionUpdate",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -178,6 +741,149 @@
           "text"
         ],
         "title": "IdentityCodeResolveIn",
+        "type": "object"
+      },
+      "ImportIn": {
+        "properties": {
+          "content": {
+            "maxLength": 2000000,
+            "title": "Content",
+            "type": "string"
+          },
+          "file_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "File Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "content"
+        ],
+        "title": "ImportIn",
+        "type": "object"
+      },
+      "ImportIssue": {
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "message"
+        ],
+        "title": "ImportIssue",
+        "type": "object"
+      },
+      "ImportReport": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "matched_copies": {
+            "title": "Matched Copies",
+            "type": "integer"
+          },
+          "new_copies": {
+            "title": "New Copies",
+            "type": "integer"
+          },
+          "new_editions": {
+            "title": "New Editions",
+            "type": "integer"
+          },
+          "new_titles": {
+            "title": "New Titles",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "new_titles",
+          "new_editions",
+          "new_copies",
+          "matched_copies",
+          "errors",
+          "warnings"
+        ],
+        "title": "ImportReport",
+        "type": "object"
+      },
+      "ImportResult": {
+        "properties": {
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "matched_copies": {
+            "title": "Matched Copies",
+            "type": "integer"
+          },
+          "new_copies": {
+            "title": "New Copies",
+            "type": "integer"
+          },
+          "new_editions": {
+            "title": "New Editions",
+            "type": "integer"
+          },
+          "new_titles": {
+            "title": "New Titles",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "new_titles",
+          "new_editions",
+          "new_copies",
+          "matched_copies",
+          "errors",
+          "warnings",
+          "batch_id"
+        ],
+        "title": "ImportResult",
         "type": "object"
       },
       "InviteAcceptIn": {
@@ -251,6 +957,55 @@
           "expires_at"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "LocationOut": {
+        "properties": {
+          "from_at": {
+            "format": "date-time",
+            "title": "From At",
+            "type": "string"
+          },
+          "location_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Code"
+          },
+          "location_id": {
+            "format": "uuid",
+            "title": "Location Id",
+            "type": "string"
+          },
+          "location_type": {
+            "title": "Location Type",
+            "type": "string"
+          },
+          "to_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To At"
+          }
+        },
+        "required": [
+          "location_type",
+          "location_id",
+          "from_at",
+          "to_at"
+        ],
+        "title": "LocationOut",
         "type": "object"
       },
       "LoginIn": {
@@ -423,6 +1178,82 @@
           "code"
         ],
         "title": "PhoneIn",
+        "type": "object"
+      },
+      "RelationIn": {
+        "properties": {
+          "from_edition_id": {
+            "format": "uuid",
+            "title": "From Edition Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REQUIRES",
+              "COMPATIBLE_WITH",
+              "LANGUAGE_VARIANT_OF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "to_edition_id": {
+            "format": "uuid",
+            "title": "To Edition Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_edition_id",
+          "to_edition_id",
+          "kind"
+        ],
+        "title": "RelationIn",
+        "type": "object"
+      },
+      "RelationOut": {
+        "properties": {
+          "from_code": {
+            "title": "From Code",
+            "type": "string"
+          },
+          "from_edition_id": {
+            "format": "uuid",
+            "title": "From Edition Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REQUIRES",
+              "COMPATIBLE_WITH",
+              "LANGUAGE_VARIANT_OF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "to_code": {
+            "title": "To Code",
+            "type": "string"
+          },
+          "to_edition_id": {
+            "format": "uuid",
+            "title": "To Edition Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from_edition_id",
+          "from_code",
+          "to_edition_id",
+          "to_code",
+          "kind"
+        ],
+        "title": "RelationOut",
         "type": "object"
       },
       "RoleIn": {
@@ -1225,51 +2056,159 @@
         "title": "TableUpdate",
         "type": "object"
       },
-      "TagIssueIn": {
+      "TagOut": {
         "properties": {
+          "bound_at": {
+            "format": "date-time",
+            "title": "Bound At",
+            "type": "string"
+          },
+          "epc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epc"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "kind": {
             "enum": [
+              "NFC",
               "QR",
-              "NFC"
+              "UHF"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "REVOKED"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
-          "kind"
+          "id",
+          "kind",
+          "status",
+          "bound_at",
+          "revoked_at"
         ],
-        "title": "TagIssueIn",
+        "title": "TagOut",
         "type": "object"
       },
-      "TagIssued": {
-        "description": "明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。",
+      "TermIn": {
         "properties": {
           "kind": {
+            "enum": [
+              "MECHANIC",
+              "STAFF_TAG"
+            ],
             "title": "Kind",
             "type": "string"
           },
-          "table_id": {
-            "format": "uuid",
-            "title": "Table Id",
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
             "type": "string"
           },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
+          "sort": {
+            "default": 0,
+            "title": "Sort",
+            "type": "integer"
           }
         },
         "required": [
-          "table_id",
           "kind",
-          "token",
-          "url"
+          "name"
         ],
-        "title": "TagIssued",
+        "title": "TermIn",
+        "type": "object"
+      },
+      "TermOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MECHANIC",
+              "STAFF_TAG"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "sort",
+          "active"
+        ],
+        "title": "TermOut",
+        "type": "object"
+      },
+      "TermUpdate": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sort": {
+            "default": 0,
+            "title": "Sort",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TermUpdate",
         "type": "object"
       },
       "TicketOut": {
@@ -1361,6 +2300,574 @@
           "status"
         ],
         "title": "TicketStatusOut",
+        "type": "object"
+      },
+      "TitleBrief": {
+        "properties": {
+          "available_count": {
+            "default": 0,
+            "title": "Available Count",
+            "type": "integer"
+          },
+          "base_title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Title Id"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "BASE",
+              "EXPANSION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "mechanics": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Mechanics",
+            "type": "array"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "staff_tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Staff Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "base_title_id",
+          "name",
+          "difficulty",
+          "min_players",
+          "max_players",
+          "duration_min",
+          "cover_url",
+          "listed"
+        ],
+        "title": "TitleBrief",
+        "type": "object"
+      },
+      "TitleDetail": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "available_count": {
+            "default": 0,
+            "title": "Available Count",
+            "type": "integer"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TitleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Title Id"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/EditionOut"
+            },
+            "title": "Editions",
+            "type": "array"
+          },
+          "expansions": {
+            "items": {
+              "$ref": "#/components/schemas/TitleRef"
+            },
+            "title": "Expansions",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "BASE",
+              "EXPANSION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "mechanics": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Mechanics",
+            "type": "array"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationOut"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "rules_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Summary"
+          },
+          "staff_tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Staff Tags",
+            "type": "array"
+          },
+          "term_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Term Ids",
+            "type": "array"
+          },
+          "tutorial_links": {
+            "items": {
+              "$ref": "#/components/schemas/TutorialLink"
+            },
+            "title": "Tutorial Links",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "base_title_id",
+          "name",
+          "difficulty",
+          "min_players",
+          "max_players",
+          "duration_min",
+          "cover_url",
+          "listed",
+          "aliases",
+          "rules_summary",
+          "tutorial_links",
+          "term_ids",
+          "version",
+          "base",
+          "expansions",
+          "editions",
+          "relations"
+        ],
+        "title": "TitleDetail",
+        "type": "object"
+      },
+      "TitleIn": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Aliases",
+            "type": "array"
+          },
+          "base_title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Title Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "kind": {
+            "default": "BASE",
+            "enum": [
+              "BASE",
+              "EXPANSION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listed": {
+            "default": true,
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "max_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules_summary": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Summary"
+          },
+          "term_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Term Ids",
+            "type": "array"
+          },
+          "tutorial_links": {
+            "items": {
+              "$ref": "#/components/schemas/TutorialLink"
+            },
+            "maxItems": 10,
+            "title": "Tutorial Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "difficulty",
+          "min_players",
+          "max_players",
+          "duration_min"
+        ],
+        "title": "TitleIn",
+        "type": "object"
+      },
+      "TitleRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "TitleRef",
+        "type": "object"
+      },
+      "TitleUpdate": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Aliases",
+            "type": "array"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "listed": {
+            "default": true,
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "max_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules_summary": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Summary"
+          },
+          "term_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Term Ids",
+            "type": "array"
+          },
+          "tutorial_links": {
+            "items": {
+              "$ref": "#/components/schemas/TutorialLink"
+            },
+            "maxItems": 10,
+            "title": "Tutorial Links",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "difficulty",
+          "min_players",
+          "max_players",
+          "duration_min",
+          "version"
+        ],
+        "title": "TitleUpdate",
+        "type": "object"
+      },
+      "TutorialLink": {
+        "properties": {
+          "title": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "TutorialLink",
         "type": "object"
       },
       "UserBrief": {
@@ -1536,6 +3043,147 @@
         },
         "title": "WeeklyHours",
         "type": "object"
+      },
+      "app__gam__schemas__TagIssueIn": {
+        "properties": {
+          "epc": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epc"
+          },
+          "kind": {
+            "enum": [
+              "NFC",
+              "QR",
+              "UHF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "TagIssueIn",
+        "type": "object"
+      },
+      "app__gam__schemas__TagIssued": {
+        "description": "NFC / QR 的明文链接只在发放时返回一次。",
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "epc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epc"
+          },
+          "kind": {
+            "enum": [
+              "NFC",
+              "QR",
+              "UHF"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "tag_id": {
+            "format": "uuid",
+            "title": "Tag Id",
+            "type": "string"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "tag_id",
+          "asset_id",
+          "kind"
+        ],
+        "title": "TagIssued",
+        "type": "object"
+      },
+      "app__str__schemas__TagIssueIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "QR",
+              "NFC"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "TagIssueIn",
+        "type": "object"
+      },
+      "app__str__schemas__TagIssued": {
+        "description": "明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "kind",
+          "token",
+          "url"
+        ],
+        "title": "TagIssued",
+        "type": "object"
       }
     }
   },
@@ -1545,6 +3193,1418 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/gam/copies": {
+      "get": {
+        "description": "库存列表：默认不含退役；按编号排序，用 after_code 翻页。",
+        "operationId": "list_copies_api_v1_gam_copies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ON_SHELF",
+                    "INSPECTION",
+                    "MAINTENANCE",
+                    "RETIRED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "title_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Title Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "shelf_zone_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shelf Zone Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CopyOut"
+                  },
+                  "title": "Response List Copies Api V1 Gam Copies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Copies",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "description": "入库：一次一盒或多盒（编号自动分配）。",
+        "operationId": "create_copies_api_v1_gam_copies_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CopyOut"
+                  },
+                  "title": "Response Create Copies Api V1 Gam Copies Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Copies",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}": {
+      "get": {
+        "operationId": "get_copy_api_v1_gam_copies__copy_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Copy",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "description": "改归属货架层（写位置历史）、备注。",
+        "operationId": "update_copy_api_v1_gam_copies__copy_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Copy",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/status": {
+      "post": {
+        "description": "送检、送修、上架；退役另需 gam.catalog.manage 且必须填原因。",
+        "operationId": "change_status_api_v1_gam_copies__copy_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Status",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/tags": {
+      "post": {
+        "description": "发放或更换盒子标签。NFC / QR 返回一次性明文链接，所以不走幂等记录。",
+        "operationId": "issue_tag_api_v1_gam_copies__copy_id__tags_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__gam__schemas__TagIssueIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__gam__schemas__TagIssued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Tag",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/edition-relations": {
+      "post": {
+        "operationId": "create_relation_api_v1_gam_edition_relations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Relation",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/edition-relations/{relation_id}": {
+      "delete": {
+        "operationId": "delete_relation_api_v1_gam_edition_relations__relation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "relation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Relation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Relation",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/editions": {
+      "post": {
+        "operationId": "create_edition_api_v1_gam_editions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Edition",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/editions/{edition_id}": {
+      "put": {
+        "operationId": "update_edition_api_v1_gam_editions__edition_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Edition",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/imports": {
+      "post": {
+        "description": "整批导入：有任何错误则整批不导入（400 GAM_IMPORT_INVALID，details.errors 逐行列出）。",
+        "operationId": "run_import_api_v1_gam_imports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Import",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/imports/preview": {
+      "post": {
+        "description": "校验并预览，不写库。",
+        "operationId": "import_preview_api_v1_gam_imports_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Preview",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/imports/template": {
+      "get": {
+        "description": "CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。",
+        "operationId": "import_template_api_v1_gam_imports_template_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Import Template",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/tags/{tag_id}/revoke": {
+      "post": {
+        "operationId": "revoke_tag_api_v1_gam_tags__tag_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tag_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tag Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Tag",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/tags/{token}": {
+      "get": {
+        "description": "碰盒子 NFC / 扫码 → 库存公开信息（只打开页面，不触发任何操作）。",
+        "operationId": "resolve_tag_api_v1_gam_tags__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "410": {
+            "description": "标签已更换失效"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Tag",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/titles": {
+      "get": {
+        "description": "桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。",
+        "operationId": "search_titles_api_v1_gam_titles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "players",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Players"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_difficulty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 5,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Difficulty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_duration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1440,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Duration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mechanic",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mechanic"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "BASE",
+                    "EXPANSION"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TitleBrief"
+                  },
+                  "title": "Response Search Titles Api V1 Gam Titles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Titles",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "operationId": "create_title_api_v1_gam_titles_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Title",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/titles/{title_id}": {
+      "get": {
+        "description": "作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数。",
+        "operationId": "get_title_api_v1_gam_titles__title_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Title",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "operationId": "update_title_api_v1_gam_titles__title_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Title",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/vocabulary": {
+      "get": {
+        "description": "词表（机制、推荐标签），含已停用的词（active=false）。",
+        "operationId": "list_terms_api_v1_gam_vocabulary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "MECHANIC",
+                    "STAFF_TAG"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TermOut"
+                  },
+                  "title": "Response List Terms Api V1 Gam Vocabulary Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Terms",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "operationId": "create_term_api_v1_gam_vocabulary_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Term",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/vocabulary/{term_id}": {
+      "put": {
+        "operationId": "update_term_api_v1_gam_vocabulary__term_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "term_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Term Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Term",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/iam/admin-login/confirm": {
       "post": {
         "operationId": "confirm_ticket_api_v1_iam_admin_login_confirm_post",
@@ -3391,7 +6451,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TagIssueIn"
+                "$ref": "#/components/schemas/app__str__schemas__TagIssueIn"
               }
             }
           },
@@ -3402,7 +6462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TagIssued"
+                  "$ref": "#/components/schemas/app__str__schemas__TagIssued"
                 }
               }
             },

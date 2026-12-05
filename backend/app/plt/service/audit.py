@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
+from pydantic_core import to_jsonable_python
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,8 +38,8 @@ async def record(
         target_type=target_type,
         target_id=str(target_id),
         reason=reason,
-        before=redact(before) if before is not None else None,
-        after=redact(after) if after is not None else None,
+        before=redact(to_jsonable_python(before)) if before is not None else None,
+        after=redact(to_jsonable_python(after)) if after is not None else None,
         request_id=get_request_id(),
         occurred_at=clock.now(),
     )

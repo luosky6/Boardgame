@@ -1,0 +1,511 @@
+"""库存、归属货架与位置历史、状态机、标签凭证（GAM-02/04/07）。"""
+
+import re
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import Select, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import clock
+from app.core.auth import Principal
+from app.core.config import get_settings
+from app.core.errors import AppError, Conflict, Forbidden, NotFound
+from app.core.ids import new_id
+from app.core.store import current_store_id
+from app.core.tokens import hash_token, new_token
+from app.gam import codes
+from app.gam.models import (
+    GAME_COPY,
+    INSPECTION,
+    MAINTENANCE,
+    ON_SHELF,
+    RETIRED,
+    SHELF,
+    TAG_ACTIVE,
+    TAG_REVOKED,
+    UHF,
+    Asset,
+    AssetLocationHistory,
+    GameCopy,
+    GameEdition,
+    GameTitle,
+    TagCredential,
+)
+from app.gam.schemas import (
+    CopyDetail,
+    CopyIn,
+    CopyOut,
+    CopyPublic,
+    CopyStatusIn,
+    CopyUpdate,
+    LocationOut,
+    TagIssued,
+    TagIssueIn,
+    TagOut,
+)
+from app.plt.service import audit, events
+from app.str import service as str_service
+
+# 状态转换（state-machines §4 中 S3 涉及的部分；在桌、待归位在 S6 加入）
+TRANSITIONS: dict[str, set[str]] = {
+    ON_SHELF: {INSPECTION, MAINTENANCE, RETIRED},
+    INSPECTION: {ON_SHELF, MAINTENANCE},
+    MAINTENANCE: {ON_SHELF, RETIRED},
+    RETIRED: set(),
+}
+EPC_RE = re.compile(r"^[0-9A-F]{8,64}$")
+
+
+# ---------- 查询 ----------
+
+
+def _base_query() -> Select[GameCopy, Asset, GameEdition, GameTitle]:
+    return (
+        select(GameCopy, Asset, GameEdition, GameTitle)
+        .join(Asset, Asset.id == GameCopy.asset_id)
+        .join(GameEdition, GameEdition.id == GameCopy.edition_id)
+        .join(GameTitle, GameTitle.id == GameEdition.title_id)
+        .where(Asset.store_id == current_store_id())
+    )
+
+
+async def shelf_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
+    return {s.id: s.code for s in await str_service.list_shelves(session)}
+
+
+def _out(
+    copy: GameCopy,
+    asset: Asset,
+    edition: GameEdition,
+    title: GameTitle,
+    shelves: dict[uuid.UUID, str],
+) -> CopyOut:
+    return CopyOut(
+        id=asset.id,
+        code=asset.code,
+        status=copy.status,  # type: ignore[arg-type]
+        edition_id=edition.id,
+        edition_code=edition.code,
+        edition_name=edition.name,
+        language=edition.language,
+        title_id=title.id,
+        title_code=title.code,
+        title_name=title.name,
+        home_shelf_zone_id=copy.home_shelf_zone_id,
+        home_shelf_code=shelves.get(copy.home_shelf_zone_id) if copy.home_shelf_zone_id else None,
+        note=copy.note,
+        version=copy.version,
+    )
+
+
+async def list_copies(
+    session: AsyncSession,
+    *,
+    q: str | None = None,
+    status: str | None = None,
+    title_id: uuid.UUID | None = None,
+    shelf_zone_id: uuid.UUID | None = None,
+    after_code: str | None = None,
+    limit: int = 200,
+) -> list[CopyOut]:
+    """库存列表（S-05、M-05）。默认不含退役；按编号排序，用 after_code 翻页。"""
+    stmt = _base_query()
+    if status:
+        stmt = stmt.where(GameCopy.status == status)
+    else:
+        stmt = stmt.where(GameCopy.status != RETIRED)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(Asset.code.ilike(like), GameTitle.name.ilike(like), GameTitle.code.ilike(like))
+        )
+    if title_id:
+        stmt = stmt.where(GameTitle.id == title_id)
+    if shelf_zone_id:
+        stmt = stmt.where(GameCopy.home_shelf_zone_id == shelf_zone_id)
+    if after_code:
+        stmt = stmt.where(Asset.code > after_code)
+    rows = (await session.execute(stmt.order_by(Asset.code).limit(limit))).all()
+    shelves = await shelf_codes(session)
+    return [_out(*r, shelves) for r in rows]
+
+
+async def _load(
+    session: AsyncSession, copy_id: uuid.UUID, *, lock: bool = False
+) -> tuple[GameCopy, Asset, GameEdition, GameTitle]:
+    stmt = _base_query().where(GameCopy.asset_id == copy_id)
+    if lock:
+        stmt = stmt.with_for_update(of=GameCopy)
+    row = (await session.execute(stmt)).first()
+    if row is None:
+        raise NotFound("GAM_COPY_NOT_FOUND", "库存不存在")
+    return row
+
+
+async def get_copy(session: AsyncSession, copy_id: uuid.UUID) -> CopyDetail:
+    copy, asset, edition, title = await _load(session, copy_id)
+    shelves = await shelf_codes(session)
+    tags = await session.scalars(
+        select(TagCredential)
+        .where(TagCredential.asset_id == asset.id)
+        .order_by(TagCredential.bound_at.desc())
+    )
+    locations = await session.scalars(
+        select(AssetLocationHistory)
+        .where(AssetLocationHistory.asset_id == asset.id)
+        .order_by(AssetLocationHistory.from_at.desc())
+    )
+    return CopyDetail(
+        **_out(copy, asset, edition, title, shelves).model_dump(),
+        tags=[
+            TagOut(
+                id=t.id,
+                kind=t.kind,  # type: ignore[arg-type]
+                status=t.status,  # type: ignore[arg-type]
+                bound_at=t.bound_at,
+                revoked_at=t.revoked_at,
+                epc=t.value if t.kind == UHF else None,
+            )
+            for t in tags
+        ],
+        locations=[
+            LocationOut(
+                location_type=loc.location_type,
+                location_id=loc.location_id,
+                location_code=shelves.get(loc.location_id),
+                from_at=loc.from_at,
+                to_at=loc.to_at,
+            )
+            for loc in locations
+        ],
+    )
+
+
+# ---------- 入库与归属货架 ----------
+
+
+async def check_shelf_layer(session: AsyncSession, shelf_id: uuid.UUID) -> None:
+    shelf = await str_service.get_shelf(session, shelf_id)
+    if shelf is None:
+        raise AppError("GAM_SHELF_NOT_FOUND", "货架层不存在")
+    if shelf.parent_id is None:
+        raise AppError("GAM_SHELF_NOT_LAYER", f"{shelf.code} 是货架，请选择它的某一层")
+
+
+async def set_location(
+    session: AsyncSession, asset_id: uuid.UUID, shelf_id: uuid.UUID | None, now: datetime
+) -> None:
+    """改归属货架层：结束当前位置记录，再写一条新的。"""
+    await session.execute(
+        update(AssetLocationHistory)
+        .where(AssetLocationHistory.asset_id == asset_id, AssetLocationHistory.to_at.is_(None))
+        .values(to_at=now)
+    )
+    if shelf_id is not None:
+        session.add(
+            AssetLocationHistory(
+                id=new_id(),
+                asset_id=asset_id,
+                location_type=SHELF,
+                location_id=shelf_id,
+                from_at=now,
+            )
+        )
+    await session.flush()
+
+
+async def add_copy(
+    session: AsyncSession,
+    edition: GameEdition,
+    code: str,
+    *,
+    shelf_id: uuid.UUID | None,
+    note: str | None,
+    now: datetime,
+) -> uuid.UUID:
+    """新建一盒（不写审计，由调用方负责；导入也用它）。调用前须已拿 codes.lock。"""
+    asset = Asset(id=new_id(), store_id=current_store_id(), code=code, asset_type=GAME_COPY)
+    session.add(asset)
+    session.add(
+        GameCopy(asset_id=asset.id, edition_id=edition.id, home_shelf_zone_id=shelf_id, note=note)
+    )
+    if shelf_id is not None:
+        session.add(
+            AssetLocationHistory(
+                id=new_id(),
+                asset_id=asset.id,
+                location_type=SHELF,
+                location_id=shelf_id,
+                from_at=now,
+            )
+        )
+    return asset.id
+
+
+async def next_copy_number(session: AsyncSession, edition: GameEdition) -> int:
+    existing = await codes.asset_codes_like(session, current_store_id(), edition.code + "-C")
+    return codes.max_number(existing, codes.copy_re(edition.code)) + 1
+
+
+async def create_copies(session: AsyncSession, data: CopyIn, *, actor: Principal) -> list[CopyOut]:
+    edition = await session.get(GameEdition, data.edition_id)
+    if edition is None or edition.store_id != current_store_id():
+        raise NotFound("GAM_EDITION_NOT_FOUND", "版本不存在")
+    if data.home_shelf_zone_id:
+        await check_shelf_layer(session, data.home_shelf_zone_id)
+    await codes.lock(session, current_store_id())
+    now = clock.now()
+    if data.code:
+        codes.check_format(data.code, codes.copy_re(edition.code), codes.copy_code(edition.code, 1))
+        new_codes = [data.code]
+    else:
+        start = await next_copy_number(session, edition)
+        new_codes = [codes.copy_code(edition.code, start + i) for i in range(data.count)]
+    ids = [
+        await add_copy(
+            session, edition, c, shelf_id=data.home_shelf_zone_id, note=data.note, now=now
+        )
+        for c in new_codes
+    ]
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError as exc:
+        raise Conflict("GAM_DUPLICATE", f"库存编号已存在：{', '.join(new_codes)}") from exc
+    for asset_id, code in zip(ids, new_codes, strict=True):
+        await audit.record(
+            session,
+            actor=actor,
+            action="gam.copy.create",
+            target_type="copy",
+            target_id=asset_id,
+            after={"code": code, "edition": edition.code},
+        )
+    shelves = await shelf_codes(session)
+    return [_out(*(await _load(session, i)), shelves) for i in ids]
+
+
+async def update_copy(
+    session: AsyncSession, copy_id: uuid.UUID, data: CopyUpdate, *, actor: Principal
+) -> CopyDetail:
+    copy, asset, _, _ = await _load(session, copy_id, lock=True)
+    if copy.version != data.version:
+        raise Conflict("GAM_VERSION_CONFLICT", "这盒已在别处修改，请刷新后重试")
+    if copy.status == RETIRED:
+        raise AppError("GAM_COPY_RETIRED", "已退役的库存不能修改")
+    before: dict[str, Any] = {
+        "home_shelf_zone_id": str(copy.home_shelf_zone_id) if copy.home_shelf_zone_id else None,
+        "note": copy.note,
+    }
+    if data.home_shelf_zone_id != copy.home_shelf_zone_id:
+        if data.home_shelf_zone_id:
+            await check_shelf_layer(session, data.home_shelf_zone_id)
+        await set_location(session, asset.id, data.home_shelf_zone_id, clock.now())
+        copy.home_shelf_zone_id = data.home_shelf_zone_id
+    copy.note = data.note
+    copy.version += 1
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.copy.update",
+        target_type="copy",
+        target_id=asset.id,
+        before=before,
+        after={
+            "home_shelf_zone_id": str(copy.home_shelf_zone_id) if copy.home_shelf_zone_id else None,
+            "note": copy.note,
+        },
+    )
+    return await get_copy(session, asset.id)
+
+
+async def change_status(
+    session: AsyncSession, copy_id: uuid.UUID, data: CopyStatusIn, *, actor: Principal
+) -> CopyDetail:
+    """送检、送修、上架、退役（规格 §4.4）。退役需要 gam.catalog.manage 且必须填原因。"""
+    copy, asset, _, _ = await _load(session, copy_id, lock=True)
+    if copy.version != data.version:
+        raise Conflict("GAM_VERSION_CONFLICT", "这盒已在别处修改，请刷新后重试")
+    if data.status not in TRANSITIONS[copy.status]:
+        raise Conflict(
+            "GAM_STATUS_TRANSITION",
+            f"不能从 {copy.status} 变为 {data.status}",
+            details={"from": copy.status, "to": data.status},
+        )
+    if data.status == RETIRED:
+        if not actor.has("gam.catalog.manage"):
+            raise Forbidden(
+                "CORE_PERMISSION_DENIED",
+                "没有退役权限",
+                details={"permission": "gam.catalog.manage"},
+            )
+        if not data.reason:
+            raise AppError("CORE_REASON_REQUIRED", "退役必须填写原因")
+    old = copy.status
+    copy.status = data.status
+    copy.version += 1
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.copy.status",
+        target_type="copy",
+        target_id=asset.id,
+        before={"status": old},
+        after={"status": data.status},
+        reason=data.reason,
+    )
+    await events.publish(
+        session,
+        "ASSET_STATE_CHANGED",
+        {
+            "copy_id": str(asset.id),
+            "from_status": old,
+            "to_status": data.status,
+            "reason": data.reason,
+        },
+        entity_refs={"copy_id": str(asset.id)},
+        entity_key=f"copy:{asset.id}",
+        actor=actor,
+        source_type="STAFF_REPORTED",
+    )
+    return await get_copy(session, asset.id)
+
+
+# ---------- 标签凭证 ----------
+
+
+def tag_url(token: str) -> str:
+    return f"{get_settings().public_base_url}/g/{token}"
+
+
+def normalize_epc(raw: str) -> str:
+    epc = re.sub(r"[\s:-]", "", raw).upper()
+    if not EPC_RE.match(epc):
+        raise AppError("GAM_EPC_INVALID", "EPC 应为 8~64 位十六进制")
+    return epc
+
+
+async def issue_tag(
+    session: AsyncSession, copy_id: uuid.UUID, data: TagIssueIn, *, actor: Principal
+) -> TagIssued:
+    """发放或更换凭证：同一盒同一种类只有一个有效，旧的立即撤销（GAM-04）。"""
+    copy, asset, _, _ = await _load(session, copy_id, lock=True)
+    if copy.status == RETIRED:
+        raise AppError("GAM_COPY_RETIRED", "已退役的库存不能发放标签")
+    token: str | None = None
+    epc: str | None = None
+    if data.kind == UHF:
+        epc = normalize_epc(data.epc or "")
+        taken = (
+            await session.execute(
+                select(TagCredential.asset_id).where(
+                    TagCredential.kind == UHF,
+                    TagCredential.value == epc,
+                    TagCredential.status == TAG_ACTIVE,
+                )
+            )
+        ).scalar_one_or_none()
+        if taken is not None and taken != asset.id:
+            raise Conflict("GAM_EPC_IN_USE", "这个 EPC 已绑定在另一盒上，请先撤销原绑定")
+        value = epc
+    else:
+        token = new_token(16)
+        value = hash_token(token)
+    now = clock.now()
+    await session.execute(
+        update(TagCredential)
+        .where(
+            TagCredential.asset_id == asset.id,
+            TagCredential.kind == data.kind,
+            TagCredential.status == TAG_ACTIVE,
+        )
+        .values(status=TAG_REVOKED, revoked_at=now)
+    )
+    tag = TagCredential(id=new_id(), asset_id=asset.id, kind=data.kind, value=value, bound_at=now)
+    session.add(tag)
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError as exc:
+        raise Conflict("GAM_EPC_IN_USE", "这个 EPC 已绑定在另一盒上，请先撤销原绑定") from exc
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.tag.bind",
+        target_type="copy",
+        target_id=asset.id,
+        after={"kind": data.kind, "tag_id": str(tag.id)},
+    )
+    await events.publish(
+        session,
+        "ASSET_TAG_BOUND",
+        {"asset_id": str(asset.id), "kind": data.kind},
+        entity_refs={"copy_id": str(asset.id)},
+        entity_key=f"copy:{asset.id}",
+        actor=actor,
+    )
+    return TagIssued(
+        tag_id=tag.id,
+        asset_id=asset.id,
+        kind=data.kind,
+        token=token,
+        url=tag_url(token) if token else None,
+        epc=epc,
+    )
+
+
+async def revoke_tag(session: AsyncSession, tag_id: uuid.UUID, *, actor: Principal) -> None:
+    tag = await session.get(TagCredential, tag_id, with_for_update=True)
+    if tag is None:
+        raise NotFound("GAM_TAG_NOT_FOUND", "标签不存在")
+    await _load(session, tag.asset_id)  # 校验属于本店
+    if tag.status != TAG_ACTIVE:
+        return
+    tag.status, tag.revoked_at = TAG_REVOKED, clock.now()
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.tag.revoke",
+        target_type="copy",
+        target_id=tag.asset_id,
+        before={"kind": tag.kind, "tag_id": str(tag.id)},
+    )
+    await events.publish(
+        session,
+        "ASSET_TAG_REVOKED",
+        {"asset_id": str(tag.asset_id), "kind": tag.kind},
+        entity_refs={"copy_id": str(tag.asset_id)},
+        entity_key=f"copy:{tag.asset_id}",
+        actor=actor,
+    )
+
+
+async def resolve_asset_tag(session: AsyncSession, token: str) -> CopyPublic:
+    """盒子标签（NFC / QR）→ 库存公开信息。只打开页面，不触发操作（硬性规则 7）。"""
+    tag = (
+        await session.execute(
+            select(TagCredential).where(
+                TagCredential.kind != UHF, TagCredential.value == hash_token(token)
+            )
+        )
+    ).scalar_one_or_none()
+    if tag is None:
+        raise NotFound("GAM_TAG_NOT_FOUND", "无法识别的桌游标签")
+    if tag.status != TAG_ACTIVE:
+        raise AppError("GAM_TAG_REVOKED", "标签已失效，请联系店员", status_code=410)
+    copy, asset, edition, title = await _load(session, tag.asset_id)
+    return CopyPublic(
+        id=asset.id,
+        code=asset.code,
+        status=copy.status,  # type: ignore[arg-type]
+        title_id=title.id,
+        title_name=title.name,
+        edition_name=edition.name,
+        language=edition.language,
+    )

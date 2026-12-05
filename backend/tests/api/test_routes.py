@@ -22,6 +22,10 @@ PUBLIC = {
     "POST /api/v1/iam/admin-login/tickets/{ticket_id}/poll",
     "GET /api/v1/str/store",
     "GET /api/v1/str/tags/{token}",
+    "GET /api/v1/gam/titles",
+    "GET /api/v1/gam/titles/{title_id}",
+    "GET /api/v1/gam/vocabulary",
+    "GET /api/v1/gam/tags/{token}",
 }
 # 只要登录、操作对象是本人的接口
 SELF = {
