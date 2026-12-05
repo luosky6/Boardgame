@@ -1,0 +1,145 @@
+import { Button, Text, View } from '@tarojs/components'
+import { useDidShow, useRouter } from '@tarojs/taro'
+import { useState } from 'react'
+import { nav, toast } from '@/adapters'
+import { ROUTES } from '@/routes'
+import { errorText } from '@/services/api'
+import { yuan } from '@/services/money'
+import { CHANNEL_TEXT } from '@/services/shop'
+import { clockText, dayText } from '@/services/timer'
+import { ORDER_STATUS, SOURCE_TEXT, txn, type Order, type OrderBrief } from '@/services/txn'
+
+const PAGE = 20
+
+/**
+ * C-13 我的账单（S5d spec §4.4）：付款人是自己的订单（自己付的、自己的欠款、会员卡、充值、点单）。
+ * 不带参数为列表；`?id=` 为详情（明细、支付、团购券、退款）。未付清的可去 C-07 支付。
+ */
+export default function C13Bills() {
+  const { params } = useRouter()
+  return params.id ? <BillDetail id={params.id} /> : <BillList />
+}
+
+function BillList() {
+  const [list, setList] = useState<OrderBrief[]>()
+  const [more, setMore] = useState(false)
+
+  const load = async (before?: string) => {
+    try {
+      const page = await txn.myOrders(before)
+      setList((old) => (before ? [...(old ?? []), ...page] : page))
+      setMore(page.length === PAGE)
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+  useDidShow(() => {
+    load()
+  })
+
+  if (!list) return <View className='page muted'>加载中…</View>
+  if (!list.length) return <View className='page card center muted'>还没有账单</View>
+  return (
+    <View className='page'>
+      <View className='card'>
+        {list.map((o) => (
+          <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.customer.C13Bills}?id=${o.id}`)}>
+            <View>
+              <View>
+                {SOURCE_TEXT[o.source_type] ?? o.source_type} · {yuan(o.total_fen)}
+              </View>
+              <Text className='muted'>
+                {dayText(o.created_at)} {clockText(o.created_at)} · {o.code}
+              </Text>
+            </View>
+            <Text className={o.status === 'OUTSTANDING' ? 'error' : o.status === 'PAID' ? '' : 'muted'}>
+              {ORDER_STATUS[o.status] ?? o.status}
+              {o.refunded_fen > 0 ? ` · 已退 ${yuan(o.refunded_fen)}` : ''} ›
+            </Text>
+          </View>
+        ))}
+      </View>
+      {more && <Button onClick={() => load(list[list.length - 1].created_at)}>加载更多</Button>}
+    </View>
+  )
+}
+
+function BillDetail({ id }: { id: string }) {
+  const [order, setOrder] = useState<Order>()
+  const [error, setError] = useState('')
+  useDidShow(() => {
+    txn
+      .myOrder(id)
+      .then((o) => (setOrder(o), setError('')))
+      .catch((e) => setError(errorText(e)))
+  })
+
+  if (error) return <View className='page card center error'>{error}</View>
+  if (!order) return <View className='page muted'>加载中…</View>
+  const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
+  return (
+    <View className='page'>
+      <View className='card'>
+        <View className='row'>
+          <Text className='card__title'>
+            {SOURCE_TEXT[order.source_type] ?? order.source_type} · {order.code}
+          </Text>
+          <Text>{ORDER_STATUS[order.status] ?? order.status}</Text>
+        </View>
+        <Text className='muted'>
+          {dayText(order.created_at)} {clockText(order.created_at)}
+        </Text>
+        {order.lines.map((l) => (
+          <View key={l.id} className='row'>
+            <Text>{l.description}</Text>
+            <Text>{yuan(l.amount_fen)}</Text>
+          </View>
+        ))}
+        <View className='row'>
+          <Text className='card__title'>合计</Text>
+          <Text className='card__title'>{yuan(order.total_fen)}</Text>
+        </View>
+      </View>
+
+      {(order.payments.length > 0 || order.refunds.length > 0) && (
+        <View className='card'>
+          {order.payments
+            .filter((p) => p.status === 'CONFIRMED')
+            .map((p) => (
+              <View key={p.id} className='row'>
+                <Text className='muted'>
+                  已付 · {CHANNEL_TEXT[p.channel] ?? p.channel}
+                  {p.confirmed_at ? ` · ${clockText(p.confirmed_at)}` : ''}
+                </Text>
+                <Text>{yuan(p.amount_fen)}</Text>
+              </View>
+            ))}
+          {order.vouchers.map((v) => (
+            <View key={v.id} className='row'>
+              <Text className='muted'>
+                团购券 {v.platform} {v.code}
+                {v.status === 'REVERSED' ? '（已撤销）' : ''}
+              </Text>
+              <Text className='muted'>{yuan(v.amount_fen)}</Text>
+            </View>
+          ))}
+          {order.refunds.map((r) => (
+            <View key={r.id} className='row'>
+              <Text className='muted'>
+                退款 · {CHANNEL_TEXT[r.channel] ?? r.channel}
+                {r.status === 'SUCCEEDED' ? '' : '（处理中）'}
+              </Text>
+              <Text>-{yuan(r.amount_fen)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {payable && (
+        <Button type='primary' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${order.pay_code}`)}>
+          去支付 {yuan(order.total_fen - order.paid_fen)}
+        </Button>
+      )}
+    </View>
+  )
+}

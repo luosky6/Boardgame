@@ -168,6 +168,13 @@ export default function C11Me() {
         </View>
       )}
 
+      <View className='card' onClick={() => nav.to(ROUTES.customer.C13Bills)}>
+        <View className='row'>
+          <Text className='card__title'>我的账单</Text>
+          <Text className='muted'>付款记录、退款 ›</Text>
+        </View>
+      </View>
+
       {debts && debts.orders.length > 0 && (
         <View className='card'>
           <View className='card__title error'>
