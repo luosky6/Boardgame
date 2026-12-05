@@ -76,3 +76,39 @@ body {
   font-weight: 600;
   margin: var(--space-3) 0;
 }
+
+/* 点单（S5c） */
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  margin-bottom: var(--space-3);
+}
+
+.tabs__item {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 16px;
+  background: var(--color-bg-card);
+  white-space: nowrap;
+}
+
+.tabs__item--active {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.qty__btn {
+  width: 56px;
+  height: 56px;
+  line-height: 56px;
+  text-align: center;
+  border-radius: 28px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+}

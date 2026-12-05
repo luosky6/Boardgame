@@ -16,6 +16,7 @@ export default defineAppConfig({
         'C06Play/index',
         'C07Pay/index',
         'C08PayResult/index',
+        'C09Order/index',
         'C15Login/index',
         'InviteConfirm/index'
       ]
@@ -32,6 +33,7 @@ export default defineAppConfig({
         'S07Checkout/index',
         'S09More/index',
         'S08Messages/index',
+        'S10Order/index',
         'AdminLoginConfirm/index',
         'IdentityResult/index'
       ]

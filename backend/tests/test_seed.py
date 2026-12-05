@@ -14,6 +14,7 @@ from app.plt.models import ConfigVersion
 from app.plt.service import config
 from app.str import service as store
 from app.str.models import ShelfZone, Store, StoreTable
+from app.txn.models import Product, VoucherType
 from seeds import run_all
 from seeds.gam import catalog_csv
 
@@ -31,6 +32,8 @@ async def test_seed_is_idempotent():
     async with UnitOfWork() as s:
         assert await _count(s, ConfigVersion) == 2  # 时区、储值规则
         assert await _count(s, MembershipProduct) == 3
+        assert await _count(s, Product) == 5
+        assert await _count(s, VoucherType) == 2
         assert await _count(s, Store) == 1
         assert await _count(s, StoreTable) == 8
         assert await _count(s, ShelfZone) == 20

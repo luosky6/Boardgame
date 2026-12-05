@@ -4,6 +4,7 @@ import { confirm, scan, toast } from '@/adapters'
 import QrCode from '@/components/QrCode'
 import { errorText } from '@/services/api'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
+import { CHANNEL_TEXT, shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
 import { ORDER_STATUS, txn, type AdjustKind, type Order } from '@/services/txn'
 
 interface Props {
@@ -28,11 +29,17 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
 
 /**
  * 订单明细与收款（S-07 结账单、欠款补缴共用）：每个玩家一行、改价行、已付 / 应付；
- * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单。金额全部由后端计算。
+ * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单；
+ * 核销团购券、退款（S5c）。金额全部由后端计算。
  */
 export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const [now, setNow] = useState(() => Date.now() + offset)
-  const [mode, setMode] = useState<'pay' | 'qr' | 'adjust'>()
+  const [mode, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
+  const [vtypes, setVtypes] = useState<VoucherType[]>([])
+  const [vtype, setVtype] = useState(0)
+  const [vseat, setVseat] = useState(0)
+  const [refundOpts, setRefundOpts] = useState<RefundOptions>()
+  const [refundIdx, setRefundIdx] = useState(0)
   const [channel, setChannel] = useState(0)
   const [amount, setAmount] = useState('')
   const [adjust, setAdjust] = useState(0)
@@ -49,6 +56,9 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const remain = remainText(order.quote_expires_at, now)
   const expired = order.status === 'QUOTED' && order.paid_fen === 0 && !!order.quote_expires_at && !remain
   const adjustOptions = ADJUSTS.filter((a) => can(a.perm))
+  const seatLines = order.lines.filter((l) => l.kind === 'SEAT_TIME' && l.ref_id)
+  const voucherOk = ['CHECKOUT', 'SEAT_DEBT', 'PRODUCT'].includes(order.source_type) && can('txn.voucher.redeem')
+  const refundable = (order.status === 'PAID' || order.overpaid) && order.refunded_fen < order.paid_fen && can('txn.refund')
 
   const run = async (fn: () => Promise<Order>, done: string) => {
     setBusy(true)
@@ -81,6 +91,54 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     if (!(await confirm('扣储值', `从顾客储值扣款支付 ${yuan(order.due_fen)}${price}？余额不足时扣完余额，剩余再收。`)))
       return
     await run(() => txn.walletPay(order.id, result.value), '已扣储值')
+  }
+
+  const openVoucher = async () => {
+    try {
+      const list = await shop.voucherTypes()
+      if (!list.length) return toast('后台还没有登记团购券类型')
+      setVtypes(list)
+      setVtype(0)
+      setVseat(0)
+      setValue('')
+      setMode('voucher')
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const redeem = () => {
+    const t = vtypes[vtype]
+    if (!t) return
+    if (!value.trim()) return toast('请输入券码')
+    const seat = t.kind === 'HOURS' ? seatLines[vseat]?.ref_id : null
+    if (t.kind === 'HOURS' && !seat) return toast('这张订单里没有可抵扣时长的玩家')
+    return run(() => shop.redeemVoucher(order.id, { voucher_type_id: t.id, code: value.trim(), seat_id: seat }), '已核销')
+  }
+
+  const openRefund = async () => {
+    try {
+      const opts = await shop.refundOptions(order.id)
+      if (!opts.options.length) return toast('没有可退的支付')
+      setRefundOpts(opts)
+      setRefundIdx(0)
+      setAmount(fenToYuan(opts.options[0].suggested_fen))
+      setReason('')
+      setMode('refund')
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const doRefund = async () => {
+    const opt = refundOpts?.options[refundIdx]
+    if (!opt) return
+    const fen = opt.full_only ? opt.refundable_fen : yuanToFen(amount)
+    if (fen === null || fen <= 0) return toast('请输入正确的金额')
+    if (fen > opt.refundable_fen) return toast(`不能超过 ${yuan(opt.refundable_fen)}`)
+    if (!reason.trim()) return toast('请填写原因')
+    if (!(await confirm('退款', `退回${CHANNEL_TEXT[opt.channel] ?? opt.channel} ${yuan(fen)}？退款后不能撤销。`))) return
+    await run(() => shop.refund(order.id, { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() }), '已退款')
   }
 
   const doAdjust = () => {
@@ -116,12 +174,30 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         <Text>合计</Text>
         <Text className='card__title'>{yuan(order.total_fen)}</Text>
       </View>
-      {order.paid_fen > 0 && (
-        <View className='row'>
-          <Text className='muted'>已付（{order.payments.length} 笔）</Text>
-          <Text className='muted'>{yuan(order.paid_fen)}</Text>
+      {order.payments.map((p) => (
+        <View key={p.id} className='row'>
+          <Text className='muted'>已付 · {CHANNEL_TEXT[p.channel] ?? p.channel}</Text>
+          <Text className='muted'>{yuan(p.amount_fen)}</Text>
         </View>
-      )}
+      ))}
+      {order.vouchers.map((v) => (
+        <View key={v.id} className='row'>
+          <Text className='muted'>
+            团购券 {v.platform} {v.code}
+            {v.status === 'REVERSED' ? '（已撤销）' : ''}
+          </Text>
+          <Text className='muted'>{yuan(v.amount_fen)}</Text>
+        </View>
+      ))}
+      {order.refunds.map((r) => (
+        <View key={r.id} className='row'>
+          <Text className='error'>
+            退款 · {CHANNEL_TEXT[r.channel] ?? r.channel}
+            {r.status === 'SUCCEEDED' ? '' : '（处理中）'}
+          </Text>
+          <Text className='error'>-{yuan(r.amount_fen)}</Text>
+        </View>
+      ))}
       {payable && (
         <View className='row'>
           <Text>未付</Text>
@@ -148,12 +224,73 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
             </Button>
           )}
           <Button onClick={() => setMode('qr')}>出示订单码（顾客扫码支付）</Button>
-          {can('txn.payment.offline') && order.source_type !== 'TOPUP' && (
+          {can('txn.payment.offline') && order.source_type !== 'TOPUP' && order.wallet_cap_fen > 0 && (
             <Button loading={busy || undefined} onClick={walletPay}>
               扫会员码扣储值
             </Button>
           )}
+          {voucherOk && <Button onClick={openVoucher}>核销团购券</Button>}
           {adjustOptions.length > 0 && <Button onClick={() => setMode('adjust')}>改价</Button>}
+        </View>
+      )}
+      {refundable && !mode && (
+        <View className='actions'>
+          <Button onClick={openRefund}>退款</Button>
+        </View>
+      )}
+      {mode === 'voucher' && vtypes[vtype] && (
+        <View>
+          <Picker mode='selector' range={vtypes.map((t) => voucherText(t, yuan))} value={vtype} onChange={(e) => setVtype(Number(e.detail.value))}>
+            <View className='field'>券类型：{voucherText(vtypes[vtype], yuan)}</View>
+          </Picker>
+          {vtypes[vtype].kind === 'HOURS' && (
+            <Picker mode='selector' range={seatLines.map((l) => l.description)} value={vseat} onChange={(e) => setVseat(Number(e.detail.value))}>
+              <View className='field'>抵扣玩家：{seatLines[vseat]?.description ?? '无'}</View>
+            </Picker>
+          )}
+          <Input className='field' maxlength={60} placeholder='券码' value={value} onInput={(e) => setValue(e.detail.value)} />
+          <View className='row'>
+            <Button size='mini' type='primary' loading={busy || undefined} onClick={redeem}>
+              确认核销
+            </Button>
+            <Button size='mini' onClick={() => setMode(undefined)}>
+              取消
+            </Button>
+          </View>
+        </View>
+      )}
+      {mode === 'refund' && refundOpts && refundOpts.options[refundIdx] && (
+        <View>
+          <Picker
+            mode='selector'
+            range={refundOpts.options.map((o) => `${CHANNEL_TEXT[o.channel] ?? o.channel} · 可退 ${yuan(o.refundable_fen)}`)}
+            value={refundIdx}
+            onChange={(e) => {
+              const i = Number(e.detail.value)
+              setRefundIdx(i)
+              setAmount(fenToYuan(refundOpts.options[i].suggested_fen))
+            }}
+          >
+            <View className='field'>
+              退回：{CHANNEL_TEXT[refundOpts.options[refundIdx].channel] ?? refundOpts.options[refundIdx].channel} · 可退{' '}
+              {yuan(refundOpts.options[refundIdx].refundable_fen)}
+            </View>
+          </Picker>
+          <Text className='muted'>
+            参考金额 {yuan(refundOpts.options[refundIdx].suggested_fen)}（{refundOpts.options[refundIdx].note}）
+          </Text>
+          {!refundOpts.options[refundIdx].full_only && (
+            <Input className='field' type='digit' placeholder='退款金额（元）' value={amount} onInput={(e) => setAmount(e.detail.value)} />
+          )}
+          <Input className='field' maxlength={200} placeholder='原因（必填）' value={reason} onInput={(e) => setReason(e.detail.value)} />
+          <View className='row'>
+            <Button size='mini' type='primary' loading={busy || undefined} onClick={doRefund}>
+              确认退款
+            </Button>
+            <Button size='mini' onClick={() => setMode(undefined)}>
+              取消
+            </Button>
+          </View>
         </View>
       )}
       {mode === 'pay' && (
