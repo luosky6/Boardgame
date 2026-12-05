@@ -5,6 +5,7 @@
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
 // S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
+// S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -319,4 +320,58 @@ test('储值支付：店员结账 → 顾客打开 /p/<支付码> → 储值支�
   await waitReleased(mgr, t.table_id)
   assert.deepEqual(p.errors, [])
   await p.close()
+})
+
+test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → 线下收款 → 店长部分退款', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const mine = (await api('/api/v1/ses/me/current', { token: cust })).data
+  if (mine) {
+    await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [mine.seat_id], reason: '冒烟测试清理' } })
+  }
+  const idCode = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, {
+    method: 'POST',
+    token: mgr,
+    body: { count: 1, identity_codes: [idCode] }
+  })
+  assert.equal(reg.status, 201)
+  const seatId = reg.data.seats[0].id
+
+  const p = await newPage()
+  await miniappLogin(p.page, '演示顾客')
+  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.goto(`${BASE}/m/#/customer/C09Order/index`)
+  await p.page.reload()
+  await p.page.locator('.row', { hasText: '柠檬茶' }).locator('.qty__btn').last().click(TIMEOUT)
+  await p.page.getByText('提交点单').click(TIMEOUT)
+  await p.page.getByText('我的点单').first().waitFor(TIMEOUT) // 回到 C-06
+  const charges = (await api('/api/v1/ses/me/charges', { token: cust })).data
+  assert.equal(charges.filter((c) => c.name === '柠檬茶').length, 1)
+  assert.deepEqual(p.errors, [])
+  await p.close()
+
+  const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: [seatId], end_overrides: [] } })
+  assert.equal(co.status, 201)
+  const order = co.data.order
+  assert.ok(order.lines.some((l) => l.kind === 'PRODUCT' && l.amount_fen === 1200))
+  const paid = await api(`/api/v1/txn/orders/${order.id}/offline-payments`, {
+    method: 'POST',
+    token: mgr,
+    body: { channel: 'CASH', amount_fen: order.total_fen }
+  })
+  assert.equal(paid.data.status, 'PAID')
+  await waitReleased(mgr, t.table_id)
+
+  const opts = (await api(`/api/v1/txn/orders/${order.id}/refund-options`, { token: mgr })).data.options
+  assert.equal(opts[0].channel, 'CASH')
+  const ref = await api(`/api/v1/txn/orders/${order.id}/refunds`, {
+    method: 'POST',
+    token: mgr,
+    body: { payment_id: opts[0].payment_id, amount_fen: 600, reason: '冒烟测试：半杯' }
+  })
+  assert.equal(ref.status, 200)
+  assert.equal(ref.data.refunded_fen, 600)
+  assert.equal(ref.data.refunds[0].status, 'SUCCEEDED')
 })

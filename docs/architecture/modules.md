@@ -94,6 +94,8 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `get_order(order_id)` | 订单详情 |
 | `create_membership_order` / `create_topup_order` / `pay_with_wallet` / `staff_wallet_pay` | S5b：会员卡、充值订单，顾客 / 店员储值支付（走 TXN 自己的接口） |
 | `list_versions` / `create_version` / `publish_version` | 价格版本（种子数据用；后台走 TXN 自己的接口） |
+| `catalog()` / `place_product_order(seat: SeatRef \| None, user_id, items, actor)` | S5c：商品目录；点单（SES 校验玩家后调用，传 `SeatRef`：玩家 ID、绑定的用户） |
+| `seat_charges(seat_ids)` / `has_pending_charges(seat_id)` | 玩家的待结账点单；移除玩家前检查 |
 
 ### MBR 会员
 
@@ -107,6 +109,10 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `benefits_for(user_id, business_day)` → `[MemberBenefit]` / `redemption_counts(ids, day)` / `record_redemptions(order_id, [RedemptionIn])` | 计费时取有效权益、当日已用次数；付清时记核销（幂等） |
 | `prepare_topup(amount_fen)` → `TopupPlan` / `credit_topup(user_id, order_id, plan)` | 充值订单校验；付清时入账（幂等键 `topup:<订单>`） |
 | `plan_payment(...)` / `pay(user_id, discountable_fen, plain_fen, payment_id)` | 储值支付：锁账户、算折扣和扣款、写流水（幂等键 `pay:<支付>`） |
+| `product_discount(user_id, day, for_others)` | S5c：有效卡里最低的商品折扣 |
+| `refund_payment(payment_id, amount_fen, refund_id)` | S5c：储值支付退款，按原扣款的本金 / 赠送比例退回（幂等键 `refund:<退款>`） |
+| `topup_refund_quote(user_id, order_id)` / `refund_topup(...)` | S5c：充值退款参考金额；扣本金并按比例作废赠送 |
+| `membership_refund_quote(order_id, paid_fen)` / `refund_membership(order_id)` | S5c：会员卡退款参考金额（剩余天数比例）；卡置 REFUNDED |
 | `balance(user_id)` / `get_settings()` / `is_student(user_id)` | 查询 |
 | `member_panel(user_id)` | 店员 / 店长看的顾客面板 |
 

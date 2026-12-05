@@ -3,7 +3,7 @@
 > 更新：2026-12-06 · 规格：[spec.md](spec.md) · 方案：[plan.md](plan.md)
 
 ## 当前状态
-- 状态：进行中
+- 状态：已完成
 - 阻塞：无
 
 ## 任务清单
@@ -14,7 +14,7 @@
 - [x] T04 退款：各渠道、会员卡与充值退款、参考金额、并发 —— 完成标准：S5c-AC-10~15 通过；`make api` · 关联 TXN-08、MBR-03、MBR-05
 - [x] T05 小程序：C-09、C-06 我的点单、店员代点与取消、OrderPanel 核销券与退款 —— 完成标准：lint、构建、单元测试通过
 - [x] T06 后台：M-06 商品、团购券；M-08 退款 —— 完成标准：lint、构建通过，手工走通
-- [ ] T07 种子、冒烟、文档（erd、events、modules、state-machines、SPEC 路线、open-questions）；推送 —— 完成标准：CI 全绿
+- [x] T07 种子、冒烟、文档（erd、events、modules、state-machines、SPEC 路线、open-questions）；推送 —— 完成标准：CI 全绿
 
 ## 计划外改动
 

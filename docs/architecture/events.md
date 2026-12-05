@@ -95,7 +95,11 @@
 | `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
 | `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
 | `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
-| `REFUND_ISSUED` | refund_id, order_id, amount_fen | MBR → 退款类会员处理（D5） |
+| `PRODUCT_ORDERED` | seat_id, charge_ids, order_id(下单即付时), items[{product_id, name, qty}] | —（S5c） |
+| `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
+| `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
+| `VOUCHER_REVERSED` | redemption_id, order_id, refund_id | — |
+| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | —（会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅） |
 
 ### MBR 会员
 
@@ -105,6 +109,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 |---|---|---|
 | `MEMBERSHIP_ACTIVATED` | membership_id, product_id, benefit_version_id, valid_from_day, valid_to_day, order_id, renewal（user_id 在 entity_refs） | PLT → 通知（S9） |
 | `MEMBERSHIP_SUSPENDED` / `MEMBERSHIP_RESUMED` | membership_id（原因记审计） | — |
+| `MEMBERSHIP_REFUNDED` | membership_id, order_id, from_status（S5c） | — |
 | `ENTITLEMENT_REDEEMED` | membership_id, order_id, seat_id, business_day, amount_fen | — |
 | `WALLET_CHANGED` | type, bucket, amount_fen, ref_type, ref_id（entity_key `mbr.wallet:<账户>`，不含余额） | — |
 | `STUDENT_VERIFIED` / `STUDENT_REVOKED` | verification_id, valid_to / reason 记审计（user_id 在 entity_refs） | — |
