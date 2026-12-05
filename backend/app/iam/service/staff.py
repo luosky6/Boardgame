@@ -375,3 +375,30 @@ async def accept_invite(
     invite.used_at, invite.used_by_user_id = clock.now(), user.id
     await session.flush()
     return out
+
+
+async def seed_demo_account(
+    session: AsyncSession, mock_name: str, nickname: str, role_code: str | None
+) -> bool:
+    """种子数据用（仅开发 / 测试）：建一个模拟微信用户，可选设为员工。返回是否新建了员工记录。"""
+    from app.iam.adapters.wechat import MockWechatAuth
+    from app.iam.service.auth import find_or_create_user
+
+    info = await MockWechatAuth().exchange_code(f"mock:{mock_name}")
+    user = await find_or_create_user(session, info.openid, info.unionid)
+    if user.nickname is None:
+        user.nickname = nickname
+    if role_code is None:
+        return False
+    exists = (
+        await session.execute(
+            select(Staff.id).where(Staff.store_id == current_store_id(), Staff.user_id == user.id)
+        )
+    ).first()
+    if exists:
+        return False
+    roles = await ensure_preset_roles(session)
+    role = await _load_role(session, roles[role_code])
+    system = Principal(actor_type="SYSTEM", actor_id="seed")
+    await _bind(session, user, role, nickname, actor=system, action="iam.staff.seed")
+    return True

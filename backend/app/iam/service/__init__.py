@@ -1,7 +1,13 @@
 """IAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
 from app.iam.service import admin_login
-from app.iam.service.auth import login_wechat, logout, resolve_token, revoke_sessions
+from app.iam.service.auth import (
+    login_wechat,
+    logout,
+    resolve_token,
+    revoke_sessions,
+    session_info,
+)
 from app.iam.service.profile import (
     DeletionCheck,
     delete_account,
@@ -23,6 +29,7 @@ from app.iam.service.staff import (
     ensure_preset_roles,
     list_roles,
     list_staff,
+    seed_demo_account,
     update_role,
     update_staff,
 )
@@ -49,6 +56,8 @@ __all__ = [
     "register_deletion_check",
     "resolve_token",
     "revoke_sessions",
+    "seed_demo_account",
+    "session_info",
     "set_phone",
     "update_me",
     "update_role",

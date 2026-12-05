@@ -27,7 +27,7 @@ from app.iam.models import (
     Staff,
     WechatIdentity,
 )
-from app.iam.schemas import LoginOut, MeOut, StaffInfo
+from app.iam.schemas import LoginOut, MeOut, SessionInfo, StaffInfo
 from app.plt.service import events
 
 
@@ -201,3 +201,10 @@ async def resolve_token(session: AsyncSession, token: str) -> Principal | None:
         role_code=staff.role_code if staff else None,
         permissions=frozenset(staff.permissions) if staff else frozenset(),
     )
+
+
+async def session_info(session: AsyncSession, principal: Principal) -> SessionInfo:
+    assert principal.user_id is not None
+    user = await session.get(AppUser, principal.user_id)
+    assert user is not None
+    return SessionInfo(user=MeOut.model_validate(user), staff=await _staff_info(session, user.id))
