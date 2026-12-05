@@ -9,7 +9,8 @@
     "dev": "pnpm run tokens && vite",
     "build": "pnpm run tokens && tsc --noEmit -p . && vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit -p ."
+    "lint": "tsc --noEmit -p .",
+    "test": "node --test test/"
   },
   "dependencies": {
     "@boardgame/api-client": "workspace:*",
