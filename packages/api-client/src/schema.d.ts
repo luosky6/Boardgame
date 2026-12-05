@@ -796,6 +796,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ses/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Checkouts
+         * @description 未完成的结账单（S-07 列表）。
+         */
+        get: operations["list_checkouts_api_v1_ses_checkouts_get"];
+        put?: never;
+        /**
+         * Start Checkout
+         * @description 发起结账：选中的玩家进入结账中，生成报价订单（保留时间见门店设置）。
+         */
+        post: operations["start_checkout_api_v1_ses_checkouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/checkouts/{checkout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Checkout */
+        get: operations["get_checkout_api_v1_ses_checkouts__checkout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/checkouts/{checkout_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Checkout */
+        post: operations["cancel_checkout_api_v1_ses_checkouts__checkout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/checkouts/{checkout_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew Quote */
+        post: operations["renew_quote_api_v1_ses_checkouts__checkout_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ses/me/current": {
         parameters: {
             query?: never;
@@ -827,6 +902,26 @@ export interface paths {
         put?: never;
         /** Correct Start */
         post: operations["correct_start_api_v1_ses_seats_correct_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close With Debt
+         * @description 代结账转欠款（店长）：已绑定的玩家按离开时间计费，生成欠款订单。
+         */
+        post: operations["close_with_debt_api_v1_ses_seats_debt_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -881,6 +976,26 @@ export interface paths {
         put?: never;
         /** Swap Binding */
         post: operations["swap_binding_api_v1_ses_seats_swap_binding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ses/seats/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Off
+         * @description 登记坏账（店长）：未绑定的玩家按离开时间计费，订单不计入收入。
+         */
+        post: operations["write_off_api_v1_ses_seats_write_off_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1206,6 +1321,275 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/debts/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lookup Debts
+         * @description 店员扫顾客会员码查欠款（只查询，不触发任何操作）。
+         */
+        post: operations["lookup_debts_api_v1_txn_debts_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Holidays */
+        get: operations["list_holidays_api_v1_txn_holidays_get"];
+        /** Replace Holidays */
+        put: operations["replace_holidays_api_v1_txn_holidays_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/me/debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Debts */
+        get: operations["my_debts_api_v1_txn_me_debts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_api_v1_txn_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_api_v1_txn_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust Order
+         * @description 打折、抹零（txn.discount）、免单（txn.waive），按改价类型在服务里校验权限点。
+         */
+        post: operations["adjust_order_api_v1_txn_orders__order_id__adjust_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/orders/{order_id}/offline-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offline Payment
+         * @description 店员登记线下收款（现金、店内收款码等）。
+         */
+        post: operations["offline_payment_api_v1_txn_orders__order_id__offline_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pay/{pay_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pay View
+         * @description C-07：扫订单码打开。欠款订单只有欠款人本人能看到。
+         */
+        get: operations["pay_view_api_v1_txn_pay__pay_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pay/{pay_code}/wechat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Wechat */
+        post: operations["pay_wechat_api_v1_txn_pay__pay_code__wechat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Status */
+        get: operations["payment_status_api_v1_txn_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pricing-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pricing */
+        get: operations["list_pricing_api_v1_txn_pricing_versions_get"];
+        put?: never;
+        /** Create Pricing */
+        post: operations["create_pricing_api_v1_txn_pricing_versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pricing-versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Pricing */
+        put: operations["update_pricing_api_v1_txn_pricing_versions__version_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pricing-versions/{version_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Pricing */
+        post: operations["copy_pricing_api_v1_txn_pricing_versions__version_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pricing-versions/{version_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Pricing */
+        post: operations["publish_pricing_api_v1_txn_pricing_versions__version_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pricing-versions/{version_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire Pricing */
+        post: operations["retire_pricing_api_v1_txn_pricing_versions__version_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1250,6 +1634,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AdjustIn
+         * @description 改价。
+         *
+         *     DISCOUNT 按整数百分比打折（90 = 9 折）；ROUND_OFF 抹零（减去 amount_fen）；
+         *     WAIVE 免单（减免全部未付）。
+         */
+        AdjustIn: {
+            /** Amount Fen */
+            amount_fen?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "DISCOUNT" | "ROUND_OFF" | "WAIVE";
+            /** Rate Pct */
+            rate_pct?: number | null;
+            /** Reason */
+            reason: string;
+        };
         /** AssetTagIssueIn */
         AssetTagIssueIn: {
             /** Epc */
@@ -1360,6 +1764,11 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "QUOTED";
         };
         /**
          * BoardTable
@@ -1398,6 +1807,114 @@ export interface components {
             version: number;
             /** Zone */
             zone: string | null;
+        };
+        /** CheckoutBrief */
+        CheckoutBrief: {
+            /** Expired */
+            expired: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Labels */
+            labels: string[];
+            /** Order Code */
+            order_code: string;
+            /** Paid Fen */
+            paid_fen: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Status */
+            status: string;
+            /** Total Fen */
+            total_fen: number;
+        };
+        /**
+         * CheckoutIn
+         * @description 发起结账：可跨桌选多个计时中的玩家（R15）。
+         */
+        CheckoutIn: {
+            /** End Overrides */
+            end_overrides?: components["schemas"]["EndOverride"][];
+            /** Seat Ids */
+            seat_ids: string[];
+        };
+        /**
+         * CheckoutOut
+         * @description 结账单 + 当前订单（S-07）。
+         */
+        CheckoutOut: {
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            order: components["schemas"]["OrderOut"];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Seats */
+            seats: components["schemas"]["CheckoutSeatOut"][];
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "CANCELLED" | "COMPLETED";
+        };
+        /** CheckoutSeatOut */
+        CheckoutSeatOut: {
+            /** Billing End At */
+            billing_end_at: string | null;
+            /** End Override At */
+            end_override_at: string | null;
+            /** End Reason */
+            end_reason: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "QUOTED" | "CLOSED" | "CLOSED_WITH_DEBT" | "WRITTEN_OFF" | "REMOVED";
+            /** Table Code */
+            table_code: string;
+        };
+        /**
+         * CloseSeatsIn
+         * @description 代结账转欠款 / 登记坏账：按实际离开时间（不填 = 此刻）计费，必须填原因。
+         */
+        CloseSeatsIn: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Reason */
+            reason: string;
+            /** Seat Ids */
+            seat_ids: string[];
         };
         /** CopyDetail */
         CopyDetail: {
@@ -1594,6 +2111,11 @@ export interface components {
              */
             open: string;
         };
+        /** DebtLookupIn */
+        DebtLookupIn: {
+            /** Text */
+            text: string;
+        };
         /** DeletionBlocked */
         DeletionBlocked: {
             /** Reasons */
@@ -1649,10 +2171,53 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * EndOverride
+         * @description 个别玩家的实际离开时间（不早于开始、不晚于此刻），必须填原因。
+         */
+        EndOverride: {
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HolidayItem */
+        HolidayItem: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Day Type
+             * @enum {string}
+             */
+            day_type: "WORKDAY" | "HOLIDAY";
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * HolidaysIn
+         * @description 整年替换：只能包含该年的日期。
+         */
+        HolidaysIn: {
+            /** Items */
+            items: components["schemas"]["HolidayItem"][];
+            /** Year */
+            year: number;
         };
         /** IdentityCodeOut */
         IdentityCodeOut: {
@@ -1859,6 +2424,12 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+            /**
+             * Status
+             * @default ACTIVE
+             * @enum {string}
+             */
+            status: "ACTIVE" | "QUOTED";
             /** Table Code */
             table_code: string;
             /**
@@ -1875,10 +2446,345 @@ export interface components {
              */
             note: string;
         };
+        /** OfflinePaymentIn */
+        OfflinePaymentIn: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "CASH" | "OTHER_OFFLINE";
+        };
+        /** OrderBrief */
+        OrderBrief: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paid Fen */
+            paid_fen: number;
+            /** Source Type */
+            source_type: string;
+            /** Status */
+            status: string;
+            /** Total Fen */
+            total_fen: number;
+        };
+        /** OrderLineOut */
+        OrderLineOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Minutes */
+            minutes: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Ref Id */
+            ref_id: string | null;
+            /** Ref Type */
+            ref_type: string | null;
+            /** Seq */
+            seq: number;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+        };
+        /** OrderOut */
+        OrderOut: {
+            /** Adjust Fen */
+            adjust_fen: number;
+            /** Bill To User Id */
+            bill_to_user_id: string | null;
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Due Fen */
+            due_fen: number;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Overpaid */
+            overpaid: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Paid Fen */
+            paid_fen: number;
+            /** Pay Code */
+            pay_code: string;
+            /** Payment In Progress */
+            payment_in_progress: boolean;
+            /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Quote Expires At */
+            quote_expires_at: string | null;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
+            /** Status */
+            status: string;
+            /** Subtotal Fen */
+            subtotal_fen: number;
+            /** Total Fen */
+            total_fen: number;
+        };
+        /**
+         * Overtime
+         * @description 打烊之后的加班费。
+         *
+         *     NONE 不单独计价（按正常时长算）；HOURLY 每小时单价；FIXED 一次性固定加收。
+         */
+        Overtime: {
+            /**
+             * Fixed Fen
+             * @default 0
+             */
+            fixed_fen: number;
+            /**
+             * Hourly Fen
+             * @default 0
+             */
+            hourly_fen: number;
+            /**
+             * Mode
+             * @default NONE
+             * @enum {string}
+             */
+            mode: "NONE" | "HOURLY" | "FIXED";
+        };
+        /** PayInitOut */
+        PayInitOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Payload */
+            payload: {
+                [key: string]: string;
+            };
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+        };
+        /** PayLineOut */
+        PayLineOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Description */
+            description: string;
+            /** Minutes */
+            minutes: number | null;
+        };
+        /**
+         * PayOrderOut
+         * @description C-07：订单公开视图。只含访客编号、分钟、金额，不含其他人的身份。
+         */
+        PayOrderOut: {
+            /** Code */
+            code: string;
+            /** Due Fen */
+            due_fen: number;
+            /** Expired */
+            expired: boolean;
+            /** Kind */
+            kind: string;
+            /** Lines */
+            lines: components["schemas"]["PayLineOut"][];
+            /** Paid Fen */
+            paid_fen: number;
+            /** Quote Expires At */
+            quote_expires_at: string | null;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Status */
+            status: string;
+            /** Total Fen */
+            total_fen: number;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Channel */
+            channel: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** PaymentStatusOut */
+        PaymentStatusOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Order Status */
+            order_status: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Status */
+            status: string;
+        };
         /** PhoneIn */
         PhoneIn: {
             /** Code */
             code: string;
+        };
+        /**
+         * PricingConfig
+         * @description 价格版本的 config（jsonb）。rates[日类型][桌型 ID] = Rate。
+         */
+        PricingConfig: {
+            overtime?: components["schemas"]["Overtime"];
+            /** Rates */
+            rates?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["Rate"];
+                };
+            };
+            rounding?: components["schemas"]["Rounding"];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Start Minutes
+             * @default 0
+             */
+            start_minutes: number;
+        };
+        /** PricingVersionIn */
+        PricingVersionIn: {
+            config: components["schemas"]["PricingConfig"];
+            /** Name */
+            name: string;
+        };
+        /** PricingVersionOut */
+        PricingVersionOut: {
+            config: components["schemas"]["PricingConfig"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Effective From */
+            effective_from: string | null;
+            /** Effective To */
+            effective_to: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Version No */
+            version_no: number;
+        };
+        /** PricingVersionUpdate */
+        PricingVersionUpdate: {
+            config: components["schemas"]["PricingConfig"];
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** PublishIn */
+        PublishIn: {
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * Rate
+         * @description 一个（日类型 × 桌型）的每小时单价和当日封顶（空 = 不封顶）。
+         */
+        Rate: {
+            /** Cap Fen */
+            cap_fen?: number | null;
+            /** Hourly Fen */
+            hourly_fen: number;
         };
         /**
          * RegisterIn
@@ -1980,6 +2886,28 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * Rounding
+         * @description 超出起步后的取整：MINUTE 按分钟折算；BLOCK 按 block_minutes 向上取整。两者都有宽限分钟。
+         */
+        Rounding: {
+            /**
+             * Block Minutes
+             * @default 30
+             */
+            block_minutes: number;
+            /**
+             * Grace Minutes
+             * @default 0
+             */
+            grace_minutes: number;
+            /**
+             * Mode
+             * @default MINUTE
+             * @enum {string}
+             */
+            mode: "MINUTE" | "BLOCK";
+        };
         /** SeatEventOut */
         SeatEventOut: {
             /** Actor Type */
@@ -2006,6 +2934,8 @@ export interface components {
          * @description 玩家（店员视图）。
          */
         SeatOut: {
+            /** Billing End At */
+            billing_end_at: string | null;
             /** Bound At */
             bound_at: string | null;
             /** Bound By */
@@ -2036,7 +2966,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ACTIVE" | "REMOVED";
+            status: "ACTIVE" | "QUOTED" | "CLOSED" | "CLOSED_WITH_DEBT" | "WRITTEN_OFF" | "REMOVED";
             /**
              * Table Session Id
              * Format: uuid
@@ -2218,6 +3148,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Quote Hold Minutes */
+            quote_hold_minutes: number;
             /** Timezone */
             timezone: string;
             /** Version */
@@ -2237,6 +3169,11 @@ export interface components {
             contact_phone?: string | null;
             /** Name */
             name: string;
+            /**
+             * Quote Hold Minutes
+             * @default 10
+             */
+            quote_hold_minutes: number;
             /** Version */
             version: number;
         };
@@ -2779,6 +3716,22 @@ export interface components {
             nickname: string | null;
             /** Phone Masked */
             phone_masked: string | null;
+        };
+        /** UserDebtsOut */
+        UserDebtsOut: {
+            /** Nickname */
+            nickname: string | null;
+            /** Orders */
+            orders: components["schemas"]["OrderBrief"][];
+            /** Total Due Fen */
+            total_due_fen: number;
+            /** User Code */
+            user_code: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4372,6 +5325,158 @@ export interface operations {
             };
         };
     };
+    list_checkouts_api_v1_ses_checkouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutBrief"][];
+                };
+            };
+        };
+    };
+    start_checkout_api_v1_ses_checkouts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_checkout_api_v1_ses_checkouts__checkout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_checkout_api_v1_ses_checkouts__checkout_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renew_quote_api_v1_ses_checkouts__checkout_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_current_api_v1_ses_me_current_get: {
         parameters: {
             query?: never;
@@ -4404,6 +5509,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CorrectStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_with_debt_api_v1_ses_seats_debt_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseSeatsIn"];
             };
         };
         responses: {
@@ -4519,6 +5659,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_off_api_v1_ses_seats_write_off_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseSeatsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
                 };
             };
             /** @description Validation Error */
@@ -5215,6 +6390,554 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_debts_api_v1_txn_debts_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtLookupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDebtsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_holidays_api_v1_txn_holidays_get: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_holidays_api_v1_txn_holidays_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidaysIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_debts_api_v1_txn_me_debts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDebtsOut"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_txn_orders_get: {
+        parameters: {
+            query?: {
+                business_day?: string | null;
+                status?: string | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_txn_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_order_api_v1_txn_orders__order_id__adjust_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offline_payment_api_v1_txn_orders__order_id__offline_payments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflinePaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_view_api_v1_txn_pay__pay_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pay_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_wechat_api_v1_txn_pay__pay_code__wechat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                pay_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayInitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment_status_api_v1_txn_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pricing_api_v1_txn_pricing_versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"][];
+                };
+            };
+        };
+    };
+    create_pricing_api_v1_txn_pricing_versions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pricing_api_v1_txn_pricing_versions__version_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingVersionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_pricing_api_v1_txn_pricing_versions__version_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_pricing_api_v1_txn_pricing_versions__version_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_pricing_api_v1_txn_pricing_versions__version_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingVersionOut"];
+                };
             };
             /** @description Validation Error */
             422: {

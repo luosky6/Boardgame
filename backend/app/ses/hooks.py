@@ -9,8 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.iam import service as iam_service
+from app.plt.service.events import Event, subscribe
 from app.ses.models import BILLING_STATUSES, OPEN, Seat, TableSession
+from app.ses.service.checkout import complete_paid
+from app.ses.service.common import register_bind_check
 from app.str import service as str_service
+from app.txn import service as txn_service
 
 
 async def table_in_use(session: AsyncSession, table_id: uuid.UUID) -> str | None:
@@ -33,3 +37,23 @@ async def user_playing(session: AsyncSession, user_id: uuid.UUID) -> str | None:
 
 str_service.register_maintenance_check(table_in_use)
 iam_service.register_deletion_check(user_playing)
+
+
+async def no_outstanding_debt(session: AsyncSession, user_id: uuid.UUID) -> str | None:
+    """有欠款的用户不能被绑定到玩家（R18，billing-rules §6）。"""
+    if await txn_service.has_outstanding_debt(session, user_id):
+        return "该顾客有未补缴的欠款，请先补缴再入桌"
+    return None
+
+
+register_bind_check(no_outstanding_debt)
+
+
+@subscribe("ses.checkout", "ORDER_PAID")
+async def on_order_paid(session: AsyncSession, event: Event) -> None:
+    """结账订单付清 → 关闭结账单里的玩家（S5a §4.3）。"""
+    if event.payload.get("source_type") != "CHECKOUT":
+        return
+    await complete_paid(
+        session, uuid.UUID(event.payload["source_id"]), uuid.UUID(event.payload["order_id"])
+    )
