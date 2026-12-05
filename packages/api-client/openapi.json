@@ -190,6 +190,207 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "BindIn": {
+        "description": "店员扫顾客会员码绑定一个未绑定的玩家。",
+        "properties": {
+          "identity_code": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Identity Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identity_code"
+        ],
+        "title": "BindIn",
+        "type": "object"
+      },
+      "BoardOut": {
+        "properties": {
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/BoardTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tables",
+          "server_time"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
+      "BoardSeat": {
+        "properties": {
+          "bound": {
+            "title": "Bound",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "note",
+          "nickname",
+          "bound",
+          "started_at"
+        ],
+        "title": "BoardSeat",
+        "type": "object"
+      },
+      "BoardTable": {
+        "description": "可视化桌况的一张桌卡。",
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "over_capacity": {
+            "title": "Over Capacity",
+            "type": "boolean"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/BoardSeat"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "service_status": {
+            "title": "Service Status",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "short_code": {
+            "title": "Short Code",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "table_type_id": {
+            "format": "uuid",
+            "title": "Table Type Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          }
+        },
+        "required": [
+          "table_id",
+          "code",
+          "short_code",
+          "name",
+          "zone",
+          "capacity",
+          "table_type_id",
+          "service_status",
+          "version",
+          "session_id",
+          "locked_at",
+          "seats",
+          "over_capacity"
+        ],
+        "title": "BoardTable",
+        "type": "object"
+      },
       "CopyDetail": {
         "properties": {
           "code": {
@@ -605,6 +806,53 @@
           "version"
         ],
         "title": "CopyUpdate",
+        "type": "object"
+      },
+      "CorrectStartIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "seat_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Seat Ids",
+            "type": "array"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_ids",
+          "started_at",
+          "reason"
+        ],
+        "title": "CorrectStartIn",
+        "type": "object"
+      },
+      "CustomerBindIn": {
+        "description": "顾客扫桌位码后按访客编号选一个玩家绑定（\"就是我\"）。",
+        "properties": {
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id"
+        ],
+        "title": "CustomerBindIn",
         "type": "object"
       },
       "DayHours": {
@@ -1259,6 +1507,107 @@
         "title": "MeUpdate",
         "type": "object"
       },
+      "MoveIn": {
+        "properties": {
+          "seat_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Seat Ids",
+            "type": "array"
+          },
+          "target_table_id": {
+            "format": "uuid",
+            "title": "Target Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_ids",
+          "target_table_id"
+        ],
+        "title": "MoveIn",
+        "type": "object"
+      },
+      "MoveOut": {
+        "properties": {
+          "released_session_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Released Session Ids",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/SessionOut"
+          }
+        },
+        "required": [
+          "target",
+          "released_session_ids"
+        ],
+        "title": "MoveOut",
+        "type": "object"
+      },
+      "MySeatOut": {
+        "description": "顾客自己的计时（C-06 / C-01）。不含同桌其他人（R31）。",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "table_code": {
+            "title": "Table Code",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "label",
+          "table_id",
+          "table_code",
+          "started_at",
+          "server_time"
+        ],
+        "title": "MySeatOut",
+        "type": "object"
+      },
+      "NoteIn": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "NoteIn",
+        "type": "object"
+      },
       "PhoneIn": {
         "properties": {
           "code": {
@@ -1272,6 +1621,32 @@
           "code"
         ],
         "title": "PhoneIn",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "description": "入桌登记：生成 count 个玩家，从现在开始计时；空闲桌同时锁桌。\n\nidentity_codes 依次绑定到新玩家（可选，个数不超过 count）。",
+        "properties": {
+          "count": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "identity_codes": {
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Identity Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "RegisterIn",
         "type": "object"
       },
       "RelationIn": {
@@ -1348,6 +1723,32 @@
           "kind"
         ],
         "title": "RelationOut",
+        "type": "object"
+      },
+      "RemoveIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "seat_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Seat Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seat_ids",
+          "reason"
+        ],
+        "title": "RemoveIn",
         "type": "object"
       },
       "RoleIn": {
@@ -1449,6 +1850,189 @@
         "title": "RoleUpdate",
         "type": "object"
       },
+      "SeatEventOut": {
+        "properties": {
+          "actor_type": {
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "type",
+          "actor_type",
+          "payload",
+          "occurred_at"
+        ],
+        "title": "SeatEventOut",
+        "type": "object"
+      },
+      "SeatOut": {
+        "description": "玩家（店员视图）。",
+        "properties": {
+          "bound_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bound At"
+          },
+          "bound_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "STAFF",
+                  "USER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bound By"
+          },
+          "close_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Type"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "seq_no": {
+            "title": "Seq No",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "REMOVED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_session_id": {
+            "format": "uuid",
+            "title": "Table Session Id",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "table_session_id",
+          "seq_no",
+          "label",
+          "note",
+          "status",
+          "started_at",
+          "user_id",
+          "bound_at",
+          "bound_by",
+          "closed_at",
+          "close_type"
+        ],
+        "title": "SeatOut",
+        "type": "object"
+      },
       "SessionInfo": {
         "properties": {
           "staff": {
@@ -1470,6 +2054,108 @@
           "staff"
         ],
         "title": "SessionInfo",
+        "type": "object"
+      },
+      "SessionOut": {
+        "description": "桌位会话（店员视图）。",
+        "properties": {
+          "active_count": {
+            "title": "Active Count",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked_at": {
+            "format": "date-time",
+            "title": "Locked At",
+            "type": "string"
+          },
+          "over_capacity": {
+            "title": "Over Capacity",
+            "type": "boolean"
+          },
+          "release_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Reason"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatOut"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "RELEASED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "title": "Table Code",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/SeatEventOut"
+            },
+            "title": "Timeline",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "table_id",
+          "table_code",
+          "capacity",
+          "status",
+          "locked_at",
+          "released_at",
+          "release_reason",
+          "seats",
+          "active_count",
+          "over_capacity",
+          "server_time"
+        ],
+        "title": "SessionOut",
         "type": "object"
       },
       "ShelfIn": {
@@ -1835,6 +2521,114 @@
           "version"
         ],
         "title": "StoreUpdate",
+        "type": "object"
+      },
+      "SwapIn": {
+        "description": "调换同一桌位会话里两个计费中玩家的绑定。",
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "seat_a": {
+            "format": "uuid",
+            "title": "Seat A",
+            "type": "string"
+          },
+          "seat_b": {
+            "format": "uuid",
+            "title": "Seat B",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_a",
+          "seat_b",
+          "reason"
+        ],
+        "title": "SwapIn",
+        "type": "object"
+      },
+      "TableEntryOut": {
+        "description": "C-05 桌位页：公开信息；登录后再带自己的玩家和本桌访客列表。",
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "logged_in": {
+            "title": "Logged In",
+            "type": "boolean"
+          },
+          "my_seat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MySeatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occupied": {
+            "title": "Occupied",
+            "type": "boolean"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "service_status": {
+            "title": "Service Status",
+            "type": "string"
+          },
+          "table_code": {
+            "title": "Table Code",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "table_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Name"
+          },
+          "table_type_name": {
+            "title": "Table Type Name",
+            "type": "string"
+          },
+          "visitors": {
+            "items": {
+              "$ref": "#/components/schemas/VisitorOut"
+            },
+            "title": "Visitors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "table_id",
+          "table_code",
+          "table_name",
+          "table_type_name",
+          "capacity",
+          "service_status",
+          "occupied",
+          "logged_in",
+          "server_time"
+        ],
+        "title": "TableEntryOut",
         "type": "object"
       },
       "TableIn": {
@@ -3058,6 +3852,21 @@
         "title": "TutorialLink",
         "type": "object"
       },
+      "UnbindIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "UnbindIn",
+        "type": "object"
+      },
       "UserBrief": {
         "description": "给其他模块和店员看的用户信息：手机号只有脱敏结果。",
         "properties": {
@@ -3152,6 +3961,32 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VisitorOut": {
+        "description": "C-05 的访客列表：只有编号和开始时间，没有任何身份信息。",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "label",
+          "started_at"
+        ],
+        "title": "VisitorOut",
         "type": "object"
       },
       "WeeklyHours": {
@@ -5865,6 +6700,748 @@
         "summary": "Ping",
         "tags": [
           "plt"
+        ]
+      }
+    },
+    "/api/v1/ses/board": {
+      "get": {
+        "description": "可视化桌况：全部桌位、会话和计费中的玩家。",
+        "operationId": "board_api_v1_ses_board_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/me/current": {
+      "get": {
+        "description": "我正在计时的玩家（只含本人）。",
+        "operationId": "my_current_api_v1_ses_me_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MySeatOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response My Current Api V1 Ses Me Current Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Current",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/correct-start": {
+      "post": {
+        "operationId": "correct_start_api_v1_ses_seats_correct_start_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response Correct Start Api V1 Ses Seats Correct Start Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct Start",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/move": {
+      "post": {
+        "description": "换桌 / 合桌 / 拆桌：目标空闲时自动锁桌（还需 ses.table.lock）。",
+        "operationId": "move_seats_api_v1_ses_seats_move_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Seats",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/remove": {
+      "post": {
+        "operationId": "remove_seats_api_v1_ses_seats_remove_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response Remove Seats Api V1 Ses Seats Remove Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Seats",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/swap-binding": {
+      "post": {
+        "operationId": "swap_binding_api_v1_ses_seats_swap_binding_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Swap Binding",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/{seat_id}/bind": {
+      "post": {
+        "description": "店员扫会员码绑定（会员码只做身份识别，不进幂等记录）。",
+        "operationId": "bind_seat_api_v1_ses_seats__seat_id__bind_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seat Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bind Seat",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/{seat_id}/note": {
+      "put": {
+        "operationId": "set_note_api_v1_ses_seats__seat_id__note_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seat Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Note",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/seats/{seat_id}/unbind": {
+      "post": {
+        "operationId": "unbind_seat_api_v1_ses_seats__seat_id__unbind_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seat Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnbindIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unbind Seat",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_ses_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/tables/{table_id}/players": {
+      "post": {
+        "description": "入桌登记：空闲桌同时锁桌（还需 ses.table.lock）。",
+        "operationId": "register_players_api_v1_ses_tables__table_id__players_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Players",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/tables/{token}": {
+      "get": {
+        "description": "C-05：扫桌位码打开的页面。只打开页面，不触发任何操作（硬性规则 7）。",
+        "operationId": "table_entry_api_v1_ses_tables__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "410": {
+            "description": "标签已更换失效"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Table Entry",
+        "tags": [
+          "ses"
+        ]
+      }
+    },
+    "/api/v1/ses/tables/{token}/bind": {
+      "post": {
+        "description": "顾客按访客编号选择\"就是我\"，绑定自己的计时。",
+        "operationId": "bind_self_api_v1_ses_tables__token__bind_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerBindIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySeatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bind Self",
+        "tags": [
+          "ses"
         ]
       }
     },
