@@ -72,10 +72,10 @@ export default function AdminLoginConfirm() {
       <View className='actions'>
         {status === 'ready' && (
           <>
-            <Button type='primary' loading={busy} disabled={busy} onClick={() => decide(true)}>
+            <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={() => decide(true)}>
               确认登录
             </Button>
-            <Button disabled={busy} onClick={() => decide(false)}>
+            <Button disabled={busy || undefined} onClick={() => decide(false)}>
               拒绝
             </Button>
           </>

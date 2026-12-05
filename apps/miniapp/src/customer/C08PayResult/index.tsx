@@ -1,0 +1,69 @@
+import { Button, Text, View } from '@tarojs/components'
+import { useRouter } from '@tarojs/taro'
+import { useEffect, useState } from 'react'
+import { nav } from '@/adapters'
+import { useSession } from '@/hooks/useSession'
+import { ROUTES } from '@/routes'
+import { errorText } from '@/services/api'
+import { yuan } from '@/services/money'
+import { txn, type PaymentStatus } from '@/services/txn'
+
+const POLL_MS = 2000
+const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会关闭这笔支付
+
+/**
+ * C-08 支付结果：轮询后端，以服务端收到并验签的回调为准（客户端"成功"只用来跳到这里）。
+ */
+export default function C08PayResult() {
+  const { params } = useRouter()
+  const paymentId = params.payment ?? ''
+  const code = params.code ?? ''
+  const { session } = useSession()
+  const [status, setStatus] = useState<PaymentStatus>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!session || !paymentId) return
+    let alive = true
+    let n = 0
+    const tick = async () => {
+      try {
+        const s = await txn.payment(paymentId)
+        if (!alive) return
+        setStatus(s)
+        if (s.status !== 'INITIATED') return
+      } catch (e) {
+        if (alive) setError(errorText(e))
+      }
+      if (alive && ++n < MAX_POLLS) setTimeout(tick, POLL_MS)
+    }
+    tick()
+    return () => {
+      alive = false
+    }
+  }, [session, paymentId])
+
+  const confirmed = status?.status === 'CONFIRMED'
+  const closed = status?.status === 'CLOSED' || status?.status === 'FAILED'
+  return (
+    <View className='page center'>
+      <Text className='page__title'>支付结果</Text>
+      {error && <View className='card error'>{error}</View>}
+      {!status && !error && <View className='card muted'>正在确认…</View>}
+      {status?.status === 'INITIATED' && <View className='card'>正在等待支付平台确认，请稍候…</View>}
+      {confirmed && (
+        <View className='card'>
+          <Text className='card__title'>支付成功 {yuan(status.amount_fen)}</Text>
+          <Text className='muted'>{status.order_status === 'PAID' ? '订单已付清' : '订单还有未付金额'}</Text>
+        </View>
+      )}
+      {closed && <View className='card error'>这笔支付没有完成。如已扣款，请联系店员核对。</View>}
+      <View className='actions'>
+        {!confirmed && code && <Button onClick={() => nav.redirect(`${ROUTES.customer.C07Pay}?code=${code}`)}>返回订单</Button>}
+        <Button type='primary' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
+          回到首页
+        </Button>
+      </View>
+    </View>
+  )
+}

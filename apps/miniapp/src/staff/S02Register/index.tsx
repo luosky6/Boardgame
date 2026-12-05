@@ -80,7 +80,7 @@ export default function S02Register() {
         <Text className='muted'>没有会员码的玩家以访客编号计时，之后可以扫码或由顾客自己绑定。</Text>
       </View>
       <View className='actions'>
-        <Button type='primary' loading={busy} disabled={busy || !tableId} onClick={submit}>
+        <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={submit}>
           确认登记 {count} 位
         </Button>
         <Button onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>返回</Button>

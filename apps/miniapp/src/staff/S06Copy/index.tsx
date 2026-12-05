@@ -108,7 +108,7 @@ export default function S06Copy() {
               {target && (
                 <View>
                   <Input className='field' placeholder='备注（选填，例如缺了哪些配件）' maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
-                  <Button size='mini' type='primary' loading={busy} disabled={busy} onClick={submit}>
+                  <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
                     确认改为{COPY_STATUS[target]}
                   </Button>
                 </View>

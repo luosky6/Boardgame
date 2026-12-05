@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
+from app.core.config import get_settings
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.money import round_half_up
@@ -112,6 +113,10 @@ async def has_initiated_payment(session: AsyncSession, order_id: uuid.UUID) -> b
     )
 
 
+def pay_url(pay_code: str) -> str:
+    return f"{get_settings().public_base_url.rstrip('/')}/p/{pay_code}"
+
+
 async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
     lines = (
         await session.execute(
@@ -130,6 +135,7 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
         id=order.id,
         code=order.code,
         pay_code=order.pay_code,
+        pay_url=pay_url(order.pay_code),
         business_day=order.business_day,
         bill_to_user_id=order.bill_to_user_id,
         source_type=order.source_type,

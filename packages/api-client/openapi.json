@@ -284,6 +284,18 @@
             "title": "Bound",
             "type": "boolean"
           },
+          "checkout_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Id"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2101,6 +2113,10 @@
             "title": "Paid Fen",
             "type": "integer"
           },
+          "pay_code": {
+            "title": "Pay Code",
+            "type": "string"
+          },
           "source_type": {
             "title": "Source Type",
             "type": "string"
@@ -2117,6 +2133,7 @@
         "required": [
           "id",
           "code",
+          "pay_code",
           "business_day",
           "source_type",
           "status",
@@ -2299,6 +2316,10 @@
             "title": "Pay Code",
             "type": "string"
           },
+          "pay_url": {
+            "title": "Pay Url",
+            "type": "string"
+          },
           "payment_in_progress": {
             "title": "Payment In Progress",
             "type": "boolean"
@@ -2354,6 +2375,7 @@
           "id",
           "code",
           "pay_code",
+          "pay_url",
           "business_day",
           "bill_to_user_id",
           "source_type",

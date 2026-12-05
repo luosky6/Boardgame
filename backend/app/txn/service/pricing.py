@@ -122,8 +122,14 @@ async def copy_version(
 
 
 async def publish_version(
-    session: AsyncSession, version_id: uuid.UUID, data: PublishIn, *, actor: Principal
+    session: AsyncSession,
+    version_id: uuid.UUID,
+    data: PublishIn,
+    *,
+    actor: Principal,
+    allow_past: bool = False,
 ) -> PricingVersionOut:
+    """发布草稿。allow_past 只给种子数据用（演示环境里已在计时的玩家也有价格），接口不开放。"""
     store = current_store_id()
     await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"txn.pricing:{store}"))))
     v = await _load(session, version_id, lock=True)
@@ -132,7 +138,7 @@ async def publish_version(
     if v.version != data.version:
         raise Conflict("TXN_VERSION_CONFLICT", "价格版本已被他人修改，请刷新后重试")
     start = clock.ensure_utc(data.effective_from)
-    if start < clock.now().replace(second=0, microsecond=0):
+    if not allow_past and start < clock.now().replace(second=0, microsecond=0):
         raise AppError("TXN_EFFECTIVE_IN_PAST", "生效时间不能早于现在")
     config = PricingConfig.model_validate(v.config)
     types = [str(t.id) for t in await str_service.list_table_types(session)]

@@ -119,7 +119,7 @@ async def test_http_mock_pay_flow():
         pid = r.json()["payment_id"]
         r = await c.post("/api/v1/txn/callbacks/wechat", content=b"{}")
         assert r.status_code == 401
-        r = await c.post(f"/_test/txn/mock-pay/{pid}")
+        r = await c.post(f"/api/v1/_dev/txn/mock-pay/{pid}")
         assert r.json() == {"ok": True}
         r = await c.get(f"/api/v1/txn/payments/{pid}")
         assert r.json()["order_status"] == "PAID"

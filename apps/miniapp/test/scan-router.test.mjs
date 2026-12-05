@@ -35,3 +35,10 @@ test('S3 盒子链接：/g/<token> 解析为桌游', () => {
   assert.equal(parseScan('https://store.example.com/g/短').kind, 'unknown')
   assert.equal(parseScan(`https://store.example.com/x/${TOKEN}`).kind, 'unknown')
 })
+
+test('S5a 订单码：/p/<支付码> 解析为支付', () => {
+  for (const url of [`http://localhost:8080/p/${TOKEN}`, `https://store.example.com/p/${TOKEN}/`, `/p/${TOKEN}`]) {
+    assert.deepEqual(parseScan(url), { kind: 'pay', code: TOKEN })
+  }
+  assert.equal(parseScan('https://store.example.com/p/短').kind, 'unknown')
+})

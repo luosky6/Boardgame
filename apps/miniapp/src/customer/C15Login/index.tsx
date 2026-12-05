@@ -49,7 +49,7 @@ export default function C15Login() {
           <Text>首次登录会自动创建账户，不需要手机号。</Text>
         </View>
         <View className='actions'>
-          <Button type='primary' loading={busy} disabled={busy} onClick={doLogin}>
+          <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={doLogin}>
             微信登录
           </Button>
         </View>
@@ -115,7 +115,7 @@ export default function C15Login() {
           value={avatar ?? user.avatar_url ?? ''}
           onInput={(e) => setAvatar(e.detail.value)}
         />
-        <Button type='primary' loading={busy} disabled={busy} onClick={save}>
+        <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={save}>
           保存
         </Button>
       </View>
