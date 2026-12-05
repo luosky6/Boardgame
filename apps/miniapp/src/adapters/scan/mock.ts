@@ -1,18 +1,29 @@
 import Taro from '@tarojs/taro'
 import type { ScanAdapter, ScanResult } from './index'
 
-/** 演示用码值：桌位和一份桌游实体（编号规则见 SPEC §6.4）。S3 改成读取种子数据。 */
-export const DEMO_CODES = ['T001', 'T002', 'G0001-V01-C001'] as const
-
+/**
+ * 模拟扫码：码值里的令牌是后端随机生成的，无法预置，所以从剪贴板或输入框读取。
+ * 用法：在后台复制桌位链接、邀请码或登录码文本，再在小程序里点"扫一扫"。
+ */
 const listeners = new Set<(r: ScanResult) => void>()
+
+async function readText(): Promise<string | null> {
+  const prompt = (globalThis as { prompt?: (msg: string) => string | null }).prompt
+  if (typeof prompt === 'function') {
+    const v = prompt('模拟扫码：粘贴码值（桌位链接、bg:login:…、bg:invite:…、bg:id:…）')
+    return v?.trim() || null
+  }
+  const clip = await Taro.getClipboardData()
+  return clip.data?.trim() || null
+}
 
 export const mockScan: ScanAdapter = {
   async scan() {
     try {
-      const res = await Taro.showActionSheet({ itemList: [...DEMO_CODES] })
-      return { type: 'qr', value: DEMO_CODES[res.tapIndex] }
+      const value = await readText()
+      return value ? { type: 'qr', value } : null
     } catch {
-      return null // 用户取消
+      return null // 用户取消或剪贴板不可读
     }
   },
   onNfc(cb) {

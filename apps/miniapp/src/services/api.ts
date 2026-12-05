@@ -1,0 +1,68 @@
+import { nav, request, storage } from '@/adapters'
+import { ROUTES } from '@/routes'
+
+/**
+ * 小程序访问后端的唯一入口：自动带令牌；写操作自动带幂等键；统一错误格式（api-conventions.md）。
+ * 401 表示会话失效：清掉本地令牌并回到登录页。
+ */
+export const TOKEN_KEY = 'session.token'
+
+export interface ApiErrorBody {
+  code: string
+  message: string
+  details?: Record<string, unknown>
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details: Record<string, unknown> = {}
+  ) {
+    super(message)
+  }
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export interface CallOptions {
+  method?: Method
+  body?: unknown
+  /** 签发令牌的接口不走幂等记录（api-conventions.md），传 false 不带幂等键 */
+  idempotent?: boolean
+  /** 401 时不跳登录页（登录页自己调用时用） */
+  quiet401?: boolean
+}
+
+export function newIdempotencyKey(): string {
+  const rand = () => Math.random().toString(16).slice(2, 10)
+  return `${Date.now().toString(16)}-${rand()}-${rand()}`
+}
+
+export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
+  const method = opts.method ?? 'GET'
+  const header: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = storage.get<string>(TOKEN_KEY)
+  if (token) header.Authorization = `Bearer ${token}`
+  if (method !== 'GET' && opts.idempotent !== false) header['Idempotency-Key'] = newIdempotencyKey()
+
+  let res
+  try {
+    res = await request<T | ApiErrorBody>(path, { method, data: opts.body, header })
+  } catch {
+    throw new ApiError(0, 'NETWORK', '网络不可用，请稍后重试')
+  }
+  if (res.status >= 200 && res.status < 300) return res.data as T
+
+  const body = (res.data ?? {}) as Partial<ApiErrorBody>
+  const err = new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.message ?? `请求失败（${res.status}）`, body.details ?? {})
+  if (res.status === 401 && !opts.quiet401) {
+    storage.set(TOKEN_KEY, '')
+    nav.reLaunch(ROUTES.customer.C15Login)
+  }
+  throw err
+}
+
+/** 页面里展示错误用 */
+export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : '操作失败，请重试')

@@ -5,12 +5,28 @@ export default defineAppConfig({
     {
       root: 'customer',
       name: 'customer',
-      pages: ['C01Home/index', 'C02Games/index', 'C10Party/index', 'C11Me/index']
+      pages: [
+        'C01Home/index',
+        'C02Games/index',
+        'C10Party/index',
+        'C11Me/index',
+        'C05Table/index',
+        'C15Login/index',
+        'InviteConfirm/index'
+      ]
     },
     {
       root: 'staff',
       name: 'staff',
-      pages: ['S01Tables/index', 'S05Games/index', 'S07Checkout/index', 'S09More/index', 'S08Messages/index']
+      pages: [
+        'S01Tables/index',
+        'S05Games/index',
+        'S07Checkout/index',
+        'S09More/index',
+        'S08Messages/index',
+        'AdminLoginConfirm/index',
+        'IdentityResult/index'
+      ]
     }
   ],
   window: {

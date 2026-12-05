@@ -1,0 +1,27 @@
+/**
+ * 扫码路由：把扫到的码值解析成"要打开的页面"。只打开页面，不触发任何业务操作（硬性规则 7）。
+ * 纯函数、无依赖，便于在 node 里直接测试（test/scan-router.test.mjs）。
+ *
+ * 码值格式：
+ * - 桌位标签：`{public_base_url}/t/<token>`（二维码和 NFC 相同，ADR 0006）
+ * - 后台登录：`bg:login:<qr>`；员工邀请：`bg:invite:<code>`；顾客身份码：`bg:id:<token>`
+ */
+export type ScanTarget =
+  | { kind: 'table'; token: string }
+  | { kind: 'adminLogin'; text: string }
+  | { kind: 'invite'; text: string }
+  | { kind: 'identity'; text: string }
+  | { kind: 'unknown'; text: string }
+
+const TOKEN = /^[A-Za-z0-9_-]{8,128}$/
+
+export function parseScan(raw: string): ScanTarget {
+  const text = raw.trim()
+  if (text.startsWith('bg:login:')) return { kind: 'adminLogin', text }
+  if (text.startsWith('bg:invite:')) return { kind: 'invite', text }
+  if (text.startsWith('bg:id:')) return { kind: 'identity', text }
+  // 桌位链接：只认路径 /t/<token>，忽略域名，查询串和片段不参与
+  const m = /^(?:https?:\/\/[^/?#]+)?\/t\/([^/?#]+)\/?(?:[?#].*)?$/.exec(text)
+  if (m && TOKEN.test(m[1])) return { kind: 'table', token: m[1] }
+  return { kind: 'unknown', text }
+}

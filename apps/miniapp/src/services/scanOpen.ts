@@ -1,0 +1,32 @@
+import { nav, scan, toast } from '@/adapters'
+import { ROUTES } from '@/routes'
+import { parseScan } from './scanRouter'
+
+/** 码值 → 打开对应页面。只打开页面，确认操作都在页面里由用户点按（硬性规则 7）。 */
+export function openScanned(value: string, isStaff: boolean) {
+  const target = parseScan(value)
+  const q = (text: string) => `?text=${encodeURIComponent(text)}`
+  switch (target.kind) {
+    case 'table':
+      nav.to(`${ROUTES.customer.C05Table}?token=${target.token}`)
+      return
+    case 'invite':
+      nav.to(ROUTES.customer.InviteConfirm + q(target.text))
+      return
+    case 'adminLogin':
+      if (!isStaff) return toast('只有门店员工可以登录后台')
+      nav.to(ROUTES.staff.AdminLoginConfirm + q(target.text))
+      return
+    case 'identity':
+      if (!isStaff) return toast('这是顾客身份码，请让店员扫描')
+      nav.to(ROUTES.staff.IdentityResult + q(target.text))
+      return
+    default:
+      toast('无法识别的码')
+  }
+}
+
+export async function scanAndOpen(isStaff: boolean) {
+  const res = await scan.scan()
+  if (res) openScanned(res.value, isStaff)
+}

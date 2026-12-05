@@ -5,4 +5,6 @@ export interface LoginResult {
 
 export interface AuthAdapter {
   login(): Promise<LoginResult>
+  /** 用户主动授权手机号，拿到一次性 code 交给后端换取；用户拒绝时返回 null */
+  getPhoneCode(): Promise<string | null>
 }
