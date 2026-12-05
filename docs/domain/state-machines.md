@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -129,6 +129,7 @@ stateDiagram-v2
 | 支付 | INITIATED | CONFIRMED | 服务端验签回调，或主动查询确认 | `PAYMENT_CONFIRMED` |
 | 支付 | INITIATED | FAILED / CLOSED | 支付失败或超时关闭 | — |
 | 支付 | — | CONFIRMED | 店员登记线下收款或美团券 `txn.payment.offline` | `PAYMENT_CONFIRMED` |
+| 支付 | — | CONFIRMED | 储值支付（顾客 C-07，或店员扫会员码），同一事务扣储值 | `PAYMENT_CONFIRMED` |
 
 - 已经有部分支付（例如储值已扣一部分）的订单不再过期。
 - 报价过期之前发起、过期之后才回调成功的支付，照常入账。
@@ -182,6 +183,18 @@ stateDiagram-v2
 所有类型都可以由店员手工关闭（DISMISSED），需填原因。
 
 "人数不符"不再由系统自动检测：玩家模型下，实际人数与玩家数不同时，店员直接加玩家或移除多余玩家。
+
+## 10a. 会员卡 `membership`（S5b）
+
+| 从 | 到 | 触发 | 事件 |
+|---|---|---|---|
+| — | ACTIVE | 会员卡订单付清（续费从最后一张同产品卡到期次日开始） | `MEMBERSHIP_ACTIVATED` |
+| ACTIVE | SUSPENDED | 店长停用，必须填原因 `mbr.product.manage` | `MEMBERSHIP_SUSPENDED` |
+| SUSPENDED | ACTIVE | 店长恢复，必须填原因；有效期不顺延 | `MEMBERSHIP_RESUMED` |
+| ACTIVE / SUSPENDED | REFUNDED | 退款（S5c） | — |
+
+- "已到期"不是状态：`valid_to_day` 早于营业日即视为到期，不能用于计费。
+- 停用期间不能用于计费；已核销的不受影响。
 
 ## 11. 之后的切片
 

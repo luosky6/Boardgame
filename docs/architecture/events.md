@@ -88,22 +88,27 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `QUOTE_CREATED` | order_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF), source_id, status, total_fen, seat_ids | — |
+| `QUOTE_CREATED` | order_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP), source_id, status, total_fen, seat_ids | — |
 | `ORDER_VOIDED` | order_id, reason | — |
 | `ORDER_ADJUSTED` | order_id, kind(DISCOUNT/ROUND_OFF/WAIVE), amount_fen(负数), total_fen（原因记在审计和订单行） | —（S5a） |
 | `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen | — |
 | `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
 | `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
 | `REFUND_ISSUED` | refund_id, order_id, amount_fen | MBR → 退款类会员处理（D5） |
 
 ### MBR 会员
 
+S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步调用 MBR 完成（不靠订阅 `ORDER_PAID`），下面的事件只用于通知和统计。
+
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `MEMBERSHIP_ACTIVATED` / `MEMBERSHIP_EXPIRED` | membership_id, user_id, product_id, valid_to | PLT → 通知 |
-| `ENTITLEMENT_REDEEMED` | redemption_id, membership_id, order_id, amount_fen | — |
-| `WALLET_POSTED` | ledger_id, account_id, type, amount_fen | — |
+| `MEMBERSHIP_ACTIVATED` | membership_id, product_id, benefit_version_id, valid_from_day, valid_to_day, order_id, renewal（user_id 在 entity_refs） | PLT → 通知（S9） |
+| `MEMBERSHIP_SUSPENDED` / `MEMBERSHIP_RESUMED` | membership_id（原因记审计） | — |
+| `ENTITLEMENT_REDEEMED` | membership_id, order_id, seat_id, business_day, amount_fen | — |
+| `WALLET_CHANGED` | type, bucket, amount_fen, ref_type, ref_id（entity_key `mbr.wallet:<账户>`，不含余额） | — |
+| `STUDENT_VERIFIED` / `STUDENT_REVOKED` | verification_id, valid_to / reason 记审计（user_id 在 entity_refs） | — |
+| `MEMBERSHIP_EXPIRED` | （按日期推导，暂不发布；S9 通知时再定） | — |
 
 ### RSV 预约与组局
 
