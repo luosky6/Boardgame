@@ -736,6 +736,287 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mbr/admin/memberships/{membership_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Membership */
+        post: operations["resume_membership_api_v1_mbr_admin_memberships__membership_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/memberships/{membership_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend Membership */
+        post: operations["suspend_membership_api_v1_mbr_admin_memberships__membership_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Products */
+        get: operations["admin_products_api_v1_mbr_admin_products_get"];
+        put?: never;
+        /** Create Product */
+        post: operations["create_product_api_v1_mbr_admin_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Product */
+        put: operations["update_product_api_v1_mbr_admin_products__product_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/products/{product_id}/benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Benefits */
+        get: operations["list_benefits_api_v1_mbr_admin_products__product_id__benefits_get"];
+        put?: never;
+        /** Add Benefit */
+        post: operations["add_benefit_api_v1_mbr_admin_products__product_id__benefits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/users/{user_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin User */
+        get: operations["admin_user_api_v1_mbr_admin_users__user_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/users/{user_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Ledger */
+        get: operations["admin_ledger_api_v1_mbr_admin_users__user_id__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/users/{user_id}/wallet-adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wallet Adjust */
+        post: operations["wallet_adjust_api_v1_mbr_admin_users__user_id__wallet_adjust_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/admin/wallet-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Wallet Settings */
+        get: operations["admin_wallet_settings_api_v1_mbr_admin_wallet_settings_get"];
+        /** Put Wallet Settings */
+        put: operations["put_wallet_settings_api_v1_mbr_admin_wallet_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/customers/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lookup
+         * @description 店员扫顾客会员码 → 会员面板（只识别身份，不触发任何操作，硬性规则 7）。
+         */
+        post: operations["lookup_api_v1_mbr_customers_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Panel */
+        get: operations["my_panel_api_v1_mbr_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Ledger */
+        get: operations["my_ledger_api_v1_mbr_me_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description C-12：在售的会员产品与当前权益。
+         */
+        get: operations["list_products_api_v1_mbr_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/students/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Student */
+        post: operations["verify_student_api_v1_mbr_students_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/students/{verification_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Student */
+        post: operations["revoke_student_api_v1_mbr_students__verification_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/wallet-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet Settings */
+        get: operations["wallet_settings_api_v1_mbr_wallet_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plt/audit": {
         parameters: {
             query?: never;
@@ -1376,6 +1657,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/member-pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Member Pricing */
+        get: operations["get_member_pricing_api_v1_txn_member_pricing_get"];
+        /**
+         * Put Member Pricing
+         * @description 会员价按谁算（billing-rules §4）：SEAT_USER 按玩家绑定的用户（默认）/ PAYER 按付款人。
+         */
+        put: operations["put_member_pricing_api_v1_txn_member_pricing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/membership-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Membership Order
+         * @description 购买会员卡：顾客为自己下单；店员代下时填 user_id（需 txn.payment.offline）。
+         */
+        post: operations["membership_order_api_v1_txn_membership_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/orders": {
         parameters: {
             query?: never;
@@ -1450,6 +1772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/orders/{order_id}/wallet-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff Wallet Payment
+         * @description 店员扫顾客动态会员码扣储值（S5b spec §4.6）。
+         */
+        post: operations["staff_wallet_payment_api_v1_txn_orders__order_id__wallet_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/pay/{pay_code}": {
         parameters: {
             query?: never;
@@ -1464,6 +1806,26 @@ export interface paths {
         get: operations["pay_view_api_v1_txn_pay__pay_code__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pay/{pay_code}/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Wallet
+         * @description C-07：用自己的储值支付。
+         */
+        post: operations["pay_wallet_api_v1_txn_pay__pay_code__wallet_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1584,6 +1946,23 @@ export interface paths {
         put?: never;
         /** Retire Pricing */
         post: operations["retire_pricing_api_v1_txn_pricing_versions__version_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/topup-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Topup Order */
+        post: operations["topup_order_api_v1_txn_topup_orders_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1726,6 +2105,64 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /** BenefitConfig */
+        BenefitConfig: {
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /**
+             * Discount For Others
+             * @default false
+             */
+            discount_for_others: boolean;
+            /**
+             * Include Overtime
+             * @default false
+             */
+            include_overtime: boolean;
+            /**
+             * Product Discount Pct
+             * @default 100
+             */
+            product_discount_pct: number;
+            /**
+             * Requires Student
+             * @default false
+             */
+            requires_student: boolean;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Stackable
+             * @default false
+             */
+            stackable: boolean;
+            /** Time Rules */
+            time_rules?: {
+                [key: string]: components["schemas"]["DayRules"];
+            };
+            /** Valid Days */
+            valid_days: number;
+        };
+        /** BenefitVersionOut */
+        BenefitVersionOut: {
+            config: components["schemas"]["BenefitConfig"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version No */
+            version_no: number;
+        };
         /**
          * BindIn
          * @description 店员扫顾客会员码绑定一个未绑定的玩家。
@@ -1842,6 +2279,8 @@ export interface components {
         CheckoutIn: {
             /** End Overrides */
             end_overrides?: components["schemas"]["EndOverride"][];
+            /** Payer Text */
+            payer_text?: string | null;
             /** Seat Ids */
             seat_ids: string[];
         };
@@ -1860,6 +2299,8 @@ export interface components {
              */
             id: string;
             order: components["schemas"]["OrderOut"];
+            /** Payer User Id */
+            payer_user_id: string | null;
             /**
              * Requested At
              * Format: date-time
@@ -2113,6 +2554,17 @@ export interface components {
              */
             open: string;
         };
+        /**
+         * DayRules
+         * @description 一个日类型的规则：默认规则，可按桌型 ID 覆盖。
+         */
+        DayRules: {
+            /** By Table Type */
+            by_table_type?: {
+                [key: string]: components["schemas"]["TimeRule"];
+            };
+            default?: components["schemas"]["TimeRule"];
+        };
         /** DebtLookupIn */
         DebtLookupIn: {
             /** Text */
@@ -2321,6 +2773,33 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** LedgerOut */
+        LedgerOut: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** Balance After Fen */
+            balance_after_fen: number;
+            /** Bucket */
+            bucket: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string | null;
+            /** Ref Id */
+            ref_id: string | null;
+            /** Ref Type */
+            ref_type: string | null;
+            /** Type */
+            type: string;
+        };
         /** LocationOut */
         LocationOut: {
             /**
@@ -2357,6 +2836,11 @@ export interface components {
             token: string;
             user: components["schemas"]["MeOut"];
         };
+        /** LookupIn */
+        LookupIn: {
+            /** Text */
+            text: string;
+        };
         /** MeOut */
         MeOut: {
             /** Avatar Url */
@@ -2387,6 +2871,88 @@ export interface components {
             show_in_companions: boolean;
             /** Version */
             version: number;
+        };
+        /**
+         * MemberPanel
+         * @description 顾客自己（C-11）或店员扫码看到的会员面板。
+         */
+        MemberPanel: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Memberships */
+            memberships: components["schemas"]["MembershipOut"][];
+            /** Nickname */
+            nickname: string | null;
+            student: components["schemas"]["StudentStatus"];
+            /** User Code */
+            user_code: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            wallet: components["schemas"]["WalletOut"];
+        };
+        /** MemberPricing */
+        MemberPricing: {
+            /**
+             * Identity
+             * @default SEAT_USER
+             * @enum {string}
+             */
+            identity: "SEAT_USER" | "PAYER";
+        };
+        /** MembershipOrderIn */
+        MembershipOrderIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** MembershipOut */
+        MembershipOut: {
+            benefit: components["schemas"]["BenefitConfig"];
+            /**
+             * Benefit Version Id
+             * Format: uuid
+             */
+            benefit_version_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** State */
+            state: string;
+            /** Status */
+            status: string;
+            /** Suspended Reason */
+            suspended_reason: string | null;
+            /** Used Today */
+            used_today: number;
+            /**
+             * Valid From Day
+             * Format: date
+             */
+            valid_from_day: string;
+            /**
+             * Valid To Day
+             * Format: date
+             */
+            valid_to_day: string;
         };
         /** MoveIn */
         MoveIn: {
@@ -2590,6 +3156,10 @@ export interface components {
             subtotal_fen: number;
             /** Total Fen */
             total_fen: number;
+            /** Wallet Discountable Fen */
+            wallet_discountable_fen: number;
+            /** Wallet Price Fen */
+            wallet_price_fen: number;
         };
         /**
          * Overtime
@@ -2653,6 +3223,8 @@ export interface components {
             kind: string;
             /** Lines */
             lines: components["schemas"]["PayLineOut"][];
+            /** My Wallet Fen */
+            my_wallet_fen: number;
             /** Paid Fen */
             paid_fen: number;
             /** Quote Expires At */
@@ -2666,6 +3238,10 @@ export interface components {
             status: string;
             /** Total Fen */
             total_fen: number;
+            /** Wallet Allowed */
+            wallet_allowed: boolean;
+            /** Wallet Price Fen */
+            wallet_price_fen: number;
         };
         /** PaymentOut */
         PaymentOut: {
@@ -2772,6 +3348,74 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ProductIn */
+        ProductIn: {
+            benefit: components["schemas"]["BenefitConfig"];
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+        };
+        /** ProductOut */
+        ProductOut: {
+            benefit: components["schemas"]["BenefitConfig"];
+            /**
+             * Benefit Version Id
+             * Format: uuid
+             */
+            benefit_version_id: string;
+            /** Code */
+            code: string;
+            /** Current Version No */
+            current_version_no: number;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /** Sort */
+            sort: number;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+        };
+        /** ProductUpdate */
+        ProductUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Price Fen */
+            price_fen: number;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ON_SALE" | "OFF_SALE";
+            /** Version */
+            version: number;
+        };
         /** PublishIn */
         PublishIn: {
             /**
@@ -2791,6 +3435,11 @@ export interface components {
             cap_fen?: number | null;
             /** Hourly Fen */
             hourly_fen: number;
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
         };
         /**
          * RegisterIn
@@ -3183,6 +3832,30 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** StudentStatus */
+        StudentStatus: {
+            /** Id */
+            id: string | null;
+            /** Valid */
+            valid: boolean;
+            /** Valid To */
+            valid_to: string | null;
+            /** Verified At */
+            verified_at: string | null;
+        };
+        /** StudentVerifyIn */
+        StudentVerifyIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Valid To
+             * Format: date
+             */
+            valid_to: string;
+        };
         /**
          * SwapIn
          * @description 调换同一桌位会话里两个计费中玩家的绑定。
@@ -3503,6 +4176,30 @@ export interface components {
              */
             status: "PENDING" | "SCANNED" | "CONFIRMED" | "CLAIMED" | "REJECTED" | "EXPIRED";
         };
+        /** Tier */
+        Tier: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Bonus Fen
+             * @default 0
+             */
+            bonus_fen: number;
+        };
+        /**
+         * TimeRule
+         * @description 时长费规则：FREE 免时长费 / DISCOUNT 打折（rate_pct = 实付比例，90 = 9 折）/ NONE 不适用。
+         */
+        TimeRule: {
+            /**
+             * Mode
+             * @default NONE
+             * @enum {string}
+             */
+            mode: "FREE" | "DISCOUNT" | "NONE";
+            /** Rate Pct */
+            rate_pct?: number | null;
+        };
         /** TitleBrief */
         TitleBrief: {
             /**
@@ -3692,6 +4389,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** TopupOrderIn */
+        TopupOrderIn: {
+            /** Amount Fen */
+            amount_fen: number;
+            /** User Id */
+            user_id?: string | null;
+        };
         /** TutorialLink */
         TutorialLink: {
             /** Title */
@@ -3769,6 +4473,75 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** WalletAdjustIn */
+        WalletAdjustIn: {
+            /** Amount Fen */
+            amount_fen: number;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "PRINCIPAL" | "BONUS";
+            /** Reason */
+            reason: string;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /** Bonus Fen */
+            bonus_fen: number;
+            /** Principal Fen */
+            principal_fen: number;
+            /** Total Fen */
+            total_fen: number;
+        };
+        /**
+         * WalletPayIn
+         * @description 店员扫顾客动态会员码扣储值。
+         */
+        WalletPayIn: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * WalletSettings
+         * @description 储值规则（plt 配置 key = mbr.wallet）。
+         */
+        WalletSettings: {
+            /**
+             * Allow Custom
+             * @default false
+             */
+            allow_custom: boolean;
+            /**
+             * Custom Max Fen
+             * @default 500000
+             */
+            custom_max_fen: number;
+            /**
+             * Custom Min Fen
+             * @default 100
+             */
+            custom_min_fen: number;
+            /**
+             * Deduct Order
+             * @default PROPORTIONAL
+             * @enum {string}
+             */
+            deduct_order: "PROPORTIONAL" | "PRINCIPAL_FIRST" | "BONUS_FIRST";
+            /**
+             * Pay Discount Pct
+             * @default 100
+             */
+            pay_discount_pct: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Tiers */
+            tiers?: components["schemas"]["Tier"][];
         };
         /**
          * WeeklyHours
@@ -5251,6 +6024,594 @@ export interface operations {
             };
         };
     };
+    resume_membership_api_v1_mbr_admin_memberships__membership_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspend_membership_api_v1_mbr_admin_memberships__membership_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_products_api_v1_mbr_admin_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+        };
+    };
+    create_product_api_v1_mbr_admin_products_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_v1_mbr_admin_products__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_benefits_api_v1_mbr_admin_products__product_id__benefits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitVersionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_benefit_api_v1_mbr_admin_products__product_id__benefits_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenefitConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_user_api_v1_mbr_admin_users__user_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ledger_api_v1_mbr_admin_users__user_id__ledger_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wallet_adjust_api_v1_mbr_admin_users__user_id__wallet_adjust_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_wallet_settings_api_v1_mbr_admin_wallet_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletSettings"];
+                };
+            };
+        };
+    };
+    put_wallet_settings_api_v1_mbr_admin_wallet_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_api_v1_mbr_customers_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_panel_api_v1_mbr_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPanel"];
+                };
+            };
+        };
+    };
+    my_ledger_api_v1_mbr_me_ledger_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_mbr_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+        };
+    };
+    verify_student_api_v1_mbr_students_verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_student_api_v1_mbr_students__verification_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wallet_settings_api_v1_mbr_wallet_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletSettings"];
+                };
+            };
+        };
+    };
     audit_log_api_v1_plt_audit_get: {
         parameters: {
             query?: {
@@ -6527,6 +7888,96 @@ export interface operations {
             };
         };
     };
+    get_member_pricing_api_v1_txn_member_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPricing"];
+                };
+            };
+        };
+    };
+    put_member_pricing_api_v1_txn_member_pricing_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberPricing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPricing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    membership_order_api_v1_txn_membership_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_orders_api_v1_txn_orders_get: {
         parameters: {
             query?: {
@@ -6666,10 +8117,80 @@ export interface operations {
             };
         };
     };
+    staff_wallet_payment_api_v1_txn_orders__order_id__wallet_payments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletPayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pay_view_api_v1_txn_pay__pay_code__get: {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                pay_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_wallet_api_v1_txn_pay__pay_code__wallet_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 pay_code: string;
             };
@@ -6943,6 +8464,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PricingVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    topup_order_api_v1_txn_topup_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopupOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
                 };
             };
             /** @description Validation Error */

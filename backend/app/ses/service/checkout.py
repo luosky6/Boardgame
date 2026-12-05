@@ -16,6 +16,7 @@ from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.iam import service as iam_service
 from app.plt.service import audit
 from app.ses.models import (
     ACTIVE,
@@ -183,6 +184,7 @@ async def checkout_out(session: AsyncSession, co: Checkout) -> CheckoutOut:
         status=co.status,  # type: ignore[arg-type]
         requested_at=co.requested_at,
         completed_at=co.completed_at,
+        payer_user_id=co.payer_user_id,
         cancelled_at=co.cancelled_at,
         seats=seats_out,
         order=await txn.get_order(session, co.order_id),
@@ -244,16 +246,26 @@ async def start_checkout(
         if o is not None:
             _check_end(seat, o.ended_at, now)
         ends[seat.id] = o.ended_at if o is not None else now
+    payer = (
+        (await iam_service.identify_by_code(session, data.payer_text)).id
+        if data.payer_text
+        else None
+    )
     co = Checkout(
         id=new_id(),
         store_id=current_store_id(),
         status=CHECKOUT_OPEN,
         initiated_by=actor.staff_id,
+        payer_user_id=payer,
         requested_at=now,
         version=1,
     )
     order = await txn.quote(
-        session, checkout_id=co.id, items=await _items(session, seats, ends), actor=actor
+        session,
+        checkout_id=co.id,
+        items=await _items(session, seats, ends),
+        actor=actor,
+        payer_user_id=payer,
     )
     co.order_id = order.id
     session.add(co)
@@ -389,7 +401,11 @@ async def renew_quote(
     ends = {s.id: overrides.get(s.id) or now for s in seats}
     old_order = co.order_id
     order = await txn.quote(
-        session, checkout_id=co.id, items=await _items(session, seats, ends), actor=actor
+        session,
+        checkout_id=co.id,
+        items=await _items(session, seats, ends),
+        actor=actor,
+        payer_user_id=co.payer_user_id,
     )
     co.order_id = order.id
     co.version += 1

@@ -46,6 +46,13 @@ SELF = {
     "GET /api/v1/txn/pay/{pay_code}",
     "POST /api/v1/txn/pay/{pay_code}/wechat",
     "GET /api/v1/txn/payments/{payment_id}",
+    "POST /api/v1/txn/pay/{pay_code}/wallet",
+    "POST /api/v1/txn/membership-orders",
+    "POST /api/v1/txn/topup-orders",
+    "GET /api/v1/mbr/products",
+    "GET /api/v1/mbr/wallet-settings",
+    "GET /api/v1/mbr/me",
+    "GET /api/v1/mbr/me/ledger",
 }
 
 

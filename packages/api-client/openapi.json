@@ -240,6 +240,110 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "BenefitConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_limit": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Limit"
+          },
+          "discount_for_others": {
+            "default": false,
+            "title": "Discount For Others",
+            "type": "boolean"
+          },
+          "include_overtime": {
+            "default": false,
+            "title": "Include Overtime",
+            "type": "boolean"
+          },
+          "product_discount_pct": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Product Discount Pct",
+            "type": "integer"
+          },
+          "requires_student": {
+            "default": false,
+            "title": "Requires Student",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "stackable": {
+            "default": false,
+            "title": "Stackable",
+            "type": "boolean"
+          },
+          "time_rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DayRules"
+            },
+            "propertyNames": {
+              "enum": [
+                "WORKDAY",
+                "HOLIDAY"
+              ]
+            },
+            "title": "Time Rules",
+            "type": "object"
+          },
+          "valid_days": {
+            "maximum": 3660.0,
+            "minimum": 1.0,
+            "title": "Valid Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valid_days"
+        ],
+        "title": "BenefitConfig",
+        "type": "object"
+      },
+      "BenefitVersionOut": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/BenefitConfig"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "config",
+          "created_at"
+        ],
+        "title": "BenefitVersionOut",
+        "type": "object"
+      },
       "BindIn": {
         "description": "店员扫顾客会员码绑定一个未绑定的玩家。",
         "properties": {
@@ -526,6 +630,18 @@
             "title": "End Overrides",
             "type": "array"
           },
+          "payer_text": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payer Text"
+          },
           "seat_ids": {
             "items": {
               "format": "uuid",
@@ -578,6 +694,18 @@
           "order": {
             "$ref": "#/components/schemas/OrderOut"
           },
+          "payer_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payer User Id"
+          },
           "requested_at": {
             "format": "date-time",
             "title": "Requested At",
@@ -611,6 +739,7 @@
           "requested_at",
           "completed_at",
           "cancelled_at",
+          "payer_user_id",
           "seats",
           "order",
           "server_time"
@@ -1223,6 +1352,24 @@
         "title": "DayHours",
         "type": "object"
       },
+      "DayRules": {
+        "additionalProperties": false,
+        "description": "一个日类型的规则：默认规则，可按桌型 ID 覆盖。",
+        "properties": {
+          "by_table_type": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TimeRule"
+            },
+            "title": "By Table Type",
+            "type": "object"
+          },
+          "default": {
+            "$ref": "#/components/schemas/TimeRule"
+          }
+        },
+        "title": "DayRules",
+        "type": "object"
+      },
       "DebtLookupIn": {
         "properties": {
           "text": {
@@ -1750,6 +1897,83 @@
         "title": "InviteOut",
         "type": "object"
       },
+      "LedgerOut": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "balance_after_fen": {
+            "title": "Balance After Fen",
+            "type": "integer"
+          },
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          },
+          "ref_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Type"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "bucket",
+          "amount_fen",
+          "balance_after_fen",
+          "ref_type",
+          "ref_id",
+          "reason",
+          "created_at"
+        ],
+        "title": "LedgerOut",
+        "type": "object"
+      },
       "LocationOut": {
         "properties": {
           "from_at": {
@@ -1846,6 +2070,21 @@
           "staff"
         ],
         "title": "LoginOut",
+        "type": "object"
+      },
+      "LookupIn": {
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "LookupIn",
         "type": "object"
       },
       "MeOut": {
@@ -1954,6 +2193,176 @@
           "version"
         ],
         "title": "MeUpdate",
+        "type": "object"
+      },
+      "MemberPanel": {
+        "description": "顾客自己（C-11）或店员扫码看到的会员面板。",
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/MembershipOut"
+            },
+            "title": "Memberships",
+            "type": "array"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentStatus"
+          },
+          "user_code": {
+            "title": "User Code",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/WalletOut"
+          }
+        },
+        "required": [
+          "user_id",
+          "user_code",
+          "nickname",
+          "business_day",
+          "memberships",
+          "wallet",
+          "student"
+        ],
+        "title": "MemberPanel",
+        "type": "object"
+      },
+      "MemberPricing": {
+        "additionalProperties": false,
+        "properties": {
+          "identity": {
+            "default": "SEAT_USER",
+            "enum": [
+              "SEAT_USER",
+              "PAYER"
+            ],
+            "title": "Identity",
+            "type": "string"
+          }
+        },
+        "title": "MemberPricing",
+        "type": "object"
+      },
+      "MembershipOrderIn": {
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "MembershipOrderIn",
+        "type": "object"
+      },
+      "MembershipOut": {
+        "properties": {
+          "benefit": {
+            "$ref": "#/components/schemas/BenefitConfig"
+          },
+          "benefit_version_id": {
+            "format": "uuid",
+            "title": "Benefit Version Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suspended_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspended Reason"
+          },
+          "used_today": {
+            "title": "Used Today",
+            "type": "integer"
+          },
+          "valid_from_day": {
+            "format": "date",
+            "title": "Valid From Day",
+            "type": "string"
+          },
+          "valid_to_day": {
+            "format": "date",
+            "title": "Valid To Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "product_name",
+          "benefit_version_id",
+          "benefit",
+          "valid_from_day",
+          "valid_to_day",
+          "status",
+          "state",
+          "used_today",
+          "suspended_reason"
+        ],
+        "title": "MembershipOut",
         "type": "object"
       },
       "MoveIn": {
@@ -2369,6 +2778,14 @@
           "total_fen": {
             "title": "Total Fen",
             "type": "integer"
+          },
+          "wallet_discountable_fen": {
+            "title": "Wallet Discountable Fen",
+            "type": "integer"
+          },
+          "wallet_price_fen": {
+            "title": "Wallet Price Fen",
+            "type": "integer"
           }
         },
         "required": [
@@ -2386,6 +2803,8 @@
           "total_fen",
           "paid_fen",
           "due_fen",
+          "wallet_discountable_fen",
+          "wallet_price_fen",
           "quote_expires_at",
           "expired",
           "overpaid",
@@ -2510,6 +2929,10 @@
             "title": "Lines",
             "type": "array"
           },
+          "my_wallet_fen": {
+            "title": "My Wallet Fen",
+            "type": "integer"
+          },
           "paid_fen": {
             "title": "Paid Fen",
             "type": "integer"
@@ -2538,6 +2961,14 @@
           "total_fen": {
             "title": "Total Fen",
             "type": "integer"
+          },
+          "wallet_allowed": {
+            "title": "Wallet Allowed",
+            "type": "boolean"
+          },
+          "wallet_price_fen": {
+            "title": "Wallet Price Fen",
+            "type": "integer"
           }
         },
         "required": [
@@ -2547,6 +2978,9 @@
           "total_fen",
           "paid_fen",
           "due_fen",
+          "wallet_allowed",
+          "wallet_price_fen",
+          "my_wallet_fen",
           "quote_expires_at",
           "expired",
           "lines",
@@ -2803,6 +3237,175 @@
         "title": "PricingVersionUpdate",
         "type": "object"
       },
+      "ProductIn": {
+        "properties": {
+          "benefit": {
+            "$ref": "#/components/schemas/BenefitConfig"
+          },
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "default": 0,
+            "title": "Sort",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price_fen",
+          "benefit"
+        ],
+        "title": "ProductIn",
+        "type": "object"
+      },
+      "ProductOut": {
+        "properties": {
+          "benefit": {
+            "$ref": "#/components/schemas/BenefitConfig"
+          },
+          "benefit_version_id": {
+            "format": "uuid",
+            "title": "Benefit Version Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "current_version_no": {
+            "title": "Current Version No",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "price_fen",
+          "status",
+          "sort",
+          "description",
+          "current_version_no",
+          "benefit",
+          "benefit_version_id",
+          "version"
+        ],
+        "title": "ProductOut",
+        "type": "object"
+      },
+      "ProductUpdate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_fen": {
+            "title": "Price Fen",
+            "type": "integer"
+          },
+          "sort": {
+            "default": 0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ON_SALE",
+              "OFF_SALE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "price_fen",
+          "status",
+          "version"
+        ],
+        "title": "ProductUpdate",
+        "type": "object"
+      },
       "PublishIn": {
         "properties": {
           "effective_from": {
@@ -2848,6 +3451,21 @@
           "hourly_fen"
         ],
         "title": "Rate",
+        "type": "object"
+      },
+      "ReasonIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn",
         "type": "object"
       },
       "RegisterIn": {
@@ -3810,6 +4428,78 @@
         "title": "StoreUpdate",
         "type": "object"
       },
+      "StudentStatus": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "valid",
+          "valid_to",
+          "verified_at"
+        ],
+        "title": "StudentStatus",
+        "type": "object"
+      },
+      "StudentVerifyIn": {
+        "properties": {
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "valid_to": {
+            "format": "date",
+            "title": "Valid To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "valid_to"
+        ],
+        "title": "StudentVerifyIn",
+        "type": "object"
+      },
       "SwapIn": {
         "description": "调换同一桌位会话里两个计费中玩家的绑定。",
         "properties": {
@@ -4571,6 +5261,58 @@
         "title": "TicketStatusOut",
         "type": "object"
       },
+      "Tier": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_fen": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "bonus_fen": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Bonus Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_fen"
+        ],
+        "title": "Tier",
+        "type": "object"
+      },
+      "TimeRule": {
+        "additionalProperties": false,
+        "description": "时长费规则：FREE 免时长费 / DISCOUNT 打折（rate_pct = 实付比例，90 = 9 折）/ NONE 不适用。",
+        "properties": {
+          "mode": {
+            "default": "NONE",
+            "enum": [
+              "FREE",
+              "DISCOUNT",
+              "NONE"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          }
+        },
+        "title": "TimeRule",
+        "type": "object"
+      },
       "TitleBrief": {
         "properties": {
           "available_count": {
@@ -5117,6 +5859,31 @@
         "title": "TitleUpdate",
         "type": "object"
       },
+      "TopupOrderIn": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "amount_fen"
+        ],
+        "title": "TopupOrderIn",
+        "type": "object"
+      },
       "TutorialLink": {
         "properties": {
           "title": {
@@ -5318,6 +6085,130 @@
           "started_at"
         ],
         "title": "VisitorOut",
+        "type": "object"
+      },
+      "WalletAdjustIn": {
+        "properties": {
+          "amount_fen": {
+            "title": "Amount Fen",
+            "type": "integer"
+          },
+          "bucket": {
+            "enum": [
+              "PRINCIPAL",
+              "BONUS"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket",
+          "amount_fen",
+          "reason"
+        ],
+        "title": "WalletAdjustIn",
+        "type": "object"
+      },
+      "WalletOut": {
+        "properties": {
+          "bonus_fen": {
+            "title": "Bonus Fen",
+            "type": "integer"
+          },
+          "principal_fen": {
+            "title": "Principal Fen",
+            "type": "integer"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "principal_fen",
+          "bonus_fen",
+          "total_fen"
+        ],
+        "title": "WalletOut",
+        "type": "object"
+      },
+      "WalletPayIn": {
+        "description": "店员扫顾客动态会员码扣储值。",
+        "properties": {
+          "text": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WalletPayIn",
+        "type": "object"
+      },
+      "WalletSettings": {
+        "additionalProperties": false,
+        "description": "储值规则（plt 配置 key = mbr.wallet）。",
+        "properties": {
+          "allow_custom": {
+            "default": false,
+            "title": "Allow Custom",
+            "type": "boolean"
+          },
+          "custom_max_fen": {
+            "default": 500000,
+            "exclusiveMinimum": 0.0,
+            "title": "Custom Max Fen",
+            "type": "integer"
+          },
+          "custom_min_fen": {
+            "default": 100,
+            "exclusiveMinimum": 0.0,
+            "title": "Custom Min Fen",
+            "type": "integer"
+          },
+          "deduct_order": {
+            "default": "PROPORTIONAL",
+            "enum": [
+              "PROPORTIONAL",
+              "PRINCIPAL_FIRST",
+              "BONUS_FIRST"
+            ],
+            "title": "Deduct Order",
+            "type": "string"
+          },
+          "pay_discount_pct": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Pay Discount Pct",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/Tier"
+            },
+            "maxItems": 20,
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "title": "WalletSettings",
         "type": "object"
       },
       "WeeklyHours": {
@@ -7843,6 +8734,987 @@
         ]
       }
     },
+    "/api/v1/mbr/admin/memberships/{membership_id}/resume": {
+      "post": {
+        "operationId": "resume_membership_api_v1_mbr_admin_memberships__membership_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPanel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Membership",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/memberships/{membership_id}/suspend": {
+      "post": {
+        "operationId": "suspend_membership_api_v1_mbr_admin_memberships__membership_id__suspend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPanel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suspend Membership",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/products": {
+      "get": {
+        "operationId": "admin_products_api_v1_mbr_admin_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "title": "Response Admin Products Api V1 Mbr Admin Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Products",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "post": {
+        "operationId": "create_product_api_v1_mbr_admin_products_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Product",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/products/{product_id}": {
+      "put": {
+        "operationId": "update_product_api_v1_mbr_admin_products__product_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Product",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/products/{product_id}/benefits": {
+      "get": {
+        "operationId": "list_benefits_api_v1_mbr_admin_products__product_id__benefits_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BenefitVersionOut"
+                  },
+                  "title": "Response List Benefits Api V1 Mbr Admin Products  Product Id  Benefits Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Benefits",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "post": {
+        "operationId": "add_benefit_api_v1_mbr_admin_products__product_id__benefits_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenefitConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Benefit",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/users/{user_code}": {
+      "get": {
+        "operationId": "admin_user_api_v1_mbr_admin_users__user_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_code",
+            "required": true,
+            "schema": {
+              "title": "User Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPanel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin User",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/users/{user_id}/ledger": {
+      "get": {
+        "operationId": "admin_ledger_api_v1_mbr_admin_users__user_id__ledger_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerOut"
+                  },
+                  "title": "Response Admin Ledger Api V1 Mbr Admin Users  User Id  Ledger Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ledger",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/users/{user_id}/wallet-adjust": {
+      "post": {
+        "operationId": "wallet_adjust_api_v1_mbr_admin_users__user_id__wallet_adjust_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletAdjustIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wallet Adjust",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/admin/wallet-settings": {
+      "get": {
+        "operationId": "admin_wallet_settings_api_v1_mbr_admin_wallet_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Wallet Settings",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "put": {
+        "operationId": "put_wallet_settings_api_v1_mbr_admin_wallet_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Wallet Settings",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/customers/lookup": {
+      "post": {
+        "description": "店员扫顾客会员码 → 会员面板（只识别身份，不触发任何操作，硬性规则 7）。",
+        "operationId": "lookup_api_v1_mbr_customers_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPanel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lookup",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me": {
+      "get": {
+        "operationId": "my_panel_api_v1_mbr_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPanel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Panel",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/ledger": {
+      "get": {
+        "operationId": "my_ledger_api_v1_mbr_me_ledger_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerOut"
+                  },
+                  "title": "Response My Ledger Api V1 Mbr Me Ledger Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Ledger",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/products": {
+      "get": {
+        "description": "C-12：在售的会员产品与当前权益。",
+        "operationId": "list_products_api_v1_mbr_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "title": "Response List Products Api V1 Mbr Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Products",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/students/verify": {
+      "post": {
+        "operationId": "verify_student_api_v1_mbr_students_verify_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Student",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/students/{verification_id}/revoke": {
+      "post": {
+        "operationId": "revoke_student_api_v1_mbr_students__verification_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "verification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Verification Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Student",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/wallet-settings": {
+      "get": {
+        "operationId": "wallet_settings_api_v1_mbr_wallet_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wallet Settings",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
     "/api/v1/plt/audit": {
       "get": {
         "description": "审计日志查询（PLT-01）。",
@@ -10037,6 +11909,147 @@
         ]
       }
     },
+    "/api/v1/txn/member-pricing": {
+      "get": {
+        "operationId": "get_member_pricing_api_v1_txn_member_pricing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPricing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Member Pricing",
+        "tags": [
+          "txn"
+        ]
+      },
+      "put": {
+        "description": "会员价按谁算（billing-rules §4）：SEAT_USER 按玩家绑定的用户（默认）/ PAYER 按付款人。",
+        "operationId": "put_member_pricing_api_v1_txn_member_pricing_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberPricing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPricing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Member Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/membership-orders": {
+      "post": {
+        "description": "购买会员卡：顾客为自己下单；店员代下时填 user_id（需 txn.payment.offline）。",
+        "operationId": "membership_order_api_v1_txn_membership_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Membership Order",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
     "/api/v1/txn/orders": {
       "get": {
         "operationId": "list_orders_api_v1_txn_orders_get",
@@ -10321,6 +12334,77 @@
         ]
       }
     },
+    "/api/v1/txn/orders/{order_id}/wallet-payments": {
+      "post": {
+        "description": "店员扫顾客动态会员码扣储值（S5b spec §4.6）。",
+        "operationId": "staff_wallet_payment_api_v1_txn_orders__order_id__wallet_payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletPayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Staff Wallet Payment",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
     "/api/v1/txn/pay/{pay_code}": {
       "get": {
         "description": "C-07：扫订单码打开。欠款订单只有欠款人本人能看到。",
@@ -10359,6 +12443,66 @@
           }
         },
         "summary": "Pay View",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/pay/{pay_code}/wallet": {
+      "post": {
+        "description": "C-07：用自己的储值支付。",
+        "operationId": "pay_wallet_api_v1_txn_pay__pay_code__wallet_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pay_code",
+            "required": true,
+            "schema": {
+              "title": "Pay Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pay Wallet",
         "tags": [
           "txn"
         ]
@@ -10804,6 +12948,66 @@
           }
         },
         "summary": "Retire Pricing",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/topup-orders": {
+      "post": {
+        "operationId": "topup_order_api_v1_txn_topup_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopupOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Topup Order",
         "tags": [
           "txn"
         ]

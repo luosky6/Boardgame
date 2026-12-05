@@ -235,3 +235,23 @@ def seat_fee(
             result.overtime_fen = Fraction(config.overtime.fixed_fen)
     result.amount_fen = _round(result.normal_fee + result.overtime_fen)
     return result
+
+
+def benefit_amount(fee: SeatFee, pay_pcts: list[int], overtime_pay_pct: int) -> int:
+    """会员权益的优惠金额（S5b spec §4.5 第 2 步）。
+
+    - pay_pcts[i]：第 i 段顾客要付的百分比（免费 0、不适用 100、9 折 90），与 fee.segments 对齐。
+    - 正常时长费（封顶之后）按各段"分钟 × 单价"的占比分到各段，再分别套用规则。
+    - 加班费按 overtime_pay_pct 优惠（不含加班时传 100）。
+    - 合计只舍入一次，不超过该玩家的时长费。
+    """
+    if len(pay_pcts) != len(fee.segments):
+        raise ValueError("pay_pcts 必须与分段一一对应")
+    weights = [f.minutes * f.hourly_fen for f in fee.segments]
+    total_w = sum(weights)
+    off = Fraction(0)
+    if total_w > 0:
+        for w, pct in zip(weights, pay_pcts, strict=True):
+            off += fee.normal_fee * Fraction(w, total_w) * Fraction(100 - pct, 100)
+    off += fee.overtime_fen * Fraction(100 - overtime_pay_pct, 100)
+    return min(_round(off), fee.amount_fen)

@@ -5,6 +5,7 @@
 """
 
 import uuid
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
@@ -19,20 +20,25 @@ from app.core.ids import new_id
 from app.core.money import round_half_up
 from app.core.store import current_store_id
 from app.core.tokens import new_token
+from app.mbr import service as mbr
 from app.plt.service import audit, events
 from app.str import service as str_service
 from app.txn.models import (
     CONFIRMED,
     INITIATED,
     LINE_ADJUSTMENT,
+    LINE_REDEMPTION,
     LINE_SEAT_TIME,
+    LINE_WALLET_DISCOUNT,
     OUTSTANDING,
     PAID,
     PAYABLE,
     QUOTED,
     SRC_CHECKOUT,
     SRC_SEAT_DEBT,
+    SRC_TOPUP,
     SRC_WRITE_OFF,
+    TIME_SOURCES,
     VOIDED,
     WRITTEN_OFF,
     OrderLine,
@@ -50,7 +56,9 @@ from app.txn.schemas import (
     PaymentOut,
     SeatQuoteItem,
 )
+from app.txn.service import benefits
 from app.txn.service import pricing as pricing_service
+from app.txn.service.benefits import PricedSeat
 
 
 def entity_key(order_id: uuid.UUID) -> str:
@@ -117,6 +125,42 @@ def pay_url(pay_code: str) -> str:
     return f"{get_settings().public_base_url.rstrip('/')}/p/{pay_code}"
 
 
+async def discountable_fen(session: AsyncSession, order: SalesOrder) -> int:
+    """可享受储值支付折扣的金额（spec §4.6）：时长费订单里，没用卡或所用卡可叠加的玩家的
+
+    （时长费 − 会员优惠），扣掉已有的储值折扣，不超过未付金额。
+    """
+    if order.source_type not in TIME_SOURCES:
+        return 0
+    lines = list(
+        (await session.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars()
+    )
+    seat_amount = {x.ref_id: x.amount_fen for x in lines if x.kind == LINE_SEAT_TIME}
+    for x in lines:
+        if x.kind == LINE_REDEMPTION:
+            sid = uuid.UUID(x.snapshot["seat_id"])
+            if x.snapshot.get("stackable"):
+                seat_amount[sid] += x.amount_fen
+            else:
+                seat_amount.pop(sid, None)
+    base = sum(seat_amount.values())
+    # 已经享受过储值折扣的原价部分（折扣行快照里记了覆盖的原价）
+    base -= sum(
+        int(x.snapshot.get("covered_fen", 0)) for x in lines if x.kind == LINE_WALLET_DISCOUNT
+    )
+    return max(0, min(base, order.total_fen - order.paid_fen))
+
+
+async def wallet_price(session: AsyncSession, order: SalesOrder) -> tuple[int, int]:
+    """（可打折金额, 用储值付清时的应付）。"""
+    due = max(order.total_fen - order.paid_fen, 0) if order.status in PAYABLE else 0
+    if order.source_type == SRC_TOPUP or due == 0:
+        return 0, due
+    pct = (await mbr.get_settings(session)).pay_discount_pct
+    e = await discountable_fen(session, order)
+    return e, due - e + round_half_up(Fraction(e * pct, 100))
+
+
 async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
     lines = (
         await session.execute(
@@ -131,6 +175,7 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
         )
     ).scalars()
     now = clock.now()
+    wallet = await wallet_price(session, order)
     return OrderOut(
         id=order.id,
         code=order.code,
@@ -150,6 +195,8 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
         expired=is_expired(order, now),
         overpaid=order.overpaid,
         payment_in_progress=await has_initiated_payment(session, order.id),
+        wallet_discountable_fen=wallet[0],
+        wallet_price_fen=wallet[1],
         created_at=order.created_at,
         paid_at=order.paid_at,
         lines=[OrderLineOut.model_validate(x) for x in lines],
@@ -219,10 +266,20 @@ async def _next_code(session: AsyncSession, day: date) -> str:
     return f"O{day:%Y%m%d}-{(count or 0) + 1:04d}"
 
 
+@dataclass
+class _Priced:
+    version_id: uuid.UUID
+    snapshot: dict[str, object]
+    minutes: int
+    amount_fen: int
+    description: str
+    seat: PricedSeat
+
+
 async def _price_item(
     session: AsyncSession, item: SeatQuoteItem, type_cache: dict[uuid.UUID, str]
-) -> tuple[uuid.UUID, dict[str, object], int, int, str]:
-    """一个玩家的时长费：返回（价格版本、快照、计费分钟、金额、描述）。"""
+) -> _Priced:
+    """一个玩家的时长费原价。"""
     if not item.segments:
         raise AppError("TXN_NO_SEGMENTS", "玩家没有计费时段")
     start = item.segments[0].start
@@ -240,11 +297,12 @@ async def _price_item(
                 (await str_service.get_table(session, s.table_id)).table_type_id
             )
         segs.append(Segment(type_cache[s.table_id], s.start, s.end))
+    day_type = day_type_of(day, holidays)
     try:
         fee = seat_fee(
             segs,
             config=config,
-            day_type=day_type_of(day, holidays),
+            day_type=day_type,
             close_at=hours[1] if hours else None,
         )
     except PricingError as e:
@@ -257,26 +315,97 @@ async def _price_item(
         **fee.snapshot(),
     }
     minutes = fee.billed_minutes + fee.overtime_minutes
-    desc = f"{item.label} 时长费 {minutes} 分钟"
-    return version_id, snapshot, minutes, fee.amount_fen, desc
+    return _Priced(
+        version_id=version_id,
+        snapshot=snapshot,
+        minutes=minutes,
+        amount_fen=fee.amount_fen,
+        description=f"{item.label} 时长费 {minutes} 分钟",
+        seat=PricedSeat(
+            seat_id=item.seat_id,
+            label=item.label,
+            user_id=item.user_id,
+            fee=fee,
+            day_type=day_type,
+            business_day=day,
+            type_ids=[f.table_type_id for f in fee.segments],
+        ),
+    )
+
+
+@dataclass
+class _Line:
+    kind: str
+    amount_fen: int
+    description: str
+    ref_type: str | None = None
+    ref_id: uuid.UUID | None = None
+    minutes: int | None = None
+    snapshot: dict[str, object] = field(default_factory=dict)
+
+
+async def _seat_lines(
+    session: AsyncSession,
+    items: list[SeatQuoteItem],
+    *,
+    with_benefits: bool,
+    payer_user_id: uuid.UUID | None,
+) -> tuple[list[_Line], list[str]]:
+    """时长费行；享受会员权益时每个用了卡的玩家后面跟一行 REDEMPTION。"""
+    type_cache: dict[uuid.UUID, str] = {}
+    priced = [await _price_item(session, it, type_cache) for it in items]
+    reds = (
+        await benefits.apply_benefits(
+            session, [p.seat for p in priced], payer_user_id=payer_user_id
+        )
+        if with_benefits
+        else [None] * len(priced)
+    )
+    lines: list[_Line] = []
+    for it, p, red in zip(items, priced, reds, strict=True):
+        lines.append(
+            _Line(
+                LINE_SEAT_TIME,
+                p.amount_fen,
+                p.description,
+                "SEAT",
+                it.seat_id,
+                p.minutes,
+                p.snapshot,
+            )
+        )
+        if red is not None:
+            lines.append(
+                _Line(
+                    LINE_REDEMPTION,
+                    -red.amount_fen,
+                    red.description,
+                    "MEMBERSHIP",
+                    uuid.UUID(str(red.snapshot["membership_id"])),
+                    None,
+                    red.snapshot,
+                )
+            )
+    return lines, sorted({str(p.version_id) for p in priced})
 
 
 async def _create_order(
     session: AsyncSession,
     *,
-    items: list[SeatQuoteItem],
+    lines: list[_Line],
     source_type: str,
     source_id: uuid.UUID,
     status: str,
     bill_to_user_id: uuid.UUID | None,
     actor: Principal,
     expires_at: datetime | None = None,
+    pricing_version_ids: list[str] | None = None,
+    seat_ids: list[uuid.UUID] | None = None,
 ) -> SalesOrder:
     now = clock.now()
     day = await str_service.business_day(session, now)
-    type_cache: dict[uuid.UUID, str] = {}
-    priced = [await _price_item(session, it, type_cache) for it in items]
-    subtotal = sum(p[3] for p in priced)
+    subtotal = sum(x.amount_fen for x in lines if x.amount_fen > 0)
+    adjust = sum(x.amount_fen for x in lines if x.amount_fen < 0)
     order = SalesOrder(
         id=new_id(),
         store_id=current_store_id(),
@@ -288,29 +417,29 @@ async def _create_order(
         source_id=source_id,
         status=status,
         subtotal_fen=subtotal,
-        adjust_fen=0,
-        total_fen=subtotal,
+        adjust_fen=adjust,
+        total_fen=subtotal + adjust,
         paid_fen=0,
-        pricing_version_ids=sorted({str(p[0]) for p in priced}),
+        pricing_version_ids=pricing_version_ids or [],
         quote_expires_at=expires_at,
         created_at=now,
         created_by=actor.staff_id,
     )
     session.add(order)
     await session.flush()
-    for i, (it, (_, snapshot, minutes, amount, desc)) in enumerate(zip(items, priced, strict=True)):
+    for i, x in enumerate(lines):
         session.add(
             OrderLine(
                 id=new_id(),
                 order_id=order.id,
                 seq=i + 1,
-                kind=LINE_SEAT_TIME,
-                ref_type="SEAT",
-                ref_id=it.seat_id,
-                description=desc,
-                minutes=minutes,
-                amount_fen=amount,
-                snapshot=snapshot,
+                kind=x.kind,
+                ref_type=x.ref_type,
+                ref_id=x.ref_id,
+                description=x.description,
+                minutes=x.minutes,
+                amount_fen=x.amount_fen,
+                snapshot=x.snapshot,
                 created_at=now,
                 created_by=actor.staff_id,
             )
@@ -325,19 +454,60 @@ async def _create_order(
             "source_id": str(source_id),
             "status": status,
             "total_fen": order.total_fen,
-            "seat_ids": [str(it.seat_id) for it in items],
+            "seat_ids": [str(x) for x in seat_ids or []],
         },
         actor=actor,
     )
     return order
 
 
+async def _time_order(
+    session: AsyncSession,
+    *,
+    items: list[SeatQuoteItem],
+    source_type: str,
+    source_id: uuid.UUID,
+    status: str,
+    bill_to_user_id: uuid.UUID | None,
+    actor: Principal,
+    expires_at: datetime | None = None,
+    payer_user_id: uuid.UUID | None = None,
+) -> SalesOrder:
+    """时长费订单。坏账订单不享受会员权益（open-questions #12）。"""
+    lines, versions = await _seat_lines(
+        session,
+        items,
+        with_benefits=source_type in TIME_SOURCES,
+        payer_user_id=payer_user_id,
+    )
+    return await _create_order(
+        session,
+        lines=lines,
+        source_type=source_type,
+        source_id=source_id,
+        status=status,
+        bill_to_user_id=bill_to_user_id,
+        actor=actor,
+        expires_at=expires_at,
+        pricing_version_ids=versions,
+        seat_ids=[it.seat_id for it in items],
+    )
+
+
 async def quote(
-    session: AsyncSession, *, checkout_id: uuid.UUID, items: list[SeatQuoteItem], actor: Principal
+    session: AsyncSession,
+    *,
+    checkout_id: uuid.UUID,
+    items: list[SeatQuoteItem],
+    actor: Principal,
+    payer_user_id: uuid.UUID | None = None,
 ) -> OrderOut:
-    """结账报价：一张结账单一张订单，每个玩家一行（R33）。保留时间取门店设置（R12）。"""
+    """结账报价：一张结账单一张订单，每个玩家一行（R33）。保留时间取门店设置（R12）。
+
+    会员权益自动应用（S5b spec §4.5）；payer_user_id 只在"会员价按付款人算"时使用。
+    """
     store = await str_service.get_store(session)
-    order = await _create_order(
+    order = await _time_order(
         session,
         items=items,
         source_type=SRC_CHECKOUT,
@@ -346,6 +516,7 @@ async def quote(
         bill_to_user_id=None,
         actor=actor,
         expires_at=clock.now() + timedelta(minutes=store.quote_hold_minutes),
+        payer_user_id=payer_user_id,
     )
     if order.total_fen == 0:
         await _mark_paid(session, order, actor=actor)
@@ -376,7 +547,7 @@ async def create_debt_orders(
     for it in items:
         if it.user_id is None:
             raise AppError("TXN_DEBT_NEEDS_USER", "未绑定的玩家不能转欠款")
-        order = await _create_order(
+        order = await _time_order(
             session,
             items=[it],
             source_type=SRC_SEAT_DEBT,
@@ -397,7 +568,7 @@ async def create_write_off_orders(
     """登记坏账（R34）：每个玩家一张 WRITTEN_OFF 订单，不计入收入。"""
     out = []
     for it in items:
-        order = await _create_order(
+        order = await _time_order(
             session,
             items=[it],
             source_type=SRC_WRITE_OFF,
@@ -430,6 +601,7 @@ async def _mark_paid(session: AsyncSession, order: SalesOrder, *, actor: Princip
         },
         actor=actor,
     )
+    await benefits.on_paid(session, order, actor=actor)
 
 
 async def apply_payment(

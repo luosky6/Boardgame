@@ -101,6 +101,8 @@ class OrderOut(_Out):
     total_fen: int
     paid_fen: int
     due_fen: int
+    wallet_discountable_fen: int  # 可享受储值支付折扣的金额
+    wallet_price_fen: int  # 用储值付清时的应付（无折扣时等于 due_fen）
     quote_expires_at: datetime | None
     expired: bool
     overpaid: bool
@@ -156,10 +158,13 @@ class PayOrderOut(BaseModel):
 
     code: str
     status: str
-    kind: str  # CHECKOUT / SEAT_DEBT
+    kind: str  # CHECKOUT / SEAT_DEBT / MEMBERSHIP / TOPUP
     total_fen: int
     paid_fen: int
     due_fen: int
+    wallet_allowed: bool  # 能否用储值支付（充值订单不能）
+    wallet_price_fen: int  # 用储值付清时的应付
+    my_wallet_fen: int  # 打开者自己的储值余额
     quote_expires_at: datetime | None
     expired: bool
     lines: list[PayLineOut]
@@ -209,3 +214,19 @@ class SeatQuoteItem:
     label: str
     user_id: uuid.UUID | None
     segments: tuple[SeatSegment, ...]
+
+
+class WalletPayIn(BaseModel):
+    """店员扫顾客动态会员码扣储值。"""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
+
+
+class MembershipOrderIn(BaseModel):
+    product_id: uuid.UUID
+    user_id: uuid.UUID | None = None  # 店员代下时填顾客（来自扫码识别）
+
+
+class TopupOrderIn(BaseModel):
+    amount_fen: Fen
+    user_id: uuid.UUID | None = None

@@ -1,0 +1,50 @@
+"""MBR 对外接口（其他模块只能通过这里调用，硬性规则 1）。"""
+
+from app.mbr.benefits import BenefitConfig, TimeRule, WalletSettings
+from app.mbr.schemas import MemberPanel, PurchasePlan, TopupPlan, WalletOut
+from app.mbr.service.memberships import (
+    MemberBenefit,
+    RedemptionIn,
+    activate_from_order,
+    benefits_for,
+    prepare_purchase,
+    record_redemptions,
+    redemption_counts,
+)
+from app.mbr.service.panel import member_panel
+from app.mbr.service.wallet import (
+    PayPlan,
+    WalletDebit,
+    balance,
+    credit_topup,
+    get_settings,
+    pay,
+    plan_payment,
+    prepare_topup,
+)
+
+__all__ = [
+    "BenefitConfig",
+    "MemberBenefit",
+    "MemberPanel",
+    "PayPlan",
+    "PurchasePlan",
+    "RedemptionIn",
+    "TimeRule",
+    "TopupPlan",
+    "WalletDebit",
+    "WalletOut",
+    "WalletSettings",
+    "activate_from_order",
+    "balance",
+    "benefits_for",
+    "credit_topup",
+    "get_settings",
+    "member_panel",
+    "pay",
+    "plan_payment",
+    "prepare_purchase",
+    "prepare_topup",
+    "record_redemptions",
+    "redemption_counts",
+]
