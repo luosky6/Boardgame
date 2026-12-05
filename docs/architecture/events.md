@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订SES 事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -44,12 +44,12 @@
 | `SEAT_REMOVED` | seat_id, user_id(可空), reason | PLT → 通知被移除的用户 |
 | `SEAT_START_CORRECTED` | seat_ids, old_started_at, new_started_at, reason | — |
 | `SEATS_MOVED` | seat_ids, from_session_id, to_session_id, to_table_id | GAM → 若店员选择一起移动，转移在桌记录；PLT → 推送平板 |
-| `CHECKOUT_REQUESTED` | checkout_id, seat_ids, billing_end_at, order_id | OPS → 如有超时异常，标记为处理中 |
+| `CHECKOUT_REQUESTED` | checkout_id, seat_ids, order_id, total_fen（跨桌结账按桌位会话各发一条，seat_ids 是本桌的） | OPS → 如有超时异常，标记为处理中 |
 | `CHECKOUT_CANCELLED` | checkout_id, seat_ids | — |
-| `QUOTE_RENEWED` | checkout_id, old_order_id, new_order_id, billing_end_at | — |
-| `SEAT_CLOSED` | seat_id, close_type(PAID/DEBT/WRITTEN_OFF), billing_end_at, order_id | OPS → 关闭该玩家的超时异常；PLT → 玩家被别人结账时通知绑定的用户 |
-| `SEAT_WRITTEN_OFF` | seat_id, order_id, amount_fen, reason | OPS → 打开 BAD_DEBT 异常（S5） |
-| `STAFF_CHECKOUT_DEBT` | checkout_id, user_id, seat_ids, order_id, amount_fen | OPS → 打开 DEBT 异常 |
+| `QUOTE_RENEWED` | checkout_id, seat_ids, old_order_id, order_id, total_fen | — |
+| `SEAT_CLOSED` | seat_ids, close_type(PAID/DEBT/WRITTEN_OFF), order_id, checkout_id(PAID 时) | OPS → 关闭该玩家的超时异常；PLT → 玩家被别人结账时通知绑定的用户 |
+| `SEAT_WRITTEN_OFF` | seat_id, order_id, total_fen, reason | OPS → 打开 BAD_DEBT 异常（S5） |
+| `STAFF_CHECKOUT_DEBT` | seat_id, user_id, order_id, total_fen, reason（每个玩家一条，各一张欠款订单） | OPS → 打开 DEBT 异常 |
 | `TABLE_RELEASED` | table_session_id, table_id, reason | GAM → 桌上库存转为待归位；PLT → 推送平板 |
 
 调换绑定不单独设事件：对原来绑定的玩家发 `SEAT_UNBOUND`，对新绑定的玩家发 `SEAT_BOUND`(by=STAFF)。
@@ -88,10 +88,13 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `QUOTE_CREATED` | order_id, source_type, source_id, total_fen, quote_expires_at, status | — |
+| `QUOTE_CREATED` | order_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF), source_id, status, total_fen, seat_ids | — |
 | `ORDER_VOIDED` | order_id, reason | — |
-| `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen, allocations | — |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id | SES → 关闭玩家、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
+| `ORDER_ADJUSTED` | order_id, kind(DISCOUNT/ROUND_OFF/WAIVE), amount_fen(负数), total_fen（原因记在审计和订单行） | —（S5a） |
+| `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen | — |
+| `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
+| `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；MBR → 开通购买的会员；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
 | `REFUND_ISSUED` | refund_id, order_id, amount_fen | MBR → 退款类会员处理（D5） |
 
 ### MBR 会员

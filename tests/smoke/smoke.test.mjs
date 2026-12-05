@@ -3,6 +3,7 @@
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
+// S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -201,4 +202,67 @@ test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 �
   assert.deepEqual([...staff.errors, ...cust1.errors], [])
   await staff.close()
   await cust1.close()
+})
+
+/** 等到某张桌被释放（付清后由事件订阅者异步关闭玩家） */
+async function waitReleased(mgr, tableId) {
+  for (let i = 0; i < 30; i++) {
+    const board = (await api('/api/v1/ses/board', { token: mgr })).data
+    if (!board.tables.find((t) => t.table_id === tableId).session_id) return
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  assert.fail('付清后桌位没有释放')
+}
+
+async function freeTable(mgr) {
+  const board = (await api('/api/v1/ses/board', { token: mgr })).data
+  const free = board.tables.find((t) => !t.session_id && t.service_status === 'IN_SERVICE')
+  assert.ok(free, '需要一张空闲桌')
+  return free
+}
+
+test('结账：选中玩家结账 → 登记线下收款付清 → 桌位释放', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  const card = staff.page.locator(`#tb-${t.table_id}`)
+  await card.getByText('+1').click(TIMEOUT)
+  await card.locator('.seat').first().click(TIMEOUT)
+  await staff.page.getByText('结账（1 位）').click(TIMEOUT)
+  await staff.page.getByText(/报价保留/).first().waitFor(TIMEOUT)
+  await staff.page.getByText('登记线下收款').click(TIMEOUT)
+  await staff.page.getByText('确认收款').click(TIMEOUT) // 金额默认为未付金额
+  await staff.page.getByText('已付清').first().waitFor(TIMEOUT)
+  await waitReleased(mgr, t.table_id)
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+})
+
+test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟微信支付 → 付清、桌位释放', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 2, identity_codes: [] } })
+  assert.equal(reg.status, 201)
+  const co = await api('/api/v1/ses/checkouts', {
+    method: 'POST',
+    token: mgr,
+    body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] }
+  })
+  assert.equal(co.status, 201)
+  assert.equal(co.data.order.lines.length, 2)
+
+  const cust = await newPage()
+  await miniappLogin(cust.page, '演示顾客')
+  await cust.page.getByText('C-01 首页').first().waitFor(TIMEOUT) // 登录完成后再打开订单码
+  await cust.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
+  await cust.page.reload() // hash 路由：确保带参数重新进入
+  await cust.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
+  await cust.page.getByText(/微信支付 ¥/).click(TIMEOUT)
+  await cust.page.getByText('成功', { exact: true }).click(TIMEOUT)
+  await cust.page.getByText(/支付成功/).first().waitFor(TIMEOUT)
+  await cust.page.getByText('订单已付清').first().waitFor(TIMEOUT)
+  await waitReleased(mgr, t.table_id)
+  assert.deepEqual(cust.errors, [])
+  await cust.close()
 })

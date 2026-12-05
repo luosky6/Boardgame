@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -31,9 +31,7 @@ stateDiagram-v2
   QUOTED --> QUOTED: 报价过期后重新报价
   QUOTED --> CLOSED: 订单已支付
   ACTIVE --> CLOSED_WITH_DEBT: 代结账转欠款（已绑定）
-  QUOTED --> CLOSED_WITH_DEBT: 代结账转欠款（已绑定）
   ACTIVE --> WRITTEN_OFF: 登记坏账（未绑定）
-  QUOTED --> WRITTEN_OFF: 登记坏账（未绑定）
   ACTIVE --> REMOVED: 移除
   CLOSED --> [*]
   CLOSED_WITH_DEBT --> [*]
@@ -51,11 +49,13 @@ stateDiagram-v2
 | ACTIVE | ACTIVE | 修正开始时间（R28） | 店员 `ses.seat.correct_start` | 需填原因；不早于本营业日开始、不晚于当前时间；可一次修正整桌 | `SEAT_START_CORRECTED` |
 | ACTIVE | ACTIVE | 换桌 / 合桌 / 拆桌，移到另一个桌位会话 | 店员 `ses.seats.move` | 玩家必须是 ACTIVE（结账中的先取消）；目标会话 OPEN，或目标桌空闲时自动锁桌 | `SEATS_MOVED` |
 | ACTIVE | QUOTED | 被选进结账单：计费截止，生成报价（R12） | 只有店员：全店任意计费中的玩家，可跨桌合并 `ses.checkout.assist`（R12、R15） | 不在其他未完成的结账单中（R32） | `CHECKOUT_REQUESTED` |
-| QUOTED | ACTIVE | 取消结账：报价作废，按原开始时间继续计时 | 发起人，或店员 `ses.checkout.assist` | 订单尚未支付 | `CHECKOUT_CANCELLED` |
-| QUOTED | QUOTED | 报价过期后，按当前时间重新报价（R13） | 系统（在再次进入支付时触发） | 订单尚未支付 | `QUOTE_RENEWED` |
+| QUOTED | ACTIVE | 取消结账：报价作废，按原开始时间继续计时 | 店员 `ses.checkout.assist` | 订单没有任何付款、没有进行中的线上支付 | `CHECKOUT_CANCELLED` |
+| QUOTED | QUOTED | 重新报价：按当前时间重新计费（填了实际离开时间的玩家不变，R13） | 店员 `ses.checkout.assist`（S-07 打开过期报价时提示） | 订单没有任何付款、没有进行中的线上支付 | `QUOTE_RENEWED` |
 | QUOTED | CLOSED | 订单支付完成 | 系统（订阅 `ORDER_PAID`） | — | `SEAT_CLOSED` |
-| ACTIVE / QUOTED | CLOSED_WITH_DEBT | 代结账：按实际离开时间计费，未付金额转为该玩家绑定用户的欠款（R17） | 店长（默认）`ses.checkout.debt` | 玩家已绑定；离开时间不早于开始时间、不晚于当前时间 | `STAFF_CHECKOUT_DEBT` + `SEAT_CLOSED` |
-| ACTIVE / QUOTED | WRITTEN_OFF | 登记坏账：按实际离开时间计费，金额记为坏账（R34） | 店长（默认）`ses.checkout.write_off` | 玩家未绑定；需填原因 | `SEAT_WRITTEN_OFF` |
+| ACTIVE | CLOSED_WITH_DEBT | 代结账：按实际离开时间计费，未付金额转为该玩家绑定用户的欠款（R17） | 店长（默认）`ses.checkout.debt` | 玩家已绑定；离开时间不早于开始时间、不晚于当前时间 | `STAFF_CHECKOUT_DEBT` + `SEAT_CLOSED` |
+| ACTIVE | WRITTEN_OFF | 登记坏账：按实际离开时间计费，金额记为坏账（R34） | 店长（默认）`ses.checkout.write_off` | 玩家未绑定；需填原因 | `SEAT_WRITTEN_OFF` + `SEAT_CLOSED` |
+
+结账中（QUOTED）的玩家要转欠款或坏账，先取消结账；已有部分付款的结账单只能收齐或免单（S5a 决定）。QUOTED 的玩家也不能移动、移除、修正开始时间、绑定或解除绑定（R23）。
 
 **关闭后的玩家不能恢复。** 关闭后发现计费错误，通过退款或调整订单处理（D5）。
 
@@ -111,7 +111,7 @@ stateDiagram-v2
 |---|---|---|---|
 | — | OPEN | 发起结账（含 1 个或多个玩家），TXN 生成订单 | `CHECKOUT_REQUESTED` |
 | OPEN | CANCELLED | 取消结账；订单作废 | `CHECKOUT_CANCELLED` |
-| OPEN | COMPLETED | 订单支付完成，或代结账转欠款 | `SEAT_CLOSED`（每个玩家一条） |
+| OPEN | COMPLETED | 订单付清（含改价免单使应付为 0） | `SEAT_CLOSED`（按桌位会话各一条） |
 
 报价过期后重新报价：作废旧订单，生成新订单，结账本身仍为 OPEN。
 
@@ -120,7 +120,8 @@ stateDiagram-v2
 | 对象 | 从 | 到 | 触发 | 事件 |
 |---|---|---|---|---|
 | 订单 | — | QUOTED 待支付 | 结账报价，带 `quote_expires_at` | `QUOTE_CREATED` |
-| 订单 | — | OUTSTANDING 欠款 | 代结账转欠款 | `QUOTE_CREATED` |
+| 订单 | — | OUTSTANDING 欠款 | 代结账转欠款（每个玩家一张，不过期） | `QUOTE_CREATED` |
+| 订单 | — | WRITTEN_OFF 坏账 | 登记坏账；终态，不计入收入 | `QUOTE_CREATED` |
 | 订单 | QUOTED | VOIDED 作废 | 取消结账，或过期重报 | `ORDER_VOIDED` |
 | 订单 | QUOTED / OUTSTANDING | PAID | 已确认的支付金额达到应付金额 | `ORDER_PAID` |
 | 订单 | PAID | PARTIALLY_REFUNDED / REFUNDED | 退款（D5） | `REFUND_ISSUED` |
@@ -131,6 +132,9 @@ stateDiagram-v2
 
 - 已经有部分支付（例如储值已扣一部分）的订单不再过期。
 - 报价过期之前发起、过期之后才回调成功的支付，照常入账。
+- 过期且没有付款的报价不能收款（线下登记和顾客发起支付都 409），要先重新报价。
+- 订单作废后才回调成功的支付照常入账，订单标记 `overpaid` 并发布 `PAYMENT_ON_VOID_ORDER`（退款在 S8）。
+- 改价（打折、抹零、免单）在订单上加 ADJUSTMENT 行，不改原行；应付不低于已付，改价后应付 = 已付时订单 PAID。
 
 ## 7. 预约 `reservation`
 

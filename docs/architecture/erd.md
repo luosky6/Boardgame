@@ -52,12 +52,13 @@
 | `table_session` | store_id, table_id, status(OPEN/RELEASED), locked_at, locked_by(staff_id), released_at, release_reason(ALL_CLOSED/MOVED_OUT), version | **唯一 (table_id) WHERE status=OPEN** |
 | `session_link` | table_session_id, kind(RESERVATION/PARTY), ref_id | 锁桌时关联的预约或拼团（取代"签到"） |
 | `seat` | store_id, table_session_id, seq_no(本会话内的登记顺序), business_day, label(访客编号，如 T2-03), note(店员备注，可空), status(ACTIVE/QUOTED/CLOSED/CLOSED_WITH_DEBT/WRITTEN_OFF/REMOVED), started_at, added_by(staff_id), user_id(绑定的用户，可空), bound_at, bound_by(STAFF/USER), billing_end_at, closed_at, close_type(PAID/DEBT/WRITTEN_OFF/REMOVED), version | **唯一 (user_id) WHERE status IN (ACTIVE, QUOTED)**；唯一 (table_session_id, seq_no)；唯一 (store_id, business_day, label)（R35）；状态见 state-machines §2 |
-| `checkout` | store_id, initiated_by(staff_id), status(OPEN/CANCELLED/COMPLETED), billing_end_at, end_at_reason(店员填实际离开时间时), order_id, version | 一次结账，只由店员发起，可包含**全店任意**计费中的玩家（可跨桌，core-flow R12、R15） |
-| `checkout_seat` | checkout_id, seat_id | **唯一 (seat_id) WHERE 所属结账 OPEN**（R32） |
+| `checkout` | store_id, initiated_by(staff_id), status(OPEN/CANCELLED/COMPLETED), order_id(当前订单，重新报价后换成新订单), requested_at, completed_at, cancelled_at, version | 一次结账，只由店员发起，可包含**全店任意**计费中的玩家（可跨桌，core-flow R12、R15） |
+| `checkout_seat` | checkout_id, seat_id, end_override_at(店员填的实际离开时间), end_reason, active | **唯一 (seat_id) WHERE active**（R32）；取消或完成时 active=false。玩家的计费截止时间记在 `seat.billing_end_at` |
 | `seat_event` | seat_id, table_session_id, type, actor, payload(jsonb), occurred_at | 只追加；玩家时间线（登记、绑定、解除绑定、移动、开始时间修正等） |
 
 说明：
-- 实现进度：S4 已建 `table_session`、`seat`（状态先只有 ACTIVE / REMOVED）、`seat_event`；`checkout`、`checkout_seat` 及 QUOTED 等结账状态在 S5 加入，`session_link` 在 S7 加入。
+- 实现进度：S4 建 `table_session`、`seat`、`seat_event`；S5a 加 `checkout`、`checkout_seat` 和 QUOTED / CLOSED / CLOSED_WITH_DEBT / WRITTEN_OFF 状态（迁移 0008）；`session_link` 在 S7 加入。
+- 计费分段不单独存表：结账时由 `seat_event` 的 ADDED（初始桌）和每次 MOVED_IN（换桌时刻、新桌）推出，交给 TXN 计算（S5a）。
 - **签到已取消。** 到店历史由已绑定的玩家推导；预约和拼团的到店，以锁桌时的 `session_link` 为准。
 - **没有"付款人"字段**（2026-12-06，core-flow v2）：结账一律由店员操作，谁付哪些玩家在结账时决定，记录在 `checkout` 和订单上；每个玩家在订单里单独一行（R33）。
 - 欠款归属玩家绑定的用户（R17）；未绑定玩家的坏账记在订单上（R34），不归属任何用户。
@@ -86,16 +87,17 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `pricing_version` | store_id, version_no, strategy_code, config(jsonb), effective_from, effective_to, status(DRAFT/PUBLISHED/RETIRED) | 结构在 D5 定 |
+| `pricing_version` | store_id, version_no, name, config(jsonb), status(DRAFT/PUBLISHED/RETIRED), effective_from, effective_to, published_by, created_at, version | 唯一 (store_id, version_no)；config 结构见 `app/txn/pricing.py` 的 `PricingConfig`（起步、取整、加班、日类型 × 桌型单价与封顶，billing-rules §2.1）；已发布版本的生效区间不重叠（发布时加门店级咨询锁并截止上一个版本） |
+| `holiday` | store_id, day, day_type(WORKDAY/HOLIDAY), note | 唯一 (store_id, day)；覆盖“周六日为 HOLIDAY”的默认规则；按整年替换 |
 | `product_category` | store_id, name, pay_timing(AT_CHECKOUT/IMMEDIATE), wallet_allowed, member_discount_allowed, wallet_discount_allowed | 点单规则按分类配置 |
 | `product` | store_id, code, name, category_id, price_fen, status | 商品 |
 | `promotion` | store_id, kind(LIMITED_DISCOUNT/PACKAGE/NEW_CUSTOMER/WALLET_PAY_DISCOUNT), config(jsonb), stackable, priority, effective_from, effective_to, status | 自动生效的优惠 |
 | `coupon_template` / `user_coupon` | kind(满减/折扣/抵扣时长), config / user_id, template_id, status(ISSUED/LOCKED/USED/EXPIRED), used_order_id | 一张券只能用一次：结账报价时锁定，订单作废时释放 |
 | `voucher_type` / `voucher_redemption` | platform, kind(FIXED_AMOUNT/HOURS), settle_price_fen / voucher_code, order_id, staff_id | 团购券；唯一 (platform, voucher_code) |
 | `pending_charge` | store_id, user_id, seat_id, product_id, qty, unit_price_fen, status(PENDING/BILLED/CANCELLED) | 游玩中点单，结账时并入订单；是否改为即时支付在 D5 定 ◐ |
-| `sales_order` | store_id, code, bill_to_user_id, source_type(CHECKOUT/PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT), source_id, **status**, subtotal_fen, discount_fen, total_fen, paid_fen, refunded_fen, pricing_version_id, quote_expires_at, version | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
-| `order_line` | order_id, kind(SEAT_TIME/PRODUCT/DISCOUNT/REDEMPTION/ADJUSTMENT), ref_type, ref_id(如 seat_id), description, qty, unit_price_fen, amount_fen, snapshot(jsonb) | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
-| `payment` | store_id, channel(WECHAT/WALLET/CASH/MEITUAN/OTHER_OFFLINE), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, recorded_by_staff_id, confirmed_at | 唯一 (channel, provider_txn_id)；金额不可改 |
+| `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF；PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT 后续), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(改价合计，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, version（refunded_fen 在 S8 加） | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
+| `order_line` | order_id, seq, kind(SEAT_TIME/ADJUSTMENT；PRODUCT/DISCOUNT/REDEMPTION 后续), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
+| `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE；WALLET/MEITUAN 后续), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | payment_id, order_id, amount_fen, status, reason, approved_by_staff_id | 规则在 D5 定 |
 | `reconciliation_batch` / `reconciliation_item` | channel, period, file_ref / payment_id, external_ref, result | 对账 |
