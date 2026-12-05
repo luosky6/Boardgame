@@ -1,0 +1,72 @@
+"""权限点清单（docs/domain/permissions.md §3）。
+
+权限点在代码中定义，角色是一组权限点。这里只放常量，不依赖任何模块：
+IAM 用它初始化预设角色，各模块的路由用它声明所需权限。
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Permission:
+    code: str
+    label: str
+    group: str
+    staff_default: bool  # 预设"店员"角色是否默认拥有
+    requires_reason: bool = False
+
+
+_P = Permission
+
+PERMISSIONS: tuple[Permission, ...] = (
+    # SES 营业会话
+    _P("ses.table.lock", "锁桌", "营业会话", True),
+    _P("ses.seat.add", "加席位", "营业会话", True),
+    _P("ses.seat.join_on_behalf", "代顾客入桌", "营业会话", True),
+    _P("ses.seat.remove", "移除入桌", "营业会话", True, requires_reason=True),
+    _P("ses.seat.correct_start", "修正席位开始时间", "营业会话", True, requires_reason=True),
+    _P("ses.payer.change", "改付款人", "营业会话", True),
+    _P("ses.seats.move", "换桌、合桌、拆桌", "营业会话", True),
+    _P("ses.checkout.assist", "协助顾客结账", "营业会话", True),
+    _P("ses.checkout.debt", "代结账转欠款", "营业会话", False, requires_reason=True),
+    # STR 门店
+    _P("str.table.maintain", "停用 / 恢复桌位", "门店", True, requires_reason=True),
+    _P("str.layout.manage", "门店、桌位、货架、地图、桌位标签", "门店", False),
+    # GAM 桌游资产
+    _P("gam.placement.manage", "登记在桌、改桌、修正", "桌游", True),
+    _P("gam.reshelve", "归位", "桌游", True),
+    _P("gam.copy.status", "送检、送修、上架", "桌游", True),
+    _P("gam.catalog.manage", "作品、版本、库存、标签、兼容关系、退役", "桌游", False),
+    # TXN 交易
+    _P("txn.payment.offline", "登记线下收款、美团券", "交易", True),
+    _P("txn.refund", "退款", "交易", False, requires_reason=True),
+    _P("txn.discount", "打折抹零", "交易", False, requires_reason=True),
+    _P("txn.waive", "免单", "交易", False, requires_reason=True),
+    _P("txn.pricing.manage", "价格版本、促销、优惠券、商品、团购券类型", "交易", False),
+    _P("txn.voucher.redeem", "核销团购券", "交易", True),
+    _P("txn.finance.view", "订单、支付、对账", "交易", False),
+    # MBR 会员
+    _P("mbr.student.verify", "学生资格核验", "会员", True),
+    _P("mbr.product.manage", "会员产品、权益版本", "会员", False),
+    _P("mbr.wallet.adjust", "储值调整（冲正）", "会员", False, requires_reason=True),
+    # RSV 预约
+    _P("rsv.manage", "预约、拼团管理", "预约", True),
+    # OPS 运营
+    _P("ops.ticket.handle", "领取、处理工单", "运营", True),
+    _P("ops.ticket.assign", "指派工单", "运营", False),
+    _P("ops.checklist.run", "执行待办、交接班", "运营", True),
+    _P("ops.checklist.template", "待办和工单模板", "运营", False),
+    _P("ops.exception.handle", "处理、关闭异常", "运营", True),
+    _P("ops.register", "未满足需求、流失原因等登记", "运营", True),
+    # IAM / PLT / DAT
+    _P("iam.user.view", "查看顾客资料（不含手机号原文）", "系统", True),
+    _P("iam.staff.manage", "员工、角色、权限", "系统", False),
+    _P("plt.config.manage", "规则配置中心", "系统", False),
+    _P("plt.audit.view", "审计日志", "系统", False),
+    _P("dat.report.view", "店铺状况、运营分析", "系统", False),
+    _P("dat.export", "数据导出", "系统", False),
+)
+
+BY_CODE: dict[str, Permission] = {p.code: p for p in PERMISSIONS}
+ALL_CODES: frozenset[str] = frozenset(BY_CODE)
+STAFF_DEFAULT_CODES: frozenset[str] = frozenset(p.code for p in PERMISSIONS if p.staff_default)

@@ -1,0 +1,117 @@
+"""STR 对外的数据结构（接口和公开 service 共用）。"""
+
+import uuid
+from datetime import time
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.core.auth import Reason
+from app.str.domain import WeeklyHours
+
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StoreOut(_Out):
+    id: uuid.UUID
+    code: str
+    name: str
+    timezone: str
+    address: str | None
+    contact_phone: str | None
+    business_hours: WeeklyHours
+    business_day_cutoff: time
+    version: int
+
+
+class StoreUpdate(BaseModel):
+    name: ShortText
+    address: Annotated[str, StringConstraints(max_length=200)] | None = None
+    contact_phone: Annotated[str, StringConstraints(max_length=32)] | None = None
+    business_hours: WeeklyHours
+    business_day_cutoff: time
+    version: int
+
+
+class TableTypeOut(_Out):
+    id: uuid.UUID
+    code: str
+    name: str
+    sort: int
+
+
+class TableTypeIn(BaseModel):
+    code: Code
+    name: ShortText
+    sort: int = 0
+
+
+class TableOut(_Out):
+    id: uuid.UUID
+    code: str
+    name: str | None
+    capacity: int
+    zone: str | None
+    table_type_id: uuid.UUID
+    service_status: Literal["IN_SERVICE", "MAINTENANCE"]
+    version: int
+
+
+class TableIn(BaseModel):
+    code: Code
+    name: ShortText | None = None
+    capacity: int = Field(gt=0, le=99)
+    zone: ShortText | None = None
+    table_type_id: uuid.UUID
+
+
+class TableUpdate(TableIn):
+    version: int
+
+
+class TableServiceIn(BaseModel):
+    service_status: Literal["IN_SERVICE", "MAINTENANCE"]
+    reason: Reason
+    version: int
+
+
+class ShelfOut(_Out):
+    id: uuid.UUID
+    code: str
+    name: str | None
+    parent_id: uuid.UUID | None
+
+
+class ShelfIn(BaseModel):
+    code: Code
+    name: ShortText | None = None
+    parent_id: uuid.UUID | None = None
+
+
+class TagIssueIn(BaseModel):
+    kind: Literal["QR", "NFC"]
+
+
+class TagIssued(BaseModel):
+    """明文令牌只在发放时返回一次，用于打印二维码或写入 NFC。"""
+
+    table_id: uuid.UUID
+    kind: str
+    token: str
+    url: str
+
+
+class TablePublic(BaseModel):
+    """桌位公开信息（任何人可见，不含人）。"""
+
+    id: uuid.UUID
+    code: str
+    name: str | None
+    table_type_name: str
+    capacity: int
+    service_status: str

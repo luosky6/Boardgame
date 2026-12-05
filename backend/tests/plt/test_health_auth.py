@@ -36,20 +36,22 @@ async def test_ready_when_migrations_outdated(monkeypatch: pytest.MonkeyPatch):
     assert r.json()["migration"] == "outdated"
 
 
-async def test_dev_principal_allowed_outside_prod():
-    async with _client(AppEnv.DEV) as c:
-        r = await c.get("/api/v1/plt/ping")
-    assert r.status_code == 200
-    assert r.json()["actor_type"] == "DEV"
+async def test_business_endpoints_require_token():
+    """S2 起没有开发环境的免登录身份：不带令牌一律 401，带无效令牌也是 401。"""
+    for env in (AppEnv.DEV, AppEnv.PROD):
+        async with _client(env) as c:
+            missing = await c.get("/api/v1/plt/ping")
+            invalid = await c.get("/api/v1/plt/ping", headers={"Authorization": "Bearer nope"})
+        assert missing.status_code == 401
+        assert missing.json()["code"] == "CORE_AUTH_REQUIRED"
+        assert missing.json()["request_id"]
+        assert invalid.status_code == 401
+        assert invalid.json()["code"] == "CORE_AUTH_INVALID"
 
 
-async def test_prod_rejects_business_endpoints():
+async def test_prod_hides_docs_and_test_endpoints():
     async with _client(AppEnv.PROD) as c:
-        r = await c.get("/api/v1/plt/ping")
         docs = await c.get("/docs")
         test_api = await c.post("/_test/echo", json={})
-    assert r.status_code == 401
-    assert r.json()["code"] == "CORE_AUTH_NOT_CONFIGURED"
-    assert r.json()["request_id"]
     assert docs.status_code == 404
     assert test_api.status_code == 404

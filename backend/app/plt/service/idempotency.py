@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
 from fastapi import Header
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,3 +76,16 @@ async def run(
         .values(response_status=status, response_body=response)
     )
     return status, response
+
+
+async def respond(
+    session: AsyncSession,
+    *,
+    scope: str,
+    key: str,
+    body: Any,
+    fn: Callable[[], Awaitable[Result]],
+) -> JSONResponse:
+    """路由用：执行 run，并把结果包装成 JSONResponse（重放时返回第一次的状态码和内容）。"""
+    status, response = await run(session, scope=scope, key=key, body=body, fn=fn)
+    return JSONResponse(status_code=status, content=response)

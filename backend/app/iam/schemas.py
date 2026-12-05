@@ -1,0 +1,163 @@
+"""IAM 对外的数据结构。"""
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+DisplayName = Nickname
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserBrief(_Out):
+    """给其他模块和店员看的用户信息：手机号只有脱敏结果。"""
+
+    id: uuid.UUID
+    code: str
+    nickname: str | None
+    avatar_url: str | None
+    phone_masked: str | None
+
+    @property
+    def display_name(self) -> str:
+        return self.nickname or self.code
+
+
+class MeOut(UserBrief):
+    show_in_companions: bool
+    version: int
+
+
+class MeUpdate(BaseModel):
+    nickname: Nickname | None = None
+    avatar_url: Annotated[str, StringConstraints(max_length=500)] | None = None
+    show_in_companions: bool
+    version: int
+
+
+class StaffInfo(BaseModel):
+    staff_id: uuid.UUID
+    store_id: uuid.UUID
+    display_name: str
+    role_code: str
+    role_name: str
+    permissions: list[str]
+
+
+class LoginIn(BaseModel):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+class LoginOut(BaseModel):
+    token: str
+    expires_at: datetime
+    user: MeOut
+    staff: StaffInfo | None
+
+
+class PhoneIn(BaseModel):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+class IdentityCodeOut(BaseModel):
+    text: str  # 二维码内容：bg:id:<token>
+    expires_at: datetime
+
+
+class IdentityCodeResolveIn(BaseModel):
+    text: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+class DeletionBlocked(BaseModel):
+    reasons: list[str]
+
+
+# ---------- 员工与角色 ----------
+
+
+class RoleOut(_Out):
+    id: uuid.UUID
+    code: str
+    name: str
+    is_preset: bool
+    version: int
+    permissions: list[str]
+
+
+class RoleIn(BaseModel):
+    code: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,31}$")]
+    name: Nickname
+    permissions: list[str]
+
+
+class RoleUpdate(BaseModel):
+    name: Nickname
+    permissions: list[str]
+    version: int
+
+
+class StaffOut(BaseModel):
+    id: uuid.UUID
+    user: UserBrief
+    display_name: str
+    role_id: uuid.UUID
+    role_name: str
+    status: Literal["ACTIVE", "DISABLED"]
+    version: int
+
+
+class StaffAddIn(BaseModel):
+    user_code: Annotated[str, StringConstraints(pattern=r"^U\d{6,}$")]
+    role_id: uuid.UUID
+    display_name: DisplayName | None = None
+
+
+class StaffUpdate(BaseModel):
+    role_id: uuid.UUID
+    display_name: DisplayName
+    status: Literal["ACTIVE", "DISABLED"]
+    version: int
+
+
+class InviteIn(BaseModel):
+    role_id: uuid.UUID
+    valid_hours: int = Field(default=24, ge=1, le=168)
+
+
+class InviteOut(BaseModel):
+    text: str  # 二维码内容：bg:invite:<code>
+    role_name: str
+    expires_at: datetime
+
+
+class InviteAcceptIn(BaseModel):
+    text: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+    display_name: DisplayName | None = None
+
+
+# ---------- 后台扫码登录 ----------
+
+
+class TicketOut(BaseModel):
+    ticket_id: uuid.UUID
+    poll_secret: str  # 只给后台浏览器，用于轮询和领取令牌
+    qr_text: str  # 二维码内容：bg:login:<qr>
+    expires_at: datetime
+
+
+class TicketPollIn(BaseModel):
+    poll_secret: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+class TicketStatusOut(BaseModel):
+    status: Literal["PENDING", "SCANNED", "CONFIRMED", "CLAIMED", "REJECTED", "EXPIRED"]
+    login: LoginOut | None = None
+
+
+class TicketScanIn(BaseModel):
+    qr_text: Annotated[str, StringConstraints(min_length=1, max_length=256)]

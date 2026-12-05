@@ -12,6 +12,10 @@ class AppEnv(StrEnum):
     PROD = "prod"
 
 
+# 只用于开发和测试的占位值；生产环境启动时会拒绝它
+DEV_SECRET = "dev-only-secret-do-not-use-in-prod"  # noqa: S105
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
@@ -23,6 +27,16 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     scheduler_enabled: bool = True
     default_store_code: str = "S001"
+    # 应用密钥：手机号加密等。只放 .env，生产环境必须设置为足够长的随机值
+    app_secret: str = DEV_SECRET
+    # 微信小程序 AppID 与登录适配器（mock 仅限开发 / 测试环境）
+    wechat_app_id: str = "mock-app"
+    wechat_auth_adapter: str = "mock"
+    # 会话有效期
+    app_session_days: int = 30
+    admin_session_hours: int = 12
+    # 对外访问地址：桌位标签链接等使用（正式环境是 https 域名）
+    public_base_url: str = "http://localhost:8080"
     # 事件分发
     outbox_poll_interval_seconds: float = 2.0
     outbox_max_attempts: int = 8
@@ -31,6 +45,15 @@ class Settings(BaseSettings):
     @property
     def is_prod(self) -> bool:
         return self.app_env == AppEnv.PROD
+
+    def check_production_safety(self) -> None:
+        """生产环境的启动检查：缺少密钥或仍在用模拟登录时拒绝启动。"""
+        if not self.is_prod:
+            return
+        if self.app_secret == DEV_SECRET or len(self.app_secret) < 32:
+            raise RuntimeError("生产环境必须设置 APP_SECRET（至少 32 个字符的随机值）")
+        if self.wechat_auth_adapter == "mock":
+            raise RuntimeError("生产环境不能使用模拟登录（WECHAT_AUTH_ADAPTER=mock）")
 
 
 @lru_cache

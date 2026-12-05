@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 
 from app.core import db
+from app.core.auth import register_token_resolver
 from app.core.config import AppEnv, Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import (
@@ -16,6 +17,8 @@ from app.core.logging import (
     reset_request_id,
     set_request_id,
 )
+from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
+from app.iam import service as iam_service
 from app.plt import api as plt_api
 
 logger = logging.getLogger("app.access")
@@ -25,9 +28,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
+    register_token_resolver(iam_service.resolve_token)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         from app.plt.runtime import BackgroundRuntime
+
+        settings.check_production_safety()
 
         runtime = BackgroundRuntime(settings)
         await runtime.start()

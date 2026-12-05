@@ -1,0 +1,115 @@
+"""STR 门店模块的表（schema: str）。字段说明见 docs/architecture/erd.md §2。"""
+
+import uuid
+from datetime import datetime, time
+from typing import Any
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Time, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+
+SCHEMA = "str"
+
+IN_SERVICE = "IN_SERVICE"
+MAINTENANCE = "MAINTENANCE"
+TAG_ACTIVE = "ACTIVE"
+TAG_REVOKED = "REVOKED"
+
+
+class Store(Base):
+    """门店。S1 起门店 ID 由编号生成（app.core.store.store_id_for_code）。"""
+
+    __tablename__ = "store"
+    __table_args__ = {"schema": SCHEMA}
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    name: Mapped[str] = mapped_column(String(64))
+    timezone: Mapped[str] = mapped_column(String(64), server_default="Asia/Shanghai")
+    address: Mapped[str | None] = mapped_column(String(200))
+    contact_phone: Mapped[str | None] = mapped_column(String(32))  # 门店电话，不是个人资料
+    # {"mon": {"open": "12:00", "close": "02:00"} | null, ...}；close <= open 表示跨午夜
+    business_hours: Mapped[dict[str, Any]]
+    # 营业日切日时刻：早于它的时刻算前一个营业日（billing-rules §2.2）
+    business_day_cutoff: Mapped[time] = mapped_column(Time, server_default=text("'06:00'"))
+    version: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class TableType(Base):
+    """桌型：价格按"日类型 × 桌型"配置（billing-rules）。"""
+
+    __tablename__ = "table_type"
+    __table_args__ = (UniqueConstraint("store_id", "code"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(32))
+    sort: Mapped[int] = mapped_column(server_default="0")
+
+
+class StoreTable(Base):
+    """桌位。只保存是否停用；"占用"由 SES 的桌位会话推导。只能停用，不能删除。"""
+
+    __tablename__ = "store_table"
+    __table_args__ = (
+        UniqueConstraint("store_id", "code"),
+        CheckConstraint("capacity > 0", name="capacity_positive"),
+        CheckConstraint(
+            f"service_status IN ('{IN_SERVICE}', '{MAINTENANCE}')", name="service_status"
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
+    code: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str | None] = mapped_column(String(32))
+    capacity: Mapped[int]
+    zone: Mapped[str | None] = mapped_column(String(32))
+    table_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.table_type.id"))
+    service_status: Mapped[str] = mapped_column(String(16), server_default=IN_SERVICE)
+    version: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class ShelfZone(Base):
+    """货架与层：两级（R001 → R001-L02）。"""
+
+    __tablename__ = "shelf_zone"
+    __table_args__ = (UniqueConstraint("store_id", "code"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
+    code: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str | None] = mapped_column(String(32))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.shelf_zone.id"))
+
+
+class TableTag(Base):
+    """桌位入口标签（二维码 / NFC，两者等价，ADR 0006）。只存令牌哈希；更换时旧标签立即失效。"""
+
+    __tablename__ = "table_tag"
+    __table_args__ = (
+        Index("uq_table_tag_token_hash", "token_hash", unique=True),
+        Index(
+            "uq_table_tag_active_kind",
+            "table_id",
+            "kind",
+            unique=True,
+            postgresql_where=text(f"status = '{TAG_ACTIVE}'"),
+        ),
+        CheckConstraint("kind IN ('QR', 'NFC')", name="kind"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    table_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store_table.id"))
+    kind: Mapped[str] = mapped_column(String(8))
+    token_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), server_default=TAG_ACTIVE)
+    issued_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]
