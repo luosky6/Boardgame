@@ -12,6 +12,9 @@ coverage/
 .env
 .env.*
 !.env.example
+# 小程序构建配置（只放 TARO_APP_ 公开参数，不放密钥）
+!apps/miniapp/.env.development
+!apps/miniapp/.env.production
 *.pem
 *.key
 

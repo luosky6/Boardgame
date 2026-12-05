@@ -14,6 +14,11 @@ export default defineConfig<'webpack5'>(async (merge) => {
     outputRoot: `dist/${process.env.TARO_ENV}`,
     plugins: [],
     defineConstants: {},
+    // 前端可见的环境变量。给默认值，避免缺少 .env 文件时页面运行报错
+    env: {
+      TARO_APP_ADAPTER: JSON.stringify(process.env.TARO_APP_ADAPTER || 'mock'),
+      TARO_APP_API_ORIGIN: JSON.stringify(process.env.TARO_APP_API_ORIGIN || '')
+    },
     copy: { patterns: [], options: {} },
     framework: 'react',
     compiler: 'webpack5',
