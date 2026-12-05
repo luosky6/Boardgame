@@ -1,6 +1,46 @@
-import PlaceholderPage from '@/components/PlaceholderPage'
-import { ROUTES } from '@/routes'
+import { Button, Text, View } from '@tarojs/components'
+import { nav } from '@/adapters'
+import HealthBadge from '@/components/HealthBadge'
+import TabBar from '@/components/TabBar'
+import { useSession } from '@/hooks/useSession'
+import { ROUTES, STAFF_TABS } from '@/routes'
+import { homeOf, setMode } from '@/services/mode'
+import { scanAndOpen } from '@/services/scanOpen'
 
+/** S-09 更多（S2 部分）：扫一扫（后台登录、顾客身份码等）、切换到顾客模式。其余入口在后续切片加入。 */
 export default function S09More() {
-  return <PlaceholderPage mode='staff' pageId='S-09' title='更多' url={ROUTES.staff.S09More} />
+  const { session } = useSession({ staff: true })
+  return (
+    <View className='page'>
+      <View className='page__title'>
+        <Text>更多</Text>
+      </View>
+      {session?.staff && (
+        <View className='card'>
+          <Text>
+            {session.staff.display_name} · {session.staff.role_name}
+          </Text>
+          <View className='muted'>
+            <Text>扫后台的登录二维码可以登录店长后台；扫顾客的身份码可以识别顾客。</Text>
+          </View>
+        </View>
+      )}
+      <View className='actions'>
+        <Button type='primary' onClick={() => scanAndOpen(true)}>
+          扫一扫
+        </Button>
+        <Button onClick={() => nav.to(ROUTES.staff.S08Messages)}>消息中心</Button>
+        <Button
+          onClick={() => {
+            setMode('customer')
+            nav.reLaunch(homeOf('customer'))
+          }}
+        >
+          切换到顾客模式
+        </Button>
+      </View>
+      <HealthBadge />
+      <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S09More} />
+    </View>
+  )
 }

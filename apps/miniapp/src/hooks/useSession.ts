@@ -1,0 +1,40 @@
+import { useDidShow } from '@tarojs/taro'
+import { useState } from 'react'
+import { nav, toast } from '@/adapters'
+import { ROUTES } from '@/routes'
+import { setMode } from '@/services/mode'
+import { loadSession, type SessionInfo } from '@/services/session'
+
+interface Options {
+  /** 未登录时跳到登录页（默认 true） */
+  required?: boolean
+  /** 店员页面：没有店员身份时回到顾客首页 */
+  staff?: boolean
+}
+
+/** 页面每次显示时实时读取会话（员工被停用、权限变化能立刻反映） */
+export function useSession({ required = true, staff = false }: Options = {}) {
+  const [session, setSession] = useState<SessionInfo | null>()
+  useDidShow(() => {
+    loadSession(true)
+      .then((s) => {
+        if (!s && required) {
+          nav.reLaunch(ROUTES.customer.C15Login)
+          return
+        }
+        if (s && staff && !s.staff) {
+          toast('你不是本店员工')
+          setMode('customer')
+          nav.reLaunch(ROUTES.customer.C01Home)
+          return
+        }
+        setSession(s)
+      })
+      .catch(() => {
+        toast('无法连接服务器')
+        setSession(null)
+      })
+  })
+  const can = (perm: string) => !!session?.staff?.permissions.includes(perm)
+  return { session, setSession, can }
+}

@@ -6,7 +6,10 @@ export const nav = {
   /** 标签页之间切换：用 redirect，避免页面栈堆积 */
   switchTab: (url: string) => Taro.redirectTo({ url }),
   reLaunch: (url: string) => Taro.reLaunch({ url }),
-  back: () => Taro.navigateBack()
+  back: () => Taro.navigateBack(),
+  /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */
+  backOr: (fallback: string) =>
+    Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback })
 }
 
 export const storage = {
@@ -20,6 +23,17 @@ export const storage = {
 }
 
 export const toast = (title: string) => Taro.showToast({ title, icon: 'none' })
+
+/** 确认框：用户点确认返回 true */
+export async function confirm(title: string, content: string): Promise<boolean> {
+  const res = await Taro.showModal({ title, content })
+  return res.confirm
+}
+
+/** 带输入的对话框不跨端（showModal 的 editable 只有小程序支持），所以统一用页面内输入框，这里只提供复制 */
+export const clipboard = {
+  set: (data: string) => Taro.setClipboardData({ data })
+}
 
 export interface HttpResponse<T> {
   status: number
@@ -39,7 +53,9 @@ export async function request<T>(
     url: `${process.env.TARO_APP_API_ORIGIN ?? ''}${path}`,
     method: options.method ?? 'GET',
     data: options.data as Record<string, unknown> | undefined,
-    header: options.header
+    header: options.header,
+    // 状态码交给调用方处理（401 回登录页、409 冲突提示等）
+    dataType: 'json'
   })
   return { status: res.statusCode, data: res.data }
 }

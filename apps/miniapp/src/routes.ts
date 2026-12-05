@@ -5,14 +5,22 @@ export const ROUTES = {
     C01Home: '/customer/C01Home/index',
     C02Games: '/customer/C02Games/index',
     C10Party: '/customer/C10Party/index',
-    C11Me: '/customer/C11Me/index'
+    C11Me: '/customer/C11Me/index',
+    C05Table: '/customer/C05Table/index',
+    C15Login: '/customer/C15Login/index',
+    /** 员工邀请确认（IA 未编号，S2 新增）：任何登录用户扫邀请码后打开 */
+    InviteConfirm: '/customer/InviteConfirm/index'
   },
   staff: {
     S01Tables: '/staff/S01Tables/index',
     S05Games: '/staff/S05Games/index',
     S07Checkout: '/staff/S07Checkout/index',
     S09More: '/staff/S09More/index',
-    S08Messages: '/staff/S08Messages/index'
+    S08Messages: '/staff/S08Messages/index',
+    /** 后台扫码登录确认（IA 未编号，S2 新增） */
+    AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
+    /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */
+    IdentityResult: '/staff/IdentityResult/index'
   }
 } as const
 

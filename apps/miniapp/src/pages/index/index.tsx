@@ -1,12 +1,22 @@
-import { View } from '@tarojs/components'
-import { useEffect } from 'react'
+import { Text, View } from '@tarojs/components'
+import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
-import { getMode, homeOf } from '@/services/mode'
+import { ROUTES } from '@/routes'
+import { errorText } from '@/services/api'
+import { homeOf, modeFor } from '@/services/mode'
+import { loadSession } from '@/services/session'
 
-/** 启动页：按上次的模式进入顾客首页或店员工作台（IA §1）。 */
+/** 启动页（IA §1）：未登录 → C-15；有店员身份 → 上次的模式（默认店员工作台）；否则顾客首页。 */
 export default function Entry() {
+  const [error, setError] = useState('')
   useEffect(() => {
-    nav.reLaunch(homeOf(getMode()))
+    loadSession(true)
+      .then((s) => nav.reLaunch(s ? homeOf(modeFor(!!s.staff)) : ROUTES.customer.C15Login))
+      .catch((e) => setError(errorText(e)))
   }, [])
-  return <View className='page' />
+  return (
+    <View className='page'>
+      {error && <Text className='page__hint'>{error}</Text>}
+    </View>
+  )
 }
