@@ -10,6 +10,7 @@ from app.txn.service.orders import (
     quote,
     void_order,
 )
+from app.txn.service.pricing import create_version, list_versions, publish_version
 
 __all__ = [
     "OrderBrief",
@@ -17,6 +18,9 @@ __all__ = [
     "SeatQuoteItem",
     "SeatSegment",
     "create_debt_orders",
+    "create_version",
+    "list_versions",
+    "publish_version",
     "create_write_off_orders",
     "get_order",
     "has_outstanding_debt",

@@ -1748,6 +1748,8 @@ export interface components {
         BoardSeat: {
             /** Bound */
             bound: boolean;
+            /** Checkout Id */
+            checkout_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -2477,6 +2479,8 @@ export interface components {
             id: string;
             /** Paid Fen */
             paid_fen: number;
+            /** Pay Code */
+            pay_code: string;
             /** Source Type */
             source_type: string;
             /** Status */
@@ -2557,6 +2561,8 @@ export interface components {
             paid_fen: number;
             /** Pay Code */
             pay_code: string;
+            /** Pay Url */
+            pay_url: string;
             /** Payment In Progress */
             payment_in_progress: boolean;
             /**

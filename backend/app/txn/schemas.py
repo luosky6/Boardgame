@@ -90,6 +90,7 @@ class OrderOut(_Out):
     id: uuid.UUID
     code: str
     pay_code: str
+    pay_url: str  # 订单码内容：{public_base_url}/p/<支付码>，只用来打开 C-07
     business_day: date
     bill_to_user_id: uuid.UUID | None
     source_type: str
@@ -114,6 +115,7 @@ class OrderOut(_Out):
 class OrderBrief(_Out):
     id: uuid.UUID
     code: str
+    pay_code: str
     business_day: date
     source_type: str
     status: str

@@ -13,6 +13,8 @@ export default defineAppConfig({
         'C11Me/index',
         'C05Table/index',
         'C06Play/index',
+        'C07Pay/index',
+        'C08PayResult/index',
         'C15Login/index',
         'InviteConfirm/index'
       ]

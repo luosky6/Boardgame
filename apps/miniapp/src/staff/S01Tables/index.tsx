@@ -171,7 +171,18 @@ export default function S01Tables() {
     const t = tableOf(p.tableId)
     const s = t?.seats.find((x) => x.id === p.id)
     return t?.session_id && s
-      ? [{ id: s.id, label: s.label, nickname: s.nickname, bound: s.bound, sessionId: t.session_id, startedAt: s.started_at }]
+      ? [
+          {
+            id: s.id,
+            label: s.label,
+            nickname: s.nickname,
+            bound: s.bound,
+            sessionId: t.session_id,
+            startedAt: s.started_at,
+            status: s.status,
+            checkoutId: s.checkout_id
+          }
+        ]
       : []
   })
 
@@ -222,11 +233,12 @@ export default function S01Tables() {
                   return (
                     <View
                       key={s.id}
-                      className={`seat seat--shade-${shades[i]} ${chosen ? 'seat--chosen' : ''} ${s.bound ? 'seat--bound' : ''}`}
+                      className={`seat seat--shade-${shades[i]} ${chosen ? 'seat--chosen' : ''} ${s.bound ? 'seat--bound' : ''} ${s.status === 'QUOTED' ? 'seat--quoted' : ''}`}
                       onClick={(e) => (e.stopPropagation(), tapSeat(t, s))}
                       onLongPress={(e) => startDrag(t, s, e as never)}
                     >
                       <Text>{seatName(s)}</Text>
+                      {s.status === 'QUOTED' && <Text className='seat__note'>结账中</Text>}
                       {s.note && <Text className='seat__note'>{s.note}</Text>}
                       {t.session_id && isNewSeat(t.session_id, s) && <Text className='seat__new'>新</Text>}
                     </View>
@@ -256,7 +268,7 @@ export default function S01Tables() {
                     onInput={(e) => setReason(e.detail.value)}
                   />
                   <View className='row'>
-                    <Button size='mini' type='primary' loading={busy} disabled={busy} onClick={() => toggleService(t)}>
+                    <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={() => toggleService(t)}>
                       确认
                     </Button>
                     <Button size='mini' onClick={() => setEditing(undefined)}>

@@ -1,0 +1,119 @@
+import { Button, Text, View } from '@tarojs/components'
+import { useDidShow, useRouter } from '@tarojs/taro'
+import { useEffect, useState } from 'react'
+import { nav, pay, toast } from '@/adapters'
+import { useSession } from '@/hooks/useSession'
+import { ROUTES } from '@/routes'
+import { errorText } from '@/services/api'
+import { remainText, yuan } from '@/services/money'
+import { clockOffset } from '@/services/timer'
+import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
+
+/**
+ * C-07 订单支付（S5a spec §4.3、§4.4）：扫店员出示的订单码或从"我的欠款"进入。
+ * 只显示访客编号、分钟和金额；点"微信支付"才发起支付。支付结果以后端回调为准（C-08 等待确认）。
+ */
+export default function C07Pay() {
+  const { params } = useRouter()
+  const code = params.code ?? ''
+  const { session } = useSession()
+  const [order, setOrder] = useState<PayOrder>()
+  const [error, setError] = useState('')
+  const [offset, setOffset] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  const [busy, setBusy] = useState(false)
+
+  const load = async () => {
+    try {
+      const o = await txn.payView(code)
+      setOffset(clockOffset(o.server_time))
+      setOrder(o)
+      setError('')
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+  useDidShow(() => {
+    if (session !== undefined && code) load()
+  })
+  useEffect(() => {
+    if (session && code) load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, code])
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+
+  const payNow = async () => {
+    if (!order) return
+    setBusy(true)
+    try {
+      const init = await txn.payWechat(code)
+      const res = await pay.pay({ orderId: order.code, paymentId: init.payment_id, payload: init.payload })
+      if (res.status === 'cancelled') return toast('已取消支付')
+      if (res.status === 'failed') return toast(res.message)
+      nav.redirect(`${ROUTES.customer.C08PayResult}?payment=${init.payment_id}&code=${code}`)
+    } catch (e) {
+      toast(errorText(e))
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (error) {
+    return (
+      <View className='page'>
+        <Text className='page__title'>订单支付</Text>
+        <View className='card error'>{error}</View>
+        <Button onClick={() => nav.backOr(ROUTES.customer.C01Home)}>返回</Button>
+      </View>
+    )
+  }
+  if (!order) return <View className='page muted'>加载中…</View>
+  const payable = (order.status === 'QUOTED' || order.status === 'OUTSTANDING') && order.due_fen > 0
+  const remain = order.status === 'QUOTED' && order.paid_fen === 0 ? remainText(order.quote_expires_at, now + offset) : null
+  return (
+    <View className='page'>
+      <Text className='page__title'>{order.kind === 'SEAT_DEBT' ? '补缴欠款' : '订单支付'}</Text>
+      <View className='card'>
+        <View className='row'>
+          <Text className='card__title'>订单 {order.code}</Text>
+          <Text className={order.status === 'PAID' ? '' : 'error'}>{ORDER_STATUS[order.status] ?? order.status}</Text>
+        </View>
+        {order.lines.map((l, i) => (
+          <View key={i} className='row'>
+            <Text>{l.description}</Text>
+            <Text>{yuan(l.amount_fen)}</Text>
+          </View>
+        ))}
+        <View className='row'>
+          <Text>合计</Text>
+          <Text>{yuan(order.total_fen)}</Text>
+        </View>
+        {order.paid_fen > 0 && (
+          <View className='row'>
+            <Text className='muted'>已付</Text>
+            <Text className='muted'>{yuan(order.paid_fen)}</Text>
+          </View>
+        )}
+        {payable && (
+          <View className='row'>
+            <Text>需支付</Text>
+            <Text className='card__title error'>{yuan(order.due_fen)}</Text>
+          </View>
+        )}
+        {order.expired && <Text className='error'>报价已过期，请让店员重新报价后再扫码</Text>}
+        {remain && <Text className='muted'>请在 {remain} 内完成支付</Text>}
+      </View>
+      {payable && !order.expired && (
+        <Button type='primary' loading={busy || undefined} onClick={payNow}>
+          微信支付 {yuan(order.due_fen)}
+        </Button>
+      )}
+      {order.status === 'PAID' && <View className='card center'>已付清，谢谢光临</View>}
+      <Button onClick={() => nav.backOr(ROUTES.customer.C01Home)}>返回</Button>
+    </View>
+  )
+}

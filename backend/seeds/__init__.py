@@ -6,6 +6,7 @@
 - S3 起：词表、约 80 款虚构作品、约 300 盒库存（seeds/gam.py）。
 - S2 起：门店 S001（ID 与 app.core.store 生成的一致）、演示桌型 / 桌位 / 货架、演示账号。
 - 桌型、桌位数量、营业时间都是**演示数据**，不是门店的真实配置。
+- S5a 起：一个演示价格版本（金额是虚构的，不是门店真实价格，D5 定价后由店长在后台发布新版本）。
 """
 
 from datetime import UTC, datetime, time
@@ -19,6 +20,9 @@ from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
 from app.str.schemas import ShelfIn, TableIn, TableTypeIn
+from app.txn import service as txn
+from app.txn.pricing import PricingConfig
+from app.txn.schemas import PricingVersionIn, PublishIn
 from seeds.gam import seed_gam
 
 SEED_ACTOR = Principal(actor_type="SYSTEM", actor_id="seed")
@@ -116,7 +120,45 @@ async def _seed_gam(session: AsyncSession) -> list[str]:
     return await seed_gam(session, SEED_ACTOR)
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam]
+DEMO_PRICING = "演示价格（虚构）"
+
+
+async def seed_txn(session: AsyncSession) -> list[str]:
+    """演示价格版本：标准桌 / 大桌，工作日与周末节假日。已有任何价格版本就跳过。"""
+    if await txn.list_versions(session):
+        return []
+    types = {t.code: str(t.id) for t in await store.list_table_types(session)}
+    cfg = PricingConfig.model_validate(
+        {
+            "start_minutes": 60,
+            "rounding": {"mode": "BLOCK", "block_minutes": 30, "grace_minutes": 5},
+            "overtime": {"mode": "HOURLY", "hourly_fen": 2000},
+            "rates": {
+                "WORKDAY": {
+                    types["STD"]: {"hourly_fen": 1500, "cap_fen": 6000},
+                    types["BIG"]: {"hourly_fen": 2000, "cap_fen": 8000},
+                },
+                "HOLIDAY": {
+                    types["STD"]: {"hourly_fen": 1800, "cap_fen": 7200},
+                    types["BIG"]: {"hourly_fen": 2500, "cap_fen": 10000},
+                },
+            },
+        }
+    )
+    v = await txn.create_version(
+        session, PricingVersionIn(name=DEMO_PRICING, config=cfg), actor=SEED_ACTOR
+    )
+    await txn.publish_version(
+        session,
+        v.id,
+        PublishIn(effective_from=SEED_EFFECTIVE_FROM, version=v.version),
+        actor=SEED_ACTOR,
+        allow_past=True,
+    )
+    return ["pricing:demo"]
+
+
+SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn]
 
 
 async def run_all(session: AsyncSession) -> list[str]:

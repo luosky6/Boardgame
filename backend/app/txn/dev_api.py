@@ -16,7 +16,7 @@ from app.txn.adapters.pay import mock_provider
 from app.txn.models import Payment
 from app.txn.service import pay
 
-router = APIRouter(prefix="/_test/txn", tags=["dev"], include_in_schema=False)
+router = APIRouter(prefix="/api/v1/_dev/txn", tags=["dev"], include_in_schema=False)
 
 
 @router.post("/mock-pay/{payment_id}")

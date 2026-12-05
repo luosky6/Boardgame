@@ -1,6 +1,7 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useState } from 'react'
-import { confirm, scan, toast } from '@/adapters'
+import { confirm, nav, scan, toast } from '@/adapters'
+import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { ses } from '@/services/ses'
 import { clockText, timeToIso } from '@/services/timer'
@@ -12,6 +13,9 @@ export interface OpSeat {
   bound: boolean
   sessionId: string
   startedAt: string
+  /** ACTIVE 计时中 / QUOTED 结账中 */
+  status?: string
+  checkoutId?: string | null
 }
 
 interface Props {
@@ -22,15 +26,21 @@ interface Props {
   onDone: () => void
 }
 
-type Op = 'unbind' | 'swap' | 'note' | 'correct' | 'remove'
+type Op = 'unbind' | 'swap' | 'note' | 'correct' | 'remove' | 'leave' | 'debt' | 'writeoff'
 
 const TITLES: Record<Op, string> = {
   unbind: '解除绑定',
   swap: '调换绑定',
   note: '备注',
   correct: '修正开始时间',
-  remove: '移除'
+  remove: '移除',
+  leave: '按实际离开时间结账',
+  debt: '代结账转欠款',
+  writeoff: '登记坏账'
 }
+
+/** 需要选离开时间的操作（不选 = 此刻） */
+const TIMED: Op[] = ['correct', 'leave', 'debt', 'writeoff']
 
 /**
  * 选中玩家后的操作条（S-01 桌况、S-03 会话详情共用）：绑定、解除 / 调换绑定、备注、修正开始时间、移除。
@@ -44,6 +54,9 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
   const one = seats.length === 1 ? seats[0] : undefined
   const sameSession = seats.length === 2 && seats[0].sessionId === seats[1].sessionId
   const names = seats.map((s) => s.nickname || s.label).join('、')
+  const quoted = seats.filter((s) => s.status === 'QUOTED')
+  const allBound = seats.every((s) => s.bound)
+  const noneBound = seats.every((s) => !s.bound)
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true)
@@ -74,6 +87,27 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     setTime(next === 'correct' ? clockText(seats[0].startedAt) : '')
   }
 
+  const checkout = async (overrides: { at: string; reason: string } | null = null) => {
+    setBusy(true)
+    try {
+      const co = await ses.startCheckout(
+        seats.map((s) => s.id),
+        overrides ? seats.map((s) => ({ seat_id: s.id, ended_at: overrides.at, reason: overrides.reason })) : []
+      )
+      setOp(undefined)
+      setText('')
+      onDone()
+      nav.to(`${ROUTES.staff.S07Checkout}?id=${co.id}`)
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const ids = () => seats.map((s) => s.id)
+  const endIso = () => (time ? timeToIso(time, Date.now() + offset) : undefined)
+
   const submit = () => {
     const reason = text.trim()
     if (op !== 'note' && !reason) return toast('请填写原因')
@@ -82,6 +116,12 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     if (op === 'note' && one) return run(() => ses.note(one.id, reason), '已保存备注')
     if (op === 'remove')
       return run(() => ses.remove(seats.map((s) => s.id), reason), '已移除')
+    if (op === 'leave') {
+      if (!time) return toast('请选择离开时间')
+      return checkout({ at: endIso() as string, reason })
+    }
+    if (op === 'debt') return run(() => ses.debt(ids(), reason, endIso()), '已转欠款')
+    if (op === 'writeoff') return run(() => ses.writeOff(ids(), reason, endIso()), '已登记坏账')
     if (op === 'correct') {
       if (!time) return toast('请选择开始时间')
       const iso = timeToIso(time, Date.now() + offset)
@@ -90,9 +130,36 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
   }
 
   if (!seats.length) return null
+  if (quoted.length) {
+    const checkoutId = quoted[0].checkoutId
+    return (
+      <View className='card seat-ops'>
+        <Text className='muted'>
+          {quoted.map((s) => s.nickname || s.label).join('、')} 正在结账中，其他操作要先取消结账
+        </Text>
+        <Button
+          size='mini'
+          type='primary'
+          onClick={() => nav.to(checkoutId ? `${ROUTES.staff.S07Checkout}?id=${checkoutId}` : ROUTES.staff.S07Checkout)}
+        >
+          查看结账单
+        </Button>
+      </View>
+    )
+  }
   return (
     <View className='card seat-ops'>
       <Text className='muted'>已选 {seats.length} 位：{names}</Text>
+      {!op && can('ses.checkout.assist') && (
+        <View className='seat-ops__buttons'>
+          <Button size='mini' type='primary' loading={busy || undefined} onClick={() => checkout()}>
+            结账（{seats.length} 位）
+          </Button>
+          <Button size='mini' onClick={() => open('leave')}>
+            按离开时间结账
+          </Button>
+        </View>
+      )}
       {!op && (
         <View className='seat-ops__buttons'>
           {one && !one.bound && can('ses.seat.bind') && (
@@ -125,15 +192,32 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
               移除
             </Button>
           )}
+          {allBound && can('ses.checkout.debt') && (
+            <Button size='mini' onClick={() => open('debt')}>
+              转欠款
+            </Button>
+          )}
+          {noneBound && can('ses.checkout.write_off') && (
+            <Button size='mini' onClick={() => open('writeoff')}>
+              登记坏账
+            </Button>
+          )}
         </View>
       )}
       {op && (
         <View>
           <Text className='card__title'>{TITLES[op]}</Text>
-          {op === 'correct' && (
+          {TIMED.includes(op) && (
             <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
-              <View className='field'>新的开始时间：{time || '请选择'}</View>
+              <View className='field'>
+                {op === 'correct' ? '新的开始时间' : '实际离开时间'}：{time || (op === 'leave' ? '请选择' : '此刻（可选）')}
+              </View>
             </Picker>
+          )}
+          {(op === 'debt' || op === 'writeoff') && (
+            <Text className='muted'>
+              {op === 'debt' ? '按离开时间计费，生成欠款订单；顾客补缴前不能再入桌。' : '按离开时间计费，记为坏账，不计入收入。'}
+            </Text>
           )}
           <Input
             className='field'
@@ -143,7 +227,7 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
             onInput={(e) => setText(e.detail.value)}
           />
           <View className='row'>
-            <Button size='mini' type='primary' loading={busy} disabled={busy} onClick={submit}>
+            <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
               确认
             </Button>
             <Button size='mini' onClick={() => setOp(undefined)}>

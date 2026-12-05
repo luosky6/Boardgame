@@ -76,7 +76,7 @@ export default function InviteConfirm() {
         />
       </View>
       <View className='actions'>
-        <Button type='primary' loading={busy} disabled={busy || !text} onClick={accept}>
+        <Button type='primary' loading={busy || undefined} disabled={(busy || !text) || undefined} onClick={accept}>
           确认绑定
         </Button>
         <Button onClick={() => nav.reLaunch(ROUTES.entry)}>取消</Button>

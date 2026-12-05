@@ -66,7 +66,7 @@ SES 表（erd §3）：
 | POST | `/api/v1/txn/pay/{pay_code}/wechat` | 已登录 | 登录 | ✓ | 发起线上支付 → `{payment_id, payload}` |
 | GET | `/api/v1/txn/payments/{id}` | 已登录 | 本人 | — | C-08 轮询状态；超时未回调时主动查询一次 |
 | POST | `/api/v1/txn/callbacks/wechat` | 支付平台 | 签名 | 天然幂等 | 回调入口 |
-| POST | `/_test/txn/mock-pay/{payment_id}` | 小程序模拟适配器 | 登录，dev/test 环境才注册 | — | 构造签名回调，转调正式回调处理 |
+| POST | `/api/v1/_dev/txn/mock-pay/{payment_id}` | 小程序模拟适配器 | 登录，dev/test 环境才注册 | — | 构造签名回调，转调正式回调处理 |
 | GET/POST | `/api/v1/txn/pricing-versions` | 店长 | `txn.pricing.manage` | ✓ | 列表 / 新建草稿 |
 | PUT | `/api/v1/txn/pricing-versions/{id}` | 店长 | 同上 | ✓ | 改草稿（带 version） |
 | POST | `/api/v1/txn/pricing-versions/{id}/publish` · `/retire` · `/copy` | 店长 | 同上 | ✓ | |
@@ -95,7 +95,7 @@ payload 见 events.md（本切片补齐 TXN 一节和 SES 的结账事件）。S
 
 | 能力 | 后端 | 小程序 |
 |---|---|---|
-| 支付 | `txn/adapters/pay.py`：`PayProvider` 接口（`create(payment) → payload`、`verify(headers, body) → Notification`、`query(payment)`）；`MockPayProvider` 用 HMAC-SHA256（`pay_mock_secret`）签名；`WechatPayProvider` 只留桩（调用即抛"未配置"），接手方实现 | `adapters/pay`：mock 在"成功"时调 `/_test/txn/mock-pay/{payment_id}`；weapp 调 `Taro.requestPayment` |
+| 支付 | `txn/adapters/pay.py`：`PayProvider` 接口（`create(payment) → payload`、`verify(headers, body) → Notification`、`query(payment)`）；`MockPayProvider` 用 HMAC-SHA256（`pay_mock_secret`）签名；`WechatPayProvider` 只留桩（调用即抛"未配置"），接手方实现 | `adapters/pay`：mock 在"成功"时调 `/api/v1/_dev/txn/mock-pay/{payment_id}`；weapp 调 `Taro.requestPayment` |
 | 扫码 | 已有 | S-07 扫会员码查欠款复用 `scan.scan()` |
 
 ## 7. 测试策略

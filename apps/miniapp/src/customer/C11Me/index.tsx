@@ -8,19 +8,26 @@ import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
+import { yuan } from '@/services/money'
 import { homeOf, setMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
+import { txn, type UserDebts } from '@/services/txn'
 
 type IdentityCode = components['schemas']['IdentityCodeOut']
 
 const REFRESH_MS = 50_000 // 码 60 秒有效，提前刷新
 
-/** C-11 我的（S2 部分）：资料、身份码、隐私设置、注销、退出登录。会员、储值、账单等在后续切片加入。 */
+/** C-11 我的：资料、欠款（S5a）、身份码、隐私设置、注销、退出登录。会员、储值、账单等在后续切片加入。 */
 export default function C11Me() {
   const { session, setSession } = useSession()
   const [code, setCode] = useState<IdentityCode | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [debts, setDebts] = useState<UserDebts>()
+
+  useEffect(() => {
+    if (session) txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
+  }, [session])
 
   // 身份码：显示期间每 50 秒换一个新码（IAM-05 动态码）
   useEffect(() => {
@@ -96,6 +103,25 @@ export default function C11Me() {
           </Text>
         </View>
       </View>
+
+      {debts && debts.orders.length > 0 && (
+        <View className='card'>
+          <View className='card__title error'>
+            <Text>未补缴的欠款 {yuan(debts.total_due_fen)}</Text>
+          </View>
+          <View className='muted'>
+            <Text>补缴前不能入桌、预约或参加组局。</Text>
+          </View>
+          {debts.orders.map((o) => (
+            <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${o.pay_code}`)}>
+              <Text>
+                {o.business_day} · {o.code}
+              </Text>
+              <Text className='error'>{yuan(o.total_fen - o.paid_fen)} 去补缴 ›</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       <View className='card center'>
         <View className='row'>

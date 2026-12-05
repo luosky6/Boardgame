@@ -115,6 +115,7 @@ async def test_quoted_seat_is_locked_for_other_operations():
     async with UnitOfWork() as s:
         board_seats = next(x for x in (await service.board(s)).tables if x.code == "T001").seats
     assert [b.status for b in board_seats] == ["QUOTED", "ACTIVE"]
+    assert board_seats[0].checkout_id is not None
 
 
 async def test_expired_quote_rejects_payment_then_renew():

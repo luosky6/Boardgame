@@ -107,7 +107,7 @@ export default function C05Table() {
               <Text>
                 {v.label} · {clockText(v.started_at)} 开始
               </Text>
-              <Button size='mini' type='primary' loading={busy} onClick={() => bind(v.seat_id, v.label)}>
+              <Button size='mini' type='primary' loading={busy || undefined} onClick={() => bind(v.seat_id, v.label)}>
                 就是我
               </Button>
             </View>

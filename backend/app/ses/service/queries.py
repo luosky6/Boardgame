@@ -12,7 +12,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.store import current_store_id
 from app.iam import service as iam_service
-from app.ses.models import BILLING_STATUSES, OPEN, Seat, TableSession
+from app.ses.models import BILLING_STATUSES, OPEN, CheckoutSeat, Seat, TableSession
 from app.ses.schemas import (
     BoardOut,
     BoardSeat,
@@ -51,6 +51,15 @@ async def board(session: AsyncSession) -> BoardOut:
         )
         for seat in rows.scalars():
             seats_by_session.setdefault(seat.table_session_id, []).append(seat)
+    quoted = [s.id for seats in seats_by_session.values() for s in seats if s.status != "ACTIVE"]
+    checkout_of: dict[uuid.UUID, uuid.UUID] = {}
+    if quoted:
+        rows = await session.execute(
+            select(CheckoutSeat.seat_id, CheckoutSeat.checkout_id).where(
+                CheckoutSeat.seat_id.in_(quoted), CheckoutSeat.active
+            )
+        )
+        checkout_of = {r[0]: r[1] for r in rows}
     nicknames: dict[uuid.UUID, str | None] = {}
     for seats in seats_by_session.values():
         for seat in seats:
@@ -79,6 +88,7 @@ async def board(session: AsyncSession) -> BoardOut:
                         id=s.id,
                         label=s.label,
                         status=s.status,  # type: ignore[arg-type]
+                        checkout_id=checkout_of.get(s.id),
                         note=s.note,
                         nickname=nicknames.get(s.user_id) if s.user_id else None,
                         bound=s.user_id is not None,

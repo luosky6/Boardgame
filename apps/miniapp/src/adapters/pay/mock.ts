@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { call } from '@/services/api'
 import type { PayAdapter } from './index'
 
 export const mockPay: PayAdapter = {
@@ -9,6 +10,9 @@ export const mockPay: PayAdapter = {
       confirmText: '成功',
       cancelText: '失败'
     })
-    return res.confirm ? { status: 'submitted' } : { status: 'failed', message: '模拟失败' }
+    if (!res.confirm) return { status: 'failed', message: '模拟失败' }
+    // 开发环境：由后端构造签名回调走正式回调入口（S5a spec §4.4），生产环境没有这个接口
+    await call(`/api/v1/_dev/txn/mock-pay/${params.paymentId}`, { method: 'POST', idempotent: false })
+    return { status: 'submitted' }
   }
 }

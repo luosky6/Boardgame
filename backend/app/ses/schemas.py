@@ -190,6 +190,7 @@ class BoardSeat(BaseModel):
     id: uuid.UUID
     label: str
     status: Literal["ACTIVE", "QUOTED"]
+    checkout_id: uuid.UUID | None = None  # 结账中的玩家所在的结账单
     note: str | None
     nickname: str | None
     bound: bool

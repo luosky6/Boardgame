@@ -21,7 +21,10 @@ const EVENT_TEXT: Record<string, string> = {
   REMOVED: '移除',
   MOVED_IN: '换入',
   MOVED_OUT: '换出',
-  START_CORRECTED: '修正开始时间'
+  START_CORRECTED: '修正开始时间',
+  QUOTED: '结账',
+  QUOTE_CANCELLED: '取消结账',
+  CLOSED: '结束'
 }
 
 /**
@@ -44,7 +47,7 @@ export default function S03Session() {
       const s = await ses.session(id)
       setOffset(clockOffset(s.server_time))
       setData(s)
-      const active = s.seats.filter((x) => x.status === 'ACTIVE')
+      const active = s.seats.filter((x) => x.status === 'ACTIVE' || x.status === 'QUOTED')
       markSeen(s.id, active)
       setSelected((sel) => sel.filter((x) => active.some((a) => a.id === x)))
     } catch (e) {
@@ -64,7 +67,7 @@ export default function S03Session() {
   useDidHide(stop)
   useEffect(() => stop, [])
 
-  const active = data?.seats.filter((s) => s.status === 'ACTIVE') ?? []
+  const active = data?.seats.filter((s) => s.status === 'ACTIVE' || s.status === 'QUOTED') ?? []
   const released = data?.status === 'RELEASED'
   const opSeats: OpSeat[] = active
     .filter((s) => selected.includes(s.id))
@@ -74,7 +77,8 @@ export default function S03Session() {
       nickname: s.nickname,
       bound: !!s.user_id,
       sessionId: s.table_session_id,
-      startedAt: s.started_at
+      startedAt: s.started_at,
+      status: s.status
     }))
 
   const pickTarget = async () => {
@@ -127,7 +131,7 @@ export default function S03Session() {
         </Text>
       </View>
       {released && <Text className='error'>本桌已释放（{data.release_reason}）</Text>}
-      {!released && <Text className='muted'>锁桌 {clockText(data.locked_at)} · 结账在“收款核销”办理</Text>}
+      {!released && <Text className='muted'>锁桌 {clockText(data.locked_at)} · 选中玩家后可结账</Text>}
       {active.map((s) => {
         const chosen = selected.includes(s.id)
         return (
@@ -143,7 +147,7 @@ export default function S03Session() {
                 {s.nickname ? ` · ${s.nickname}` : ' · 访客'}
                 {s.user_code ? `（${s.user_code}）` : ''}
               </Text>
-              <Elapsed startedAt={s.started_at} offset={offset} />
+              {s.status === 'QUOTED' ? <Text className='muted'>结账中</Text> : <Elapsed startedAt={s.started_at} offset={offset} />}
             </View>
             <Text className='muted'>
               开始 {clockText(s.started_at)}

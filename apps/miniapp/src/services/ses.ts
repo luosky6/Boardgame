@@ -11,6 +11,13 @@ export type Seat = components['schemas']['SeatOut']
 export type MoveOut = components['schemas']['MoveOut']
 export type TableEntry = components['schemas']['TableEntryOut']
 export type MySeat = components['schemas']['MySeatOut']
+export type Checkout = components['schemas']['CheckoutOut']
+export type CheckoutBrief = components['schemas']['CheckoutBrief']
+export interface EndOverride {
+  seat_id: string
+  ended_at: string
+  reason: string
+}
 
 const API = '/api/v1/ses'
 
@@ -43,7 +50,18 @@ export const ses = {
       body: { seat_ids: seatIds, started_at: startedAt, reason }
     }),
   move: (seatIds: string[], targetTableId: string) =>
-    call<MoveOut>(`${API}/seats/move`, { method: 'POST', body: { seat_ids: seatIds, target_table_id: targetTableId } })
+    call<MoveOut>(`${API}/seats/move`, { method: 'POST', body: { seat_ids: seatIds, target_table_id: targetTableId } }),
+  // 结账（S5a）
+  startCheckout: (seatIds: string[], endOverrides: EndOverride[] = []) =>
+    call<Checkout>(`${API}/checkouts`, { method: 'POST', body: { seat_ids: seatIds, end_overrides: endOverrides } }),
+  checkouts: () => call<CheckoutBrief[]>(`${API}/checkouts`),
+  checkout: (id: string) => call<Checkout>(`${API}/checkouts/${id}`),
+  cancelCheckout: (id: string) => call<Checkout>(`${API}/checkouts/${id}/cancel`, { method: 'POST' }),
+  renewQuote: (id: string) => call<Checkout>(`${API}/checkouts/${id}/renew`, { method: 'POST' }),
+  debt: (seatIds: string[], reason: string, endedAt?: string) =>
+    call<Session[]>(`${API}/seats/debt`, { method: 'POST', body: { seat_ids: seatIds, reason, ended_at: endedAt } }),
+  writeOff: (seatIds: string[], reason: string, endedAt?: string) =>
+    call<Session[]>(`${API}/seats/write-off`, { method: 'POST', body: { seat_ids: seatIds, reason, ended_at: endedAt } })
 }
 
 /** "新"标记只存在本机：每个会话记下看过的 "玩家ID:是否绑定" */
