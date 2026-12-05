@@ -51,6 +51,12 @@ def business_day(at: datetime, *, cutoff: time, tz: str) -> date:
     return day
 
 
+def business_day_start(at: datetime, *, cutoff: time, tz: str) -> datetime:
+    """某一时刻所属营业日的开始时刻（切日时刻，UTC）。"""
+    day = business_day(at, cutoff=cutoff, tz=tz)
+    return datetime.combine(day, cutoff, tzinfo=ZoneInfo(tz)).astimezone(UTC)
+
+
 def business_hours_on(
     day: date, *, hours: WeeklyHours, tz: str
 ) -> tuple[datetime, datetime] | None:

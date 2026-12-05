@@ -96,6 +96,16 @@ async def business_day(
     )
 
 
+async def business_day_start(
+    session: AsyncSession, at: datetime | None = None, store_id: uuid.UUID | None = None
+) -> datetime:
+    """某一时刻所属营业日的开始时刻（UTC）。SES 用它限制修正开始时间的下限。"""
+    store = await _load(session, store_id)
+    return domain.business_day_start(
+        at or clock.now(), cutoff=store.business_day_cutoff, tz=store.timezone
+    )
+
+
 async def business_hours_on(
     session: AsyncSession, day: date, store_id: uuid.UUID | None = None
 ) -> tuple[datetime, datetime] | None:

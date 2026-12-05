@@ -3,12 +3,12 @@
 > 更新：2026-12-06 · 规格：[spec.md](spec.md) · 方案：[plan.md](plan.md)
 
 ## 当前状态
-- 进行中：无（等待方案审核）
-- 阻塞：plan 未审核
+- 进行中：T02
+- 阻塞：无
 
 ## 任务清单
 
-- [ ] T01 SES 迁移与模型：`table_session`、`seat`、`seat_event`、部分唯一索引；registry 登记 `ses`；STR 补 `business_day_start` —— 完成标准：迁移可升可降，差异检查为空 · 关联 SES-02、DAT-01
+- [x] T01 SES 迁移与模型：`table_session`、`seat`、`seat_event`、部分唯一索引；registry 登记 `ses`；STR 补 `business_day_start` —— 完成标准：迁移可升可降，差异检查为空 · 关联 SES-02、DAT-01
 - [ ] T02 锁桌与入桌服务：锁桌（含付款人自动认领、超容量确认）、入桌（令牌校验、认领最早空席位 / 新建 JOIN、容量、首个入桌者成为付款人）、代入桌 —— 完成标准：S4-AC-01~07 通过 · 关联 SES-02~06、SES-14
 - [ ] T03 店员操作服务：加席位、移除入桌、修正开始时间、改付款人；审计、`seat_event`、事件 —— 完成标准：S4-AC-05、08、09 通过 · 关联 SES-09、SES-13/14
 - [ ] T04 换桌 / 合桌 / 拆桌与自动释放；STR 停用检查、IAM 注销检查注册 —— 完成标准：S4-AC-10、11、12 通过，停用 / 注销钩子测试通过 · 关联 SES-10
