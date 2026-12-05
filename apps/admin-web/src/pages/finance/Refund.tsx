@@ -1,0 +1,78 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { Dialog, Input, Select, Space, Typography } from 'tdesign-react'
+import { api, unwrap } from '../../api'
+import { fenToYuan, yuan, yuanToFen } from '../../money'
+import { useWrite } from '../common'
+import { CHANNEL } from './labels'
+
+/**
+ * 退款（TXN-08）：选一笔支付，金额默认参考金额（会员卡按剩余天数、充值按当前本金），必须填原因。
+ * 团购券只能整张撤销。退款只追加记录，不改原支付。
+ */
+export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+  const { data } = useQuery({
+    queryKey: ['refund-options', orderId],
+    queryFn: () => unwrap(api.GET('/api/v1/txn/orders/{order_id}/refund-options', { params: { path: { order_id: orderId } } }))
+  })
+  const options = (data?.options ?? []).filter((o) => o.refundable_fen > 0)
+  const [paymentId, setPaymentId] = useState<string>()
+  const [amount, setAmount] = useState('')
+  const [reason, setReason] = useState('')
+  const opt = options.find((o) => o.payment_id === paymentId)
+  useEffect(() => {
+    if (!paymentId && options.length) setPaymentId(options[0].payment_id)
+  }, [options, paymentId])
+  useEffect(() => {
+    if (opt) setAmount(fenToYuan(opt.suggested_fen))
+  }, [opt])
+
+  const submit = useWrite(
+    async () => {
+      const amount_fen = yuanToFen(amount)
+      if (!opt || !amount_fen) throw new Error('金额格式不对')
+      if (!reason.trim()) throw new Error('请填写退款原因')
+      return unwrap(
+        api.POST('/api/v1/txn/orders/{order_id}/refunds', {
+          params: { path: { order_id: orderId } },
+          body: { payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [] }
+        })
+      )
+    },
+    [['order', orderId], ['orders']],
+    '已退款'
+  )
+
+  return (
+    <Dialog
+      visible
+      header='退款'
+      confirmBtn={{ content: '确认退款', theme: 'danger', loading: submit.isPending, disabled: !opt }}
+      onConfirm={() => submit.mutate(undefined, { onSuccess: onClose })}
+      onClose={onClose}
+    >
+      {!options.length ? (
+        <Typography.Text>没有可以退的支付。</Typography.Text>
+      ) : (
+        <Space direction='vertical' style={{ width: '100%' }}>
+          <Select
+            value={paymentId}
+            onChange={(v) => setPaymentId(v as string)}
+            options={options.map((o) => ({
+              value: o.payment_id,
+              label: `${CHANNEL[o.channel] ?? o.channel} · 已付 ${yuan(o.paid_fen)} · 可退 ${yuan(o.refundable_fen)}`
+            }))}
+          />
+          {opt && (
+            <Typography.Text theme='secondary'>
+              参考金额 {yuan(opt.suggested_fen)}：{opt.note}
+            </Typography.Text>
+          )}
+          <Input suffix='元' disabled={opt?.full_only} value={amount} onChange={(v) => setAmount(String(v))} />
+          <Input placeholder='退款原因（必填）' maxlength={64} value={reason} onChange={(v) => setReason(String(v))} />
+          <Typography.Text theme='warning'>退款后不能撤销。</Typography.Text>
+        </Space>
+      )}
+    </Dialog>
+  )
+}

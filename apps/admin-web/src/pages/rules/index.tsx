@@ -2,9 +2,11 @@ import { Card, Tabs } from 'tdesign-react'
 import { Holidays } from './Holidays'
 import { MembershipProducts } from './Members'
 import { PricingVersions } from './Pricing'
+import { Products } from './Products'
+import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
 
-/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）。促销、优惠券、商品等在后续切片加入。 */
+/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）。 */
 export function RulesPage() {
   return (
     <Card title='M-06 规则配置中心'>
@@ -20,6 +22,12 @@ export function RulesPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='wallet' label='储值与会员规则'>
           <WalletRules />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='products' label='商品'>
+          <Products />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='vouchers' label='团购券'>
+          <Vouchers />
         </Tabs.TabPanel>
       </Tabs>
     </Card>

@@ -3,7 +3,10 @@ import { useState } from 'react'
 import { Button, Card, DatePicker, Descriptions, Drawer, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
 import { yuan } from '../../money'
+import { useSession } from '../../session'
 import { fmtTime } from '../common'
+import { CHANNEL } from './labels'
+import { RefundDialog } from './Refund'
 
 const STATUS: Record<string, string> = {
   QUOTED: '待支付',
@@ -12,14 +15,23 @@ const STATUS: Record<string, string> = {
   VOIDED: '已作废',
   WRITTEN_OFF: '坏账'
 }
-const SOURCE: Record<string, string> = { CHECKOUT: '结账', SEAT_DEBT: '代结账欠款', WRITE_OFF: '登记坏账' }
-const CHANNEL: Record<string, string> = { WECHAT: '微信支付', CASH: '现金', OTHER_OFFLINE: '店内收款码 / 其他' }
+const SOURCE: Record<string, string> = {
+  CHECKOUT: '结账',
+  SEAT_DEBT: '代结账欠款',
+  WRITE_OFF: '登记坏账',
+  MEMBERSHIP: '会员卡',
+  TOPUP: '储值充值',
+  PRODUCT: '商品（即付）'
+}
+const REFUND_STATUS: Record<string, string> = { PENDING: '处理中', SUCCEEDED: '成功', FAILED: '失败' }
 
-/** M-08 财务（S5a 部分）：订单列表与详情（明细行、改价行、支付）。退款、对账在 S8。 */
+/** M-08 财务：订单列表与详情（明细、支付、团购券、退款）。退款按支付逐笔退（S5c）；对账与收入在 S5d。 */
 export function FinancePage() {
   const [day, setDay] = useState('')
   const [status, setStatus] = useState<string>()
   const [open, setOpen] = useState<string>()
+  const [refunding, setRefunding] = useState(false)
+  const { can } = useSession()
   const { data = [], isFetching, refetch } = useQuery({
     queryKey: ['orders', day, status],
     queryFn: () =>
@@ -69,6 +81,7 @@ export function FinancePage() {
             },
             { colKey: 'total_fen', title: '应收', width: 110, cell: ({ row }) => yuan(row.total_fen) },
             { colKey: 'paid_fen', title: '已收', width: 110, cell: ({ row }) => yuan(row.paid_fen) },
+            { colKey: 'refunded_fen', title: '已退', width: 110, cell: ({ row }) => (row.refunded_fen ? yuan(row.refunded_fen) : '') },
             { colKey: 'created_at', title: '创建时间', cell: ({ row }) => fmtTime(row.created_at) }
           ]}
         />
@@ -87,9 +100,15 @@ export function FinancePage() {
                 { label: '原价', content: yuan(order.subtotal_fen) },
                 { label: '改价', content: yuan(order.adjust_fen) },
                 { label: '应收', content: yuan(order.total_fen) },
-                { label: '已收', content: yuan(order.paid_fen) }
+                { label: '已收', content: yuan(order.paid_fen) },
+                { label: '已退', content: yuan(order.refunded_fen) }
               ]}
             />
+            {can('txn.refund') && order.paid_fen > order.refunded_fen && ['PAID', 'OUTSTANDING', 'VOIDED'].includes(order.status) && (
+              <Button theme='danger' variant='outline' onClick={() => setRefunding(true)}>
+                退款
+              </Button>
+            )}
             <Typography.Title level='h6'>明细</Typography.Title>
             <Table
               rowKey='id'
@@ -117,9 +136,44 @@ export function FinancePage() {
                 }
               ]}
             />
+            {order.vouchers.length > 0 && (
+              <>
+                <Typography.Title level='h6'>团购券</Typography.Title>
+                <Table
+                  rowKey='id'
+                  size='small'
+                  data={order.vouchers}
+                  columns={[
+                    { colKey: 'platform', title: '平台', width: 90 },
+                    { colKey: 'code', title: '券码' },
+                    { colKey: 'amount_fen', title: '抵扣', width: 90, cell: ({ row }) => yuan(row.amount_fen) },
+                    { colKey: 'settle_price_fen', title: '结算价', width: 90, cell: ({ row }) => yuan(row.settle_price_fen) },
+                    { colKey: 'status', title: '状态', width: 80, cell: ({ row }) => (row.status === 'REVERSED' ? '已撤销' : '已核销') }
+                  ]}
+                />
+              </>
+            )}
+            {order.refunds.length > 0 && (
+              <>
+                <Typography.Title level='h6'>退款</Typography.Title>
+                <Table
+                  rowKey='id'
+                  size='small'
+                  data={order.refunds}
+                  columns={[
+                    { colKey: 'channel', title: '退回', width: 100, cell: ({ row }) => CHANNEL[row.channel] ?? row.channel },
+                    { colKey: 'amount_fen', title: '金额', width: 90, cell: ({ row }) => yuan(row.amount_fen) },
+                    { colKey: 'status', title: '状态', width: 70, cell: ({ row }) => REFUND_STATUS[row.status] ?? row.status },
+                    { colKey: 'reason', title: '原因' },
+                    { colKey: 'created_at', title: '时间', width: 160, cell: ({ row }) => fmtTime(row.created_at) }
+                  ]}
+                />
+              </>
+            )}
           </Space>
         )}
       </Drawer>
+      {order && refunding && <RefundDialog orderId={order.id} onClose={() => setRefunding(false)} />}
     </Card>
   )
 }
