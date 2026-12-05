@@ -64,11 +64,13 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `game_title` | code(G0001), name, mechanics[], difficulty, min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), staff_tags[], attributes(jsonb) | 作品；详情页区块的数据来源（见 ui/information-architecture §4） |
-| `game_edition` | title_id, code(G0001-V01), language, publisher, is_expansion | 版本；扩展也是一个版本记录 |
-| `edition_relation` | from_edition_id, to_edition_id, kind(EXPANSION_OF/REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 不靠编号前缀推断 |
+| `game_title` | code(G0001 / G0001-E01), **kind(BASE/EXPANSION), base_title_id**, name, aliases[], difficulty(1~5 整数), min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), listed(是否在顾客端显示), version | 作品；**扩展也是作品**，挂在基础作品下（扩展不能再挂扩展）（S3 Q1）；详情页区块的数据来源（见 ui/information-architecture §4） |
+| `vocabulary_term` / `title_term` | kind(MECHANIC/STAFF_TAG), name, sort, active / title_id, term_id | 机制和店员推荐标签只能从词表选（S3 Q4）；唯一 (kind, name) |
+| `game_edition` | title_id, code(G0001-V01 / G0001-E01-V01), name, language, publisher, version | 版本（S3 去掉 is_expansion，扩展改由作品表达） |
+| `edition_relation` | from_edition_id, to_edition_id, kind(REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 版本之间的关系，不靠编号前缀推断；不允许成环。扩展属于哪个基础作品由 `game_title.base_title_id` 表达（S3） |
 | `asset` | store_id, code, asset_type(GAME_COPY/DEVICE) | 资产统称 |
 | `game_copy` | asset_id(PK), edition_id, **status**, home_shelf_zone_id, version | 状态见 state-machines §4 |
+| `import_batch` | store_id, file_name, row_count, created_titles, created_editions, created_copies, actor_id, created_at | 批量导入批次记录（S3） |
 | `tag_credential` | asset_id, kind(NFC/UHF/QR), token, status(ACTIVE/REVOKED), bound_at, revoked_at | 唯一 (kind, token) WHERE ACTIVE；保留历史 |
 | `table_placement` | copy_id, table_session_id, table_id, placed_at, placed_by_type(USER/STAFF/RFID), placed_by_id, ended_at, end_reason(MOVED/RESHELVED/TABLE_RELEASED/CORRECTED) | **唯一 (copy_id) WHERE ended_at IS NULL** |
 | `asset_location_history` | asset_id, location_type(SHELF/TABLE/RENTED/MAINTENANCE), location_id, from_at, to_at | 位置历史 |
