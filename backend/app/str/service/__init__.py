@@ -2,6 +2,7 @@
 
 from app.str.service.store import (
     business_day,
+    business_day_start,
     business_hours_on,
     ensure_store,
     get_store,
@@ -29,6 +30,7 @@ from app.str.service.tables import (
 __all__ = [
     "MaintenanceCheck",
     "business_day",
+    "business_day_start",
     "business_hours_on",
     "create_shelf",
     "create_table",

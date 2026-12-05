@@ -5,7 +5,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.str.domain import DayHours, WeeklyHours, business_day, business_hours_on
+from app.str.domain import (
+    DayHours,
+    WeeklyHours,
+    business_day,
+    business_day_start,
+    business_hours_on,
+)
 
 TZ = "Asia/Shanghai"
 
@@ -44,3 +50,18 @@ def test_hours_cross_midnight_and_closed_day():
     assert opens == datetime(2026, 12, 5, 4, 0, tzinfo=UTC)
     assert closes == datetime(2026, 12, 5, 18, 0, tzinfo=UTC)  # 周日 02:00 上海
     assert business_hours_on(date(2026, 12, 7), hours=hours, tz=TZ) is None  # 周一不营业
+
+
+@pytest.mark.parametrize(
+    ("local", "start_local"),
+    [
+        ((2026, 12, 6, 5, 59), (2026, 12, 5, 6, 0)),  # 凌晨仍属前一营业日
+        ((2026, 12, 6, 6, 0), (2026, 12, 6, 6, 0)),
+        ((2026, 12, 6, 23, 0), (2026, 12, 6, 6, 0)),
+    ],
+)
+def test_business_day_start(local, start_local):
+    """S4：修正开始时间的下限 = 本营业日开始时刻（UTC）。"""
+    start = business_day_start(_sh(*local), cutoff=time(6, 0), tz=TZ)
+    assert start == _sh(*start_local)
+    assert start.tzinfo == UTC
