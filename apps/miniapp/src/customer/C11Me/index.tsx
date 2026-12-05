@@ -1,5 +1,6 @@
 import type { components } from '@boardgame/api-client'
 import { Button, Switch, Text, View } from '@tarojs/components'
+import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import HealthBadge from '@/components/HealthBadge'
@@ -12,22 +13,43 @@ import { yuan } from '@/services/money'
 import { homeOf, setMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
+import { mbr, type Ledger, type MemberPanel } from '@/services/mbr'
+import { benefitText, ledgerTypeText, membershipStateText } from '@/services/memberText'
+import { clockText, dayText } from '@/services/timer'
 import { txn, type UserDebts } from '@/services/txn'
 
 type IdentityCode = components['schemas']['IdentityCodeOut']
 
 const REFRESH_MS = 50_000 // 码 60 秒有效，提前刷新
 
-/** C-11 我的：资料、欠款（S5a）、身份码、隐私设置、注销、退出登录。会员、储值、账单等在后续切片加入。 */
+/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、身份码、隐私设置、注销、退出登录。 */
 export default function C11Me() {
   const { session, setSession } = useSession()
   const [code, setCode] = useState<IdentityCode | null>(null)
   const [showCode, setShowCode] = useState(false)
   const [debts, setDebts] = useState<UserDebts>()
+  const [member, setMember] = useState<MemberPanel>()
+  const [ledger, setLedger] = useState<Ledger[]>()
 
+  useDidShow(() => {
+    if (!session) return
+    txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
+    mbr.me().then(setMember).catch(() => setMember(undefined))
+  })
   useEffect(() => {
-    if (session) txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
+    if (!session) return
+    txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
+    mbr.me().then(setMember).catch(() => setMember(undefined))
   }, [session])
+
+  const toggleLedger = async () => {
+    if (ledger) return setLedger(undefined)
+    try {
+      setLedger(await mbr.myLedger())
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
 
   // 身份码：显示期间每 50 秒换一个新码（IAM-05 动态码）
   useEffect(() => {
@@ -103,6 +125,48 @@ export default function C11Me() {
           </Text>
         </View>
       </View>
+
+      {member && (
+        <View className='card'>
+          <View className='row'>
+            <Text className='card__title'>会员与储值</Text>
+            <Text className='muted' onClick={() => nav.to(ROUTES.customer.C12Member)}>
+              会员中心 ›
+            </Text>
+          </View>
+          {member.memberships.length === 0 && <Text className='muted'>还没有会员卡</Text>}
+          {member.memberships.map((m) => (
+            <View key={m.id}>
+              <View className='row'>
+                <Text>{m.product_name}</Text>
+                <Text className={m.state === 'VALID' ? '' : 'muted'}>
+                  {membershipStateText(m.state)} · 至 {m.valid_to_day}
+                </Text>
+              </View>
+              <Text className='muted'>
+                {benefitText(m.benefit)}
+                {m.benefit.daily_limit ? ` · 今天已用 ${m.used_today}` : ''}
+              </Text>
+            </View>
+          ))}
+          <View className='row' onClick={toggleLedger}>
+            <Text>
+              储值余额 {yuan(member.wallet.total_fen)}
+              {member.wallet.bonus_fen > 0 ? `（含赠送 ${yuan(member.wallet.bonus_fen)}）` : ''}
+            </Text>
+            <Text className='muted'>{ledger ? '收起流水' : '流水 ›'}</Text>
+          </View>
+          {ledger?.length === 0 && <Text className='muted'>暂无流水</Text>}
+          {ledger?.map((e) => (
+            <View key={e.id} className='row'>
+              <Text className='muted'>
+                {dayText(e.created_at)} {clockText(e.created_at)} {ledgerTypeText(e.type, e.bucket)}
+              </Text>
+              <Text>{yuan(e.amount_fen)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {debts && debts.orders.length > 0 && (
         <View className='card'>

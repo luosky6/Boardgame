@@ -2,11 +2,13 @@ import { Button, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, scan, toast } from '@/adapters'
+import CustomerPanel from '@/components/CustomerPanel'
 import OrderPanel from '@/components/OrderPanel'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { errorText } from '@/services/api'
+import { mbr, type MemberPanel } from '@/services/mbr'
 import { yuan } from '@/services/money'
 import { ses, type Checkout, type CheckoutBrief } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
@@ -16,7 +18,7 @@ const POLL_MS = 5000
 
 /**
  * S-07 收款核销（S5a spec §4.3、§4.6）：
- * - 列表：未完成的结账单；扫顾客会员码查欠款（只查询，硬性规则 7）。
+ * - 列表：未完成的结账单；扫顾客会员码看顾客面板（会员卡、余额、学生资格、欠款；S5b），扫码只识别身份。
  * - ?id=<结账单>：报价明细、收款、订单码、改价、取消结账、重新报价；付清后玩家自动结束。
  * - ?order=<订单>：单张订单（欠款补缴）。
  */
@@ -29,6 +31,7 @@ export default function S07Checkout() {
   const [checkout, setCheckout] = useState<Checkout>()
   const [order, setOrder] = useState<Order>()
   const [debts, setDebts] = useState<UserDebts>()
+  const [member, setMember] = useState<MemberPanel>()
   const [offset, setOffset] = useState(0)
   const [busy, setBusy] = useState(false)
   const timer = useRef<ReturnType<typeof setInterval>>()
@@ -82,7 +85,9 @@ export default function S07Checkout() {
     const result = await scan.scan()
     if (!result) return
     try {
-      setDebts(await txn.lookupDebts(result.value))
+      const [m, d] = await Promise.all([mbr.lookup(result.value), txn.lookupDebts(result.value)])
+      setMember(m)
+      setDebts(d)
     } catch (e) {
       toast(errorText(e))
     }
@@ -146,26 +151,17 @@ export default function S07Checkout() {
       <View className='row'>
         <Text className='page__title'>收款核销</Text>
         <Button size='mini' onClick={lookup}>
-          扫会员码查欠款
+          扫会员码
         </Button>
       </View>
-      {debts && (
-        <View className='card'>
-          <Text className='card__title'>
-            {debts.nickname || debts.user_code} 的欠款：{debts.orders.length ? yuan(debts.total_due_fen) : '无'}
-          </Text>
-          {debts.orders.map((o) => (
-            <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.staff.S07Checkout}?order=${o.id}`)}>
-              <Text>
-                {o.code} · {o.business_day}
-              </Text>
-              <Text className='error'>{yuan(o.total_fen - o.paid_fen)} 去收款 ›</Text>
-            </View>
-          ))}
-          <Button size='mini' onClick={() => setDebts(undefined)}>
-            收起
-          </Button>
-        </View>
+      {member && (
+        <CustomerPanel
+          panel={member}
+          debts={debts}
+          can={can}
+          onChanged={setMember}
+          onClose={() => (setMember(undefined), setDebts(undefined))}
+        />
       )}
       <Text className='muted'>在桌况里选中玩家点“结账”发起；这里是还没付清的结账单。</Text>
       {list?.length === 0 && <View className='card muted'>没有进行中的结账</View>}
