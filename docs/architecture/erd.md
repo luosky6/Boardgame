@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -95,9 +95,9 @@
 | `coupon_template` / `user_coupon` | kind(满减/折扣/抵扣时长), config / user_id, template_id, status(ISSUED/LOCKED/USED/EXPIRED), used_order_id | 一张券只能用一次：结账报价时锁定，订单作废时释放 |
 | `voucher_type` / `voucher_redemption` | platform, kind(FIXED_AMOUNT/HOURS), settle_price_fen / voucher_code, order_id, staff_id | 团购券；唯一 (platform, voucher_code) |
 | `pending_charge` | store_id, user_id, seat_id, product_id, qty, unit_price_fen, status(PENDING/BILLED/CANCELLED) | 游玩中点单，结账时并入订单；是否改为即时支付在 D5 定 ◐ |
-| `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF；PRODUCT/MEMBERSHIP/RESERVATION_DEPOSIT 后续), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(改价合计，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, version（refunded_fen 在 S8 加） | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
-| `order_line` | order_id, seq, kind(SEAT_TIME/ADJUSTMENT；PRODUCT/DISCOUNT/REDEMPTION 后续), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
-| `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE；WALLET/MEITUAN 后续), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
+| `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP；PRODUCT/RESERVATION_DEPOSIT 后续), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(负数行合计：会员优惠、储值折扣、改价，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, version（refunded_fen 在 S8 加） | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
+| `order_line` | order_id, seq, kind(正数行 SEAT_TIME/MEMBERSHIP/TOPUP；负数行 ADJUSTMENT/REDEMPTION/WALLET_DISCOUNT；PRODUCT 后续), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
+| `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE/WALLET；MEITUAN 后续), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | payment_id, order_id, amount_fen, status, reason, approved_by_staff_id | 规则在 D5 定 |
 | `reconciliation_batch` / `reconciliation_item` | channel, period, file_ref / payment_id, external_ref, result | 对账 |
@@ -106,15 +106,19 @@
 
 ## 6. MBR 会员
 
+S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/benefits.py` 的 `BenefitConfig`（billing-rules §3）。
+
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `membership_product` | store_id, code, name, kind, price_fen, status | 学生卡、期限卡等 |
-| `benefit_version` | product_id, version_no, config(jsonb), effective_from, effective_to | 结构在 D5 定 |
-| `membership` | user_id, product_id, benefit_version_id, valid_from, valid_to, status(ACTIVE/EXPIRED/REFUNDED/SUSPENDED), source_order_id | 会员状态 = 是否有有效 membership |
-| `entitlement_redemption` | membership_id, order_id, seat_id, amount_fen, reversed_by | 只追加 |
-| `wallet_account` | user_id, store_id, principal_fen, bonus_fen, version | 唯一 (user_id, store_id)；余额是账本的缓存 |
-| `wallet_ledger` | account_id, type(TOPUP/BONUS/SPEND/REFUND/REVERSAL), bucket(PRINCIPAL/BONUS), amount_fen(带符号), balance_after_fen, ref_type, ref_id, idempotency_key | 只追加；唯一 (idempotency_key) |
-| `student_verification` | user_id, status(PENDING/APPROVED/REJECTED/EXPIRED), verified_by_staff_id, valid_to | 方式在 D5 定 |
+| `membership_product` | store_id, code, name, price_fen, status(ON_SALE/OFF_SALE), sort, description, current_version_no, version | 唯一 (store_id, code)；price_fen ≥ 0 |
+| `benefit_version` | product_id, version_no, config(jsonb), created_by, created_at | 唯一 (product_id, version_no)；只追加；新版本只影响之后售出的卡 |
+| `membership` | store_id, user_id, product_id, benefit_version_id, valid_from_day, valid_to_day(date), status(ACTIVE/SUSPENDED/REFUNDED), source_order_id, suspended_reason, version | 唯一 (source_order_id)；CHECK from ≤ to；索引 (user_id, valid_to_day)；“已到期”由日期推导，不存状态 |
+| `entitlement_redemption` | membership_id, order_id, seat_id, business_day, amount_fen, created_at | 唯一 (membership_id, order_id, seat_id)；只追加（撤销在 S5c 退款时加 reversed_by） |
+| `wallet_account` | store_id, user_id, principal_fen ≥ 0, bonus_fen ≥ 0, version | 唯一 (store_id, user_id)；余额是账本的缓存，扣款时 FOR UPDATE |
+| `wallet_ledger` | account_id, type(TOPUP/BONUS/SPEND/REFUND/REVERSAL), bucket(PRINCIPAL/BONUS), amount_fen(带符号，≠0), balance_after_fen ≥ 0, ref_type, ref_id, idempotency_key, reason, created_by, created_at | 只追加；唯一 (idempotency_key, bucket)；键：`topup:<订单>`、`pay:<支付>`、`adjust:<uuid>` |
+| `student_verification` | store_id, user_id, valid_to(date), verified_by, created_at, revoked_at, revoked_by, revoke_reason | 索引 (user_id, created_at)；有效 = 最新一条未撤销且未过期 |
+
+配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；TXN 的 `txn.member_pricing`（会员价按谁算）。
 
 ## 7. RSV 预约与组局
 

@@ -60,6 +60,7 @@ TXN：`sales_order.source_type` 加 MEMBERSHIP / TOPUP；`order_line.kind` 加 M
 | POST | `/api/v1/txn/topup-orders` | 顾客 / 店员 | 同上 | ✓ | `{amount_fen, user_id?}` → OrderOut |
 | POST | `/api/v1/txn/pay/{pay_code}/wallet` | 顾客 | 登录 | ✓ | 用自己的储值支付 → PayOrderOut |
 | POST | `/api/v1/txn/orders/{id}/wallet-payments` | 店员 | `txn.payment.offline` | ✓ | `{text}` 顾客动态会员码 → OrderOut |
+| GET | `/api/v1/txn/users/{user_id}/debts` | 店长 | `txn.finance.view` | — | M-07 查看欠款 |
 | GET/PUT | `/api/v1/txn/member-pricing` | 店长 | `txn.pricing.manage` | ✓ | 会员价按谁算 |
 | POST | `/api/v1/ses/checkouts` | 店员 | 已有 | ✓ | 加可选 `payer_text`（付款人会员码，PAYER 模式才使用） |
 

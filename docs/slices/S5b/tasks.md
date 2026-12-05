@@ -3,7 +3,7 @@
 > 更新：2026-12-06 · 规格：[spec.md](spec.md) · 方案：[plan.md](plan.md)
 
 ## 当前状态
-- 状态：进行中
+- 状态：已完成
 - 阻塞：无
 
 ## 任务清单
@@ -14,7 +14,7 @@
 - [x] T04 TXN 储值支付（顾客、店员）、储值价、扣款顺序与并发 —— 完成标准：S5b-AC-10~12、15 通过；`make api` · 关联 MBR-05
 - [x] T05 小程序：C-12、C-11 会员与余额、C-07 储值支付、S-07 顾客面板与扫码扣储值、S-01 付款人 —— 完成标准：lint、构建、单元测试通过
 - [x] T06 后台：M-06 会员产品与储值规则、M-07 用户与会员 —— 完成标准：lint、构建通过，手工走通
-- [ ] T07 种子（演示会员产品与档位）、冒烟、文档（erd、events、modules、state-machines、SPEC 路线、open-questions）；推送 —— 完成标准：CI 全绿
+- [x] T07 种子（演示会员产品与档位）、冒烟、文档（erd、events、modules、state-machines、SPEC 路线、open-questions）；推送 —— 完成标准：CI 全绿
 
 ## 计划外改动
 

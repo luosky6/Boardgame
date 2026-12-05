@@ -87,20 +87,28 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 
 | 方法 | 用途 |
 |---|---|
-| `quote(checkout_id, items, actor)` | 生成报价订单（一张结账单一张订单，每个玩家一行）。`items` 是 `SeatQuoteItem`（玩家 ID、访客编号、绑定的用户、分段 `SeatSegment(table_id, start, end)`），由 SES 从玩家时间线推出；TXN 向 STR 查桌型、营业日和打烊时刻，不读 SES 的表。S5b 加会员权益和储值参数 |
+| `quote(checkout_id, items, actor)` | 生成报价订单（一张结账单一张订单，每个玩家一行）。`items` 是 `SeatQuoteItem`（玩家 ID、访客编号、绑定的用户、分段 `SeatSegment(table_id, start, end)`），由 SES 从玩家时间线推出；TXN 向 STR 查桌型、营业日和打烊时刻，不读 SES 的表。S5b 加 `payer_user_id`（会员价按付款人算时），报价时向 MBR 取权益选卡 |
 | `void_order(order_id, reason)` | 作废报价（取消结账、重新报价）；有付款或进行中的线上支付时 409 `TXN_ORDER_HAS_PAYMENT` |
 | `create_debt_orders(items)` / `create_write_off_orders(items)` | 代结账转欠款（每个玩家一张 OUTSTANDING 订单）、登记坏账（WRITTEN_OFF 订单） |
 | `has_outstanding_debt(user_id)` / `list_debts(user_id)` | 是否有欠款、欠款列表 |
 | `get_order(order_id)` | 订单详情 |
+| `create_membership_order` / `create_topup_order` / `pay_with_wallet` / `staff_wallet_pay` | S5b：会员卡、充值订单，顾客 / 店员储值支付（走 TXN 自己的接口） |
 | `list_versions` / `create_version` / `publish_version` | 价格版本（种子数据用；后台走 TXN 自己的接口） |
 
 ### MBR 会员
 
+MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
+
 | 方法 | 用途 |
 |---|---|
-| `get_active_memberships(user_id, at)` | 有效权益（计费时使用） |
-| `redeem(membership_id, order_id, seat_id, amount_fen)` | 核销，同步调用 |
-| `wallet_debit(user_id, amount_fen, ref, idempotency_key)` / `wallet_credit(...)` | 储值扣款 / 退回，同步调用 |
+| `list_products` / `get_product` / `create_product` / `update_product` / `add_benefit_version` | 会员产品与权益版本 |
+| `prepare_purchase(user_id, product_id)` → `PurchasePlan` | 下会员卡订单前校验（停售、学生资格），返回售价和权益版本 |
+| `activate_from_order(order_id, user_id, product_id, benefit_version_id)` | 付清时开通 / 续费（幂等，按 source_order_id） |
+| `benefits_for(user_id, business_day)` → `[MemberBenefit]` / `redemption_counts(ids, day)` / `record_redemptions(order_id, [RedemptionIn])` | 计费时取有效权益、当日已用次数；付清时记核销（幂等） |
+| `prepare_topup(amount_fen)` → `TopupPlan` / `credit_topup(user_id, order_id, plan)` | 充值订单校验；付清时入账（幂等键 `topup:<订单>`） |
+| `plan_payment(...)` / `pay(user_id, discountable_fen, plain_fen, payment_id)` | 储值支付：锁账户、算折扣和扣款、写流水（幂等键 `pay:<支付>`） |
+| `balance(user_id)` / `get_settings()` / `is_student(user_id)` | 查询 |
+| `member_panel(user_id)` | 店员 / 店长看的顾客面板 |
 
 ### RSV 预约与组局
 
