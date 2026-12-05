@@ -3,6 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -37,6 +38,18 @@ class Settings(BaseSettings):
     admin_session_hours: int = 12
     # 对外访问地址：桌位标签链接等使用（正式环境是 https 域名）
     public_base_url: str = "http://localhost:8080"
+
+    @field_validator("app_secret", mode="before")
+    @classmethod
+    def _blank_secret(cls, v: object) -> object:
+        # .env 或 compose 里留空表示用开发密钥（生产环境启动检查会拒绝它）
+        return DEV_SECRET if v in (None, "") else v
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        return v.rstrip("/")
+
     # 事件分发
     outbox_poll_interval_seconds: float = 2.0
     outbox_max_attempts: int = 8

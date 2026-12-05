@@ -1,6 +1,6 @@
 # 接口约定
 
-> 状态：**已确认**（S1） · 更新：2026-12-05 · 关联：PLT-03、PLT-04 · SPEC §14 · 来源：[S1 plan §3](../slices/S1/plan.md)
+> 状态：**已确认**（S1，S2 补充鉴权与令牌） · 更新：2026-12-05 · 关联：PLT-03、PLT-04、IAM-06 · SPEC §14 · 来源：[S1 plan §3](../slices/S1/plan.md)
 
 所有后端接口都遵守本约定。新增约定先改这里，再写代码。
 
@@ -48,23 +48,31 @@
 - 同一个键、同样的请求体：返回第一次的结果，不重复执行。
 - 同一个键、不同的请求体：返回 409 `PLT_IDEMPOTENCY_CONFLICT`。
 - 用户点"重试"时沿用同一个键；用户重新发起操作时生成新键。
-- 实现：路由用 `idempotency.require_key` 取键，在同一个事务里用 `idempotency.run` 包住业务逻辑（见 `backend/app/plt/dev_api.py` 的示例）。
+- 实现：路由用 `idempotency.require_key` 取键，在同一个事务里用 `idempotency.run` 包住业务逻辑；返回 JSON 的接口用 `idempotency.respond`（见 `backend/app/str/api.py`）。
+- **例外：签发令牌或一次性密钥的接口不走幂等记录**，因为幂等记录会把响应（含明文令牌）存进数据库。包括：登录 `auth/wechat-login`、后台登录票据及扫码确认 `admin-login/*`、身份码 `me/identity-code`、邀请码 `staff-invites`、桌位标签 `tables/{id}/tags`。重复提交只会多生成一个码，没有其他副作用；前端调用时不带幂等键。
 
 ## 5. 请求追踪与日志
 
 - 请求头 `X-Request-ID` 可以由调用方传入，不传时后端生成；响应头和错误体都会带上它。
 - 日志是 JSON，每条都带 `request_id`；手机号、openid 等在输出前脱敏。访问日志不记录查询串和客户端 IP。
 
-## 6. 鉴权
+## 6. 鉴权（S2）
 
-- 请求头 `Authorization: Bearer <token>`。登录和令牌在 S2 实现。
-- S1 的占位依赖 `CurrentPrincipal` 在开发 / 测试环境返回演示身份，在生产环境一律返回 401 `CORE_AUTH_NOT_CONFIGURED`。
+- 请求头 `Authorization: Bearer <token>`。令牌是不透明的随机串，数据库只存 SHA-256 哈希；**所有环境都必须带令牌**（S1 的开发环境演示身份已去掉）。
+- 两种会话：小程序会话（`wechat-login` 签发，默认 30 天）和后台会话（扫码确认后由后台轮询领取，默认 12 小时）。后台会话的用户不再是在职员工时立即失效。
+- 每次请求实时解析身份和权限点（停用员工、改权限立即生效）。依赖：`CurrentPrincipal`（必须登录）、`OptionalPrincipal`、`require_staff()`（在职员工）、`require_permission(code)`（权限点）。
+- 错误码：未登录或令牌无效 401 `CORE_AUTH_REQUIRED` / `CORE_AUTH_INVALID`；不是员工 403 `CORE_STAFF_REQUIRED`；缺权限点 403 `CORE_PERMISSION_DENIED`（`details.permission` 给出缺少的权限点）。
+- 需原因的权限点（permissions.md §3）：请求体带 `reason` 字段（1~200 字），写入审计日志。
+- 码值格式（扫码只打开页面，硬性规则 7）：桌位标签 `{PUBLIC_BASE_URL}/t/<令牌>`（Nginx 跳到小程序 C-05）；后台登录 `bg:login:<密钥>`；员工邀请 `bg:invite:<码>`；顾客身份码 `bg:id:<令牌>`。
+- 前端：小程序令牌存在适配层 storage，`services/api.ts` 统一加令牌和幂等键，401 回登录页；后台令牌存 localStorage，401 回扫码登录页。
 
 ## 7. 前端类型
 
 - 前端 API 类型全部由 OpenAPI 生成（硬性规则 8）：后端改了接口就执行 `make api`，并提交 `packages/api-client` 下的生成结果；CI 会检查是否最新。
 - 后台用 `createApiClient`（openapi-fetch）。小程序运行时没有浏览器 `fetch`，通过适配层的 `request` 发请求，再用生成的 `paths` 类型标注返回值。
 
-## 8. 待定
+## 8. 列表与分页
 
-- 分页、排序、筛选参数的统一格式：S2 第一个列表接口时确定，并补充到这里。
+- 小列表（桌位、员工、角色等）一次返回全部，不分页。
+- 按时间倒序的长列表用游标：`limit`（默认 50，最大 200）+ `before_id`（上一页最后一条的 id），返回条数等于 `limit` 时还有下一页（如 `GET /api/v1/plt/audit`）。
+- 筛选参数直接用字段名作查询参数（如 `actor_id`、`target_type`），时间范围用 `since`（含）/ `until`（不含），带时区。
