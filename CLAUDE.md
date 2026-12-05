@@ -10,7 +10,7 @@
 
 技术选型和理由见 `docs/architecture/adr/`
 
-当前阶段：S1 工程骨架（进度见 `docs/slices/S1/tasks.md`）。
+当前阶段：S1 工程骨架已完成，下一个切片是 S2（进度见 SPEC 路线表）。
 
 ## 开工前必读（按顺序）
 

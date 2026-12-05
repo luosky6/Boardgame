@@ -3,8 +3,8 @@
 > 更新：2026-12-05 · 规格：[spec.md](spec.md) · 方案：[plan.md](plan.md)
 
 ## 当前状态
-- 进行中：T17（工作流已写好，各步骤已在本地跑通；S1-AC-14 要等首次推送到 GitHub 后看 CI 结果）
-- 阻塞：首次提交需要用户先设置 git 身份
+- 状态：**已完成**（2026-12-05）。CI 首次全绿：https://github.com/luosky6/Boardgame/actions/runs/47501945466
+- 阻塞：无
 
 ## 任务清单
 
@@ -24,7 +24,7 @@
 - [x] T14 后台空壳：布局、菜单、占位页、显示健康状态 —— 完成标准：本地能打开
 - [x] T15 Docker Compose、Dockerfile、Nginx（托管两个 H5 和后台的静态文件，反向代理后端） —— 完成标准：S1-AC-01 通过
 - [x] T16 种子数据和备份命令 —— 完成标准：S1-AC-11、S1-AC-12 通过
-- [ ] T17 CI 流水线 —— 完成标准：S1-AC-14 通过
+- [x] T17 CI 流水线 —— 完成标准：S1-AC-14 通过
 - [x] T18 文档：README 和 CLAUDE.md 的"常用命令"、`docs/architecture/api-conventions.md`、SPEC 路线状态 —— 完成标准：按 README 能从零启动
 
 ## 计划外改动
