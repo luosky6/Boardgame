@@ -46,3 +46,4 @@
 | 2026-12-05 | T14 | 小程序 HTTP 请求走适配层 `request`（Taro.request），只复用 api-client 的生成类型 | openapi-fetch 依赖浏览器 fetch / Request，小程序运行时没有 |
 | 2026-12-05 | T16 | 种子数据只有配置项 `system.timezone`，没有门店 S001 | 门店表属于 STR，S2 建表时补门店种子 |
 | 2026-12-05 | T16 | PLT 配置服务新增 `config.ensure_default`（全局默认不存在时才发布第一版） | 种子数据需要可重复执行 |
+| 2026-12-05 | T17 | 首次 CI 冒烟失败：根目录 `.gitignore` 的 `.env.*` 把小程序的 `.env.development` / `.env.production` 也忽略了，CI 构建出的 H5 缺少环境变量而无法渲染。修正：这两个文件改为提交（只含公开参数），Taro 配置里给环境变量默认值 | 本地有这两个文件所以没发现；已用干净克隆复现并验证修复 |
