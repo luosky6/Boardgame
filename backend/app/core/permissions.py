@@ -20,15 +20,15 @@ _P = Permission
 
 PERMISSIONS: tuple[Permission, ...] = (
     # SES 营业会话
-    _P("ses.table.lock", "锁桌", "营业会话", True),
-    _P("ses.seat.add", "加席位", "营业会话", True),
-    _P("ses.seat.join_on_behalf", "代顾客入桌", "营业会话", True),
-    _P("ses.seat.remove", "移除入桌", "营业会话", True, requires_reason=True),
-    _P("ses.seat.correct_start", "修正席位开始时间", "营业会话", True, requires_reason=True),
-    _P("ses.payer.change", "改付款人", "营业会话", True),
+    _P("ses.table.lock", "锁桌（给空闲桌第一次入桌登记）", "营业会话", True),
+    _P("ses.seat.add", "入桌登记", "营业会话", True),
+    _P("ses.seat.bind", "绑定玩家身份；解除、调换绑定", "营业会话", True),
+    _P("ses.seat.remove", "移除登记错的玩家", "营业会话", True, requires_reason=True),
+    _P("ses.seat.correct_start", "修正玩家开始时间", "营业会话", True, requires_reason=True),
     _P("ses.seats.move", "换桌、合桌、拆桌", "营业会话", True),
-    _P("ses.checkout.assist", "协助顾客结账", "营业会话", True),
+    _P("ses.checkout.assist", "店员结账", "营业会话", True),
     _P("ses.checkout.debt", "代结账转欠款", "营业会话", False, requires_reason=True),
+    _P("ses.checkout.write_off", "登记坏账", "营业会话", False, requires_reason=True),
     # STR 门店
     _P("str.table.maintain", "停用 / 恢复桌位", "门店", True, requires_reason=True),
     _P("str.layout.manage", "门店、桌位、货架、地图、桌位标签", "门店", False),

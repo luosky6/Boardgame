@@ -1864,6 +1864,20 @@
             ],
             "title": "Name"
           },
+          "short_name": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 1,
+                "pattern": "^[^\\s-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
+          },
           "table_type_id": {
             "format": "uuid",
             "title": "Table Type Id",
@@ -1925,6 +1939,23 @@
             "title": "Service Status",
             "type": "string"
           },
+          "short_code": {
+            "description": "访客编号前缀：简称，没有简称时为去掉前导零的编号。",
+            "readOnly": true,
+            "title": "Short Code",
+            "type": "string"
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
+          },
           "table_type_id": {
             "format": "uuid",
             "title": "Table Type Id",
@@ -1950,11 +1981,13 @@
           "id",
           "code",
           "name",
+          "short_name",
           "capacity",
           "zone",
           "table_type_id",
           "service_status",
-          "version"
+          "version",
+          "short_code"
         ],
         "title": "TableOut",
         "type": "object"
@@ -2117,6 +2150,20 @@
               }
             ],
             "title": "Name"
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 1,
+                "pattern": "^[^\\s-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
           },
           "table_type_id": {
             "format": "uuid",

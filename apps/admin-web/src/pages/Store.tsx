@@ -197,6 +197,7 @@ interface TableForm {
   version?: number
   code: string
   name: string
+  short_name: string
   capacity: number
   zone: string
   table_type_id: string
@@ -217,6 +218,7 @@ function Tables() {
       const body = {
         code: t.code,
         name: t.name || null,
+        short_name: t.short_name || null,
         capacity: t.capacity,
         zone: t.zone || null,
         table_type_id: t.table_type_id
@@ -258,7 +260,7 @@ function Tables() {
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Button
         disabled={!types.length}
-        onClick={() => setEdit({ code: '', name: '', capacity: 4, zone: '', table_type_id: types[0]?.id ?? '' })}
+        onClick={() => setEdit({ code: '', name: '', short_name: '', capacity: 4, zone: '', table_type_id: types[0]?.id ?? '' })}
       >
         新增桌位
       </Button>
@@ -268,6 +270,7 @@ function Tables() {
         columns={[
           { colKey: 'code', title: '编号' },
           { colKey: 'name', title: '名称' },
+          { colKey: 'short_code', title: '简称' },
           { colKey: 'type', title: '桌型', cell: ({ row }: { row: Table }) => typeName[row.table_type_id] },
           { colKey: 'capacity', title: '容量' },
           { colKey: 'zone', title: '区域' },
@@ -290,6 +293,7 @@ function Tables() {
                       version: row.version,
                       code: row.code,
                       name: row.name ?? '',
+                      short_name: row.short_name ?? '',
                       capacity: row.capacity,
                       zone: row.zone ?? '',
                       table_type_id: row.table_type_id
@@ -324,6 +328,14 @@ function Tables() {
           <Space direction='vertical' style={{ width: '100%' }}>
             <Input label='编号：' value={edit.code} onChange={(v) => setEdit({ ...edit, code: String(v) })} />
             <Input label='名称：' value={edit.name} onChange={(v) => setEdit({ ...edit, name: String(v) })} />
+            <Input
+              label='简称：'
+              maxlength={8}
+              placeholder='选填，如 T1；不填时用去掉前导零的编号'
+              value={edit.short_name}
+              onChange={(v) => setEdit({ ...edit, short_name: String(v) })}
+            />
+            <Typography.Text theme='secondary'>简称用作访客编号的桌号部分（如 T1-03），店员会念给顾客听，越短越好。</Typography.Text>
             <InputNumber
               label='容量：'
               min={1}

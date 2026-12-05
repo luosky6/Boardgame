@@ -1,16 +1,22 @@
 import uuid
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import pytest
 from sqlalchemy import func, select
 
 from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
+from app.core.errors import AppError
 from app.core.permissions import STAFF_DEFAULT_CODES
 from app.iam import service as iam_service
 from app.plt.models import Outbox
+from app.ses import service
 from app.ses.models import Seat, SeatEvent
+from app.ses.schemas import CustomerBindIn, RegisterIn, SessionOut
 from app.str import service as str_service
 from app.str.schemas import TableIn
 from tests.iam.helpers import login, principal
@@ -27,11 +33,10 @@ SES_EVENTS = frozenset(
     {
         "TABLE_LOCKED",
         "SEAT_ADDED",
-        "SEAT_CLAIMED",
-        "SEAT_UNCLAIMED",
+        "SEAT_BOUND",
+        "SEAT_UNBOUND",
         "SEAT_REMOVED",
         "SEAT_START_CORRECTED",
-        "PAYER_CHANGED",
         "SEATS_MOVED",
         "TABLE_RELEASED",
     }
@@ -105,3 +110,37 @@ async def event_types() -> list[str]:
     async with UnitOfWork() as s:
         rows = await s.execute(select(Outbox.event_type).order_by(Outbox.id))  # UUIDv7 按时间有序
         return [r[0] for r in rows if r[0] in SES_EVENTS]
+
+
+async def register(
+    table_id: uuid.UUID, count: int = 2, codes: list[str] | None = None, actor: Principal = CLERK
+) -> SessionOut:
+    async with UnitOfWork() as s:
+        return await service.register_players(
+            s, table_id, RegisterIn(count=count, identity_codes=codes or []), actor=actor
+        )
+
+
+async def self_bind(token: str, p: Principal, seat_id: uuid.UUID):  # type: ignore[no-untyped-def]
+    async with UnitOfWork() as s:
+        return await service.bind_by_customer(
+            s, token, CustomerBindIn(seat_id=seat_id), principal=p
+        )
+
+
+async def error(coro: Awaitable[Any]) -> AppError:
+    with pytest.raises(AppError) as exc:
+        await coro
+    return exc.value
+
+
+async def outcome(coro: Awaitable[Any]) -> str:
+    try:
+        await coro
+        return "ok"
+    except AppError as e:
+        return e.code
+
+
+def by_label(out: SessionOut, label: str) -> uuid.UUID:
+    return next(s.id for s in out.seats if s.label == label)

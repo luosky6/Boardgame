@@ -1,4 +1,4 @@
-"""SES 的请求与响应模型。"""
+"""SES 的请求与响应模型（core-flow v2：玩家、访客编号、可选绑定）。"""
 
 import uuid
 from datetime import datetime
@@ -6,73 +6,192 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-# 扫码得到的原文（身份码 bg:id:...、桌位令牌），由后端解析
+from app.core.auth import Reason
+from app.ses.models import NOTE_MAX
+
+# 扫码得到的原文（会员码 bg:id:...、桌位令牌），由后端解析
 CodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
-SeatOrigin = Literal["LOCK", "ADDED", "JOIN"]
-SeatStatus = Literal["EMPTY", "ACTIVE", "REMOVED"]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=NOTE_MAX)]
+SeatStatus = Literal["ACTIVE", "REMOVED"]
+BoundBy = Literal["STAFF", "USER"]
 
 
 class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class LockIn(BaseModel):
-    """锁桌：按桌位容量生成座位，其中 `seated_count` 个设为已入桌（从锁桌时计时）。
+# ---------- 请求 ----------
 
-    `allow_over_capacity` 表示店员已对超出容量做了二次确认。
+
+class RegisterIn(BaseModel):
+    """入桌登记：生成 count 个玩家，从现在开始计时；空闲桌同时锁桌。
+
+    identity_codes 依次绑定到新玩家（可选，个数不超过 count）。
     """
 
-    table_id: uuid.UUID
-    seated_count: int = Field(ge=1, le=99)
-    payer_identity_code: CodeText | None = None
-    allow_over_capacity: bool = False
+    count: int = Field(ge=1, le=30)
+    identity_codes: list[CodeText] = Field(default_factory=list, max_length=30)
 
 
-class JoinIn(BaseModel):
-    """顾客入桌：选一个座位绑定。必须带扫码得到的桌位令牌（防止只凭桌位 ID 远程入桌）。"""
+class BindIn(BaseModel):
+    """店员扫顾客会员码绑定一个未绑定的玩家。"""
 
-    table_token: CodeText
-    seat_id: uuid.UUID
-
-
-class JoinOnBehalfIn(BaseModel):
-    seat_id: uuid.UUID
     identity_code: CodeText
 
 
+class CustomerBindIn(BaseModel):
+    """顾客扫桌位码后按访客编号选一个玩家绑定（"就是我"）。"""
+
+    seat_id: uuid.UUID
+
+
+class UnbindIn(BaseModel):
+    reason: Reason
+
+
+class SwapIn(BaseModel):
+    """调换同一桌位会话里两个计费中玩家的绑定。"""
+
+    seat_a: uuid.UUID
+    seat_b: uuid.UUID
+    reason: Reason
+
+
+class NoteIn(BaseModel):
+    note: Note = ""  # 空串 = 清除
+
+
+class RemoveIn(BaseModel):
+    seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    reason: Reason
+
+
+class CorrectStartIn(BaseModel):
+    seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    started_at: datetime
+    reason: Reason
+
+
+class MoveIn(BaseModel):
+    seat_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    target_table_id: uuid.UUID
+
+
+# ---------- 响应 ----------
+
+
 class SeatOut(_Out):
+    """玩家（店员视图）。"""
+
     id: uuid.UUID
+    table_session_id: uuid.UUID
     seq_no: int
-    origin: SeatOrigin | None
+    label: str
+    note: str | None
     status: SeatStatus
+    started_at: datetime
     user_id: uuid.UUID | None
-    claimed_at: datetime | None
-    started_at: datetime | None
-    payer_user_id: uuid.UUID | None
+    bound_at: datetime | None
+    bound_by: BoundBy | None
     closed_at: datetime | None
     close_type: str | None
+    nickname: str | None = None  # 已绑定用户的昵称
+    user_code: str | None = None  # 已绑定用户的编号
 
 
-class SessionOut(_Out):
+class SeatEventOut(_Out):
+    seat_id: uuid.UUID
+    type: str
+    actor_type: str
+    payload: dict[str, object]
+    occurred_at: datetime
+
+
+class SessionOut(BaseModel):
     """桌位会话（店员视图）。"""
 
     id: uuid.UUID
     table_id: uuid.UUID
+    table_code: str
+    capacity: int
     status: Literal["OPEN", "RELEASED"]
     locked_at: datetime
-    initial_seat_count: int
-    payer_user_id: uuid.UUID | None
     released_at: datetime | None
     release_reason: str | None
     seats: list[SeatOut]
+    active_count: int
+    over_capacity: bool
+    timeline: list[SeatEventOut] = Field(default_factory=list)
     server_time: datetime
 
 
-class JoinOut(BaseModel):
-    """入桌结果：只含本人的席位。"""
+class VisitorOut(BaseModel):
+    """C-05 的访客列表：只有编号和开始时间，没有任何身份信息。"""
 
-    table_session_id: uuid.UUID
+    seat_id: uuid.UUID
+    label: str
+    started_at: datetime
+
+
+class MySeatOut(BaseModel):
+    """顾客自己的计时（C-06 / C-01）。不含同桌其他人（R31）。"""
+
+    seat_id: uuid.UUID
+    label: str
     table_id: uuid.UUID
-    seat: SeatOut
-    is_payer: bool
+    table_code: str
+    started_at: datetime
     server_time: datetime
+
+
+class TableEntryOut(BaseModel):
+    """C-05 桌位页：公开信息；登录后再带自己的玩家和本桌访客列表。"""
+
+    table_id: uuid.UUID
+    table_code: str
+    table_name: str | None
+    table_type_name: str
+    capacity: int
+    service_status: str
+    occupied: bool
+    logged_in: bool
+    my_seat: MySeatOut | None = None
+    visitors: list[VisitorOut] = Field(default_factory=list)
+    server_time: datetime
+
+
+class BoardSeat(BaseModel):
+    id: uuid.UUID
+    label: str
+    note: str | None
+    nickname: str | None
+    bound: bool
+    started_at: datetime
+
+
+class BoardTable(BaseModel):
+    """可视化桌况的一张桌卡。"""
+
+    table_id: uuid.UUID
+    code: str
+    short_code: str
+    name: str | None
+    zone: str | None
+    capacity: int
+    table_type_id: uuid.UUID
+    service_status: str
+    version: int
+    session_id: uuid.UUID | None
+    locked_at: datetime | None
+    seats: list[BoardSeat]
+    over_capacity: bool
+
+
+class BoardOut(BaseModel):
+    tables: list[BoardTable]
+    server_time: datetime
+
+
+class MoveOut(BaseModel):
+    target: SessionOut
+    released_session_ids: list[uuid.UUID]

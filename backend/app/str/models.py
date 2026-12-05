@@ -57,6 +57,13 @@ class StoreTable(Base):
     __tablename__ = "store_table"
     __table_args__ = (
         UniqueConstraint("store_id", "code"),
+        Index(
+            "uq_store_table_short_name",
+            "store_id",
+            "short_name",
+            unique=True,
+            postgresql_where=text("short_name IS NOT NULL"),
+        ),
         CheckConstraint("capacity > 0", name="capacity_positive"),
         CheckConstraint(
             f"service_status IN ('{IN_SERVICE}', '{MAINTENANCE}')", name="service_status"
@@ -68,6 +75,7 @@ class StoreTable(Base):
     store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
     code: Mapped[str] = mapped_column(String(16))
     name: Mapped[str | None] = mapped_column(String(32))
+    short_name: Mapped[str | None] = mapped_column(String(8))  # 简称，用作访客编号前缀（R35）
     capacity: Mapped[int]
     zone: Mapped[str | None] = mapped_column(String(32))
     table_type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.table_type.id"))

@@ -1719,6 +1719,8 @@ export interface components {
             code: string;
             /** Name */
             name?: string | null;
+            /** Short Name */
+            short_name?: string | null;
             /**
              * Table Type Id
              * Format: uuid
@@ -1745,6 +1747,13 @@ export interface components {
              * @enum {string}
              */
             service_status: "IN_SERVICE" | "MAINTENANCE";
+            /**
+             * Short Code
+             * @description 访客编号前缀：简称，没有简称时为去掉前导零的编号。
+             */
+            readonly short_code: string;
+            /** Short Name */
+            short_name: string | null;
             /**
              * Table Type Id
              * Format: uuid
@@ -1822,6 +1831,8 @@ export interface components {
             code: string;
             /** Name */
             name?: string | null;
+            /** Short Name */
+            short_name?: string | null;
             /**
              * Table Type Id
              * Format: uuid
