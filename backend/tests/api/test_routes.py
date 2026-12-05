@@ -27,6 +27,7 @@ PUBLIC = {
     "GET /api/v1/gam/vocabulary",
     "GET /api/v1/gam/tags/{token}",
     "GET /api/v1/ses/tables/{token}",
+    "POST /api/v1/txn/callbacks/wechat",
 }
 # 只要登录、操作对象是本人的接口
 SELF = {
@@ -41,6 +42,10 @@ SELF = {
     "GET /api/v1/plt/ping",
     "POST /api/v1/ses/tables/{token}/bind",
     "GET /api/v1/ses/me/current",
+    "GET /api/v1/txn/me/debts",
+    "GET /api/v1/txn/pay/{pay_code}",
+    "POST /api/v1/txn/pay/{pay_code}/wechat",
+    "GET /api/v1/txn/payments/{payment_id}",
 }
 
 

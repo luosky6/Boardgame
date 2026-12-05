@@ -9,6 +9,7 @@ from app.iam import models as iam_models
 from app.plt import models as plt_models
 from app.ses import models as ses_models
 from app.str import models as str_models
+from app.txn import models as txn_models
 
 SCHEMAS: tuple[str, ...] = (
     plt_models.SCHEMA,
@@ -16,6 +17,7 @@ SCHEMAS: tuple[str, ...] = (
     str_models.SCHEMA,
     gam_models.SCHEMA,
     ses_models.SCHEMA,
+    txn_models.SCHEMA,
 )
 
 metadata = Base.metadata
