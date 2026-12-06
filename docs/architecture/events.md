@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件；S7a 预约与押金事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件；S7a 预约与押金事件；S8a 工单与异常事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -129,8 +129,11 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `TICKET_CREATED` / `_CLAIMED` / `_RELEASED` / `_COMPLETED` / `_CANCELLED` | ticket_id, type, table_id, assignee_staff_id | PLT → 推送平板；高优先级走订阅消息 |
-| `EXCEPTION_RAISED` / `EXCEPTION_RESOLVED` | case_id, type, ref_type, ref_id | PLT → 推送平板 |
+| `TICKET_CREATED` / `_CLAIMED` / `_RELEASED` / `_COMPLETED` / `_CANCELLED` | ticket_id, type, source, table_id, table_code, assignee_staff_id；`_CLAIMED` 带 by（CLAIM/ASSIGN） | PLT `plt.notify.ticket`：`TICKET_CREATED` → 全体店员站内通知（RESHELVE 不发），CALL / CHECKOUT_HELP / TEACH / RULES 同时发群机器人；`_CLAIMED` by=ASSIGN → 通知被指派人。PLT `plt.signal` → SSE 信号 `tickets`（S8a） |
+| `EXCEPTION_RAISED` / `EXCEPTION_RESOLVED` / `EXCEPTION_DISMISSED` | case_id, type, ref_type, ref_id, table_code, amount_fen | PLT `plt.notify.exception`：`EXCEPTION_RAISED` → 站内 + 群机器人；`plt.signal` → SSE 信号 `exceptions`（S8a） |
+
+OPS 订阅（S8a）：`ops.reshelve`（`GAME_TO_RESHELVE` 开归位工单；`GAME_RESHELVED` 完成；`GAME_PLACED` 取消）、`ops.debt`（`STAFF_CHECKOUT_DEBT` → DEBT，`SEAT_WRITTEN_OFF` → BAD_DEBT，`ORDER_PAID` 自动关闭 DEBT）、`ops.payment`（`PAYMENT_AMOUNT_MISMATCH`、`PAYMENT_ON_VOID_ORDER`）、`ops.overtime`（`SEAT_CLOSED` / `SEAT_REMOVED` / `SEATS_MOVED` / `TABLE_RELEASED` → 桌会话没人计时了就自动关闭超时异常）。
+PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内通知写入后发 `notifications`。信号只说"哪类变了"，页面收到后自己重新拉接口。
 
 ### IOT（独立轨道）
 
@@ -142,7 +145,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 
 | 任务 | 所属模块 | 动作 |
 |---|---|---|
-| 玩家超时检查 | OPS | 读取 SES 的计费中玩家，超过阈值打开 OVERTIME_SEAT 异常 |
+| 超时未结账（`ops.overtime`，每分钟） | OPS | 读取 SES 的计费中桌会话（`billing_sessions`）：打烊后仍在计时，或计时超过 `overtime_hours`（>0 时）→ 打开 OVERTIME_SEAT 异常；每个桌会话只开一次（S8a） |
 | 预约爽约与押金过期（`rsv.sweep`，每分钟） | RSV | CONFIRMED 且超过开始时间 `no_show_minutes` → NO_SHOW、押金没收；PENDING 且押金订单过期（或已到开始时间）未付 → 作废订单、CANCELLED |
 | 拼团截止与结束（`rsv.party.sweep`，每分钟） | RSV | OPEN 且到了截止时间 → CANCELLED（SYSTEM，通知成员）；CONFIRMED 且结束时间已过、没有到店 → COMPLETED（`PARTY_ENDED`），S7b |
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |

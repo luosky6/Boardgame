@@ -35,8 +35,8 @@ from app.ops.schemas import (
     CustomerTicketIn,
     CustomerTicketResult,
     MyTicketOut,
+    ServiceTicketOut,
     StaffTicketIn,
-    TicketOut,
 )
 from app.ops.service.settings import SYSTEM, get_settings
 from app.plt.service import audit, events
@@ -67,7 +67,7 @@ async def _table_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
 
 async def outs(
     session: AsyncSession, rows: list[ServiceTicket], *, viewer: Principal | None = None
-) -> list[TicketOut]:
+) -> list[ServiceTicketOut]:
     if not rows:
         return []
     prio = (await get_settings(session)).ticket_priority
@@ -78,7 +78,7 @@ async def outs(
     )
     me = viewer.staff_id if viewer else None
     return [
-        TicketOut(
+        ServiceTicketOut(
             id=r.id,
             type=r.type,  # type: ignore[arg-type]
             status=r.status,  # type: ignore[arg-type]
@@ -103,11 +103,13 @@ async def outs(
     ]
 
 
-async def one_out(session: AsyncSession, r: ServiceTicket, viewer: Principal) -> TicketOut:
+async def one_out(session: AsyncSession, r: ServiceTicket, viewer: Principal) -> ServiceTicketOut:
     return (await outs(session, [r], viewer=viewer))[0]
 
 
-async def list_tickets(session: AsyncSession, view: str, *, viewer: Principal) -> list[TicketOut]:
+async def list_tickets(
+    session: AsyncSession, view: str, *, viewer: Principal
+) -> list[ServiceTicketOut]:
     """open：待领取（优先级 → 先到先得）；mine：我负责的处理中；all：今天营业日内创建的。"""
     stmt = select(ServiceTicket).where(ServiceTicket.store_id == current_store_id())
     if view == "open":
@@ -285,7 +287,7 @@ async def customer_cancel(
 
 async def staff_create(
     session: AsyncSession, data: StaffTicketIn, *, actor: Principal
-) -> TicketOut:
+) -> ServiceTicketOut:
     if data.table_id is not None:
         await str_service.get_table(session, data.table_id)
     r = _new(
@@ -305,7 +307,7 @@ async def staff_create(
 # ---------- 处理 ----------
 
 
-async def claim(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> TicketOut:
+async def claim(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status != OPEN:
         raise Conflict("OPS_TICKET_TAKEN", "工单已被领取或已结束")
@@ -318,7 +320,7 @@ async def claim(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> T
 
 async def assign(
     session: AsyncSession, tid: uuid.UUID, staff_id: uuid.UUID, *, actor: Principal
-) -> TicketOut:
+) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status not in TICKET_ACTIVE:
         raise Conflict("OPS_TICKET_STATE", "工单已结束，不能指派")
@@ -350,7 +352,7 @@ def _check_owner(r: ServiceTicket, actor: Principal, what: str) -> None:
         raise Forbidden("OPS_NOT_ASSIGNEE", f"只有负责人能{what}这个工单")
 
 
-async def release(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> TicketOut:
+async def release(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status != IN_PROGRESS:
         raise Conflict("OPS_TICKET_STATE", "工单不在处理中")
@@ -363,7 +365,7 @@ async def release(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) ->
     return await one_out(session, r, actor)
 
 
-async def complete(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> TicketOut:
+async def complete(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status != IN_PROGRESS:
         raise Conflict("OPS_TICKET_STATE", "请先领取工单")
@@ -378,7 +380,7 @@ async def complete(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -
 
 async def cancel(
     session: AsyncSession, tid: uuid.UUID, reason: str, *, actor: Principal
-) -> TicketOut:
+) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status not in TICKET_ACTIVE:
         raise Conflict("OPS_TICKET_STATE", "工单已结束")

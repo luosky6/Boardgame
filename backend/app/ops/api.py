@@ -16,8 +16,8 @@ from app.ops.schemas import (
     MyTicketOut,
     OpsSettings,
     ReasonIn,
+    ServiceTicketOut,
     StaffTicketIn,
-    TicketOut,
 )
 from app.ops.service import exceptions, settings, tickets
 from app.plt.service import idempotency
@@ -115,11 +115,11 @@ async def customer_cancel(
 @router.get("/tickets")
 async def list_tickets(
     session: DbSession, principal: Handler, view: Literal["open", "mine", "all"] = "open"
-) -> list[TicketOut]:
+) -> list[ServiceTicketOut]:
     return await tickets.list_tickets(session, view, viewer=principal)
 
 
-@router.post("/tickets", response_model=TicketOut, status_code=201)
+@router.post("/tickets", response_model=ServiceTicketOut, status_code=201)
 async def staff_create(
     body: StaffTicketIn, session: DbSession, principal: Handler, key: IdemKey
 ) -> JSONResponse:
@@ -160,11 +160,11 @@ for _name, _fn in (
         f"/tickets/{{ticket_id}}/{_name}",
         _action(_name, _fn),
         methods=["POST"],
-        response_model=TicketOut,
+        response_model=ServiceTicketOut,
     )
 
 
-@router.post("/tickets/{ticket_id}/cancel", response_model=TicketOut)
+@router.post("/tickets/{ticket_id}/cancel", response_model=ServiceTicketOut)
 async def cancel(
     ticket_id: uuid.UUID, body: ReasonIn, session: DbSession, principal: Handler, key: IdemKey
 ) -> JSONResponse:
@@ -178,7 +178,7 @@ async def cancel(
     )
 
 
-@router.post("/tickets/{ticket_id}/assign", response_model=TicketOut)
+@router.post("/tickets/{ticket_id}/assign", response_model=ServiceTicketOut)
 async def assign(
     ticket_id: uuid.UUID, body: AssignIn, session: DbSession, principal: Assigner, key: IdemKey
 ) -> JSONResponse:

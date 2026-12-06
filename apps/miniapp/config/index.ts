@@ -39,6 +39,8 @@ export default defineConfig<'webpack5'>(async (merge) => {
       router: { mode: 'hash' },
       devServer: {
         port: 10086,
+        // 关掉压缩：否则 /api/v1/plt/stream（SSE）会被缓冲，实时信号到不了页面（S8a）
+        compress: false,
         proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: true }, '/health': { target: 'http://localhost:8000' } }
       },
       output: {

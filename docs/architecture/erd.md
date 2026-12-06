@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -139,12 +139,12 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `service_ticket` | store_id, type(TEACH/RULES/ORDER/CALL/CHECKOUT_HELP/CLEAN/RESHELVE/REPAIR/OTHER), status, table_id, table_session_id, copy_id, source(USER/STAFF/EVENT), requested_by_user_id, assignee_staff_id, created_at, claimed_at, done_at | 归位待办 = type RESHELVE 的工单 |
-| `ticket_event` | ticket_id, type, actor, occurred_at | 只追加 |
+| `service_ticket` | store_id, type(CALL/CHECKOUT_HELP/ORDER/TEACH/RULES/CLEAN/RESHELVE/REPAIR/OTHER), status(OPEN/IN_PROGRESS/DONE/CANCELLED), source(USER/STAFF/EVENT), table_id, table_session_id, copy_id, note(≤100), requested_by_user_id, created_by_staff_id, assignee_staff_id, created_at, claimed_at, done_at, cancelled_at, cancel_reason, status_at, version | S8a 已实现（schema `ops`，迁移 0019）。部分唯一：顾客呼叫同桌同类只有一条活跃 `(table_id, type) WHERE source='USER' AND status IN (OPEN, IN_PROGRESS)`；归位工单每盒一条 `(copy_id) WHERE type='RESHELVE' AND 活跃`。归位待办 = type RESHELVE 的工单 |
+| `ticket_event` | ticket_id, type, actor, occurred_at | S8a 未建：工单流转靠 `TICKET_*` 事件（outbox）和审计（指派）追溯 |
 | `checklist_template` / `checklist_item` | store_id, kind(OPEN/CLOSE/DAILY), items | — |
 | `checklist_run` / `checklist_run_item` | template_id, business_day, staff_id / item_id, done, note | — |
 | `shift` / `shift_handover` | staff_id, started_at, ended_at / from_shift_id, to_staff_id, open_items(jsonb), acknowledged_at | — |
-| `exception_case` | store_id, type(DEBT/OVERTIME_SEAT/HEADCOUNT_MISMATCH/RENTAL_OVERDUE/DEVICE_OFFLINE), ref_type, ref_id, status(OPEN/RESOLVED/DISMISSED), opened_at, resolved_at, resolved_by | 唯一 (type, ref_id) WHERE OPEN |
+| `exception_case` | store_id, type(DEBT/BAD_DEBT/OVERTIME_SEAT/PAYMENT_MISMATCH/PAID_ON_VOID；以后 HEADCOUNT_MISMATCH/RENTAL_OVERDUE/DEVICE_OFFLINE), status(OPEN/RESOLVED/DISMISSED), ref_type, ref_id, table_id, amount_fen, detail(jsonb), opened_at, closed_at, close_reason, closed_by_staff_id | S8a 已实现。唯一 (type, ref_type, ref_id) WHERE OPEN；RESOLVED = 事件自动关闭，DISMISSED = 手工关闭（必填原因、审计） |
 | `unmet_demand` / `churn_reason` / `staff_work_log` | — | 登记类 |
 
 ## 9. PLT 平台
@@ -155,7 +155,8 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `consumed_event` | consumer, event_id, consumed_at | 主键 (consumer, event_id)，保证订阅者幂等 |
 | `idempotency_record` | scope, key, request_hash, response(jsonb), created_at | 唯一 (scope, key)；接口幂等键 |
 | `audit_log` | store_id, actor_type, actor_id, action, target_type, target_id, reason, before/after(jsonb), occurred_at | 只追加；不含个人资料原文 |
-| `notification` | recipient_type, recipient_id, channel(IN_APP/SUBSCRIBE_MSG/TABLET_WS), template, payload, status | — |
+| `notification` | store_id, recipient_type(STAFF_ALL/STAFF/USER), recipient_id, channel(IN_APP/GROUP_BOT/SUBSCRIBE_MSG), template, title(≤100), payload(jsonb，不含个人资料), status, created_at | S8a 已实现（迁移 0020）。店员站内通知只看最近 7 天；平板实时靠 SSE 信号，不落表 |
+| `notification_cursor` | staff_id(PK), read_at | S8a：店员"已读到"的时间点，早于它的站内通知算已读（代替逐条已读表） |
 | `config_version` | store_id, key, version_no, value(jsonb), effective_from, status | 规则配置中心；唯一 (store_id, key, version_no)，store_id 为空表示全店通用 |
 | `job_state` | name, last_started_at, last_finished_at, last_error | 定时任务的运行记录（S1 新增），配合 advisory lock 防止多进程重复执行 |
 

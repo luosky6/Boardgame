@@ -10,8 +10,7 @@ export const nav = {
   reLaunch: (url: string) => Taro.reLaunch({ url }),
   back: () => Taro.navigateBack(),
   /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */
-  backOr: (fallback: string) =>
-    Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback })
+  backOr: (fallback: string) => (Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback }))
 }
 
 export const storage = {
@@ -50,6 +49,75 @@ export const share = {
     }
     await Taro.showToast({ title: '点右上角 ··· 转发给朋友', icon: 'none' })
     return 'menu'
+  }
+}
+
+/**
+ * 实时变化信号（S8a，ADR 0008）。H5：用 fetch 读 SSE 流（能带 Authorization 头），断线 3 秒后重连；
+ * 小程序没有 SSE：每 pollSeconds 秒回调一次 'poll'，由调用方重新拉数据。返回取消订阅函数。
+ */
+export const realtime = {
+  connect(path: string, header: Record<string, string>, onSignal: (kind: string) => void, pollSeconds = 10): () => void {
+    let stopped = false
+    if (process.env.TARO_ENV !== 'h5' || typeof fetch === 'undefined') {
+      const timer = setInterval(() => onSignal('poll'), pollSeconds * 1000)
+      return () => clearInterval(timer)
+    }
+    let ctrl: AbortController | undefined
+    const run = async () => {
+      while (!stopped) {
+        ctrl = new AbortController()
+        try {
+          const res = await fetch(`${process.env.TARO_APP_API_ORIGIN ?? ''}${path}`, { headers: header, signal: ctrl.signal })
+          if (!res.ok || !res.body) throw new Error(String(res.status))
+          onSignal('connected')
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buf = ''
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buf += decoder.decode(value, { stream: true })
+            let i
+            while ((i = buf.indexOf('\n\n')) >= 0) {
+              const block = buf.slice(0, i)
+              buf = buf.slice(i + 2)
+              const data = block.split('\n').find((l) => l.startsWith('data: '))
+              if (data) onSignal(data.slice(6).trim())
+            }
+          }
+        } catch {
+          // 断线或无权限：稍后重连
+        }
+        if (!stopped) await new Promise((r) => setTimeout(r, 3000))
+      }
+    }
+    run()
+    return () => {
+      stopped = true
+      ctrl?.abort()
+    }
+  }
+}
+
+/** 提示音（常驻平板模式，S8a）：H5 用 Web Audio 短促"叮"一声；小程序用短振动。 */
+export const sound = {
+  ding() {
+    if (process.env.TARO_ENV === 'h5' && typeof window !== 'undefined') {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctx) return
+      const ctx = new Ctx()
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.frequency.value = 880
+      gain.gain.setValueAtTime(0.3, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start()
+      osc.stop(ctx.currentTime + 0.4)
+      return
+    }
+    Taro.vibrateShort({ type: 'heavy' }).catch(() => undefined)
   }
 }
 

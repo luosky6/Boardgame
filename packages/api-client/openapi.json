@@ -7103,6 +7103,216 @@
         "title": "SeatOut",
         "type": "object"
       },
+      "ServiceTicketOut": {
+        "properties": {
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "assignee_staff_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Staff Id"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "copy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Id"
+          },
+          "copy_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Label"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "USER",
+              "STAFF",
+              "EVENT"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "DONE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "type": {
+            "enum": [
+              "CALL",
+              "CHECKOUT_HELP",
+              "ORDER",
+              "TEACH",
+              "RULES",
+              "CLEAN",
+              "RESHELVE",
+              "REPAIR",
+              "OTHER"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "source",
+          "priority",
+          "table_id",
+          "table_code",
+          "copy_id",
+          "copy_label",
+          "note",
+          "assignee_staff_id",
+          "assignee_name",
+          "mine",
+          "created_at",
+          "claimed_at",
+          "done_at",
+          "cancelled_at",
+          "cancel_reason",
+          "version"
+        ],
+        "title": "ServiceTicketOut",
+        "type": "object"
+      },
       "SessionInfo": {
         "properties": {
           "staff": {
@@ -8482,6 +8692,36 @@
           "name"
         ],
         "title": "TermUpdate",
+        "type": "object"
+      },
+      "TicketOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "poll_secret": {
+            "title": "Poll Secret",
+            "type": "string"
+          },
+          "qr_text": {
+            "title": "Qr Text",
+            "type": "string"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "poll_secret",
+          "qr_text",
+          "expires_at"
+        ],
+        "title": "TicketOut",
         "type": "object"
       },
       "TicketPollIn": {
@@ -9905,246 +10145,6 @@
           "name"
         ],
         "title": "TitleRef",
-        "type": "object"
-      },
-      "app__iam__schemas__TicketOut": {
-        "properties": {
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "poll_secret": {
-            "title": "Poll Secret",
-            "type": "string"
-          },
-          "qr_text": {
-            "title": "Qr Text",
-            "type": "string"
-          },
-          "ticket_id": {
-            "format": "uuid",
-            "title": "Ticket Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "ticket_id",
-          "poll_secret",
-          "qr_text",
-          "expires_at"
-        ],
-        "title": "TicketOut",
-        "type": "object"
-      },
-      "app__ops__schemas__TicketOut": {
-        "properties": {
-          "assignee_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Name"
-          },
-          "assignee_staff_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Staff Id"
-          },
-          "cancel_reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cancel Reason"
-          },
-          "cancelled_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cancelled At"
-          },
-          "claimed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Claimed At"
-          },
-          "copy_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copy Id"
-          },
-          "copy_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copy Label"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "done_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Done At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "mine": {
-            "title": "Mine",
-            "type": "boolean"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "priority": {
-            "title": "Priority",
-            "type": "integer"
-          },
-          "source": {
-            "enum": [
-              "USER",
-              "STAFF",
-              "EVENT"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "OPEN",
-              "IN_PROGRESS",
-              "DONE",
-              "CANCELLED"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "table_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Table Code"
-          },
-          "table_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Table Id"
-          },
-          "type": {
-            "enum": [
-              "CALL",
-              "CHECKOUT_HELP",
-              "ORDER",
-              "TEACH",
-              "RULES",
-              "CLEAN",
-              "RESHELVE",
-              "REPAIR",
-              "OTHER"
-            ],
-            "title": "Type",
-            "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "status",
-          "source",
-          "priority",
-          "table_id",
-          "table_code",
-          "copy_id",
-          "copy_label",
-          "note",
-          "assignee_staff_id",
-          "assignee_name",
-          "mine",
-          "created_at",
-          "claimed_at",
-          "done_at",
-          "cancelled_at",
-          "cancel_reason",
-          "version"
-        ],
-        "title": "TicketOut",
         "type": "object"
       },
       "app__rsv__schemas__TitleRef": {
@@ -12128,7 +12128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__iam__schemas__TicketOut"
+                  "$ref": "#/components/schemas/TicketOut"
                 }
               }
             },
@@ -14370,7 +14370,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                    "$ref": "#/components/schemas/ServiceTicketOut"
                   },
                   "title": "Response List Tickets Api V1 Ops Tickets Get",
                   "type": "array"
@@ -14431,7 +14431,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },
@@ -14501,7 +14501,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },
@@ -14571,7 +14571,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },
@@ -14631,7 +14631,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },
@@ -14691,7 +14691,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },
@@ -14751,7 +14751,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  "$ref": "#/components/schemas/ServiceTicketOut"
                 }
               }
             },

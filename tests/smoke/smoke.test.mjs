@@ -566,3 +566,54 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
   const out = await api(`/api/v1/rsv/parties/${made.data.id}/cancel`, { method: 'POST', token: mgr, body: { reason: '冒烟测试清理' } })
   assert.equal(out.status, 200, JSON.stringify(out.data))
 })
+
+test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 → 完成；S-09 未读数', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const mine = (await api('/api/v1/ses/me/current', { token: cust })).data
+  if (mine) {
+    const r = await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [mine.seat_id], reason: '冒烟测试清理' } })
+    assert.equal(r.status, 200)
+  }
+  const t = await freeTable(mgr)
+  const code = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [code] } })
+  assert.equal(reg.status, 201)
+
+  // 店员先打开 S-08（实时连接建立），再由顾客呼叫
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S08Messages/index`)
+  await staff.page.reload()
+  await staff.page.getByText('待领取').first().waitFor(TIMEOUT)
+
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C06Play/index`)
+  await c.page.reload()
+  await c.page.getByText('呼叫店员', { exact: true }).first().click(TIMEOUT)
+  await c.page.getByText('呼叫店员 · 待处理').first().waitFor(TIMEOUT)
+
+  // 店员不刷新页面就看到新工单（SSE 信号）
+  const card = staff.page.locator('.card', { hasText: `${t.code} · 呼叫店员` }).first()
+  await card.waitFor(TIMEOUT)
+  await card.getByText('领取', { exact: true }).click(TIMEOUT)
+  await staff.page.getByText('已领取').first().waitFor(TIMEOUT)
+  await staff.page.getByText('我的', { exact: true }).first().click(TIMEOUT)
+  const mineCard = staff.page.locator('.card', { hasText: `${t.code} · 呼叫店员` }).first()
+  await mineCard.getByText('完成', { exact: true }).click(TIMEOUT)
+  await staff.page.getByText('已完成').first().waitFor(TIMEOUT)
+  const left = (await api('/api/v1/ops/me/tickets', { token: cust })).data
+  assert.ok(!left.some((x) => x.type === 'CALL' && x.status !== 'DONE'), '完成后顾客不应还有待处理的呼叫')
+
+  // S-09 未读数：消息中心的通知已读；店长没打开过 → 有未读
+  const unread = (await api('/api/v1/plt/notifications/unread-count', { token: mgr })).data.count
+  assert.ok(unread >= 1)
+  assert.deepEqual(staff.errors, [])
+  assert.deepEqual(c.errors, [])
+  await staff.close()
+  await c.close()
+  await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [(await api('/api/v1/ses/me/current', { token: cust })).data.seat_id], reason: '冒烟测试释放' } })
+})

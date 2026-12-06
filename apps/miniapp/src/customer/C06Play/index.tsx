@@ -1,13 +1,15 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { confirm, nav, toast } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
+import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { placement, type MyTableGames } from '@/services/games'
 import { yuan } from '@/services/money'
+import { CUSTOMER_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type CustomerTicketType, type MyTicket } from '@/services/ops'
 import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
@@ -16,7 +18,7 @@ import { clockOffset, clockText } from '@/services/timer'
 /**
  * C-06 游玩中心（S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
  * 没有结账入口，结账请到前台。S5c 加我的点单和点单入口；S6 加本桌在桌桌游（扫盒子码打开 C-03 再确认登记）。
- * 呼叫服务在 S8 加入。
+ * S8a 加呼叫服务（呼叫店员、教学、规则讲解、清理）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
  */
 export default function C06Play() {
   const { session } = useSession()
@@ -24,16 +26,42 @@ export default function C06Play() {
   const [offset, setOffset] = useState(0)
   const [charges, setCharges] = useState<Charge[]>([])
   const [games, setGames] = useState<MyTableGames>()
+  const [calls, setCalls] = useState<MyTicket[]>([])
+  const [busy, setBusy] = useState(false)
 
   const load = () =>
-    Promise.all([ses.myCurrent(), shop.myCharges(), placement.mine()])
-      .then(([s, c, g]) => {
+    Promise.all([ses.myCurrent(), shop.myCharges(), placement.mine(), ops.myTickets()])
+      .then(([s, c, g, t]) => {
         if (s) setOffset(clockOffset(s.server_time))
         setSeat(s)
         setCharges(c)
         setGames(g)
+        setCalls(t)
       })
       .catch((e) => toast(errorText(e)))
+
+  const callFor = (type: CustomerTicketType) => calls.find((t) => t.type === type)
+  const doCall = async (type: CustomerTicketType) => {
+    setBusy(true)
+    try {
+      const r = await ops.call(type)
+      toast(r.existing ? '已在处理，请稍候' : '已通知店员')
+      setCalls(await ops.myTickets())
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const withdraw = async (t: MyTicket) => {
+    if (!(await confirm('撤回呼叫', `撤回"${TICKET_TEXT[t.type]}"？`))) return
+    try {
+      await ops.withdraw(t.id)
+      setCalls(await ops.myTickets())
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
   useDidShow(() => {
     if (session) load()
   })
@@ -96,6 +124,21 @@ export default function C06Play() {
         <Button type='primary' onClick={() => nav.to(ROUTES.customer.C09Order)}>
           点单
         </Button>
+      </View>
+      <View className='card'>
+        <Text className='card__title'>呼叫服务</Text>
+        <View className='chips'>
+          {CUSTOMER_TYPES.map((type) => {
+            const t = callFor(type)
+            return (
+              <Text key={type} className={`chip ${t ? 'chip--on' : ''}`} onClick={() => (t ? t.status === 'OPEN' && withdraw(t) : !busy && doCall(type))}>
+                {TICKET_TEXT[type]}
+                {t ? ` · ${TICKET_STATUS[t.status]}` : ''}
+              </Text>
+            )
+          })}
+        </View>
+        <Text className='muted'>教学和规则讲解免费；待处理的呼叫再点一下可以撤回</Text>
       </View>
       <View className='card center'>
         <Text>结账请到前台</Text>
