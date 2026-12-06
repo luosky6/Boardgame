@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -139,13 +139,16 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `service_ticket` | store_id, type(CALL/CHECKOUT_HELP/ORDER/TEACH/RULES/CLEAN/RESHELVE/REPAIR/OTHER), status(OPEN/IN_PROGRESS/DONE/CANCELLED), source(USER/STAFF/EVENT), table_id, table_session_id, copy_id, note(≤100), requested_by_user_id, created_by_staff_id, assignee_staff_id, created_at, claimed_at, done_at, cancelled_at, cancel_reason, status_at, version | S8a 已实现（schema `ops`，迁移 0019）。部分唯一：顾客呼叫同桌同类只有一条活跃 `(table_id, type) WHERE source='USER' AND status IN (OPEN, IN_PROGRESS)`；归位工单每盒一条 `(copy_id) WHERE type='RESHELVE' AND 活跃`。归位待办 = type RESHELVE 的工单 |
+| `service_ticket` | store_id, type(CALL/CHECKOUT_HELP/ORDER/TEACH/RULES/CLEAN/RESHELVE/REPAIR/OTHER), status(OPEN/IN_PROGRESS/DONE/CANCELLED), source(USER/STAFF/EVENT), table_id, table_session_id, copy_id, note(≤100), requested_by_user_id, created_by_staff_id, assignee_staff_id, created_at, claimed_at, done_at, cancelled_at, cancel_reason, status_at, version；S8b 加 teach_title_id、teach_players（教学 / 规则讲解完成时可填） | S8a 已实现（schema `ops`，迁移 0019）。部分唯一：顾客呼叫同桌同类只有一条活跃 `(table_id, type) WHERE source='USER' AND status IN (OPEN, IN_PROGRESS)`；归位工单每盒一条 `(copy_id) WHERE type='RESHELVE' AND 活跃`。归位待办 = type RESHELVE 的工单 |
 | `ticket_event` | ticket_id, type, actor, occurred_at | S8a 未建：工单流转靠 `TICKET_*` 事件（outbox）和审计（指派）追溯 |
-| `checklist_template` / `checklist_item` | store_id, kind(OPEN/CLOSE/DAILY), items | — |
-| `checklist_run` / `checklist_run_item` | template_id, business_day, staff_id / item_id, done, note | — |
-| `shift` / `shift_handover` | staff_id, started_at, ended_at / from_shift_id, to_staff_id, open_items(jsonb), acknowledged_at | — |
+| `checklist_template` | store_id, name(≤30), kind(OPEN/CLOSE/DAILY), items(jsonb `[{key,text}]`), active, sort, updated_at | S8b 已实现（迁移 0021）。条目 key 保留到下次编辑：改文字不换 key，新增条目生成新 key |
+| `checklist_run` | store_id, template_id, business_day, name, kind, items(jsonb 快照), created_at | S8b。唯一 (template_id, business_day)；第一次勾选时创建并快照条目，当天改模板不影响已开始的执行 |
+| `checklist_run_item` | run_id, item_key, done, note(≤100), staff_id, updated_at | S8b。唯一 (run_id, item_key)；可以取消勾选，记录最后一次操作人 |
+| `shift_handover` | store_id, status(PENDING/ACKNOWLEDGED/CANCELLED), from_staff_id, to_staff_id, note(≤200), summary(jsonb：未完成工单、打开的异常、没勾的检查项快照), created_at, closed_at | S8b。部分唯一 (store_id) WHERE PENDING（全店同时一条待接班）。`shift` 未建：不排班、不打卡 |
 | `exception_case` | store_id, type(DEBT/BAD_DEBT/OVERTIME_SEAT/PAYMENT_MISMATCH/PAID_ON_VOID；以后 HEADCOUNT_MISMATCH/RENTAL_OVERDUE/DEVICE_OFFLINE), status(OPEN/RESOLVED/DISMISSED), ref_type, ref_id, table_id, amount_fen, detail(jsonb), opened_at, closed_at, close_reason, closed_by_staff_id | S8a 已实现。唯一 (type, ref_type, ref_id) WHERE OPEN；RESOLVED = 事件自动关闭，DISMISSED = 手工关闭（必填原因、审计） |
-| `unmet_demand` / `churn_reason` / `staff_work_log` | — | 登记类 |
+| `unmet_demand` | store_id, kind(TABLE_FULL/GAME_UNAVAILABLE/OTHER), source(STAFF/USER), business_day, party_size, title_id, note(≤100), staff_id, user_id, created_at | S8b。部分唯一 (user_id, title_id, business_day) WHERE source='USER'（顾客"想玩"同人同作品同营业日一条）；user_id 只用于去重，不对外显示 |
+| `churn_record` | store_id, business_day, reason（取自 `ops.settings.churn_reasons`）, note(≤100), staff_id, created_at | S8b。不关联顾客；店员 10 分钟内可删自己的 |
+| `staff_work_log` | — | S8b 未建：工作记录由工单、勾选、交接班实时汇总（`/ops/work`），没有手工工时 |
 
 ## 9. PLT 平台
 

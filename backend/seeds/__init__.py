@@ -19,6 +19,7 @@ from app.core.store import current_store_id, store_id_for_code
 from app.iam import service as iam
 from app.mbr import service as mbr
 from app.mbr.schemas import ProductIn
+from app.ops import service as ops
 from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
@@ -291,7 +292,45 @@ async def seed_shop(session: AsyncSession) -> list[str]:
     return created
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr, seed_shop]
+# 演示检查清单（S8b），店长在后台 M-10 改
+DEMO_CHECKLISTS = (
+    (
+        "开店检查",
+        "OPEN",
+        ("开灯、开空调", "桌面和椅子擦干净", "收银设备、平板开机并登录", "前一天的桌游都已归位"),
+    ),
+    ("日常检查", "DAILY", ("补充饮料和零食", "卫生间清洁", "检查待修理的桌游")),
+    (
+        "闭店检查",
+        "CLOSE",
+        ("所有桌已结账、没有计时中的玩家", "桌游全部归位", "关闭电器和空调", "锁门"),
+    ),
+)
+
+
+async def seed_ops(session: AsyncSession) -> list[str]:
+    """运营设置默认值；没有任何清单模板时放三张演示模板。"""
+    created: list[str] = []
+    if await ops.ensure_default_settings(session):
+        created.append("config:ops.settings")
+    if await ops.list_templates(session):
+        return created
+    for i, (name, kind, items) in enumerate(DEMO_CHECKLISTS):
+        await ops.create_template(
+            session,
+            ops.ChecklistTemplateIn(
+                name=name,
+                kind=kind,  # type: ignore[arg-type]
+                items=[ops.ChecklistItemIn(text=t) for t in items],
+                sort=i,
+            ),
+            actor=SEED_ACTOR,
+        )
+        created.append(f"checklist_template:{name}")
+    return created
+
+
+SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr, seed_shop, seed_ops]
 
 
 async def run_all(session: AsyncSession) -> list[str]:

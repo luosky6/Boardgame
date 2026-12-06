@@ -17,6 +17,7 @@ import {
 import { api, unwrap, type Schemas } from '../api'
 import { Qr } from '../components/Qr'
 import { fmtTime, useWrite } from './common'
+import { WorkPanel } from './ops/Work'
 
 type Staff = Schemas['StaffOut']
 type Role = Schemas['RoleOut']
@@ -42,6 +43,9 @@ export function StaffPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='invite' label='邀请绑定'>
           <InvitePanel />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='work' label='工作量'>
+          <WorkPanel />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='roles' label='角色与权限'>
           <Roles />

@@ -1151,6 +1151,291 @@
         "title": "ChargeOut",
         "type": "object"
       },
+      "CheckIn": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "title": "CheckIn",
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
+      "ChecklistItemIn": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "text": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ChecklistItemIn",
+        "type": "object"
+      },
+      "ChecklistItemState": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "staff_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Name"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "done",
+          "note",
+          "staff_name",
+          "updated_at"
+        ],
+        "title": "ChecklistItemState",
+        "type": "object"
+      },
+      "ChecklistTemplateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "DAILY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "items"
+        ],
+        "title": "ChecklistTemplateIn",
+        "type": "object"
+      },
+      "ChecklistTemplateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "DAILY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "items",
+          "active",
+          "sort",
+          "updated_at"
+        ],
+        "title": "ChecklistTemplateOut",
+        "type": "object"
+      },
+      "ChecklistToday": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "done_count": {
+            "title": "Done Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemState"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "DAILY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "started": {
+            "title": "Started",
+            "type": "boolean"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "name",
+          "kind",
+          "business_day",
+          "started",
+          "done_count",
+          "items"
+        ],
+        "title": "ChecklistToday",
+        "type": "object"
+      },
       "CheckoutBrief": {
         "properties": {
           "expired": {
@@ -1413,6 +1698,34 @@
         "title": "CheckoutSeatOut",
         "type": "object"
       },
+      "ChurnIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ChurnIn",
+        "type": "object"
+      },
       "CloseSeatsIn": {
         "description": "代结账转欠款 / 登记坏账：按实际离开时间（不填 = 此刻）计费，必须填原因。",
         "properties": {
@@ -1450,6 +1763,39 @@
           "reason"
         ],
         "title": "CloseSeatsIn",
+        "type": "object"
+      },
+      "CompleteIn": {
+        "additionalProperties": false,
+        "description": "S8b：教学、规则讲解工单完成时可以记桌游和人数（都可空）。",
+        "properties": {
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Id"
+          }
+        },
+        "title": "CompleteIn",
         "type": "object"
       },
       "CopyDetail": {
@@ -1990,6 +2336,29 @@
           "count"
         ],
         "title": "CountOut",
+        "type": "object"
+      },
+      "CountRow": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "CountRow",
         "type": "object"
       },
       "CustomerBindIn": {
@@ -2597,6 +2966,290 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HandoverChecklistGap": {
+        "properties": {
+          "template_name": {
+            "title": "Template Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_name",
+          "text"
+        ],
+        "title": "HandoverChecklistGap",
+        "type": "object"
+      },
+      "HandoverException": {
+        "properties": {
+          "amount_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Fen"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "type": {
+            "enum": [
+              "DEBT",
+              "BAD_DEBT",
+              "OVERTIME_SEAT",
+              "PAYMENT_MISMATCH",
+              "PAID_ON_VOID"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "table_code",
+          "amount_fen"
+        ],
+        "title": "HandoverException",
+        "type": "object"
+      },
+      "HandoverIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "HandoverIn",
+        "type": "object"
+      },
+      "HandoverOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "from_staff_id": {
+            "format": "uuid",
+            "title": "From Staff Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACKNOWLEDGED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/HandoverSummary"
+          },
+          "to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Name"
+          },
+          "to_staff_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Staff Id"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "from_staff_id",
+          "from_name",
+          "to_staff_id",
+          "to_name",
+          "note",
+          "summary",
+          "created_at",
+          "closed_at",
+          "mine"
+        ],
+        "title": "HandoverOut",
+        "type": "object"
+      },
+      "HandoverSummary": {
+        "properties": {
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverChecklistGap"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverException"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverTicket"
+            },
+            "title": "Tickets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tickets",
+          "exceptions",
+          "checklist"
+        ],
+        "title": "HandoverSummary",
+        "type": "object"
+      },
+      "HandoverTicket": {
+        "properties": {
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "DONE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "type": {
+            "enum": [
+              "CALL",
+              "CHECKOUT_HELP",
+              "ORDER",
+              "TEACH",
+              "RULES",
+              "CLEAN",
+              "RESHELVE",
+              "REPAIR",
+              "OTHER"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "table_code",
+          "assignee_name"
+        ],
+        "title": "HandoverTicket",
         "type": "object"
       },
       "HolidayItem": {
@@ -3912,6 +4565,17 @@
         "additionalProperties": false,
         "description": "配置 ops.settings（S8a spec §7）。",
         "properties": {
+          "churn_reasons": {
+            "items": {
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Churn Reasons",
+            "type": "array"
+          },
           "overtime_hours": {
             "default": 0,
             "maximum": 48.0,
@@ -6168,6 +6832,205 @@
         "title": "RegisterIn",
         "type": "object"
       },
+      "RegistrationIn": {
+        "additionalProperties": false,
+        "description": "kind = UNMET 时填 unmet；CHURN 时填 churn。",
+        "properties": {
+          "churn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChurnIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "UNMET",
+              "CHURN"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "unmet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnmetIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "RegistrationIn",
+        "type": "object"
+      },
+      "RegistrationOut": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deletable": {
+            "title": "Deletable",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "UNMET",
+              "CHURN"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Size"
+          },
+          "source": {
+            "enum": [
+              "USER",
+              "STAFF"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "staff_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Name"
+          },
+          "sub_kind": {
+            "title": "Sub Kind",
+            "type": "string"
+          },
+          "title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Id"
+          },
+          "title_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Name"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "sub_kind",
+          "source",
+          "business_day",
+          "party_size",
+          "title_id",
+          "title_name",
+          "note",
+          "staff_name",
+          "created_at",
+          "deletable"
+        ],
+        "title": "RegistrationOut",
+        "type": "object"
+      },
+      "RegistrationSummary": {
+        "properties": {
+          "churn_by_reason": {
+            "items": {
+              "$ref": "#/components/schemas/CountRow"
+            },
+            "title": "Churn By Reason",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "table_full_people": {
+            "title": "Table Full People",
+            "type": "integer"
+          },
+          "unmet_by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/CountRow"
+            },
+            "title": "Unmet By Kind",
+            "type": "array"
+          },
+          "unmet_by_title": {
+            "items": {
+              "$ref": "#/components/schemas/CountRow"
+            },
+            "title": "Unmet By Title",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "unmet_by_kind",
+          "unmet_by_title",
+          "churn_by_reason",
+          "table_full_people"
+        ],
+        "title": "RegistrationSummary",
+        "type": "object"
+      },
       "RelationIn": {
         "properties": {
           "from_edition_id": {
@@ -7268,6 +8131,29 @@
               }
             ],
             "title": "Table Id"
+          },
+          "teach_players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teach Players"
+          },
+          "teach_title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teach Title Id"
           },
           "type": {
             "enum": [
@@ -9421,6 +10307,62 @@
         "title": "UnbindIn",
         "type": "object"
       },
+      "UnmetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "TABLE_FULL",
+              "GAME_UNAVAILABLE",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Size"
+          },
+          "title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Id"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "UnmetIn",
+        "type": "object"
+      },
       "UnreadOut": {
         "properties": {
           "count": {
@@ -10030,6 +10972,34 @@
         "title": "WalletSettings",
         "type": "object"
       },
+      "WantIn": {
+        "additionalProperties": false,
+        "properties": {
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id"
+        ],
+        "title": "WantIn",
+        "type": "object"
+      },
+      "WantOut": {
+        "properties": {
+          "existing": {
+            "title": "Existing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "existing"
+        ],
+        "title": "WantOut",
+        "type": "object"
+      },
       "WeeklyHours": {
         "additionalProperties": false,
         "description": "按星期几设置；null 表示当天不营业。特殊日期暂不支持（S2 spec §4.6）。",
@@ -10106,6 +11076,116 @@
           }
         },
         "title": "WeeklyHours",
+        "type": "object"
+      },
+      "WorkReport": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "rows"
+        ],
+        "title": "WorkReport",
+        "type": "object"
+      },
+      "WorkRow": {
+        "properties": {
+          "avg_handle_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Handle Minutes"
+          },
+          "checklist_items": {
+            "title": "Checklist Items",
+            "type": "integer"
+          },
+          "done_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Done By Type",
+            "type": "object"
+          },
+          "handovers_given": {
+            "title": "Handovers Given",
+            "type": "integer"
+          },
+          "handovers_taken": {
+            "title": "Handovers Taken",
+            "type": "integer"
+          },
+          "staff_id": {
+            "format": "uuid",
+            "title": "Staff Id",
+            "type": "string"
+          },
+          "staff_name": {
+            "title": "Staff Name",
+            "type": "string"
+          },
+          "teach_count": {
+            "title": "Teach Count",
+            "type": "integer"
+          },
+          "teach_minutes": {
+            "title": "Teach Minutes",
+            "type": "integer"
+          },
+          "teach_players": {
+            "title": "Teach Players",
+            "type": "integer"
+          },
+          "teach_titles": {
+            "items": {
+              "$ref": "#/components/schemas/CountRow"
+            },
+            "title": "Teach Titles",
+            "type": "array"
+          },
+          "tickets_done": {
+            "title": "Tickets Done",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "staff_id",
+          "staff_name",
+          "tickets_done",
+          "done_by_type",
+          "avg_handle_minutes",
+          "teach_count",
+          "teach_players",
+          "teach_minutes",
+          "teach_titles",
+          "checklist_items",
+          "handovers_given",
+          "handovers_taken"
+        ],
+        "title": "WorkRow",
         "type": "object"
       },
       "_CancelIn": {
@@ -14001,6 +15081,263 @@
         ]
       }
     },
+    "/api/v1/ops/checklist-templates": {
+      "get": {
+        "operationId": "list_templates_api_v1_ops_checklist_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChecklistTemplateOut"
+                  },
+                  "title": "Response List Templates Api V1 Ops Checklist Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Templates",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "create_template_api_v1_ops_checklist_templates_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Template",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/checklist-templates/{template_id}": {
+      "put": {
+        "operationId": "update_template_api_v1_ops_checklist_templates__template_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Template",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/checklists/today": {
+      "get": {
+        "operationId": "checklists_today_api_v1_ops_checklists_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChecklistToday"
+                  },
+                  "title": "Response Checklists Today Api V1 Ops Checklists Today Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Checklists Today",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/checklists/{template_id}/items/{key}": {
+      "post": {
+        "operationId": "check_item_api_v1_ops_checklists__template_id__items__key__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Item",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/ops/exceptions": {
       "get": {
         "operationId": "list_exceptions_api_v1_ops_exceptions_get",
@@ -14117,6 +15454,230 @@
           }
         },
         "summary": "Dismiss",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/handovers": {
+      "get": {
+        "operationId": "list_handovers_api_v1_ops_handovers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HandoverOut"
+                  },
+                  "title": "Response List Handovers Api V1 Ops Handovers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Handovers",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "create_handover_api_v1_ops_handovers_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Handover",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/handovers/preview": {
+      "get": {
+        "operationId": "handover_preview_api_v1_ops_handovers_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Handover Preview",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/handovers/{handover_id}/acknowledge": {
+      "post": {
+        "operationId": "acknowledge_handover_api_v1_ops_handovers__handover_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handover_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Handover Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Acknowledge Handover",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/handovers/{handover_id}/cancel": {
+      "post": {
+        "operationId": "cancel_handover_api_v1_ops_handovers__handover_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handover_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Handover Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Handover",
         "tags": [
           "ops"
         ]
@@ -14260,6 +15821,334 @@
           }
         },
         "summary": "Customer Cancel",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/me/wants": {
+      "post": {
+        "description": "顾客在桌游详情点\"想玩\"（没有在架库存时记一条未满足需求）。",
+        "operationId": "want_api_v1_ops_me_wants_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Want",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/me/work": {
+      "get": {
+        "operationId": "my_work_api_v1_ops_me_work_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Work",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/registrations": {
+      "get": {
+        "operationId": "list_registrations_api_v1_ops_registrations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegistrationOut"
+                  },
+                  "title": "Response List Registrations Api V1 Ops Registrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Registrations",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "create_registration_api_v1_ops_registrations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Registration",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/registrations/summary": {
+      "get": {
+        "operationId": "registration_summary_api_v1_ops_registrations_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registration Summary",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/registrations/{kind}/{registration_id}": {
+      "delete": {
+        "operationId": "delete_registration_api_v1_ops_registrations__kind___registration_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "UNMET",
+                "CHURN"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "registration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Registration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Registration",
         "tags": [
           "ops"
         ]
@@ -14656,7 +16545,8 @@
     },
     "/api/v1/ops/tickets/{ticket_id}/complete": {
       "post": {
-        "operationId": "ticket_complete_api_v1_ops_tickets__ticket_id__complete_post",
+        "description": "完成工单；教学、规则讲解可带桌游和人数（S8b）。",
+        "operationId": "complete_api_v1_ops_tickets__ticket_id__complete_post",
         "parameters": [
           {
             "in": "path",
@@ -14686,6 +16576,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CompleteIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -14708,7 +16615,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Ticket Complete",
+        "summary": "Complete",
         "tags": [
           "ops"
         ]
@@ -14769,6 +16676,59 @@
           }
         },
         "summary": "Ticket Release",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/work": {
+      "get": {
+        "operationId": "all_work_api_v1_ops_work_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "All Work",
         "tags": [
           "ops"
         ]

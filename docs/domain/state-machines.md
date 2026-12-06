@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡；S7a 校准 §7 预约） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡；S7a 校准 §7 预约；S8b 加 §10d 交接班、工单改派） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -178,7 +178,8 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 | — | OPEN | 顾客呼叫、店员创建，或业务事件自动生成（例如归位） | `TICKET_CREATED` |
 | OPEN | IN_PROGRESS | 店员领取，或店长指派 | `TICKET_CLAIMED` |
 | IN_PROGRESS | OPEN | 店员放弃 | `TICKET_RELEASED` |
-| IN_PROGRESS | DONE | 完成；归位工单在库存归位时自动完成 | `TICKET_COMPLETED` |
+| IN_PROGRESS | IN_PROGRESS（换负责人） | 店长改派；接班时交班人的处理中工单转给接班人（S8b） | `TICKET_CLAIMED`（by=ASSIGN / HANDOVER） |
+| IN_PROGRESS | DONE | 完成（教学、规则讲解可以填作品和人数，S8b）；归位工单在库存归位时自动完成 | `TICKET_COMPLETED` |
 | OPEN / IN_PROGRESS | CANCELLED | 取消；归位工单在库存被别桌拿走时自动取消 | `TICKET_CANCELLED` |
 
 ## 10. 异常 `exception_case`
@@ -193,6 +194,14 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 所有类型都可以由店员手工关闭（DISMISSED），需填原因。
 
 "人数不符"不再由系统自动检测：玩家模型下，实际人数与玩家数不同时，店员直接加玩家或移除多余玩家。
+
+## 10d. 交接班 `shift_handover`（S8b）
+
+| 从 | 到 | 触发 | 事件 |
+|---|---|---|---|
+| — | PENDING | 店员交班（快照未完成工单、打开的异常、没勾的检查项）；全店已有待接班时拒绝 `OPS_HANDOVER_PENDING` | `HANDOVER_CREATED` |
+| PENDING | ACKNOWLEDGED | 另一位店员确认接班（不能接自己的 `OPS_HANDOVER_SELF`）；交班人的处理中工单转给接班人 | `HANDOVER_ACKNOWLEDGED` |
+| PENDING | CANCELLED | 交班人撤回 | `HANDOVER_CANCELLED` |
 
 ## 10a. 会员卡 `membership`（S5b）
 

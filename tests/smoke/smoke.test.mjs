@@ -617,3 +617,45 @@ test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 
   await c.close()
   await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [(await api('/api/v1/ses/me/current', { token: cust })).data.seat_id], reason: '冒烟测试释放' } })
 })
+
+test('清单与交接班：店员 S-11 勾选检查项 → S-12 交班 → 店长接班后店员页实时显示；快速登记可删', async () => {
+  const login = async (code) => (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code } })).data.token
+  const mgr = await login('mock:demo-manager')
+  const stf = await login('mock:demo-staff')
+  // 清掉残留的待接班
+  for (const h of (await api('/api/v1/ops/handovers', { token: mgr })).data.filter((x) => x.status === 'PENDING')) {
+    const r = await api(`/api/v1/ops/handovers/${h.id}/${h.mine ? 'cancel' : 'acknowledge'}`, { method: 'POST', token: mgr })
+    assert.equal(r.status, 200)
+  }
+  const [card] = (await api('/api/v1/ops/checklists/today', { token: stf })).data
+  assert.ok(card, '种子数据应有检查清单')
+  const item = card.items[0]
+  await api(`/api/v1/ops/checklists/${card.template_id}/items/${item.key}`, { method: 'POST', token: stf, body: { done: false } })
+
+  const s = await newPage()
+  await miniappLogin(s.page, '演示店员')
+  await s.page.waitForURL(/S01Tables/, TIMEOUT)
+  await s.page.goto(`${BASE}/m/#/staff/S11Checklist/index`)
+  await s.page.reload()
+  await s.page.getByText(item.text, { exact: true }).first().click(TIMEOUT)
+  await s.page.getByText(/演示店员 \d/).first().waitFor(TIMEOUT)
+  const after = (await api('/api/v1/ops/checklists/today', { token: stf })).data.find((c) => c.template_id === card.template_id)
+  assert.equal(after.items.find((i) => i.key === item.key).done, true)
+
+  await s.page.goto(`${BASE}/m/#/staff/S12Handover/index`)
+  await s.page.reload()
+  await s.page.locator('input[placeholder*="交班备注"]').fill('冒烟交班')
+  await s.page.getByText('交班', { exact: true }).first().click(TIMEOUT)
+  await s.page.getByText('演示店员 交班，等待接班').first().waitFor(TIMEOUT)
+  const pending = (await api('/api/v1/ops/handovers', { token: mgr })).data.find((x) => x.status === 'PENDING')
+  assert.equal((await api(`/api/v1/ops/handovers/${pending.id}/acknowledge`, { method: 'POST', token: mgr })).status, 200)
+  // 不刷新页面，实时信号带来接班结果
+  await s.page.getByText('演示店员 → 演示店长').first().waitFor(TIMEOUT)
+
+  const reg = await api('/api/v1/ops/registrations', { method: 'POST', token: stf, body: { kind: 'UNMET', unmet: { kind: 'TABLE_FULL', party_size: 3 } } })
+  assert.equal(reg.status, 201)
+  assert.equal(reg.data.deletable, true)
+  assert.equal((await api(`/api/v1/ops/registrations/UNMET/${reg.data.id}`, { method: 'DELETE', token: stf })).status, 204)
+  assert.deepEqual(s.errors, [])
+  await s.close()
+})

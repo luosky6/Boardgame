@@ -1,6 +1,7 @@
 """实时变化信号（OPS-04，ADR 0008）：进程内广播给常驻平板 / 店员端的 SSE 连接。
 
-信号只说明"哪一类数据变了"（board / tickets / exceptions / notifications），不带业务数据，
+信号只说明"哪一类数据变了"（board / tickets / exceptions / notifications / handover），
+不带业务数据，
 客户端收到后重新拉接口。只适用于单实例部署（ADR 0008 复审条件）。
 """
 
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import on_commit
 
-KINDS = ("board", "tickets", "exceptions", "notifications")
+KINDS = ("board", "tickets", "exceptions", "notifications", "handover")
 _queues: set[asyncio.Queue[str]] = set()
 
 

@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -140,14 +140,15 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `get_settings()` | 预约设置 |
 | `parties.*`（模块内） | S7b 拼团：发起、加入、退出、取消、大厅、截止任务；到店关联经 SES 注册口（kind = PARTY），只限今天已成团的，否则 409 `RSV_NOT_ARRIVABLE`。HTTP `/rsv/parties*`、`/rsv/me/parties`、`/rsv/staff/parties`；`/rsv/arrivals` 返回 `{reservations, parties}` |
 
-### OPS 运营（S8a）
+### OPS 运营（S8a、S8b）
 
 | 方法 | 用途 |
 |---|---|
-| `get_settings()` / `ensure_default_settings()` | 运营设置 `ops.settings`（工单优先级、超时小时数） |
+| `get_settings()` / `ensure_default_settings()` | 运营设置 `ops.settings`（工单优先级、超时小时数、流失原因选项） |
+| `list_templates()` / `create_template()` | S8b：检查清单模板（种子数据用） |
 | — | 工单、异常只由自己的路由和事件订阅驱动，对其他模块不提供写接口 |
 
-OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` / `billing_count`（超时检查）；STR 桌位列表（取桌号）；IAM `staff_names`；GAM `copy_labels`（"编号 · 作品名"）。
+OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` / `billing_count`（超时检查）；STR 桌位列表（取桌号）；IAM `staff_names`；GAM `copy_labels`（"编号 · 作品名"）；S8b 加 GAM `title_names`（教学作品、想玩）、`available_counts`（想玩只在没有在架库存时记），STR `business_day` / `day_bounds`（营业日区间）。
 
 ### DAT 数据
 

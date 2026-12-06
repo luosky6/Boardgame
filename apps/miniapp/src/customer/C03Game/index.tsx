@@ -7,6 +7,7 @@ import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { COPY_STATUS, placement, type CopyPublic, type TitleDetail } from '@/services/games'
 import { modeFor } from '@/services/mode'
+import { ops } from '@/services/ops'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 
@@ -14,6 +15,7 @@ import { loadSession } from '@/services/session'
  * C-03 桌游详情。参数 id（作品）或 tag（碰盒子 NFC / 扫盒子码，Nginx 从 /g/<令牌> 跳来）。
  * 带 tag 且当前是店员模式时转到 S-06 库存详情（IA §1）。不需要登录；只打开页面，不触发任何操作。
  * S6：带 tag 且我在计时时显示"登记到我的桌"，点按后才登记（硬性规则 7）。
+ * S8b：没有在架库存时显示"想玩"，点后记一条未满足需求（同一天同一款只记一次；需要登录）。
  */
 export default function C03Game() {
   const { params } = useRouter()
@@ -23,6 +25,7 @@ export default function C03Game() {
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
+  const [wanted, setWanted] = useState(false)
 
   useEffect(() => {
     const run = async () => {
@@ -60,6 +63,20 @@ export default function C03Game() {
         toast(`已登记到 ${seat.table_code}`)
         nav.to(ROUTES.customer.C06Play)
       }
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const want = async () => {
+    if (!title) return
+    if (!(await loadSession().catch(() => null))) return nav.to(ROUTES.customer.C15Login)
+    setBusy(true)
+    try {
+      await ops.want(title.id)
+      setWanted(true)
+      toast('已记下，有货后再来看看')
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -105,6 +122,14 @@ export default function C03Game() {
           <GameRules title={title} />
           <GameExpansions title={title} />
           <GameAvailability title={title} />
+          {!box && title.available_count === 0 && (
+            <View className='card'>
+              <Text className='muted'>这款现在没有在架的。点「想玩」让店里知道，我们会考虑补货。</Text>
+              <Button size='mini' disabled={busy || wanted || undefined} onClick={want}>
+                {wanted ? '已记下想玩' : '想玩（现在没有）'}
+              </Button>
+            </View>
+          )}
         </View>
       )}
       <Button size='mini' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>

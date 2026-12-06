@@ -32,6 +32,7 @@ from app.ops.models import (
     ServiceTicket,
 )
 from app.ops.schemas import (
+    CompleteIn,
     CustomerTicketIn,
     CustomerTicketResult,
     MyTicketOut,
@@ -97,6 +98,8 @@ async def outs(
             done_at=r.done_at,
             cancelled_at=r.cancelled_at,
             cancel_reason=r.cancel_reason,
+            teach_title_id=r.teach_title_id,
+            teach_players=r.teach_players,
             version=r.version,
         )
         for r in rows
@@ -161,7 +164,7 @@ async def my_tickets(session: AsyncSession, user_id: uuid.UUID) -> list[MyTicket
 # ---------- 事件 ----------
 
 
-async def _publish(
+async def publish(
     session: AsyncSession, r: ServiceTicket, type_: str, actor: Principal, **extra: object
 ) -> None:
     tables = await _table_codes(session) if r.table_id else {}
@@ -266,7 +269,7 @@ async def customer_call(
         existing = await _active_user_ticket(session, seat.table_id, data.type)
         assert existing is not None
         return CustomerTicketResult(ticket=await _my_out(session, existing), existing=True)
-    await _publish(session, r, "TICKET_CREATED", actor)
+    await publish(session, r, "TICKET_CREATED", actor)
     return CustomerTicketResult(ticket=await _my_out(session, r), existing=False)
 
 
@@ -281,7 +284,7 @@ async def customer_cancel(
     _set_status(r, CANCELLED)
     r.cancel_reason = "顾客撤回"
     await session.flush()
-    await _publish(session, r, "TICKET_CANCELLED", actor, reason="顾客撤回")
+    await publish(session, r, "TICKET_CANCELLED", actor, reason="顾客撤回")
     return await _my_out(session, r)
 
 
@@ -300,7 +303,7 @@ async def staff_create(
     )
     session.add(r)
     await session.flush()
-    await _publish(session, r, "TICKET_CREATED", actor)
+    await publish(session, r, "TICKET_CREATED", actor)
     return await one_out(session, r, actor)
 
 
@@ -314,7 +317,7 @@ async def claim(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> S
     r.assignee_staff_id = actor.staff_id
     _set_status(r, IN_PROGRESS)
     await session.flush()
-    await _publish(session, r, "TICKET_CLAIMED", actor, by="CLAIM")
+    await publish(session, r, "TICKET_CLAIMED", actor, by="CLAIM")
     return await one_out(session, r, actor)
 
 
@@ -334,7 +337,7 @@ async def assign(
     else:
         r.version += 1
     await session.flush()
-    await _publish(session, r, "TICKET_CLAIMED", actor, by="ASSIGN")
+    await publish(session, r, "TICKET_CLAIMED", actor, by="ASSIGN")
     await audit.record(
         session,
         actor=actor,
@@ -361,20 +364,37 @@ async def release(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) ->
     _set_status(r, OPEN)
     r.claimed_at = None
     await session.flush()
-    await _publish(session, r, "TICKET_RELEASED", actor)
+    await publish(session, r, "TICKET_RELEASED", actor)
     return await one_out(session, r, actor)
 
 
-async def complete(session: AsyncSession, tid: uuid.UUID, *, actor: Principal) -> ServiceTicketOut:
+TEACH_TYPES = ("TEACH", "RULES")
+
+
+async def complete(
+    session: AsyncSession,
+    tid: uuid.UUID,
+    data: CompleteIn | None = None,
+    *,
+    actor: Principal,
+) -> ServiceTicketOut:
     r = await _load(session, tid, lock=True)
     if r.status != IN_PROGRESS:
         raise Conflict("OPS_TICKET_STATE", "请先领取工单")
     _check_owner(r, actor, "完成")
     if r.type == RESHELVE:
         raise Conflict("OPS_RESHELVE_AUTO", "归位工单在库存归位时自动完成，请到桌游页归位")
+    if data and (data.title_id or data.players):
+        # S8b：教学记录（不收费，只记工作量）
+        if r.type not in TEACH_TYPES:
+            raise Conflict("OPS_NOT_TEACHING", "只有教学、规则讲解工单记录桌游和人数")
+        if data.title_id and not await gam.title_names(session, [data.title_id], listed_only=True):
+            raise NotFound("GAM_TITLE_NOT_FOUND", "作品不存在")
+        r.teach_title_id = data.title_id
+        r.teach_players = data.players
     _set_status(r, DONE)
     await session.flush()
-    await _publish(session, r, "TICKET_COMPLETED", actor)
+    await publish(session, r, "TICKET_COMPLETED", actor)
     return await one_out(session, r, actor)
 
 
@@ -391,7 +411,7 @@ async def cancel(
     _set_status(r, CANCELLED)
     r.cancel_reason = reason
     await session.flush()
-    await _publish(session, r, "TICKET_CANCELLED", actor, reason=reason)
+    await publish(session, r, "TICKET_CANCELLED", actor, reason=reason)
     return await one_out(session, r, actor)
 
 
@@ -417,7 +437,7 @@ async def on_to_reshelve(session: AsyncSession, copy_id: uuid.UUID, table_id: uu
     r = _new(type_=RESHELVE, source=SRC_EVENT, table_id=table_id, copy_id=copy_id)
     session.add(r)
     await session.flush()
-    await _publish(session, r, "TICKET_CREATED", SYSTEM)
+    await publish(session, r, "TICKET_CREATED", SYSTEM)
 
 
 async def on_reshelved(session: AsyncSession, copy_id: uuid.UUID) -> None:
@@ -426,7 +446,7 @@ async def on_reshelved(session: AsyncSession, copy_id: uuid.UUID) -> None:
         return
     _set_status(r, DONE)
     await session.flush()
-    await _publish(session, r, "TICKET_COMPLETED", SYSTEM, auto=True)
+    await publish(session, r, "TICKET_COMPLETED", SYSTEM, auto=True)
 
 
 async def on_placed(session: AsyncSession, copy_id: uuid.UUID) -> None:
@@ -436,4 +456,4 @@ async def on_placed(session: AsyncSession, copy_id: uuid.UUID) -> None:
     _set_status(r, CANCELLED)
     r.cancel_reason = "库存已被拿到别的桌"
     await session.flush()
-    await _publish(session, r, "TICKET_CANCELLED", SYSTEM, reason=r.cancel_reason, auto=True)
+    await publish(session, r, "TICKET_CANCELLED", SYSTEM, reason=r.cancel_reason, auto=True)

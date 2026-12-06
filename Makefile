@@ -38,7 +38,7 @@ dev: dev-db ## 本机开发模式：数据库在容器里，后端和前端热�
 	$(MAKE) -j3 dev-backend dev-miniapp dev-admin
 
 dev-backend:
-	$(BACKEND) uvicorn app.main:app --reload --port 8000 --no-access-log
+	$(BACKEND) uvicorn app.main:app --reload --port 8000 --no-access-log --timeout-graceful-shutdown 3
 
 dev-miniapp:
 	pnpm --filter miniapp dev:h5

@@ -16,6 +16,8 @@ import { FinancePage } from './pages/finance'
 import { GamesPage } from './pages/games'
 import { Login } from './pages/Login'
 import { MembersPage } from './pages/members'
+import { RegistrationsPage } from './pages/ops/Registrations'
+import { TemplatesPage } from './pages/ops/Templates'
 import { Placeholder } from './pages/Placeholder'
 import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
@@ -28,7 +30,9 @@ const PAGES: Record<string, ReactNode> = {
   rules: <RulesPage />,
   finance: <FinancePage />,
   members: <MembersPage />,
-  audit: <Audit />
+  audit: <Audit />,
+  templates: <TemplatesPage />,
+  analytics: <RegistrationsPage />
 }
 
 const router = createBrowserRouter(

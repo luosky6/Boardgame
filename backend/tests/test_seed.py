@@ -10,6 +10,7 @@ from app.gam.models import Asset, GameTitle, ImportBatch, VocabularyTerm
 from app.iam import service as iam
 from app.iam.models import AppUser, Staff
 from app.mbr.models import MembershipProduct
+from app.ops.models import ChecklistTemplate
 from app.plt.models import ConfigVersion
 from app.plt.service import config
 from app.str import service as store
@@ -30,8 +31,9 @@ async def test_seed_is_idempotent():
         second = await run_all(session)
     assert first and second == []
     async with UnitOfWork() as s:
-        assert await _count(s, ConfigVersion) == 2  # 时区、储值规则
+        assert await _count(s, ConfigVersion) == 3  # 时区、储值规则、运营设置（S8b）
         assert await _count(s, MembershipProduct) == 3
+        assert await _count(s, ChecklistTemplate) == 3
         assert await _count(s, Product) == 5
         assert await _count(s, VoucherType) == 2
         assert await _count(s, Store) == 1
