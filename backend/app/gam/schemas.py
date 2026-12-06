@@ -14,7 +14,10 @@ Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 TitleKind = Literal["BASE", "EXPANSION"]
 TermKind = Literal["MECHANIC", "STAFF_TAG"]
 RelationKind = Literal["REQUIRES", "COMPATIBLE_WITH", "LANGUAGE_VARIANT_OF"]
-CopyStatus = Literal["ON_SHELF", "INSPECTION", "MAINTENANCE", "RETIRED"]
+CopyStatus = Literal["ON_SHELF", "ON_TABLE", "TO_RESHELVE", "INSPECTION", "MAINTENANCE", "RETIRED"]
+# 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6）
+ManualStatus = Literal["ON_SHELF", "INSPECTION", "MAINTENANCE", "RETIRED"]
+MaintKind = Literal["REPAIR", "PARTS", "CLEAN", "OTHER"]
 TagKind = Literal["NFC", "QR", "UHF"]
 
 
@@ -185,7 +188,7 @@ class CopyUpdate(BaseModel):
 
 
 class CopyStatusIn(BaseModel):
-    status: CopyStatus
+    status: ManualStatus
     reason: Note | None = None  # 退役必填
     version: int
 
@@ -205,6 +208,9 @@ class CopyOut(BaseModel):
     home_shelf_code: str | None
     note: str | None
     version: int
+    # 在桌时为当前桌；待归位时为最后所在的桌（S6）
+    table_id: uuid.UUID | None = None
+    table_code: str | None = None
 
 
 class TagOut(_Out):
@@ -224,9 +230,113 @@ class LocationOut(_Out):
     to_at: datetime | None
 
 
+class PlacementOut(BaseModel):
+    """在桌记录（店员看；含登记人类型）。"""
+
+    id: uuid.UUID
+    copy_id: uuid.UUID
+    copy_code: str
+    title_id: uuid.UUID
+    title_name: str
+    edition_name: str
+    table_id: uuid.UUID
+    table_code: str | None
+    table_session_id: uuid.UUID
+    placed_at: datetime
+    placed_by_type: Literal["USER", "STAFF", "RFID"]
+    ended_at: datetime | None
+    end_reason: str | None
+
+
+class MyPlacementOut(BaseModel):
+    """顾客看本桌在桌桌游：不含登记人（S6 spec §9）。"""
+
+    copy_id: uuid.UUID
+    copy_code: str
+    title_id: uuid.UUID
+    title_name: str
+    edition_name: str
+    placed_at: datetime
+
+
+class MyTableGames(BaseModel):
+    table_id: uuid.UUID | None
+    table_code: str | None
+    games: list[MyPlacementOut]
+
+
+class PlaceIn(BaseModel):
+    table_id: uuid.UUID | None = None  # 顾客可不传：取自己玩家所在的桌
+    correct: bool = False  # 修正桌号（结束原因 CORRECTED）
+
+
+class PlaceOut(BaseModel):
+    item: CopyOut
+    warnings: list[str]
+    changed: bool  # 已在目标桌时为 false
+
+
+class ReshelveIn(BaseModel):
+    copy_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class ReshelveOut(BaseModel):
+    reshelved: int
+
+
+class CountOut(BaseModel):
+    count: int
+
+
+class ManifestItem(BaseModel):
+    name: Name
+    qty: int = Field(ge=1, le=9999)
+
+
+class ManifestIn(BaseModel):
+    items: list[ManifestItem] = Field(max_length=100)
+    version: int
+
+
+class ManifestOut(BaseModel):
+    items: list[ManifestItem]
+    version: int
+    updated_at: datetime | None
+
+
+class MaintenanceIn(BaseModel):
+    kind: MaintKind
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
+    cost_fen: int | None = Field(default=None, ge=0, le=100_000_000)
+
+
+class MaintenanceUpdate(BaseModel):
+    description: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+        | None
+    ) = None
+    cost_fen: int | None = Field(default=None, ge=0, le=100_000_000)
+    close: bool = False
+
+
+class MaintenanceOut(_Out):
+    id: uuid.UUID
+    copy_id: uuid.UUID
+    kind: MaintKind
+    description: str
+    cost_fen: int | None
+    opened_at: datetime
+    closed_at: datetime | None
+
+
 class CopyDetail(CopyOut):
     tags: list[TagOut]
     locations: list[LocationOut]
+    placements: list[PlacementOut] = []
+    manifest: ManifestOut | None = None
+    maintenance: list[MaintenanceOut] = []
 
 
 class CopyPublic(BaseModel):

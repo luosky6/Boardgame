@@ -18,20 +18,27 @@ from app.core.store import current_store_id
 from app.core.tokens import hash_token, new_token
 from app.gam import codes
 from app.gam.models import (
+    END_MAINTENANCE,
     GAME_COPY,
     INSPECTION,
     MAINTENANCE,
     ON_SHELF,
+    ON_TABLE,
     RETIRED,
     SHELF,
+    TABLE,
     TAG_ACTIVE,
     TAG_REVOKED,
+    TO_RESHELVE,
     UHF,
     Asset,
     AssetLocationHistory,
+    ComponentManifest,
     GameCopy,
     GameEdition,
     GameTitle,
+    MaintenanceRecord,
+    TablePlacement,
     TagCredential,
 )
 from app.gam.schemas import (
@@ -44,14 +51,21 @@ from app.gam.schemas import (
     CopyStatusIn,
     CopyUpdate,
     LocationOut,
+    MaintenanceOut,
+    ManifestItem,
+    ManifestOut,
+    PlacementOut,
     TagOut,
 )
+from app.gam.service import upkeep
 from app.plt.service import audit, events
 from app.str import service as str_service
 
-# 状态转换（state-machines §4 中 S3 涉及的部分；在桌、待归位在 S6 加入）
+# 状态接口能做的转换（state-machines §4）。进入在桌 / 待归位、归位走 placements（S6）
 TRANSITIONS: dict[str, set[str]] = {
     ON_SHELF: {INSPECTION, MAINTENANCE, RETIRED},
+    ON_TABLE: {MAINTENANCE},
+    TO_RESHELVE: {INSPECTION},
     INSPECTION: {ON_SHELF, MAINTENANCE},
     MAINTENANCE: {ON_SHELF, RETIRED},
     RETIRED: set(),
@@ -130,7 +144,30 @@ async def list_copies(
         stmt = stmt.where(Asset.code > after_code)
     rows = (await session.execute(stmt.order_by(Asset.code).limit(limit))).all()
     shelves = await shelf_codes(session)
-    return [_out(*r, shelves) for r in rows]
+    return await with_tables(session, [_out(*r, shelves) for r in rows])
+
+
+async def table_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
+    return {t.id: t.code for t in await str_service.list_tables(session)}
+
+
+async def with_tables(session: AsyncSession, outs: list[CopyOut]) -> list[CopyOut]:
+    """在桌 / 待归位的库存补上（最后）所在的桌（S6 §4.6）。"""
+    ids = [o.id for o in outs if o.status in (ON_TABLE, TO_RESHELVE)]
+    if not ids:
+        return outs
+    rows = await session.execute(
+        select(TablePlacement.copy_id, TablePlacement.table_id)
+        .where(TablePlacement.copy_id.in_(ids))
+        .order_by(TablePlacement.placed_at, TablePlacement.id)
+    )
+    last = {copy_id: table_id for copy_id, table_id in rows}  # 后面的覆盖前面的
+    codes_ = await table_codes(session) if last else {}
+    for o in outs:
+        if o.id in last:
+            o.table_id = last[o.id]
+            o.table_code = codes_.get(last[o.id])
+    return outs
 
 
 async def _load(
@@ -156,10 +193,41 @@ async def get_copy(session: AsyncSession, copy_id: uuid.UUID) -> CopyDetail:
     locations = await session.scalars(
         select(AssetLocationHistory)
         .where(AssetLocationHistory.asset_id == asset.id)
-        .order_by(AssetLocationHistory.from_at.desc())
+        .order_by(AssetLocationHistory.from_at.desc(), AssetLocationHistory.id.desc())
     )
+    tables = await table_codes(session)
+    placements = await placement_outs(
+        session,
+        list(
+            (
+                await session.scalars(
+                    select(TablePlacement)
+                    .where(TablePlacement.copy_id == asset.id)
+                    .order_by(TablePlacement.placed_at.desc(), TablePlacement.id.desc())
+                    .limit(20)
+                )
+            ).all()
+        ),
+        tables,
+    )
+    manifest = await session.get(ComponentManifest, asset.id)
+    maint = await session.scalars(
+        select(MaintenanceRecord)
+        .where(MaintenanceRecord.copy_id == asset.id)
+        .order_by(MaintenanceRecord.opened_at.desc(), MaintenanceRecord.id.desc())
+    )
+    (base,) = await with_tables(session, [_out(copy, asset, edition, title, shelves)])
     return CopyDetail(
-        **_out(copy, asset, edition, title, shelves).model_dump(),
+        **base.model_dump(),
+        placements=placements,
+        manifest=ManifestOut(
+            items=[ManifestItem.model_validate(i) for i in manifest.items],
+            version=manifest.version,
+            updated_at=manifest.updated_at,
+        )
+        if manifest
+        else None,
+        maintenance=[MaintenanceOut.model_validate(m) for m in maint],
         tags=[
             TagOut(
                 id=t.id,
@@ -175,13 +243,97 @@ async def get_copy(session: AsyncSession, copy_id: uuid.UUID) -> CopyDetail:
             LocationOut(
                 location_type=loc.location_type,
                 location_id=loc.location_id,
-                location_code=shelves.get(loc.location_id),
+                location_code=(tables if loc.location_type == TABLE else shelves).get(
+                    loc.location_id
+                ),
                 from_at=loc.from_at,
                 to_at=loc.to_at,
             )
             for loc in locations
         ],
     )
+
+
+async def placement_outs(
+    session: AsyncSession, rows: list[TablePlacement], tables: dict[uuid.UUID, str] | None = None
+) -> list[PlacementOut]:
+    if not rows:
+        return []
+    if tables is None:
+        tables = await table_codes(session)
+    info = {
+        a.id: (a, e, t)
+        for _, a, e, t in (
+            await session.execute(
+                _base_query().where(GameCopy.asset_id.in_({p.copy_id for p in rows}))
+            )
+        ).all()
+    }
+    out = []
+    for p in rows:
+        a, e, t = info[p.copy_id]
+        out.append(
+            PlacementOut(
+                id=p.id,
+                copy_id=p.copy_id,
+                copy_code=a.code,
+                title_id=t.id,
+                title_name=t.name,
+                edition_name=e.name,
+                table_id=p.table_id,
+                table_code=tables.get(p.table_id),
+                table_session_id=p.table_session_id,
+                placed_at=p.placed_at,
+                placed_by_type=p.placed_by_type,  # type: ignore[arg-type]
+                ended_at=p.ended_at,
+                end_reason=p.end_reason,
+            )
+        )
+    return out
+
+
+# ---------- 位置（S6：在桌写 TABLE 位置；在架写归属货架层） ----------
+
+
+async def move_location(
+    session: AsyncSession,
+    asset_id: uuid.UUID,
+    now: datetime,
+    *,
+    location_type: str | None = None,
+    location_id: uuid.UUID | None = None,
+) -> None:
+    """结束当前位置记录；给了新位置就再写一条。"""
+    await session.execute(
+        update(AssetLocationHistory)
+        .where(AssetLocationHistory.asset_id == asset_id, AssetLocationHistory.to_at.is_(None))
+        .values(to_at=now)
+    )
+    if location_type is not None and location_id is not None:
+        session.add(
+            AssetLocationHistory(
+                id=new_id(),
+                asset_id=asset_id,
+                location_type=location_type,
+                location_id=location_id,
+                from_at=now,
+            )
+        )
+    await session.flush()
+
+
+async def end_open_placement(
+    session: AsyncSession, copy_id: uuid.UUID, reason: str, now: datetime
+) -> TablePlacement | None:
+    row = await session.scalar(
+        select(TablePlacement)
+        .where(TablePlacement.copy_id == copy_id, TablePlacement.ended_at.is_(None))
+        .with_for_update()
+    )
+    if row is not None:
+        row.ended_at, row.end_reason = now, reason
+        await session.flush()
+    return row
 
 
 # ---------- 入库与归属货架 ----------
@@ -199,22 +351,7 @@ async def set_location(
     session: AsyncSession, asset_id: uuid.UUID, shelf_id: uuid.UUID | None, now: datetime
 ) -> None:
     """改归属货架层：结束当前位置记录，再写一条新的。"""
-    await session.execute(
-        update(AssetLocationHistory)
-        .where(AssetLocationHistory.asset_id == asset_id, AssetLocationHistory.to_at.is_(None))
-        .values(to_at=now)
-    )
-    if shelf_id is not None:
-        session.add(
-            AssetLocationHistory(
-                id=new_id(),
-                asset_id=asset_id,
-                location_type=SHELF,
-                location_id=shelf_id,
-                from_at=now,
-            )
-        )
-    await session.flush()
+    await move_location(session, asset_id, now, location_type=SHELF, location_id=shelf_id)
 
 
 async def add_copy(
@@ -303,7 +440,8 @@ async def update_copy(
     if data.home_shelf_zone_id != copy.home_shelf_zone_id:
         if data.home_shelf_zone_id:
             await check_shelf_layer(session, data.home_shelf_zone_id)
-        await set_location(session, asset.id, data.home_shelf_zone_id, clock.now())
+        if copy.status in (ON_SHELF, INSPECTION):  # 在桌、待归位、维修中只改归属（S6 §4.4）
+            await set_location(session, asset.id, data.home_shelf_zone_id, clock.now())
         copy.home_shelf_zone_id = data.home_shelf_zone_id
     copy.note = data.note
     copy.version += 1
@@ -346,6 +484,24 @@ async def change_status(
         if not data.reason:
             raise AppError("CORE_REASON_REQUIRED", "退役必须填写原因")
     old = copy.status
+    now = clock.now()
+    if old in (ON_TABLE, TO_RESHELVE):  # 从桌上拿走：结束在桌记录与桌上位置（S6 §4.4）
+        await end_open_placement(session, asset.id, END_MAINTENANCE, now)
+        await move_location(session, asset.id, now)
+    if data.status == ON_SHELF and copy.home_shelf_zone_id is not None:
+        current = await session.scalar(
+            select(AssetLocationHistory.id).where(
+                AssetLocationHistory.asset_id == asset.id, AssetLocationHistory.to_at.is_(None)
+            )
+        )
+        if current is None:
+            await move_location(
+                session, asset.id, now, location_type=SHELF, location_id=copy.home_shelf_zone_id
+            )
+    if data.status == MAINTENANCE:
+        await upkeep.open_auto(session, asset.id, data.reason or "送修", actor=actor, now=now)
+    elif old == MAINTENANCE:
+        await upkeep.close_open(session, asset.id, actor=actor, now=now)
     copy.status = data.status
     copy.version += 1
     await session.flush()

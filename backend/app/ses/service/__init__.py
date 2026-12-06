@@ -27,6 +27,7 @@ from app.ses.service.queries import (
     get_open_session,
     is_user_at_table,
     list_active_seats,
+    lock_open_session,
     my_current,
     table_entry,
 )
@@ -47,6 +48,7 @@ __all__ = [
     "get_open_session",
     "is_user_at_table",
     "list_active_seats",
+    "lock_open_session",
     "my_current",
     "table_entry",
     "BindCheck",

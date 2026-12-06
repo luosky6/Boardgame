@@ -25,8 +25,24 @@ from app.gam.service.copies import (
     update_copy,
 )
 from app.gam.service.importer import preview, run_import, template
+from app.gam.service.placements import (
+    list_placements,
+    my_placements,
+    place,
+    reshelve,
+    to_reshelve_count,
+)
+from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "add_record",
+    "list_placements",
+    "my_placements",
+    "place",
+    "reshelve",
+    "set_manifest",
+    "to_reshelve_count",
+    "update_record",
     "available_counts",
     "change_status",
     "create_copies",
