@@ -87,8 +87,9 @@ async def register_players(
         await ensure_not_seated(session, user_id)
         await run_bind_checks(session, user_id)
         users.append(user_id)
-    if data.reservation_id:
-        await reservation_links.check_arrivable(session, data.reservation_id)
+    link = _arrival_link(data)
+    if link:
+        await reservation_links.check_arrivable(session, *link)
 
     now = clock.now()
     ts = await open_session_of_table(session, table.id, lock=True)
@@ -143,11 +144,7 @@ async def register_players(
                 "table_session_id": str(ts.id),
                 "table_id": str(ts.table_id),
                 "seat_ids": ids(seats),
-                "links": (
-                    [{"type": "RESERVATION", "id": str(data.reservation_id)}]
-                    if data.reservation_id
-                    else []
-                ),
+                "links": [{"type": link[0], "id": str(link[1])}] if link else [],
             },
             actor=actor,
         )
@@ -166,10 +163,18 @@ async def register_players(
     for seat in seats:
         if seat.user_id is not None:
             await _bound(session, ts, seat, actor)
-    if data.reservation_id:
-        await reservation_links.mark_arrived(session, data.reservation_id, ts.id, actor)
+    if link:
+        await reservation_links.mark_arrived(session, *link, ts.id, actor)
     await session.flush()
     return await session_out(session, ts)
+
+
+def _arrival_link(data: RegisterIn) -> tuple[str, uuid.UUID] | None:
+    if data.reservation_id:
+        return reservation_links.RESERVATION, data.reservation_id
+    if data.party_id:
+        return reservation_links.PARTY, data.party_id
+    return None
 
 
 async def _check_held(session: AsyncSession, table_id: uuid.UUID, data: RegisterIn) -> None:

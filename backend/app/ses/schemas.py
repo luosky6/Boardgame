@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.auth import Reason
 from app.ses.models import NOTE_MAX
@@ -34,7 +34,14 @@ class RegisterIn(BaseModel):
     count: int = Field(ge=1, le=30)
     identity_codes: list[CodeText] = Field(default_factory=list, max_length=30)
     reservation_id: uuid.UUID | None = None  # 关联今天待到店的预约（S7a）
+    party_id: uuid.UUID | None = None  # 关联今天已成团的拼团（S7b）；与 reservation_id 二选一
     confirm_held: bool = False  # 桌位已被别的预约预留时，确认仍要登记
+
+    @model_validator(mode="after")
+    def _one_link(self) -> RegisterIn:
+        if self.reservation_id and self.party_id:
+            raise ValueError("一次登记只能关联一条预约或一个拼团")
+        return self
 
 
 class BindIn(BaseModel):

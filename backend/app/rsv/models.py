@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Index, String, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -80,3 +80,82 @@ class Reservation(Base):
     created_by: Mapped[uuid.UUID | None]  # 店员代建时的员工 ID
     created_at: Mapped[datetime]
     version: Mapped[int] = mapped_column(server_default="1")
+
+
+# ---------- 拼团（S7b） ----------
+
+PARTY_OPEN = "OPEN"
+PARTY_CONFIRMED = "CONFIRMED"
+PARTY_CANCELLED = "CANCELLED"
+PARTY_COMPLETED = "COMPLETED"
+PARTY_STATUSES = (PARTY_OPEN, PARTY_CONFIRMED, PARTY_CANCELLED, PARTY_COMPLETED)
+PARTY_ACTIVE = (PARTY_OPEN, PARTY_CONFIRMED)
+EXPERIENCES = ("ANY", "PLAYED", "EXPERT")
+JOINED = "JOINED"
+LEFT = "LEFT"
+
+
+class Party(Base):
+    """拼团。发起人自动是第一个成员；member_count 是 JOINED 成员数的缓存（在行锁内维护）。"""
+
+    __tablename__ = "party"
+    __table_args__ = (
+        CheckConstraint(_in("status", PARTY_STATUSES), name="status"),
+        CheckConstraint(_in("experience", EXPERIENCES), name="experience"),
+        CheckConstraint("end_at > start_at", name="time_range"),
+        CheckConstraint("min_size >= 2 AND min_size <= max_size", name="size_range"),
+        CheckConstraint("member_count >= 0 AND member_count <= max_size", name="member_count"),
+        CheckConstraint(
+            "cancelled_by IS NULL OR cancelled_by IN ('USER', 'STAFF', 'SYSTEM')",
+            name="cancelled_by",
+        ),
+        Index("ix_party_store_start", "store_id", "start_at"),
+        Index("ix_party_organizer", "organizer_user_id", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    organizer_user_id: Mapped[uuid.UUID]
+    title_id: Mapped[uuid.UUID | None]  # 空 = 开放式
+    start_at: Mapped[datetime]
+    end_at: Mapped[datetime]
+    min_size: Mapped[int]
+    max_size: Mapped[int]
+    experience: Mapped[str] = mapped_column(String(8), server_default="ANY")
+    beginner_friendly: Mapped[bool] = mapped_column(server_default=text("false"))
+    intro: Mapped[str | None] = mapped_column(String(64))
+    deadline_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(String(16))
+    member_count: Mapped[int] = mapped_column(server_default="0")
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    cancelled_by: Mapped[str | None] = mapped_column(String(8))
+    arrived_table_session_id: Mapped[uuid.UUID | None]
+    status_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class PartyMember(Base):
+    """拼团成员。退出只改状态（LEFT），可以再次加入（新的一行）。"""
+
+    __tablename__ = "party_member"
+    __table_args__ = (
+        CheckConstraint(_in("status", (JOINED, LEFT)), name="status"),
+        Index(
+            "uq_party_member_joined",
+            "party_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'JOINED'"),
+        ),
+        Index("ix_party_member_user", "user_id", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    party_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.party.id"))
+    user_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(8))
+    joined_at: Mapped[datetime]
+    left_at: Mapped[datetime | None]

@@ -397,7 +397,9 @@ async def test_permissions():
     async with client(CLERK) as c:
         rows = (await c.get("/api/v1/rsv/reservations", params={"day": "2026-12-05"})).json()
         assert [x["id"] for x in rows] == [str(r.id)]
-        assert [x["id"] for x in (await c.get("/api/v1/rsv/arrivals")).json()] == [str(r.id)]
+        assert [x["id"] for x in (await c.get("/api/v1/rsv/arrivals")).json()["reservations"]] == [
+            str(r.id)
+        ]
 
 
 # ---------- S7a-AC-11 ----------
