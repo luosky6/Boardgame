@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
+import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
@@ -20,6 +21,9 @@ interface StaffChoice {
   id: string
   name: string
 }
+
+const TEACH_TYPES: TicketType[] = ['TEACH', 'RULES']
+const PLAYER_OPTIONS = ['不填', ...Array.from({ length: 12 }, (_, i) => `${i + 1} 人`)]
 
 const VIEW_TEXT: Record<View_, string> = { open: '待领取', mine: '我的', all: '今天全部' }
 
@@ -43,6 +47,9 @@ export default function S08Messages() {
   const [reasonFor, setReasonFor] = useState<string>()
   const [reason, setReason] = useState('')
   const [staff, setStaff] = useState<StaffChoice[]>([])
+  const [teachFor, setTeachFor] = useState<string>()
+  const [teachTitle, setTeachTitle] = useState<PickedTitle>()
+  const [teachPlayers, setTeachPlayers] = useState(0)
 
   const loadTickets = useCallback(async (v: View_) => {
     try {
@@ -84,6 +91,9 @@ export default function S08Messages() {
       toast(done)
       setReasonFor(undefined)
       setReason('')
+      setTeachFor(undefined)
+      setTeachTitle(undefined)
+      setTeachPlayers(0)
       await Promise.all([loadTickets(view), loadCases(excView)])
     } catch (e) {
       toast(errorText(e))
@@ -117,7 +127,32 @@ export default function S08Messages() {
       {t.copy_label && <View className='muted'>{t.copy_label}</View>}
       {t.note && <View className='muted'>备注：{t.note}</View>}
       {t.cancel_reason && t.status === 'CANCELLED' && <View className='muted'>取消原因：{t.cancel_reason}</View>}
-      {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && reasonFor !== t.id && (
+      {teachFor === t.id && (
+        <View>
+          <Text className='muted'>教了哪款、几位客人（可跳过；教学不收费，只记工作量）</Text>
+          <TitlePicker value={teachTitle} onChange={setTeachTitle} />
+          <Picker mode='selector' range={PLAYER_OPTIONS} value={teachPlayers} onChange={(e) => setTeachPlayers(Number(e.detail.value))}>
+            <View className='row'>
+              <Text>人数</Text>
+              <Text>{PLAYER_OPTIONS[teachPlayers]} ›</Text>
+            </View>
+          </Picker>
+          <View className='row'>
+            <Button
+              size='mini'
+              type='primary'
+              disabled={busy || undefined}
+              onClick={() => run(() => ops.complete(t.id, { title_id: teachTitle?.id ?? null, players: teachPlayers || null }), '已完成')}
+            >
+              完成
+            </Button>
+            <Button size='mini' onClick={() => setTeachFor(undefined)}>
+              返回
+            </Button>
+          </View>
+        </View>
+      )}
+      {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && reasonFor !== t.id && teachFor !== t.id && (
         <View className='row'>
           {t.status === 'OPEN' && (
             <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => run(() => ops.claim(t.id), '已领取')}>
@@ -125,7 +160,12 @@ export default function S08Messages() {
             </Button>
           )}
           {t.status === 'IN_PROGRESS' && (t.mine || can('ops.ticket.assign')) && t.type !== 'RESHELVE' && (
-            <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => run(() => ops.complete(t.id), '已完成')}>
+            <Button
+              size='mini'
+              type='primary'
+              disabled={busy || undefined}
+              onClick={() => (TEACH_TYPES.includes(t.type) ? setTeachFor(t.id) : run(() => ops.complete(t.id), '已完成'))}
+            >
               完成
             </Button>
           )}

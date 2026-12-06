@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Button, InputNumber, Space, Typography } from 'tdesign-react'
+import { Button, InputNumber, Space, TagInput, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 
@@ -19,7 +19,7 @@ const TYPES: { key: TicketType; label: string }[] = [
   { key: 'OTHER', label: '其他' }
 ]
 
-/** 门店运营设置（S8a spec §7，配置 ops.settings）：工单类型优先级、超时未结账异常的时长。 */
+/** 门店运营设置（S8a spec §7，配置 ops.settings）：工单类型优先级、超时未结账异常的时长；S8b 流失原因选项。 */
 export function OperationRules() {
   const { data } = useQuery({ queryKey: ['ops-settings'], queryFn: () => unwrap(api.GET('/api/v1/ops/settings')) })
   const [form, setForm] = useState<Settings>()
@@ -58,6 +58,17 @@ export function OperationRules() {
         />
         <Typography.Text theme='secondary'>0 表示只在打烊时检查还在计时的玩家</Typography.Text>
       </Space>
+      <Space align='center'>
+        <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>流失原因选项：</span>
+        <TagInput
+          style={{ width: 520 }}
+          value={form.churn_reasons ?? []}
+          max={20}
+          placeholder='输入后回车添加，每项最多 20 字'
+          onChange={(v) => setForm({ ...form, churn_reasons: v.map((x) => String(x).trim().slice(0, 20)).filter(Boolean) })}
+        />
+      </Space>
+      <Typography.Text theme='secondary'>店员在小程序「快速登记」登记流失原因时从这些选项里选；改动不影响已登记的记录。</Typography.Text>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         保存运营设置
       </Button>

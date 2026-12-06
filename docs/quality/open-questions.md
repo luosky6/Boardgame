@@ -53,3 +53,10 @@
 | 46 | S8a | 站内通知保留与已读 | 只显示最近 7 天；打开消息中心即全部已读（按"已读到"时间点，不逐条） | `plt/service/notify.py` |
 | 47 | S8a | 实时信号的部署方式 | 单进程内广播；多进程或多实例部署时需改成 PG LISTEN/NOTIFY 或 Redis，页面另有 30 秒兜底刷新 | `plt/service/realtime.py` |
 | 48 | S8a | 顾客能叫哪些服务 | 呼叫店员、教学、规则讲解、清理；结账协助、点单走已有的结账和点单页 | `ops/schemas.py` `CustomerTicketType` |
+| 49 | S8b | 接班后处理中工单归谁 | 交班人负责的处理中工单自动转给接班人（`TICKET_CLAIMED` by=HANDOVER）；待领取的不动 | `ops/service/handovers.py` `acknowledge` |
+| 50 | S8b | 同时有几条待接班 | 全店同时只有一条；交班人可以撤回；不能接自己的班 | 部分唯一索引 `uq_handover_pending` |
+| 51 | S8b | 登记录错怎么办 | 店员 10 分钟内可以删除自己的登记，之后只追加 | `ops/service/registrations.py` `DELETE_WINDOW` |
+| 52 | S8b | 流失原因是否关联顾客 | 不关联（店员凭现场判断登记，避免把推测写到个人名下）；选项由店长配置，默认：价格偏高、环境或座位、桌游不够、等待太久、服务、距离交通、其他 | 配置 `ops.settings.churn_reasons` |
+| 53 | S8b | 顾客"想玩"什么时候能点 | 只在作品没有在架库存时显示；同人同作品同营业日记一条；不通知店员、不提醒顾客到货 | `registrations.want` |
+| 54 | S8b | 工作记录怎么算 | 不建表、不记手工工时，从工单（完成数、处理时长 = 完成 − 领取）、勾选、交接班实时汇总；教学不收费，只算工作量；区间最长 31 天 | `ops/service/work.py` |
+| 55 | S8b | 检查项能不能取消勾选 | 可以；记录最后一次操作人和时间，工作记录只算当前已勾的 | `checklists.check` |

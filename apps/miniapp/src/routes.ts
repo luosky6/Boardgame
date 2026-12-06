@@ -33,6 +33,11 @@ export const ROUTES = {
     S10Order: '/staff/S10Order/index',
     /** S-10 预约与拼团管理（S7a 预约；S7b 加拼团） */
     S10Reservations: '/staff/S10Reservations/index',
+    /** S8b：S-11 每日检查、S-12 交接班、S-13 快速登记、S-14 我的工作记录（IA S-09 入口） */
+    S11Checklist: '/staff/S11Checklist/index',
+    S12Handover: '/staff/S12Handover/index',
+    S13Register: '/staff/S13Register/index',
+    S14Work: '/staff/S14Work/index',
     /** 后台扫码登录确认（IA 未编号，S2 新增） */
     AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
     /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */

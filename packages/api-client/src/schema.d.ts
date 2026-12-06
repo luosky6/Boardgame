@@ -1168,6 +1168,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/checklist-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_ops_checklist_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_v1_ops_checklist_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/checklist-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["update_template_api_v1_ops_checklist_templates__template_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/checklists/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklists Today */
+        get: operations["checklists_today_api_v1_ops_checklists_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/checklists/{template_id}/items/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Item */
+        post: operations["check_item_api_v1_ops_checklists__template_id__items__key__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/exceptions": {
         parameters: {
             query?: never;
@@ -1196,6 +1265,75 @@ export interface paths {
         put?: never;
         /** Dismiss */
         post: operations["dismiss_api_v1_ops_exceptions__case_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Handovers */
+        get: operations["list_handovers_api_v1_ops_handovers_get"];
+        put?: never;
+        /** Create Handover */
+        post: operations["create_handover_api_v1_ops_handovers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/handovers/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handover Preview */
+        get: operations["handover_preview_api_v1_ops_handovers_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/handovers/{handover_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Handover */
+        post: operations["acknowledge_handover_api_v1_ops_handovers__handover_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/handovers/{handover_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Handover */
+        post: operations["cancel_handover_api_v1_ops_handovers__handover_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1232,6 +1370,95 @@ export interface paths {
         /** Customer Cancel */
         post: operations["customer_cancel_api_v1_ops_me_tickets__ticket_id__cancel_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/me/wants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Want
+         * @description 顾客在桌游详情点"想玩"（没有在架库存时记一条未满足需求）。
+         */
+        post: operations["want_api_v1_ops_me_wants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/me/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Work */
+        get: operations["my_work_api_v1_ops_me_work_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Registrations */
+        get: operations["list_registrations_api_v1_ops_registrations_get"];
+        put?: never;
+        /** Create Registration */
+        post: operations["create_registration_api_v1_ops_registrations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/registrations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registration Summary */
+        get: operations["registration_summary_api_v1_ops_registrations_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/registrations/{kind}/{registration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Registration */
+        delete: operations["delete_registration_api_v1_ops_registrations__kind___registration_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1333,8 +1560,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ticket Complete */
-        post: operations["ticket_complete_api_v1_ops_tickets__ticket_id__complete_post"];
+        /**
+         * Complete
+         * @description 完成工单；教学、规则讲解可带桌游和人数（S8b）。
+         */
+        post: operations["complete_api_v1_ops_tickets__ticket_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1352,6 +1582,23 @@ export interface paths {
         put?: never;
         /** Ticket Release */
         post: operations["ticket_release_api_v1_ops_tickets__ticket_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All Work */
+        get: operations["all_work_api_v1_ops_work_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3629,6 +3876,116 @@ export interface components {
             /** Unit Price Fen */
             unit_price_fen: number;
         };
+        /** CheckIn */
+        CheckIn: {
+            /** Done */
+            done: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** ChecklistItem */
+        ChecklistItem: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
+        /** ChecklistItemIn */
+        ChecklistItemIn: {
+            /** Key */
+            key?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** ChecklistItemState */
+        ChecklistItemState: {
+            /** Done */
+            done: boolean;
+            /** Key */
+            key: string;
+            /** Note */
+            note: string | null;
+            /** Staff Name */
+            staff_name: string | null;
+            /** Text */
+            text: string;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** ChecklistTemplateIn */
+        ChecklistTemplateIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Items */
+            items: components["schemas"]["ChecklistItemIn"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "OPEN" | "CLOSE" | "DAILY";
+            /** Name */
+            name: string;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+        };
+        /** ChecklistTemplateOut */
+        ChecklistTemplateOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["ChecklistItem"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "OPEN" | "CLOSE" | "DAILY";
+            /** Name */
+            name: string;
+            /** Sort */
+            sort: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ChecklistToday */
+        ChecklistToday: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Done Count */
+            done_count: number;
+            /** Items */
+            items: components["schemas"]["ChecklistItemState"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "OPEN" | "CLOSE" | "DAILY";
+            /** Name */
+            name: string;
+            /** Started */
+            started: boolean;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+        };
         /** CheckoutBrief */
         CheckoutBrief: {
             /** Expired */
@@ -3729,6 +4086,13 @@ export interface components {
             /** Table Code */
             table_code: string;
         };
+        /** ChurnIn */
+        ChurnIn: {
+            /** Note */
+            note?: string | null;
+            /** Reason */
+            reason: string;
+        };
         /**
          * CloseSeatsIn
          * @description 代结账转欠款 / 登记坏账：按实际离开时间（不填 = 此刻）计费，必须填原因。
@@ -3740,6 +4104,16 @@ export interface components {
             reason: string;
             /** Seat Ids */
             seat_ids: string[];
+        };
+        /**
+         * CompleteIn
+         * @description S8b：教学、规则讲解工单完成时可以记桌游和人数（都可空）。
+         */
+        CompleteIn: {
+            /** Players */
+            players?: number | null;
+            /** Title Id */
+            title_id?: string | null;
         };
         /** CopyDetail */
         CopyDetail: {
@@ -3935,6 +4309,15 @@ export interface components {
         CountOut: {
             /** Count */
             count: number;
+        };
+        /** CountRow */
+        CountRow: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * CustomerBindIn
@@ -4240,6 +4623,102 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoverChecklistGap */
+        HandoverChecklistGap: {
+            /** Template Name */
+            template_name: string;
+            /** Text */
+            text: string;
+        };
+        /** HandoverException */
+        HandoverException: {
+            /** Amount Fen */
+            amount_fen: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Table Code */
+            table_code: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID";
+        };
+        /** HandoverIn */
+        HandoverIn: {
+            /** Note */
+            note?: string | null;
+        };
+        /** HandoverOut */
+        HandoverOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** From Name */
+            from_name: string;
+            /**
+             * From Staff Id
+             * Format: uuid
+             */
+            from_staff_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mine */
+            mine: boolean;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "ACKNOWLEDGED" | "CANCELLED";
+            summary: components["schemas"]["HandoverSummary"];
+            /** To Name */
+            to_name: string | null;
+            /** To Staff Id */
+            to_staff_id: string | null;
+        };
+        /** HandoverSummary */
+        HandoverSummary: {
+            /** Checklist */
+            checklist: components["schemas"]["HandoverChecklistGap"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["HandoverException"][];
+            /** Tickets */
+            tickets: components["schemas"]["HandoverTicket"][];
+        };
+        /** HandoverTicket */
+        HandoverTicket: {
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+            /** Table Code */
+            table_code: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "CALL" | "CHECKOUT_HELP" | "ORDER" | "TEACH" | "RULES" | "CLEAN" | "RESHELVE" | "REPAIR" | "OTHER";
         };
         /** HolidayItem */
         HolidayItem: {
@@ -4785,6 +5264,8 @@ export interface components {
          * @description 配置 ops.settings（S8a spec §7）。
          */
         OpsSettings: {
+            /** Churn Reasons */
+            churn_reasons?: string[];
             /**
              * Overtime Hours
              * @default 0
@@ -5732,6 +6213,74 @@ export interface components {
             /** Reservation Id */
             reservation_id?: string | null;
         };
+        /**
+         * RegistrationIn
+         * @description kind = UNMET 时填 unmet；CHURN 时填 churn。
+         */
+        RegistrationIn: {
+            churn?: components["schemas"]["ChurnIn"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "UNMET" | "CHURN";
+            unmet?: components["schemas"]["UnmetIn"] | null;
+        };
+        /** RegistrationOut */
+        RegistrationOut: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deletable */
+            deletable: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "UNMET" | "CHURN";
+            /** Note */
+            note: string | null;
+            /** Party Size */
+            party_size: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "USER" | "STAFF";
+            /** Staff Name */
+            staff_name: string | null;
+            /** Sub Kind */
+            sub_kind: string;
+            /** Title Id */
+            title_id: string | null;
+            /** Title Name */
+            title_name: string | null;
+        };
+        /** RegistrationSummary */
+        RegistrationSummary: {
+            /** Churn By Reason */
+            churn_by_reason: components["schemas"]["CountRow"][];
+            /** Rows */
+            rows: components["schemas"]["RegistrationOut"][];
+            /** Table Full People */
+            table_full_people: number;
+            /** Unmet By Kind */
+            unmet_by_kind: components["schemas"]["CountRow"][];
+            /** Unmet By Title */
+            unmet_by_title: components["schemas"]["CountRow"][];
+        };
         /** RelationIn */
         RelationIn: {
             /**
@@ -6162,6 +6711,10 @@ export interface components {
             table_code: string | null;
             /** Table Id */
             table_id: string | null;
+            /** Teach Players */
+            teach_players?: number | null;
+            /** Teach Title Id */
+            teach_title_id?: string | null;
             /**
              * Type
              * @enum {string}
@@ -6974,6 +7527,20 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** UnmetIn */
+        UnmetIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TABLE_FULL" | "GAME_UNAVAILABLE" | "OTHER";
+            /** Note */
+            note?: string | null;
+            /** Party Size */
+            party_size?: number | null;
+            /** Title Id */
+            title_id?: string | null;
+        };
         /** UnreadOut */
         UnreadOut: {
             /** Count */
@@ -7228,6 +7795,19 @@ export interface components {
             /** Tiers */
             tiers?: components["schemas"]["Tier"][];
         };
+        /** WantIn */
+        WantIn: {
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
+        /** WantOut */
+        WantOut: {
+            /** Existing */
+            existing: boolean;
+        };
         /**
          * WeeklyHours
          * @description 按星期几设置；null 表示当天不营业。特殊日期暂不支持（S2 spec §4.6）。
@@ -7240,6 +7820,53 @@ export interface components {
             thu?: components["schemas"]["DayHours"] | null;
             tue?: components["schemas"]["DayHours"] | null;
             wed?: components["schemas"]["DayHours"] | null;
+        };
+        /** WorkReport */
+        WorkReport: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["WorkRow"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
+        /** WorkRow */
+        WorkRow: {
+            /** Avg Handle Minutes */
+            avg_handle_minutes: number | null;
+            /** Checklist Items */
+            checklist_items: number;
+            /** Done By Type */
+            done_by_type: {
+                [key: string]: number;
+            };
+            /** Handovers Given */
+            handovers_given: number;
+            /** Handovers Taken */
+            handovers_taken: number;
+            /**
+             * Staff Id
+             * Format: uuid
+             */
+            staff_id: string;
+            /** Staff Name */
+            staff_name: string;
+            /** Teach Count */
+            teach_count: number;
+            /** Teach Minutes */
+            teach_minutes: number;
+            /** Teach Players */
+            teach_players: number;
+            /** Teach Titles */
+            teach_titles: components["schemas"]["CountRow"][];
+            /** Tickets Done */
+            tickets_done: number;
         };
         /** _CancelIn */
         _CancelIn: {
@@ -9574,6 +10201,156 @@ export interface operations {
             };
         };
     };
+    list_templates_api_v1_ops_checklist_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateOut"][];
+                };
+            };
+        };
+    };
+    create_template_api_v1_ops_checklist_templates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_v1_ops_checklist_templates__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklists_today_api_v1_ops_checklists_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistToday"][];
+                };
+            };
+        };
+    };
+    check_item_api_v1_ops_checklists__template_id__items__key__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                template_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistToday"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_exceptions_api_v1_ops_exceptions_get: {
         parameters: {
             query?: {
@@ -9629,6 +10406,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExceptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_handovers_api_v1_ops_handovers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"][];
+                };
+            };
+        };
+    };
+    create_handover_api_v1_ops_handovers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handover_preview_api_v1_ops_handovers_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverSummary"];
+                };
+            };
+        };
+    };
+    acknowledge_handover_api_v1_ops_handovers__handover_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                handover_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_handover_api_v1_ops_handovers__handover_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                handover_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
                 };
             };
             /** @description Validation Error */
@@ -9718,6 +10636,201 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyTicketOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    want_api_v1_ops_me_wants_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_work_api_v1_ops_me_work_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_registrations_api_v1_ops_registrations_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_registration_api_v1_ops_registrations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registration_summary_api_v1_ops_registrations_summary_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_registration_api_v1_ops_registrations__kind___registration_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "UNMET" | "CHURN";
+                registration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -9958,7 +11071,7 @@ export interface operations {
             };
         };
     };
-    ticket_complete_api_v1_ops_tickets__ticket_id__complete_post: {
+    complete_api_v1_ops_tickets__ticket_id__complete_post: {
         parameters: {
             query?: never;
             header?: {
@@ -9969,7 +11082,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -10011,6 +11128,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceTicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    all_work_api_v1_ops_work_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkReport"];
                 };
             };
             /** @description Validation Error */

@@ -4,10 +4,10 @@
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Index, String, text
+from sqlalchemy import CheckConstraint, Index, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -95,6 +95,9 @@ class ServiceTicket(Base):
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
     status_at: Mapped[datetime]
     version: Mapped[int] = mapped_column(server_default="1")
+    # S8b 教学类工单完成时记录（不收费，只记工作量）
+    teach_title_id: Mapped[uuid.UUID | None]
+    teach_players: Mapped[int | None]
 
 
 # ---------- 异常（state-machines §10） ----------
@@ -136,3 +139,149 @@ class ExceptionCase(Base):
     closed_at: Mapped[datetime | None]
     close_reason: Mapped[str | None] = mapped_column(String(200))
     closed_by_staff_id: Mapped[uuid.UUID | None]
+
+
+# ---------- 检查清单（S8b，operations-rules §3） ----------
+
+CHECKLIST_KINDS = ("OPEN", "CLOSE", "DAILY")
+
+
+class ChecklistTemplate(Base):
+    __tablename__ = "checklist_template"
+    __table_args__ = (
+        CheckConstraint(_in("kind", CHECKLIST_KINDS), name="kind"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(30))
+    kind: Mapped[str] = mapped_column(String(8))
+    # [{"key": str, "text": str}]，有序
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    updated_at: Mapped[datetime]
+
+
+class ChecklistRun(Base):
+    """某模板某营业日的执行；第一次勾选时创建并快照条目文字。"""
+
+    __tablename__ = "checklist_run"
+    __table_args__ = (
+        UniqueConstraint("template_id", "business_day", name="uq_checklist_run_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    template_id: Mapped[uuid.UUID]
+    business_day: Mapped[date]
+    name: Mapped[str] = mapped_column(String(30))
+    kind: Mapped[str] = mapped_column(String(8))
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime]
+
+
+class ChecklistRunItem(Base):
+    __tablename__ = "checklist_run_item"
+    __table_args__ = (
+        UniqueConstraint("run_id", "item_key", name="uq_checklist_run_item"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    run_id: Mapped[uuid.UUID]
+    item_key: Mapped[str] = mapped_column(String(40))
+    done: Mapped[bool]
+    note: Mapped[str | None] = mapped_column(String(100))
+    staff_id: Mapped[uuid.UUID]
+    updated_at: Mapped[datetime]
+
+
+# ---------- 交接班（S8b） ----------
+
+HO_PENDING = "PENDING"
+HO_ACKNOWLEDGED = "ACKNOWLEDGED"
+HO_CANCELLED = "CANCELLED"
+HO_STATUSES = (HO_PENDING, HO_ACKNOWLEDGED, HO_CANCELLED)
+
+
+class ShiftHandover(Base):
+    __tablename__ = "shift_handover"
+    __table_args__ = (
+        CheckConstraint(_in("status", HO_STATUSES), name="status"),
+        # 全店同时只有一条待接班
+        Index(
+            "uq_handover_pending",
+            "store_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+        ),
+        Index("ix_handover_store_created", "store_id", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    from_staff_id: Mapped[uuid.UUID]
+    to_staff_id: Mapped[uuid.UUID | None]
+    note: Mapped[str | None] = mapped_column(String(200))
+    summary: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime]
+    closed_at: Mapped[datetime | None]
+
+
+# ---------- 登记（S8b，operations-rules §4） ----------
+
+UNMET_KINDS = ("TABLE_FULL", "GAME_UNAVAILABLE", "OTHER")
+
+
+class UnmetDemand(Base):
+    __tablename__ = "unmet_demand"
+    __table_args__ = (
+        CheckConstraint(_in("kind", UNMET_KINDS), name="kind"),
+        CheckConstraint(_in("source", (SRC_USER, SRC_STAFF)), name="source"),
+        # 顾客"想玩"：同人同作品同营业日一条
+        Index(
+            "uq_unmet_user_title_day",
+            "user_id",
+            "title_id",
+            "business_day",
+            unique=True,
+            postgresql_where=text("source = 'USER'"),
+        ),
+        Index("ix_unmet_store_day", "store_id", "business_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str] = mapped_column(String(8))
+    business_day: Mapped[date]
+    party_size: Mapped[int | None]
+    title_id: Mapped[uuid.UUID | None]
+    note: Mapped[str | None] = mapped_column(String(100))
+    staff_id: Mapped[uuid.UUID | None]
+    user_id: Mapped[uuid.UUID | None]  # 只用于去重，不对外显示
+    created_at: Mapped[datetime]
+
+
+class ChurnRecord(Base):
+    """流失原因：只由店员登记，不关联顾客。"""
+
+    __tablename__ = "churn_record"
+    __table_args__ = (
+        Index("ix_churn_store_day", "store_id", "business_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    business_day: Mapped[date]
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(String(100))
+    staff_id: Mapped[uuid.UUID]
+    created_at: Mapped[datetime]

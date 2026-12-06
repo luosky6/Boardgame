@@ -1,6 +1,6 @@
 # 权限矩阵
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 SES 部分按 core-flow v2 修订；S8a 工单、异常权限点落地） · 更新：2026-12-06 · 关联：IAM-06、SES-04/05/08、PLT-01 · SPEC §6
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 SES 部分按 core-flow v2 修订；S8a 工单、异常权限点落地；S8b 清单、登记权限点落地） · 更新：2026-12-06 · 关联：IAM-06、SES-04/05/08、PLT-01 · SPEC §6
 > ✅ 表示默认值由用户确认；◐ 表示未单独讨论的默认值，店长可以在后台调整。
 
 ## 1. 模型
@@ -59,10 +59,10 @@
 | **OPS 运营** | | | |
 | `ops.ticket.handle` | 新建、领取、放弃、完成、取消工单（S8a；放弃、完成、取消别人负责的工单要 `ops.ticket.assign`） | ✓ ◐ | |
 | `ops.ticket.assign` | 指派工单、代处理别人负责的工单（S8a） | ✗ ◐ | 指派时是 |
-| `ops.checklist.run` | 执行待办、交接班 | ✓ ◐ | |
-| `ops.checklist.template` | 待办和工单模板 | ✗ ◐ | |
+| `ops.checklist.run` | 勾选每日检查、交班、接班、撤回自己的交班（S8b） | ✓ ◐ | |
+| `ops.checklist.template` | 维护检查清单模板（S8b，M-10） | ✗ ◐ | 是 |
 | `ops.exception.handle` | 查看异常、手工关闭（S8a，必填原因） | ✓ ◐ | 关闭时是 |
-| `ops.register` | 未满足需求、流失原因等登记 | ✓ ◐ | |
+| `ops.register` | 未满足需求、流失原因登记；10 分钟内删除自己的（S8b）。登记汇总（M-02）要 `dat.report.view`；全员工作量（M-09）要 `iam.staff.manage`，自己的工作记录所有店员都能看 | ✓ ◐ | |
 | **IAM / PLT / DAT** | | | |
 | `iam.user.view` | 查看顾客资料（不含手机号原文） | ✓ ◐ | |
 | `iam.staff.manage` | 员工、角色、权限 | ✗ ◐ | |
