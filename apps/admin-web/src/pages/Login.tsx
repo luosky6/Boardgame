@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Alert, Button, Card, Select, Space, Typography } from 'tdesign-react'
+import { Alert, Button, Card, Select, Space, Tabs, Typography } from 'tdesign-react'
 import { api, errorText, setToken, unwrap, type Schemas } from '../api'
 import { Qr } from '../components/Qr'
+import { PasswordLogin } from './PasswordLogin'
 
 type Ticket = Schemas['TicketOut']
 
@@ -22,9 +23,33 @@ const DEMO = [
 const MOCK_ENABLED = import.meta.env.VITE_MOCK_LOGIN !== 'false'
 
 /**
- * 后台扫码登录（IAM-06，permissions.md §5）：显示限时二维码 → 员工在小程序扫码并手动确认 → 本页轮询领取令牌。
+ * 后台登录页：扫码登录（员工），或账号密码登录（内置管理员，S11 spec §9.1）。
  */
 export function Login() {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Card title='桌游店后台' style={{ width: 440 }}>
+        <Tabs defaultValue='qr'>
+          <Tabs.TabPanel value='qr' label='扫码登录' destroyOnHide>
+            <div style={{ paddingTop: 16 }}>
+              <QrLogin />
+            </div>
+          </Tabs.TabPanel>
+          <Tabs.TabPanel value='password' label='账号密码' destroyOnHide>
+            <div style={{ paddingTop: 16 }}>
+              <PasswordLogin />
+            </div>
+          </Tabs.TabPanel>
+        </Tabs>
+      </Card>
+    </div>
+  )
+}
+
+/**
+ * 后台扫码登录（IAM-06，permissions.md §5）：显示限时二维码 → 员工在小程序扫码并手动确认 → 本页轮询领取令牌。
+ */
+function QrLogin() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [ticket, setTicket] = useState<Ticket>()
@@ -92,8 +117,6 @@ export function Login() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Card title='桌游店后台 · 扫码登录' style={{ width: 400 }}>
         <Space direction='vertical' align='center' style={{ width: '100%' }}>
           {ticket && !['REJECTED', 'EXPIRED'].includes(status) && <Qr text={ticket.qr_text} />}
           <Typography.Text>{STATUS_TEXT[status] ?? status}</Typography.Text>
@@ -112,7 +135,5 @@ export function Login() {
             </Card>
           )}
         </Space>
-      </Card>
-    </div>
   )
 }

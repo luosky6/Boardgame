@@ -11,6 +11,7 @@
 // S10b：C-01 地图；C-03 加入想玩 → C-04；后台 M-04 地图编辑器、M-12 导出、M-13 系统状态。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 // 自签证书的 HTTPS 演练（S11）：再加 SMOKE_IGNORE_HTTPS_ERRORS=1（只在演练时用）
+// 站点密码（S11 spec §9.2）：SMOKE_SITE_PASSWORD（用户 SMOKE_SITE_USER，默认 boardgame）
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
@@ -19,6 +20,9 @@ import { chromium } from 'playwright'
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080'
 const IGNORE_HTTPS_ERRORS = process.env.SMOKE_IGNORE_HTTPS_ERRORS === '1'
 if (IGNORE_HTTPS_ERRORS) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0' // 接口调用（fetch）也接受自签证书
+const SITE_USER = process.env.SMOKE_SITE_USER || 'boardgame'
+const SITE_PASSWORD = process.env.SMOKE_SITE_PASSWORD || ''
+const SITE_BASIC = 'Basic ' + Buffer.from(`${SITE_USER}:${SITE_PASSWORD}`).toString('base64')
 const TIMEOUT = { timeout: 15_000 }
 let browser
 
@@ -31,7 +35,10 @@ after(async () => {
 
 /** 每个用例用独立的浏览器上下文（独立的本地存储，即独立的登录状态），并收集页面错误 */
 async function newPage() {
-  const ctx = await browser.newContext({ ignoreHTTPSErrors: IGNORE_HTTPS_ERRORS })
+  const ctx = await browser.newContext({
+    ignoreHTTPSErrors: IGNORE_HTTPS_ERRORS,
+    httpCredentials: SITE_PASSWORD ? { username: SITE_USER, password: SITE_PASSWORD } : undefined
+  })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -45,8 +52,23 @@ async function miniappLogin(page, label) {
   await page.getByText(label).first().click(TIMEOUT)
 }
 
+/** 站点密码启用时：先用 Basic 打开页面，拿到接口要用的 Cookie（S11 spec §9.2） */
+let siteCookie = null
+async function siteCookieHeader() {
+  if (!SITE_PASSWORD) return null
+  if (siteCookie === null) {
+    const res = await fetch(`${BASE}/m/`, { headers: { Authorization: SITE_BASIC } })
+    assert.equal(res.status, 200, '站点密码不对')
+    siteCookie = (res.headers.get('set-cookie') ?? '').split(';')[0]
+    assert.ok(siteCookie.startsWith('bg_site='), '站点密码通过后应下发 bg_site')
+  }
+  return siteCookie
+}
+
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = { 'Content-Type': 'application/json' }
+  const cookie = await siteCookieHeader()
+  if (cookie) headers.Cookie = cookie
   if (token) headers.Authorization = `Bearer ${token}`
   if (method !== 'GET') headers['Idempotency-Key'] = randomUUID()
   const res = await fetch(BASE + path, { method, headers, body: body && JSON.stringify(body) })
@@ -58,6 +80,20 @@ test('后端健康检查', async () => {
     const res = await fetch(BASE + path)
     assert.equal(res.status, 200, path)
   }
+})
+
+test('站点密码（S11-AC-10）：没有密码打不开页面和接口；健康检查不需要', { skip: !SITE_PASSWORD && '没有设置 SMOKE_SITE_PASSWORD' }, async () => {
+  assert.equal((await fetch(`${BASE}/m/`)).status, 401)
+  assert.equal((await fetch(`${BASE}/admin/`)).status, 401)
+  assert.equal((await fetch(`${BASE}/api/v1/str/store`)).status, 401)
+  assert.equal((await fetch(`${BASE}/m/`, { headers: { Authorization: 'Basic eDp5' } })).status, 401)
+  // Basic 不能直接用于接口：接口只认页面认证后下发的 Cookie
+  assert.equal((await fetch(`${BASE}/api/v1/str/store`, { headers: { Authorization: SITE_BASIC } })).status, 401)
+  assert.equal((await fetch(`${BASE}/health`)).status, 200)
+  const cookie = await siteCookieHeader()
+  assert.equal((await fetch(`${BASE}/api/v1/gam/floor`)).status, 401)
+  const res = await fetch(`${BASE}/api/v1/gam/floor`, { headers: { Cookie: cookie } })
+  assert.equal(res.status, 200, '带 Cookie 应能到达后端（公开的门店地图）')
 })
 
 test('顾客端 H5：未登录进入登录页，模拟登录后到首页并显示后端健康状态', async () => {

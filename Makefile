@@ -101,8 +101,10 @@ lint-backend:
 lint-frontend:
 	pnpm -r --if-present run lint
 
-smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser；HTTPS 用 SMOKE_BASE_URL）
-	BASE_URL=$${SMOKE_BASE_URL:-http://localhost:$(WEB_PORT)} pnpm --filter @boardgame/smoke smoke
+smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser；HTTPS 用 SMOKE_BASE_URL；自动带上 .env 的站点密码）
+	BASE_URL=$${SMOKE_BASE_URL:-http://localhost:$(WEB_PORT)} \
+	SMOKE_SITE_USER=$${SMOKE_SITE_USER:-$(SITE_USER)} SMOKE_SITE_PASSWORD=$${SMOKE_SITE_PASSWORD:-$(SITE_PASSWORD)} \
+	pnpm --filter @boardgame/smoke smoke
 
 weapp: ## 把小程序编译成微信小程序产物（用于自检）
 	pnpm --filter miniapp build:weapp

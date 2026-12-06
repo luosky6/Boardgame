@@ -1,0 +1,246 @@
+"""后台账号密码登录与内置管理员（S11 spec §9.1，open-questions 84 用户决定）。
+
+- 启动时没有任何后台密码账号就建内置管理员 admin（店长），初始密码 ADMIN_INITIAL_PASSWORD；
+- 用初始密码（或被重置后）登录不发令牌，必须先改密码；
+- 连续输错 MAX_FAILURES 次锁定 LOCK_DURATION；
+- 只存加盐 scrypt 哈希，日志和审计都不含密码。
+"""
+
+import base64
+import hashlib
+import hmac
+import secrets
+from datetime import timedelta
+
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import clock
+from app.core.auth import ADMIN, Principal
+from app.core.config import get_settings
+from app.core.db import UnitOfWork
+from app.core.errors import AppError, Forbidden
+from app.core.ids import new_id
+from app.iam.domain import user_code
+from app.iam.models import ACTIVE, USER_CODE_SEQ, AdminPassword, AppUser
+from app.iam.schemas import LoginOut, PasswordLoginOut
+from app.iam.service.auth import issue_session, login_result
+from app.iam.service.staff import bind_bootstrap_manager
+from app.plt.service import audit
+
+BUILTIN_USERNAME = "admin"
+BUILTIN_NAME = "管理员"
+MAX_FAILURES = 5
+LOCK_DURATION = timedelta(minutes=15)
+MIN_LENGTH = 8
+
+# scrypt 参数：n=2^14、r=8、p=1，约 16 MB 内存
+_N, _R, _P = 2**14, 8, 1
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P, dklen=32)
+    b64 = base64.b64encode
+    return f"scrypt${_N}${_R}${_P}${b64(salt).decode()}${b64(digest).decode()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        algo, n, r, p, salt, digest = stored.split("$")
+        if algo != "scrypt":
+            return False
+        expected = base64.b64decode(digest)
+        actual = hashlib.scrypt(
+            password.encode(),
+            salt=base64.b64decode(salt),
+            n=int(n),
+            r=int(r),
+            p=int(p),
+            dklen=len(expected),
+        )
+    except ValueError:
+        return False
+    return hmac.compare_digest(actual, expected)
+
+
+def _system() -> Principal:
+    return Principal(actor_type="SYSTEM", actor_id="bootstrap")
+
+
+async def ensure_builtin_admin(session: AsyncSession) -> bool:
+    """没有任何后台密码账号时建内置管理员。返回是否新建。并发启动用 advisory lock 串行化。"""
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended('iam.builtin_admin', 0))")
+    )
+    if (await session.execute(select(AdminPassword.id).limit(1))).first() is not None:
+        return False
+    n = (await session.execute(select(USER_CODE_SEQ.next_value()))).scalar_one()
+    user = AppUser(id=new_id(), code=user_code(n), nickname=BUILTIN_NAME)
+    session.add(user)
+    await session.flush()
+    await bind_bootstrap_manager(session, user, BUILTIN_NAME)
+    session.add(
+        AdminPassword(
+            id=new_id(),
+            user_id=user.id,
+            username=BUILTIN_USERNAME,
+            password_hash=hash_password(get_settings().admin_initial_password),
+            must_change=True,
+            updated_at=clock.now(),
+        )
+    )
+    await session.flush()
+    await audit.record(
+        session,
+        actor=_system(),
+        action="iam.admin.bootstrap",
+        target_type="user",
+        target_id=user.id,
+        after={"username": BUILTIN_USERNAME},
+    )
+    return True
+
+
+def _invalid() -> AppError:
+    return AppError("IAM_PASSWORD_INVALID", "账号或密码不正确", status_code=401)
+
+
+async def _check(session: AsyncSession, username: str, password: str) -> AdminPassword:
+    """校验账号密码，处理失败计数与锁定。失败时在本事务内记下计数后抛错（调用方需提交）。"""
+    acct = (
+        await session.execute(
+            select(AdminPassword)
+            .where(AdminPassword.username == username.strip().lower())
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if acct is None:
+        raise _invalid()
+    now = clock.now()
+    if acct.locked_until is not None and acct.locked_until > now:
+        raise AppError(
+            "IAM_PASSWORD_LOCKED",
+            "密码错误次数过多，请 15 分钟后再试",
+            status_code=429,
+            details={"locked_until": acct.locked_until.isoformat()},
+        )
+    if not verify_password(password, acct.password_hash):
+        acct.failed_count += 1
+        if acct.failed_count >= MAX_FAILURES:
+            acct.failed_count, acct.locked_until = 0, now + LOCK_DURATION
+            await audit.record(
+                session,
+                actor=_system(),
+                action="iam.admin.password_locked",
+                target_type="user",
+                target_id=acct.user_id,
+            )
+        await session.flush()
+        raise _WrongPassword
+    acct.failed_count, acct.locked_until = 0, None
+    return acct
+
+
+class _WrongPassword(Exception):
+    """密码错误：失败计数要先提交，再把错误交给调用方（见 _run）。"""
+
+
+async def _issue(session: AsyncSession, acct: AdminPassword, how: str) -> LoginOut:
+    user = await session.get(AppUser, acct.user_id)
+    assert user is not None
+    if user.status != ACTIVE:
+        raise Forbidden("IAM_USER_DISABLED", "账户已停用")
+    token, expires_at = await issue_session(session, user.id, ADMIN)
+    login = await login_result(session, user, token, expires_at)
+    if login.staff is None:
+        raise Forbidden("CORE_STAFF_REQUIRED", "只有在职员工可以登录后台")
+    await audit.record(
+        session,
+        actor=Principal(actor_type="USER", actor_id=str(user.id), user_id=user.id),
+        action="iam.admin.login",
+        target_type="user",
+        target_id=user.id,
+        after={"method": how},
+    )
+    return login
+
+
+async def _login(session: AsyncSession, username: str, password: str) -> PasswordLoginOut:
+    acct = await _check(session, username, password)
+    if acct.must_change:
+        await session.flush()
+        return PasswordLoginOut(must_change=True, login=None)
+    return PasswordLoginOut(must_change=False, login=await _issue(session, acct, "password"))
+
+
+def _validate_new(acct: AdminPassword, new_password: str) -> None:
+    if len(new_password) < MIN_LENGTH:
+        raise AppError("IAM_PASSWORD_WEAK", f"新密码至少 {MIN_LENGTH} 个字符")
+    if new_password.lower() == acct.username or new_password == (
+        get_settings().admin_initial_password
+    ):
+        raise AppError("IAM_PASSWORD_WEAK", "新密码不能是账号名或初始密码")
+
+
+async def _change(
+    session: AsyncSession, username: str, old_password: str, new_password: str
+) -> PasswordLoginOut:
+    acct = await _check(session, username, old_password)
+    _validate_new(acct, new_password)
+    if new_password == old_password:
+        raise AppError("IAM_PASSWORD_WEAK", "新密码不能和原密码相同")
+    acct.password_hash = hash_password(new_password)
+    acct.must_change, acct.updated_at = False, clock.now()
+    await session.flush()
+    await audit.record(
+        session,
+        actor=Principal(actor_type="USER", actor_id=str(acct.user_id), user_id=acct.user_id),
+        action="iam.admin.password_change",
+        target_type="user",
+        target_id=acct.user_id,
+    )
+    return PasswordLoginOut(must_change=False, login=await _issue(session, acct, "password"))
+
+
+async def _run(fn, *args: str) -> PasswordLoginOut:  # type: ignore[no-untyped-def]
+    """自己管理事务：密码错误时先提交失败计数，再抛出"账号或密码不正确"。"""
+    async with UnitOfWork() as session:
+        try:
+            return await fn(session, *args)
+        except _WrongPassword:
+            pass
+    raise _invalid()
+
+
+async def login(username: str, password: str) -> PasswordLoginOut:
+    """账号密码登录。需要改密码时不发令牌。"""
+    return await _run(_login, username, password)
+
+
+async def change(username: str, old_password: str, new_password: str) -> PasswordLoginOut:
+    """校验原密码后改密码，并发后台令牌。"""
+    return await _run(_change, username, old_password, new_password)
+
+
+async def reset(session: AsyncSession, username: str = BUILTIN_USERNAME) -> bool:
+    """运维命令：密码重置为初始密码、解除锁定、要求下次登录改密码。账号不存在返回 False。"""
+    acct = (
+        await session.execute(
+            select(AdminPassword).where(AdminPassword.username == username).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if acct is None:
+        return False
+    acct.password_hash = hash_password(get_settings().admin_initial_password)
+    acct.must_change, acct.failed_count, acct.locked_until = True, 0, None
+    acct.updated_at = clock.now()
+    await session.flush()
+    await audit.record(
+        session,
+        actor=Principal(actor_type="SYSTEM", actor_id="cli"),
+        action="iam.admin.password_reset",
+        target_type="user",
+        target_id=acct.user_id,
+    )
+    return True

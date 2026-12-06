@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     # 企业微信群机器人（店员通知，ADR 0008）：mock 只记日志；wecom 需要 webhook 地址（只放 .env）
     group_bot_provider: str = "mock"
     group_bot_webhook: str = ""
+    # 内置管理员 admin 的初始密码（S11 spec §9.1）：首次登录必须修改；忘记密码时重置回这个值
+    admin_initial_password: str = "123456"  # noqa: S105
     # 备份目录（S9c）：后端只读挂载，用于 M-13 备份列表和过期检查；空表示没有配置
     backup_dir: str = ""
 

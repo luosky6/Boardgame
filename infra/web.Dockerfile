@@ -15,5 +15,8 @@ COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY infra/nginx/app-locations.conf /etc/nginx/snippets/app-locations.conf
 # HTTPS 入口：服务器叠加文件把它挂成 conf.d/default.conf（S11）
 COPY infra/nginx/tls.conf /etc/nginx/tls.conf
+# 站点密码（S11 spec §9.2）：容器启动时按 SITE_USER / SITE_PASSWORD 生成；默认不启用
+COPY infra/nginx/40-site-auth.sh /docker-entrypoint.d/40-site-auth.sh
+RUN chmod 755 /docker-entrypoint.d/40-site-auth.sh && SITE_PASSWORD= /docker-entrypoint.d/40-site-auth.sh
 COPY --from=build /repo/apps/miniapp/dist/h5 /usr/share/nginx/html/m
 COPY --from=build /repo/apps/admin-web/dist /usr/share/nginx/html/admin

@@ -6741,6 +6741,82 @@
         "title": "PartyOut",
         "type": "object"
       },
+      "PasswordChangeIn": {
+        "properties": {
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "New Password",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "new_password"
+        ],
+        "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PasswordLoginIn": {
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "PasswordLoginIn",
+        "type": "object"
+      },
+      "PasswordLoginOut": {
+        "description": "must_change 为真时没有令牌，需要先改密码（S11 spec §9.1）。",
+        "properties": {
+          "login": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "must_change": {
+            "title": "Must Change",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "must_change",
+          "login"
+        ],
+        "title": "PasswordLoginOut",
+        "type": "object"
+      },
       "PayCouponOption": {
         "description": "支付页可选的券：在这张订单上能减多少（0 = 用不了）。",
         "properties": {
@@ -16504,6 +16580,90 @@
           }
         },
         "summary": "Confirm Ticket",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/admin-login/password": {
+      "post": {
+        "description": "后台账号密码登录（内置管理员，S11 spec §9.1）。需要改密码时不发令牌。",
+        "operationId": "password_login_api_v1_iam_admin_login_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordLoginOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Password Login",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/admin-login/password/change": {
+      "post": {
+        "description": "校验原密码后改密码，并发后台令牌。",
+        "operationId": "password_change_api_v1_iam_admin_login_password_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordLoginOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Password Change",
         "tags": [
           "iam"
         ]

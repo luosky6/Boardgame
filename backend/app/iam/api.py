@@ -25,6 +25,9 @@ from app.iam.schemas import (
     LoginOut,
     MeOut,
     MeUpdate,
+    PasswordChangeIn,
+    PasswordLoginIn,
+    PasswordLoginOut,
     PhoneIn,
     RoleIn,
     RoleOut,
@@ -39,7 +42,7 @@ from app.iam.schemas import (
     TicketStatusOut,
     UserBrief,
 )
-from app.iam.service import admin_login
+from app.iam.service import admin_login, admin_password
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/iam", tags=["iam"])
@@ -171,6 +174,18 @@ async def poll_ticket(
 ) -> TicketStatusOut:
     """后台轮询；员工确认后一次性领取后台令牌。"""
     return await admin_login.poll(session, ticket_id, body.poll_secret)
+
+
+@router.post("/admin-login/password")
+async def password_login(body: PasswordLoginIn) -> PasswordLoginOut:
+    """后台账号密码登录（内置管理员，S11 spec §9.1）。需要改密码时不发令牌。"""
+    return await admin_password.login(body.username, body.password)
+
+
+@router.post("/admin-login/password/change")
+async def password_change(body: PasswordChangeIn) -> PasswordLoginOut:
+    """校验原密码后改密码，并发后台令牌。"""
+    return await admin_password.change(body.username, body.password, body.new_password)
 
 
 @router.post("/admin-login/scan")

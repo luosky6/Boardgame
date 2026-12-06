@@ -1,6 +1,6 @@
 """IAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
-from app.iam.service import admin_login
+from app.iam.service import admin_login, admin_password
 from app.iam.service.auth import (
     login_wechat,
     logout,
@@ -48,6 +48,7 @@ __all__ = [
     "accept_invite",
     "add_staff_by_code",
     "admin_login",
+    "admin_password",
     "create_invite",
     "create_role",
     "delete_account",

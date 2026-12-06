@@ -89,6 +89,21 @@ async def verify(restored_url: str, live_url: str | None) -> list[str]:
     return problems
 
 
+async def _reset_admin_password() -> int:
+    """内置管理员忘记密码：重置为 ADMIN_INITIAL_PASSWORD，解除锁定，下次登录必须改密码。"""
+    from app.core import db
+    from app.iam.service import admin_password
+
+    async with db.UnitOfWork() as session:
+        ok = await admin_password.reset(session)
+    await db.dispose_engine()
+    if not ok:
+        print("没有内置管理员账号（后端启动时会自动创建）", file=sys.stderr)
+        return 1
+    print("已重置 admin 的密码为初始密码（ADMIN_INITIAL_PASSWORD），下次登录必须修改")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     settings = get_settings()
     args = argv[1:]
@@ -97,9 +112,12 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(f"核验失败：{p}", file=sys.stderr)
         return 1 if problems else 0
+    if args == ["reset-admin-password"]:
+        return asyncio.run(_reset_admin_password())
     if args != ["reset"]:
         print(
-            "用法：python -m app.dbtools reset | verify <恢复库连接> [<正在用的库连接>]",
+            "用法：python -m app.dbtools reset | reset-admin-password"
+            " | verify <恢复库连接> [<正在用的库连接>]",
             file=sys.stderr,
         )
         return 2

@@ -60,6 +60,22 @@ class LoginOut(BaseModel):
     staff: StaffInfo | None
 
 
+class PasswordLoginIn(BaseModel):
+    username: Annotated[str, StringConstraints(min_length=1, max_length=32)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+class PasswordChangeIn(PasswordLoginIn):
+    new_password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+class PasswordLoginOut(BaseModel):
+    """must_change 为真时没有令牌，需要先改密码（S11 spec §9.1）。"""
+
+    must_change: bool
+    login: LoginOut | None
+
+
 class SessionInfo(BaseModel):
     user: MeOut
     staff: StaffInfo | None

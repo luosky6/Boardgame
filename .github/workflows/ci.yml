@@ -115,14 +115,17 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-      - run: cp .env.example .env
+      - name: 配置：启用站点密码，冒烟全程带站点密码（S11-AC-10）
+        run: |
+          cp .env.example .env
+          sed -i 's/^SITE_PASSWORD=.*/SITE_PASSWORD=ci-site-pass/' .env
       - name: make up
         run: make up
       - run: pnpm install --frozen-lockfile --filter @boardgame/smoke
       - run: pnpm --filter @boardgame/smoke exec playwright install --with-deps chromium
       - name: 导入种子数据（门店、桌位、演示账号）
         run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
-      - name: 冒烟测试（S1-AC-01，S2 登录与桌位标签）
+      - name: 冒烟测试（S1-AC-01，S2 登录与桌位标签，S11-AC-10 站点密码）
         run: make smoke
       - name: 种子数据重复导入（S1-AC-11）
         run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
