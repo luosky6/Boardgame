@@ -336,8 +336,10 @@ async def update_shelf(
 # ---------- 桌位标签 ----------
 
 
-def tag_url(token: str) -> str:
-    return f"{get_settings().public_base_url.rstrip('/')}/t/{token}"
+def tag_url(token: str, kind: str = "QR") -> str:
+    """NFC 标签的链接带 ?via=nfc，用来区分扫码和碰 NFC（埋点 entry，tracking.md §3）。"""
+    url = f"{get_settings().public_base_url.rstrip('/')}/t/{token}"
+    return f"{url}?via=nfc" if kind == "NFC" else url
 
 
 async def issue_tag(
@@ -376,7 +378,7 @@ async def issue_tag(
         entity_key=f"table:{row.id}",
         actor=actor,
     )
-    return TagIssued(table_id=row.id, kind=kind, token=token, url=tag_url(token))
+    return TagIssued(table_id=row.id, kind=kind, token=token, url=tag_url(token, kind))
 
 
 async def resolve_tag(session: AsyncSession, token: str) -> TablePublic:

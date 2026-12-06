@@ -11,7 +11,7 @@ import { ops } from '@/services/ops'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 import { usePageView } from '@/hooks/usePageView'
-import { useScanOpen } from '@/hooks/useScanOpen'
+import { scanEntry, useScanOpen } from '@/hooks/useScanOpen'
 
 /**
  * C-03 桌游详情。参数 id（作品）或 tag（碰盒子 NFC / 扫盒子码，Nginx 从 /g/<令牌> 跳来）。
@@ -21,8 +21,8 @@ import { useScanOpen } from '@/hooks/useScanOpen'
  */
 export default function C03Game() {
   const { params } = useRouter()
-  usePageView('C-03', undefined, params.tag ? 'qr' : 'direct')
-  useScanOpen('C-03', 'game', !!params.tag)
+  usePageView('C-03', undefined, params.tag ? scanEntry(params.via) : 'direct')
+  useScanOpen('C-03', 'game', !!params.tag, scanEntry(params.via))
   const [title, setTitle] = useState<TitleDetail>()
   const [box, setBox] = useState<CopyPublic>()
   const [error, setError] = useState('')

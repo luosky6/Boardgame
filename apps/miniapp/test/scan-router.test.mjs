@@ -16,6 +16,13 @@ test('桌位链接：任意域名、可带结尾斜杠和查询串', () => {
   }
 })
 
+test('NFC 标签的链接带 via=nfc：与扫码分开记录（只影响埋点入口）', () => {
+  assert.deepEqual(parseScan(`https://store.example.com/t/${TOKEN}?via=nfc`), { kind: 'table', token: TOKEN, via: 'nfc' })
+  assert.deepEqual(parseScan(`/g/${TOKEN}/?a=1&via=nfc`), { kind: 'game', token: TOKEN, via: 'nfc' })
+  assert.deepEqual(parseScan(`/t/${TOKEN}?via=nfcx`), { kind: 'table', token: TOKEN })
+  assert.deepEqual(parseScan(`/p/${TOKEN}?via=nfc`), { kind: 'pay', code: TOKEN })
+})
+
 test('前缀码：后台登录、邀请、身份码保留原文交给后端校验', () => {
   assert.deepEqual(parseScan(' bg:login:abc '), { kind: 'adminLogin', text: 'bg:login:abc' })
   assert.deepEqual(parseScan('bg:invite:xyz'), { kind: 'invite', text: 'bg:invite:xyz' })

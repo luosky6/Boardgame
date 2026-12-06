@@ -97,6 +97,7 @@ async def test_tag_replacement_revokes_old_token():
     async with UnitOfWork() as s:
         new = await service.issue_tag(s, table.id, "QR", actor=ACTOR)
     assert old.url.endswith(f"/t/{old.token}")
+    assert nfc.url.endswith(f"/t/{nfc.token}?via=nfc")  # 碰 NFC 与扫码分开记录
     async with UnitOfWork() as s:
         assert (await service.resolve_tag(s, new.token)).code == "T001"
         assert (await service.resolve_tag(s, nfc.token)).code == "T001"  # 二维码和 NFC 互不影响

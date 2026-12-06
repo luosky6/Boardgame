@@ -19,7 +19,7 @@
 | `client_id` | 设备上随机生成的标识，不是设备号 |
 | `app` | miniapp-customer / miniapp-staff / admin-web |
 | `page_id` | 页面编号，如 C-05（见 [information-architecture.md](../ui/information-architecture.md)） |
-| `entry` | 进入方式：qr / nfc / share / tab / notification / direct |
+| `entry` | 进入方式：qr / nfc / share / tab / notification / direct（标签链接带 `via=nfc` 时为 nfc，见文末细则） |
 | `props` | 少量与事件相关的业务 ID（table_id、title_id 等） |
 | `app_version` | 前端版本 |
 
@@ -60,3 +60,13 @@
 ## 5. 保留
 
 原始埋点保留 13 个月（可配置），之后只保留按营业日汇总的结果。
+
+## 已确认的实现细则（2026-12-06 用户复核）
+
+实现时按默认值先做、经用户复核确认的细则（原 open-questions 第 59、60、61 条）。
+
+| 切片 | 问题 | 规则 | 实现位置 |
+|---|---|---|---|
+| S9a | 埋点的扫码与 NFC | 分成两种入口：二维码链接不带参数，记 `entry=qr`；写进 NFC 标签的链接带 `?via=nfc`，记 `entry=nfc`（nginx 只透传 via=nfc）。NFC 读取在小程序里是占位（适配层 `scan.onNfc` 未实现，H5 用模拟）；订单码只有二维码 | `str/gam tag_url`、`hooks/useScanOpen.ts`、`infra/nginx` |
+| S9a | 埋点上报不登录也能调 | 每批最多 50 条、字段限长、违规条目丢弃；没有限流（以后在网关加） | `dat/service/tracking.py` |
+| S9a | 埋点"设备数"跨天 | 汇总表按天存不同设备数，区间查询按天相加（不跨天去重） | `tracking.summary` |

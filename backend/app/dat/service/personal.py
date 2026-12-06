@@ -38,9 +38,8 @@ TOP_MECHANICS = 5
 
 
 def slot_of(hour: int) -> str:
-    if 6 <= hour < 12:
-        return "MORNING"
-    if 12 <= hour < 18:
+    """门店上午不营业，不单列上午：6–18 都算下午。"""
+    if 6 <= hour < 18:
         return "AFTERNOON"
     if hour >= 18:
         return "EVENING"

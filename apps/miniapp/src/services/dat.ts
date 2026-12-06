@@ -15,7 +15,7 @@ export const dat = {
 }
 
 export const WEEKDAY = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-export const SLOT_TEXT: Record<string, string> = { MORNING: '上午', AFTERNOON: '下午', EVENING: '晚上', NIGHT: '深夜' }
+export const SLOT_TEXT: Record<string, string> = { AFTERNOON: '下午', EVENING: '晚上', NIGHT: '深夜' }
 
 /** 分钟 → "12.5 小时" */
 export function hoursText(minutes: number): string {

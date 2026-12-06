@@ -535,8 +535,10 @@ async def change_status(
 # ---------- 标签凭证 ----------
 
 
-def tag_url(token: str) -> str:
-    return f"{get_settings().public_base_url}/g/{token}"
+def tag_url(token: str, kind: str = "QR") -> str:
+    """NFC 标签的链接带 ?via=nfc，用来区分扫码和碰 NFC（埋点 entry，tracking.md §3）。"""
+    url = f"{get_settings().public_base_url.rstrip('/')}/g/{token}"
+    return f"{url}?via=nfc" if kind == "NFC" else url
 
 
 def normalize_epc(raw: str) -> str:
@@ -610,7 +612,7 @@ async def issue_tag(
         asset_id=asset.id,
         kind=data.kind,
         token=token,
-        url=tag_url(token) if token else None,
+        url=tag_url(token, data.kind) if token else None,
         epc=epc,
     )
 
