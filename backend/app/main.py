@@ -26,6 +26,8 @@ from app.gam import jobs as _gam_jobs  # noqa: F401 — 想玩清单有货提醒
 from app.iam import api as iam_api
 from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
 from app.iam import service as iam_service
+from app.iot import api as iot_api
+from app.iot import jobs as _iot_jobs  # noqa: F401 — 推断时钟、离线检查、观测清理
 from app.mbr import api as mbr_api
 from app.mbr import hooks as _mbr_hooks  # noqa: F401 — 注销时删除画像
 from app.mbr import jobs as _mbr_jobs  # noqa: F401 — 每天刷新顾客画像
@@ -113,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(rsv_api.router)
     app.include_router(ops_api.router)
     app.include_router(dat_api.router)
+    app.include_router(iot_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 

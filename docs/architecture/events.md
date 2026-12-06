@@ -145,7 +145,11 @@ PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内
 
 ### IOT（独立轨道）
 
-`RFID_TAG_OBSERVED`、`ASSET_ZONE_CANDIDATE`、`ASSET_ZONE_CONFIRMED`、`RFID_BINDING_CONFLICT`、`DEVICE_OFFLINE`，届时补充。
+| 事件 | payload | 订阅 |
+|---|---|---|
+| `DEVICE_OFFLINE` / `DEVICE_ONLINE` | device_id, code | OPS `ops.device`：OFFLINE 打开异常"设备离线"（ref_type DEVICE），ONLINE 自动关闭；PLT 通知文案"设备离线"（I0） |
+
+I0 不发观测类事件：读数量大，状态和建议直接存在 IOT 自己的表里，后台按需查询。`RFID_TAG_OBSERVED`、`ASSET_ZONE_CONFIRMED`、`RFID_BINDING_CONFLICT` 到 I3（可信自动绑定）需要别的模块订阅时再加。
 
 注意：`ASSET_ZONE_CONFIRMED` 只表示算法判断出了资产所在区域，不代表已经登记为在桌；登记在桌仍要调用 GAM 的接口。
 

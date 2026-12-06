@@ -1,5 +1,6 @@
 """GAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
+from app.gam.schemas import PlaceIn
 from app.gam.service.catalog import (
     available_counts,
     copy_labels,
@@ -18,6 +19,7 @@ from app.gam.service.catalog import (
 )
 from app.gam.service.copies import (
     change_status,
+    copies_by_epc,
     create_copies,
     get_copy,
     issue_tag,
@@ -70,6 +72,7 @@ __all__ = [
     "add_record",
     "list_placements",
     "my_placements",
+    "PlaceIn",
     "place",
     "reshelve",
     "set_manifest",
@@ -78,6 +81,7 @@ __all__ = [
     "available_counts",
     "copy_labels",
     "change_status",
+    "copies_by_epc",
     "create_copies",
     "create_edition",
     "create_relation",

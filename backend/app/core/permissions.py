@@ -71,6 +71,9 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("dat.export", "数据导出", "系统", False),
     _P("dat.channel.manage", "获客渠道与营销活动", "系统", False),
     _P("dat.external.manage", "外部数据：天气、校历", "系统", False),
+    # IOT（IoT 轨道 I0）
+    _P("iot.view", "设备状态、标签推断、处理 RFID 登记建议", "设备", True),
+    _P("iot.manage", "设备、区域、天线端口档案与密钥", "设备", False),
 )
 
 BY_CODE: dict[str, Permission] = {p.code: p for p in PERMISSIONS}

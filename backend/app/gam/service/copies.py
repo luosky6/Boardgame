@@ -550,6 +550,23 @@ def normalize_epc(raw: str) -> str:
     return epc
 
 
+async def copies_by_epc(session: AsyncSession, epcs: list[str]) -> dict[str, uuid.UUID]:
+    """有效的 UHF 凭证：规范化 EPC → 库存 ID（IOT 观测用，只读，I0）。"""
+    if not epcs:
+        return {}
+    rows = await session.execute(
+        select(TagCredential.value, TagCredential.asset_id)
+        .join(Asset, Asset.id == TagCredential.asset_id)
+        .where(
+            TagCredential.kind == UHF,
+            TagCredential.status == TAG_ACTIVE,
+            TagCredential.value.in_(epcs),
+            Asset.store_id == current_store_id(),
+        )
+    )
+    return dict(rows.tuples().all())
+
+
 async def issue_tag(
     session: AsyncSession, copy_id: uuid.UUID, data: AssetTagIssueIn, *, actor: Principal
 ) -> AssetTagIssued:

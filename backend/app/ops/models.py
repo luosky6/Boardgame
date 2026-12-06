@@ -113,6 +113,7 @@ EXC_TYPES = (
     "PAYMENT_MISMATCH",
     "PAID_ON_VOID",
     "RENTAL_OVERDUE",  # S12b
+    "DEVICE_OFFLINE",  # IoT I0
 )
 
 

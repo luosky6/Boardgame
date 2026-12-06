@@ -4075,6 +4075,169 @@
         "title": "DeletionBlocked",
         "type": "object"
       },
+      "DeviceIn": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z0-9-]{2,16}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "DeviceIn",
+        "type": "object"
+      },
+      "DeviceKeyOut": {
+        "description": "新建或重置密钥时返回一次，之后无法再查看。",
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/DeviceOut"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "key"
+        ],
+        "title": "DeviceKeyOut",
+        "type": "object"
+      },
+      "DeviceOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PortOut"
+            },
+            "title": "Ports",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "online",
+          "last_heartbeat_at",
+          "last_seen_at",
+          "ports",
+          "created_at",
+          "version"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
+      "DeviceUpdate": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "active",
+          "version"
+        ],
+        "title": "DeviceUpdate",
+        "type": "object"
+      },
+      "DismissIn": {
+        "properties": {
+          "misread": {
+            "default": false,
+            "title": "Misread",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "DismissIn",
+        "type": "object"
+      },
       "EditionIn": {
         "properties": {
           "code": {
@@ -4247,6 +4410,35 @@
           "reason"
         ],
         "title": "EndOverride",
+        "type": "object"
+      },
+      "Evidence": {
+        "properties": {
+          "avg_rssi": {
+            "title": "Avg Rssi",
+            "type": "number"
+          },
+          "reads": {
+            "title": "Reads",
+            "type": "integer"
+          },
+          "zone_code": {
+            "title": "Zone Code",
+            "type": "string"
+          },
+          "zone_id": {
+            "format": "uuid",
+            "title": "Zone Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zone_id",
+          "zone_code",
+          "reads",
+          "avg_rssi"
+        ],
+        "title": "Evidence",
         "type": "object"
       },
       "ExceptionOut": {
@@ -5425,6 +5617,75 @@
         "title": "ImportResult",
         "type": "object"
       },
+      "IngestIn": {
+        "properties": {
+          "batch_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationIn"
+            },
+            "maxItems": 500,
+            "title": "Observations",
+            "type": "array"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          }
+        },
+        "required": [
+          "batch_id",
+          "observations"
+        ],
+        "title": "IngestIn",
+        "type": "object"
+      },
+      "IngestOut": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "dropped_clock": {
+            "title": "Dropped Clock",
+            "type": "integer"
+          },
+          "dropped_port": {
+            "title": "Dropped Port",
+            "type": "integer"
+          },
+          "replay": {
+            "title": "Replay",
+            "type": "boolean"
+          },
+          "unknown_tags": {
+            "title": "Unknown Tags",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "dropped_port",
+          "dropped_clock",
+          "unknown_tags",
+          "replay"
+        ],
+        "title": "IngestOut",
+        "type": "object"
+      },
       "InspectionCancelIn": {
         "properties": {
           "reason": {
@@ -5727,6 +5988,84 @@
           "expires_at"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "IotSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "binding_mode": {
+            "default": "SHADOW",
+            "enum": [
+              "OFF",
+              "SHADOW"
+            ],
+            "title": "Binding Mode",
+            "type": "string"
+          },
+          "confirm_seconds": {
+            "default": 20,
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Confirm Seconds",
+            "type": "integer"
+          },
+          "min_reads": {
+            "default": 3,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Min Reads",
+            "type": "integer"
+          },
+          "missing_seconds": {
+            "default": 60,
+            "maximum": 3600.0,
+            "minimum": 10.0,
+            "title": "Missing Seconds",
+            "type": "integer"
+          },
+          "offline_seconds": {
+            "default": 120,
+            "maximum": 3600.0,
+            "minimum": 30.0,
+            "title": "Offline Seconds",
+            "type": "integer"
+          },
+          "retention_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "rssi_margin": {
+            "default": 6,
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Rssi Margin",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "suggestion_ttl_minutes": {
+            "default": 30,
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Suggestion Ttl Minutes",
+            "type": "integer"
+          },
+          "window_seconds": {
+            "default": 10,
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Window Seconds",
+            "type": "integer"
+          }
+        },
+        "title": "IotSettings",
         "type": "object"
       },
       "JobOut": {
@@ -7552,6 +7891,41 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "ObservationIn": {
+        "properties": {
+          "epc": {
+            "maxLength": 64,
+            "minLength": 4,
+            "title": "Epc",
+            "type": "string"
+          },
+          "port": {
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          },
+          "rssi": {
+            "maximum": 0.0,
+            "minimum": -100.0,
+            "title": "Rssi",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "port",
+          "epc",
+          "rssi",
+          "read_at"
+        ],
+        "title": "ObservationIn",
+        "type": "object"
+      },
       "OfflinePaymentIn": {
         "properties": {
           "amount_fen": {
@@ -9176,6 +9550,73 @@
           "last_day"
         ],
         "title": "PlayedTitle",
+        "type": "object"
+      },
+      "PortIn": {
+        "properties": {
+          "port": {
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "zone_id": {
+            "format": "uuid",
+            "title": "Zone Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port",
+          "zone_id"
+        ],
+        "title": "PortIn",
+        "type": "object"
+      },
+      "PortOut": {
+        "properties": {
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "zone_code": {
+            "title": "Zone Code",
+            "type": "string"
+          },
+          "zone_id": {
+            "format": "uuid",
+            "title": "Zone Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port",
+          "zone_id",
+          "zone_code"
+        ],
+        "title": "PortOut",
+        "type": "object"
+      },
+      "PortsIn": {
+        "properties": {
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PortIn"
+            },
+            "maxItems": 16,
+            "title": "Ports",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ports",
+          "version"
+        ],
+        "title": "PortsIn",
         "type": "object"
       },
       "PricingConfig": {
@@ -13527,6 +13968,56 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "ShadowStats": {
+        "properties": {
+          "accept_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept Rate"
+          },
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "integer"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "integer"
+          },
+          "misread": {
+            "title": "Misread",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "suggested": {
+            "title": "Suggested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "suggested",
+          "accepted",
+          "dismissed",
+          "misread",
+          "expired",
+          "open",
+          "accept_rate"
+        ],
+        "title": "ShadowStats",
+        "type": "object"
+      },
       "ShelfIn": {
         "properties": {
           "code": {
@@ -14232,6 +14723,107 @@
         "title": "StudentVerifyIn",
         "type": "object"
       },
+      "SuggestionOut": {
+        "properties": {
+          "close_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Reason"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "misread": {
+            "title": "Misread",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "ACCEPTED",
+              "DISMISSED",
+              "EXPIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "title": "Table Code",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "zone_code": {
+            "title": "Zone Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "copy_id",
+          "copy_code",
+          "title_name",
+          "table_id",
+          "table_code",
+          "zone_code",
+          "status",
+          "evidence",
+          "created_at",
+          "closed_at",
+          "close_reason",
+          "misread"
+        ],
+        "title": "SuggestionOut",
+        "type": "object"
+      },
       "SwapIn": {
         "description": "调换同一桌位会话里两个计费中玩家的绑定。",
         "properties": {
@@ -14859,6 +15451,86 @@
           "revoked_at"
         ],
         "title": "TagOut",
+        "type": "object"
+      },
+      "TagStateOut": {
+        "properties": {
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "epc": {
+            "title": "Epc",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "state": {
+            "enum": [
+              "UNKNOWN",
+              "CANDIDATE",
+              "CONFIRMED",
+              "MISSING",
+              "UNCERTAIN"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_since": {
+            "format": "date-time",
+            "title": "State Since",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "zone_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Code"
+          }
+        },
+        "required": [
+          "epc",
+          "copy_id",
+          "copy_code",
+          "title_name",
+          "state",
+          "state_since",
+          "zone_code",
+          "last_seen_at",
+          "evidence"
+        ],
+        "title": "TagStateOut",
         "type": "object"
       },
       "TermIn": {
@@ -17066,6 +17738,182 @@
           "handovers_taken"
         ],
         "title": "WorkRow",
+        "type": "object"
+      },
+      "ZoneIn": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z0-9-]{2,16}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TABLE",
+              "SHELF",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Zone Id"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "title": "ZoneIn",
+        "type": "object"
+      },
+      "ZoneOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TABLE",
+              "SHELF",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Zone Id"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "table_id",
+          "table_code",
+          "shelf_zone_id",
+          "version"
+        ],
+        "title": "ZoneOut",
+        "type": "object"
+      },
+      "ZoneUpdate": {
+        "properties": {
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "shelf_zone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Zone Id"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "ZoneUpdate",
         "type": "object"
       },
       "_CancelIn": {
@@ -22979,6 +23827,876 @@
         "summary": "Get User",
         "tags": [
           "iam"
+        ]
+      }
+    },
+    "/api/v1/iot/devices": {
+      "get": {
+        "operationId": "list_devices_api_v1_iot_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceOut"
+                  },
+                  "title": "Response List Devices Api V1 Iot Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "iot"
+        ]
+      },
+      "post": {
+        "description": "新建设备；上报密钥只在这次返回。",
+        "operationId": "create_device_api_v1_iot_devices_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Device",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/devices/{device_id}": {
+      "put": {
+        "operationId": "update_device_api_v1_iot_devices__device_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Device",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/devices/{device_id}/ports": {
+      "put": {
+        "description": "整体替换这台设备的端口 → 区域映射。",
+        "operationId": "set_ports_api_v1_iot_devices__device_id__ports_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Ports",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/devices/{device_id}/rotate-key": {
+      "post": {
+        "operationId": "rotate_key_api_v1_iot_devices__device_id__rotate_key_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Key",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/heartbeat": {
+      "post": {
+        "operationId": "heartbeat_api_v1_iot_heartbeat_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Device-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Heartbeat",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/ingest": {
+      "post": {
+        "description": "网关批量上报观测：同一设备同一批号只处理一次（重放返回第一次的结果）。",
+        "operationId": "ingest_batch_api_v1_iot_ingest_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Device-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Batch",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_iot_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IotSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "iot"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_iot_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IotSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IotSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/shadow-stats": {
+      "get": {
+        "operationId": "shadow_stats_api_v1_iot_shadow_stats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShadowStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shadow Stats",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/suggestions": {
+      "get": {
+        "operationId": "list_suggestions_api_v1_iot_suggestions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OPEN",
+                    "ACCEPTED",
+                    "DISMISSED",
+                    "EXPIRED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "OPEN",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionOut"
+                  },
+                  "title": "Response List Suggestions Api V1 Iot Suggestions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Suggestions",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/suggestions/{suggestion_id}/accept": {
+      "post": {
+        "description": "人工核验后登记在桌（走 GAM 在桌登记）。",
+        "operationId": "accept_suggestion_api_v1_iot_suggestions__suggestion_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Suggestion",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/suggestions/{suggestion_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_suggestion_api_v1_iot_suggestions__suggestion_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Suggestion",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/tags": {
+      "get": {
+        "description": "标签推断状态（观测状态，不是业务状态）。",
+        "operationId": "list_tags_api_v1_iot_tags_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TagStateOut"
+                  },
+                  "title": "Response List Tags Api V1 Iot Tags Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Tags",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/zones": {
+      "get": {
+        "operationId": "list_zones_api_v1_iot_zones_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneOut"
+                  },
+                  "title": "Response List Zones Api V1 Iot Zones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Zones",
+        "tags": [
+          "iot"
+        ]
+      },
+      "post": {
+        "operationId": "create_zone_api_v1_iot_zones_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Zone",
+        "tags": [
+          "iot"
+        ]
+      }
+    },
+    "/api/v1/iot/zones/{zone_id}": {
+      "put": {
+        "operationId": "update_zone_api_v1_iot_zones__zone_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Zone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Zone",
+        "tags": [
+          "iot"
         ]
       }
     },

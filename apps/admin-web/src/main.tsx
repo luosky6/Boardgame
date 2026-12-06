@@ -12,6 +12,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Layout } from './Layout'
 import { MENU } from './menu'
 import { Audit } from './pages/Audit'
+import { DevicesPage } from './pages/devices'
 import { FinancePage } from './pages/finance'
 import { GamesPage } from './pages/games'
 import { AnalyticsPage } from './pages/analytics'
@@ -38,7 +39,8 @@ const PAGES: Record<string, ReactNode> = {
   analytics: <AnalyticsPage />,
   overview: <OverviewPage />,
   'data-quality': <QualityPage />,
-  system: <SystemPage />
+  system: <SystemPage />,
+  devices: <DevicesPage />
 }
 
 const router = createBrowserRouter(

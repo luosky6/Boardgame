@@ -199,6 +199,20 @@ async def lock_open_session(session: AsyncSession, table_id: uuid.UUID) -> uuid.
     return ts.id if ts else None
 
 
+async def open_sessions(
+    session: AsyncSession, table_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """桌位 → 未关闭的桌位会话 ID（只读，不加锁；IOT 影子模式判断用，I0）。"""
+    if not table_ids:
+        return {}
+    rows = await session.execute(
+        select(TableSession.table_id, TableSession.id).where(
+            TableSession.table_id.in_(table_ids), TableSession.status == OPEN
+        )
+    )
+    return dict(rows.tuples().all())
+
+
 async def get_active_seat(session: AsyncSession, user_id: uuid.UUID) -> MySeatOut | None:
     seat = await _my_seat(session, user_id)
     return await _my_seat_out(session, seat) if seat else None

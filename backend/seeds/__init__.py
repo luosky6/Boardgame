@@ -18,6 +18,7 @@ from app.core.auth import Principal
 from app.core.store import current_store_id, store_id_for_code
 from app.dat import service as dat
 from app.iam import service as iam
+from app.iot import service as iot
 from app.mbr import service as mbr
 from app.mbr.schemas import ProductIn
 from app.ops import service as ops
@@ -378,6 +379,8 @@ async def seed_dat(session: AsyncSession) -> list[str]:
     created: list[str] = []
     if await dat.ensure_default_settings(session):
         created.append("config:dat.settings")
+    if await iot.ensure_default_settings(session):
+        created.append("config:iot.settings")
     if n := await dat.ensure_definitions(session):
         created.append(f"metric_definition:{n}")
     return created

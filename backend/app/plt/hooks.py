@@ -28,6 +28,7 @@ EXCEPTION_TEXT = {
     "PAYMENT_MISMATCH": "支付金额不符",
     "PAID_ON_VOID": "作废后到账",
     "RENTAL_OVERDUE": "租借逾期",
+    "DEVICE_OFFLINE": "设备离线",
 }
 # 发群机器人的工单类型（需要人马上过去的）
 BOT_TICKETS = {"CALL", "CHECKOUT_HELP", "TEACH", "RULES"}

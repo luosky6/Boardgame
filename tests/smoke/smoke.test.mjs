@@ -69,8 +69,8 @@ async function siteCookieHeader() {
   return siteCookie
 }
 
-async function api(path, { method = 'GET', token, body } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+async function api(path, { method = 'GET', token, body, extra = {} } = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extra }
   const cookie = await siteCookieHeader()
   if (cookie) headers.Cookie = cookie
   if (token) headers.Authorization = `Bearer ${token}`
@@ -1026,6 +1026,46 @@ test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06
   await admin.page.goto(`${BASE}/admin/rules`)
   await admin.page.getByText('校历', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText('冒烟学期').first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})
+
+test('IoT 影子模式：店长登记设备、区域、端口 → 模拟网关上报 → 标签推断 → 后台 M-14 设备', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const suffix = randomUUID().slice(0, 6).toUpperCase()
+  const made = await api('/api/v1/iot/devices', { method: 'POST', token: mgr, body: { code: `DEV-S${suffix}`, name: '冒烟读写器' } })
+  assert.equal(made.status, 201, JSON.stringify(made.data))
+  const table = (await api('/api/v1/str/tables', { token: mgr })).data[0]
+  const zone = await api('/api/v1/iot/zones', { method: 'POST', token: mgr, body: { code: `Z-S${suffix}`, name: '冒烟区域', kind: 'TABLE', table_id: table.id } })
+  assert.equal(zone.status, 201, JSON.stringify(zone.data))
+  const ports = await api(`/api/v1/iot/devices/${made.data.device.id}/ports`, { method: 'PUT', token: mgr, body: { ports: [{ port: 1, zone_id: zone.data.id }], version: made.data.device.version } })
+  assert.equal(ports.status, 200, JSON.stringify(ports.data))
+  const copy = (await api('/api/v1/gam/copies?status=ON_SHELF&limit=1', { token: mgr })).data[0]
+  const epc = `E2801170000${suffix}0000000`.replace(/[^0-9A-F]/g, '0').slice(0, 24)
+  assert.equal((await api(`/api/v1/gam/copies/${copy.id}/tags`, { method: 'POST', token: mgr, body: { kind: 'UHF', epc } })).status, 201)
+
+  const key = { 'X-Device-Key': made.data.key }
+  const now = Date.now()
+  const observations = [0, 1, 2, 3].map((i) => ({ port: 1, epc, rssi: -50, read_at: new Date(now - i * 200).toISOString() }))
+  const batch = { batch_id: `smoke-${suffix}`, observations }
+  const first = await api('/api/v1/iot/ingest', { method: 'POST', body: batch, extra: key })
+  assert.equal(first.status, 200, JSON.stringify(first.data))
+  assert.equal(first.data.accepted, 4)
+  assert.equal((await api('/api/v1/iot/ingest', { method: 'POST', body: batch, extra: key })).data.replay, true)
+  assert.equal((await api('/api/v1/iot/heartbeat', { method: 'POST', extra: { 'X-Device-Key': 'dk_wrong' } })).status, 401)
+  const tags = (await api('/api/v1/iot/tags', { token: mgr })).data
+  assert.equal(tags.find((t) => t.epc === epc)?.state, 'CANDIDATE')
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/devices`)
+  await admin.page.getByText(`DEV-S${suffix}`).first().waitFor(TIMEOUT)
+  await admin.page.getByText('标签', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText(epc).first().waitFor(TIMEOUT)
+  await admin.page.getByText('设置', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('候选稳定多久确认').first().waitFor(TIMEOUT)
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })

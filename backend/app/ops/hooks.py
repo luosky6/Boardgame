@@ -100,3 +100,15 @@ async def on_rental(session: AsyncSession, event: Event) -> None:
         )
     else:
         await exceptions.resolve(session, "RENTAL_OVERDUE", "RENTAL", rental_id)
+
+
+@subscribe("ops.device", "DEVICE_OFFLINE", "DEVICE_ONLINE")
+async def on_device(session: AsyncSession, event: Event) -> None:
+    """读写器离线打开异常，恢复时自动关闭（IoT I0 spec §7）。"""
+    device_id = uuid.UUID(event.payload["device_id"])
+    if event.event_type == "DEVICE_OFFLINE":
+        await exceptions.raise_case(
+            session, "DEVICE_OFFLINE", "DEVICE", device_id, detail={"code": event.payload["code"]}
+        )
+    else:
+        await exceptions.resolve(session, "DEVICE_OFFLINE", "DEVICE", device_id)

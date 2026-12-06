@@ -7,6 +7,7 @@ from app.core.db import Base
 from app.dat import models as dat_models
 from app.gam import models as gam_models
 from app.iam import models as iam_models
+from app.iot import models as iot_models
 from app.mbr import models as mbr_models
 from app.ops import models as ops_models
 from app.plt import models as plt_models
@@ -26,6 +27,7 @@ SCHEMAS: tuple[str, ...] = (
     rsv_models.SCHEMA,
     ops_models.SCHEMA,
     dat_models.SCHEMA,
+    iot_models.SCHEMA,
 )
 
 metadata = Base.metadata

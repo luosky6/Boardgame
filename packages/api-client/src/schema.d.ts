@@ -1812,6 +1812,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iot/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Devices */
+        get: operations["list_devices_api_v1_iot_devices_get"];
+        put?: never;
+        /**
+         * Create Device
+         * @description 新建设备；上报密钥只在这次返回。
+         */
+        post: operations["create_device_api_v1_iot_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Device */
+        put: operations["update_device_api_v1_iot_devices__device_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/devices/{device_id}/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Ports
+         * @description 整体替换这台设备的端口 → 区域映射。
+         */
+        put: operations["set_ports_api_v1_iot_devices__device_id__ports_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/devices/{device_id}/rotate-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Key */
+        post: operations["rotate_key_api_v1_iot_devices__device_id__rotate_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Heartbeat */
+        post: operations["heartbeat_api_v1_iot_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Batch
+         * @description 网关批量上报观测：同一设备同一批号只处理一次（重放返回第一次的结果）。
+         */
+        post: operations["ingest_batch_api_v1_iot_ingest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_iot_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_iot_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/shadow-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shadow Stats */
+        get: operations["shadow_stats_api_v1_iot_shadow_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggestions */
+        get: operations["list_suggestions_api_v1_iot_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/suggestions/{suggestion_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Suggestion
+         * @description 人工核验后登记在桌（走 GAM 在桌登记）。
+         */
+        post: operations["accept_suggestion_api_v1_iot_suggestions__suggestion_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/suggestions/{suggestion_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Suggestion */
+        post: operations["dismiss_suggestion_api_v1_iot_suggestions__suggestion_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tags
+         * @description 标签推断状态（观测状态，不是业务状态）。
+         */
+        get: operations["list_tags_api_v1_iot_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Zones */
+        get: operations["list_zones_api_v1_iot_zones_get"];
+        put?: never;
+        /** Create Zone */
+        post: operations["create_zone_api_v1_iot_zones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iot/zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Zone */
+        put: operations["update_zone_api_v1_iot_zones__zone_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mbr/admin/memberships/{membership_id}/resume": {
         parameters: {
             query?: never;
@@ -6414,6 +6670,70 @@ export interface components {
             /** Reasons */
             reasons: string[];
         };
+        /** DeviceIn */
+        DeviceIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * DeviceKeyOut
+         * @description 新建或重置密钥时返回一次，之后无法再查看。
+         */
+        DeviceKeyOut: {
+            device: components["schemas"]["DeviceOut"];
+            /** Key */
+            key: string;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Active */
+            active: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Heartbeat At */
+            last_heartbeat_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Name */
+            name: string;
+            /** Online */
+            online: boolean;
+            /** Ports */
+            ports: components["schemas"]["PortOut"][];
+            /** Version */
+            version: number;
+        };
+        /** DeviceUpdate */
+        DeviceUpdate: {
+            /** Active */
+            active: boolean;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** DismissIn */
+        DismissIn: {
+            /**
+             * Misread
+             * @default false
+             */
+            misread: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** EditionIn */
         EditionIn: {
             /** Code */
@@ -6481,6 +6801,20 @@ export interface components {
              * Format: uuid
              */
             seat_id: string;
+        };
+        /** Evidence */
+        Evidence: {
+            /** Avg Rssi */
+            avg_rssi: number;
+            /** Reads */
+            reads: number;
+            /** Zone Code */
+            zone_code: string;
+            /**
+             * Zone Id
+             * Format: uuid
+             */
+            zone_id: string;
         };
         /** ExceptionOut */
         ExceptionOut: {
@@ -6894,6 +7228,28 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["ImportIssue"][];
         };
+        /** IngestIn */
+        IngestIn: {
+            /** Batch Id */
+            batch_id: string;
+            /** Observations */
+            observations: components["schemas"]["ObservationIn"][];
+            /** Sent At */
+            sent_at?: string | null;
+        };
+        /** IngestOut */
+        IngestOut: {
+            /** Accepted */
+            accepted: number;
+            /** Dropped Clock */
+            dropped_clock: number;
+            /** Dropped Port */
+            dropped_port: number;
+            /** Replay */
+            replay: boolean;
+            /** Unknown Tags */
+            unknown_tags: number;
+        };
         /** InspectionCancelIn */
         InspectionCancelIn: {
             /** Reason */
@@ -7022,6 +7378,61 @@ export interface components {
             role_name: string;
             /** Text */
             text: string;
+        };
+        /** IotSettings */
+        IotSettings: {
+            /**
+             * Binding Mode
+             * @default SHADOW
+             * @enum {string}
+             */
+            binding_mode: "OFF" | "SHADOW";
+            /**
+             * Confirm Seconds
+             * @default 20
+             */
+            confirm_seconds: number;
+            /**
+             * Min Reads
+             * @default 3
+             */
+            min_reads: number;
+            /**
+             * Missing Seconds
+             * @default 60
+             */
+            missing_seconds: number;
+            /**
+             * Offline Seconds
+             * @default 120
+             */
+            offline_seconds: number;
+            /**
+             * Retention Days
+             * @default 30
+             */
+            retention_days: number;
+            /**
+             * Rssi Margin
+             * @default 6
+             */
+            rssi_margin: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Suggestion Ttl Minutes
+             * @default 30
+             */
+            suggestion_ttl_minutes: number;
+            /**
+             * Window Seconds
+             * @default 10
+             */
+            window_seconds: number;
         };
         /** JobOut */
         JobOut: {
@@ -7735,6 +8146,20 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ObservationIn */
+        ObservationIn: {
+            /** Epc */
+            epc: string;
+            /** Port */
+            port: number;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Rssi */
+            rssi: number;
+        };
         /** OfflinePaymentIn */
         OfflinePaymentIn: {
             /** Amount Fen */
@@ -8420,6 +8845,35 @@ export interface components {
              * Format: uuid
              */
             title_id: string;
+        };
+        /** PortIn */
+        PortIn: {
+            /** Port */
+            port: number;
+            /**
+             * Zone Id
+             * Format: uuid
+             */
+            zone_id: string;
+        };
+        /** PortOut */
+        PortOut: {
+            /** Port */
+            port: number;
+            /** Zone Code */
+            zone_code: string;
+            /**
+             * Zone Id
+             * Format: uuid
+             */
+            zone_id: string;
+        };
+        /** PortsIn */
+        PortsIn: {
+            /** Ports */
+            ports: components["schemas"]["PortIn"][];
+            /** Version */
+            version: number;
         };
         /**
          * PricingConfig
@@ -10123,6 +10577,23 @@ export interface components {
             /** Timeline */
             timeline?: components["schemas"]["SeatEventOut"][];
         };
+        /** ShadowStats */
+        ShadowStats: {
+            /** Accept Rate */
+            accept_rate: number | null;
+            /** Accepted */
+            accepted: number;
+            /** Dismissed */
+            dismissed: number;
+            /** Expired */
+            expired: number;
+            /** Misread */
+            misread: number;
+            /** Open */
+            open: number;
+            /** Suggested */
+            suggested: number;
+        };
         /** ShelfIn */
         ShelfIn: {
             /** Code */
@@ -10386,6 +10857,50 @@ export interface components {
              */
             valid_to: string;
         };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Close Reason */
+            close_reason: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Misread */
+            misread: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "ACCEPTED" | "DISMISSED" | "EXPIRED";
+            /** Table Code */
+            table_code: string;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /** Title Name */
+            title_name: string;
+            /** Zone Code */
+            zone_code: string;
+        };
         /**
          * SwapIn
          * @description 调换同一桌位会话里两个计费中玩家的绑定。
@@ -10637,6 +11152,36 @@ export interface components {
              * @enum {string}
              */
             status: "ACTIVE" | "REVOKED";
+        };
+        /** TagStateOut */
+        TagStateOut: {
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Epc */
+            epc: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "UNKNOWN" | "CANDIDATE" | "CONFIRMED" | "MISSING" | "UNCERTAIN";
+            /**
+             * State Since
+             * Format: date-time
+             */
+            state_since: string;
+            /** Title Name */
+            title_name: string;
+            /** Zone Code */
+            zone_code: string | null;
         };
         /** TermIn */
         TermIn: {
@@ -11466,6 +12011,58 @@ export interface components {
             teach_titles: components["schemas"]["CountRow"][];
             /** Tickets Done */
             tickets_done: number;
+        };
+        /** ZoneIn */
+        ZoneIn: {
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TABLE" | "SHELF" | "OTHER";
+            /** Name */
+            name: string;
+            /** Shelf Zone Id */
+            shelf_zone_id?: string | null;
+            /** Table Id */
+            table_id?: string | null;
+        };
+        /** ZoneOut */
+        ZoneOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TABLE" | "SHELF" | "OTHER";
+            /** Name */
+            name: string;
+            /** Shelf Zone Id */
+            shelf_zone_id: string | null;
+            /** Table Code */
+            table_code: string | null;
+            /** Table Id */
+            table_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /** ZoneUpdate */
+        ZoneUpdate: {
+            /** Name */
+            name: string;
+            /** Shelf Zone Id */
+            shelf_zone_id?: string | null;
+            /** Table Id */
+            table_id?: string | null;
+            /** Version */
+            version: number;
         };
         /** _CancelIn */
         _CancelIn: {
@@ -15071,6 +15668,530 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_devices_api_v1_iot_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"][];
+                };
+            };
+        };
+    };
+    create_device_api_v1_iot_devices_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_device_api_v1_iot_devices__device_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_ports_api_v1_iot_devices__device_id__ports_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_key_api_v1_iot_devices__device_id__rotate_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heartbeat_api_v1_iot_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Device-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingest_batch_api_v1_iot_ingest_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Device-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_iot_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IotSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_iot_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IotSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IotSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shadow_stats_api_v1_iot_shadow_stats_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggestions_api_v1_iot_suggestions_get: {
+        parameters: {
+            query?: {
+                status?: ("OPEN" | "ACCEPTED" | "DISMISSED" | "EXPIRED") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_suggestion_api_v1_iot_suggestions__suggestion_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_suggestion_api_v1_iot_suggestions__suggestion_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_v1_iot_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagStateOut"][];
+                };
+            };
+        };
+    };
+    list_zones_api_v1_iot_zones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"][];
+                };
+            };
+        };
+    };
+    create_zone_api_v1_iot_zones_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_zone_api_v1_iot_zones__zone_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
                 };
             };
             /** @description Validation Error */

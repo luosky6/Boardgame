@@ -13,7 +13,8 @@ const EXCEPTION_TYPE: Record<string, string> = {
   OVERTIME_SEAT: '超时未结账',
   PAYMENT_MISMATCH: '支付金额不符',
   PAID_ON_VOID: '作废后到账',
-  RENTAL_OVERDUE: '租借逾期'
+  RENTAL_OVERDUE: '租借逾期',
+  DEVICE_OFFLINE: '设备离线'
 }
 const UNMET: Record<string, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', OTHER: '其他' }
 

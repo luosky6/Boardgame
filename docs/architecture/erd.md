@@ -156,7 +156,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `checklist_run` | store_id, template_id, business_day, name, kind, items(jsonb 快照), created_at | S8b。唯一 (template_id, business_day)；第一次勾选时创建并快照条目，当天改模板不影响已开始的执行 |
 | `checklist_run_item` | run_id, item_key, done, note(≤100), staff_id, updated_at | S8b。唯一 (run_id, item_key)；可以取消勾选，记录最后一次操作人 |
 | `shift_handover` | store_id, status(PENDING/ACKNOWLEDGED/CANCELLED), from_staff_id, to_staff_id, note(≤200), summary(jsonb：未完成工单、打开的异常、没勾的检查项快照), created_at, closed_at | S8b。部分唯一 (store_id) WHERE PENDING（全店同时一条待接班）。`shift` 未建：不排班、不打卡 |
-| `exception_case` | store_id, type(DEBT/BAD_DEBT/OVERTIME_SEAT/PAYMENT_MISMATCH/PAID_ON_VOID/RENTAL_OVERDUE（S12b）；以后 DEVICE_OFFLINE), status(OPEN/RESOLVED/DISMISSED), ref_type, ref_id, table_id, amount_fen, detail(jsonb), opened_at, closed_at, close_reason, closed_by_staff_id | S8a 已实现。唯一 (type, ref_type, ref_id) WHERE OPEN；RESOLVED = 事件自动关闭，DISMISSED = 手工关闭（必填原因、审计） |
+| `exception_case` | store_id, type(DEBT/BAD_DEBT/OVERTIME_SEAT/PAYMENT_MISMATCH/PAID_ON_VOID/RENTAL_OVERDUE（S12b）/DEVICE_OFFLINE（I0，ref_type DEVICE）), status(OPEN/RESOLVED/DISMISSED), ref_type, ref_id, table_id, amount_fen, detail(jsonb), opened_at, closed_at, close_reason, closed_by_staff_id | S8a 已实现。唯一 (type, ref_type, ref_id) WHERE OPEN；RESOLVED = 事件自动关闭，DISMISSED = 手工关闭（必填原因、审计） |
 | `unmet_demand` | store_id, kind(TABLE_FULL/GAME_UNAVAILABLE/OTHER), source(STAFF/USER), business_day, party_size, title_id, note(≤100), staff_id, user_id, created_at | S8b。部分唯一 (user_id, title_id, business_day) WHERE source='USER'（顾客"想玩"同人同作品同营业日一条）；user_id 只用于去重，不对外显示 |
 | `churn_record` | store_id, business_day, reason（取自 `ops.settings.churn_reasons`）, note(≤100), staff_id, created_at | S8b。不关联顾客；店员 10 分钟内可删自己的 |
 | `staff_work_log` | — | S8b 未建：工作记录由工单、勾选、交接班实时汇总（`/ops/work`），没有手工工时 |
@@ -192,9 +192,19 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `weather_day` | store_id, day, kind（SUNNY/CLOUDY/RAIN/SNOW/OTHER）, temp_high, temp_low（整数 ℃，可空）, precipitation, source（MANUAL/IMPORT/ADAPTER）, updated_by, updated_at | S13d（迁移 0038）。唯一 (store_id, day)；适配器不覆盖手工和导入的记录。节假日不另存，读 TXN 的 `holiday` |
 | `school_period` | store_id, name, kind（TERM/EXAM/VACATION）, start_day, end_day（含）, created_at, version | S13d。同类型不重叠、假期不与上课考试周重叠（服务层在门店咨询锁内检查）；允许删除 |
 
-## 11. IOT（独立轨道，届时补充）
+## 11. IOT（I0 模拟输入与影子模式，迁移 0039）
 
-iot_device, antenna_port, read_zone, device_config_version, rfid_observation, location_estimate, device_health_event。
+| 表 | 主要字段 | 说明 |
+|---|---|---|
+| `device` | store_id, code, name, active, key_hash（SHA-256，明文密钥只在新建 / 换密钥时返回一次）, last_heartbeat_at, last_seen_at, offline, created_at, version | 唯一 (store_id, code)、唯一 key_hash；`offline` 只用来去重离线事件 |
+| `read_zone` | store_id, code, name, kind（TABLE/SHELF/OTHER）, table_id（TABLE 必填）, shelf_zone_id, created_at, version | 唯一 (store_id, code)；桌、货架只存 ID，校验走 STR 公开接口 |
+| `antenna_port` | (device_id, port) 主键, zone_id | 整体替换；没配置的端口读数丢弃计数 |
+| `ingest_batch` | (device_id, batch_id) 主键, received_at, result（jsonb 计数） | 上报幂等：重放返回第一次的结果 |
+| `observation` | id（bigint）, store_id, device_id, port, zone_id, epc, rssi, read_at, received_at | 原始读数，保留 `retention_days`（默认 30）天由定时任务删除；不做聚合存储 |
+| `tag_state` | (store_id, epc) 主键, copy_id, state（UNKNOWN/CANDIDATE/CONFIRMED/MISSING/UNCERTAIN）, state_since, candidate_zone_id, candidate_since, confirmed_zone_id, confirmed_at, last_seen_at, evidence（jsonb）, updated_at | 只为已登记为 UHF 凭证的 EPC 建；只是观测，不改业务状态 |
+| `suggestion` | store_id, copy_id, epc, zone_id, table_id, table_session_id, status（OPEN/ACCEPTED/DISMISSED/EXPIRED）, evidence, created_at, closed_at, close_reason, closed_by, misread | 部分唯一 (copy_id) WHERE OPEN；登记走 GAM 在桌登记 |
+
+未建：`device_config_version`（阈值放在版本化配置 `iot.settings`）、`location_estimate`（即 `tag_state`）、`device_health_event`（离线走 OPS 异常与事件）。
 
 ## 12. 关键约束汇总
 
