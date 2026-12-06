@@ -86,6 +86,7 @@ async def _money(session: AsyncSession, first: date, last: date) -> Money:
     return Money(
         report=t,
         discounts=t.member_discount_fen
+        + t.promotion_discount_fen
         + t.wallet_discount_fen
         + t.adjustment_fen
         + t.wallet_bonus_fen

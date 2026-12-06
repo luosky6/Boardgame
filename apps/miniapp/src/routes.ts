@@ -13,6 +13,8 @@ export const ROUTES = {
     C13Bills: '/customer/C13Bills/index',
     /** 个人数据与报告（S9b）：`?period=` 为某一期报告 */
     C14Data: '/customer/C14Data/index',
+    /** 我的优惠券（S10a） */
+    C16Coupons: '/customer/C16Coupons/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',

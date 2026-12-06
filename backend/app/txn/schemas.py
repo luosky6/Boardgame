@@ -158,6 +158,17 @@ class PayLineOut(BaseModel):
     amount_fen: int
 
 
+class PayCouponOption(BaseModel):
+    """支付页可选的券：在这张订单上能减多少（0 = 用不了）。"""
+
+    id: uuid.UUID
+    name: str
+    kind: str
+    expires_at: datetime
+    off_fen: int
+    current: bool
+
+
 class PayOrderOut(BaseModel):
     """C-07：订单公开视图。只含访客编号、分钟、金额，不含其他人的身份。"""
 
@@ -175,6 +186,8 @@ class PayOrderOut(BaseModel):
     expired: bool
     lines: list[PayLineOut]
     server_time: datetime
+    coupon_changeable: bool = False  # 能否在这里换券（S10a spec §4.2）
+    coupons: list[PayCouponOption] = Field(default_factory=list)
 
 
 class PayInitOut(BaseModel):
@@ -532,6 +545,7 @@ class DailyReport(BaseModel):
     seat_time_fen: int = 0
     product_fen: int = 0
     member_discount_fen: int = 0  # REDEMPTION + MEMBER_DISCOUNT（≤ 0）
+    promotion_discount_fen: int = 0  # PROMOTION + COUPON（≤ 0，S10a）
     wallet_discount_fen: int = 0  # ≤ 0
     adjustment_fen: int = 0  # ≤ 0
     wallet_bonus_fen: int = 0  # 储值赠送抵扣（≤ 0）
@@ -558,3 +572,91 @@ class DailyReportOut(BaseModel):
     wallet_principal_fen: int  # 全店当前储值余额
     wallet_bonus_fen: int
     debt_outstanding_fen: int  # 全店当前欠款余额
+
+
+# ---------- 自动优惠与优惠券（S10a） ----------
+
+
+class PromotionIn(BaseModel):
+    """config 按种类校验（txn/promotions.py 的各 Config 模型）。"""
+
+    kind: Literal["TIME_DISCOUNT", "PACKAGE", "NEW_CUSTOMER"]
+    name: ShortName
+    stackable: bool = False
+    active: bool = True
+    config: dict[str, Any]
+    valid_from: date | None = None
+    valid_to: date | None = None
+
+
+class PromotionUpdate(PromotionIn):
+    version: int
+
+
+class PromotionOut(_Out):
+    id: uuid.UUID
+    kind: str
+    name: str
+    stackable: bool
+    active: bool
+    config: dict[str, Any]
+    valid_from: date | None
+    valid_to: date | None
+    version: int
+    updated_at: datetime
+
+
+class CouponTemplateIn(BaseModel):
+    kind: Literal["AMOUNT_OFF", "PERCENT_OFF", "HOURS"]
+    name: ShortName
+    config: dict[str, Any]
+    valid_days: Annotated[int, Field(strict=True, ge=1, le=365)]
+    stackable: bool = False
+    active: bool = True
+
+
+class CouponTemplateUpdate(CouponTemplateIn):
+    version: int
+
+
+class CouponTemplateOut(_Out):
+    id: uuid.UUID
+    kind: str
+    name: str
+    config: dict[str, Any]
+    valid_days: int
+    stackable: bool
+    active: bool
+    version: int
+
+
+class CouponIssueIn(BaseModel):
+    template_id: uuid.UUID
+    user_code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=20)]
+    count: Annotated[int, Field(strict=True, ge=1, le=10)] = 1
+    reason: Desc | None = None
+
+
+class CouponOut(_Out):
+    id: uuid.UUID
+    template_id: uuid.UUID
+    template_version: int
+    kind: str
+    name: str
+    config: dict[str, Any]
+    stackable: bool
+    status: str
+    expired: bool = False
+    issued_at: datetime
+    expires_at: datetime
+    order_id: uuid.UUID | None
+    used_at: datetime | None
+
+
+class AdminCouponOut(CouponOut):
+    user_id: uuid.UUID
+    reason: str | None
+
+
+class CouponApplyIn(BaseModel):
+    coupon_id: uuid.UUID | None = None  # 空 = 不用券

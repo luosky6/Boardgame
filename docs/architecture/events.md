@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件；S7a 预约与押金事件；S8a 工单与异常事件；S8b 交接班事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件；S7a 预约与押金事件；S8a 工单与异常事件；S8b 交接班事件；S10a 优惠券事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -99,6 +99,9 @@
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
 | `VOUCHER_REVERSED` | redemption_id, order_id, refund_id | — |
+| `COUPON_ISSUED` | template_id, coupon_ids, user_id | —（S10a；原因记审计） |
+| `COUPON_APPLIED` | order_id, coupon_id, old_coupon_id, total_fen | —（S10a；顾客在 C-07 换券 / 不用券） |
+| `COUPON_USED` | coupon_id, order_id | —（S10a；订单付清时） |
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
 | `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
 | `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | —（会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅） |

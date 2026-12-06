@@ -5,6 +5,7 @@ export type Order = components['schemas']['OrderOut']
 export type OrderBrief = components['schemas']['OrderBrief']
 export type UserDebts = components['schemas']['UserDebtsOut']
 export type PayOrder = components['schemas']['PayOrderOut']
+export type Coupon = components['schemas']['CouponOut']
 export type PayInit = components['schemas']['PayInitOut']
 export type PaymentStatus = components['schemas']['PaymentStatusOut']
 export type AdjustKind = 'DISCOUNT' | 'ROUND_OFF' | 'WAIVE'
@@ -32,6 +33,9 @@ export const txn = {
   myOrder: (id: string) => call<Order>(`${API}/me/orders/${id}`),
   payView: (code: string) => call<PayOrder>(`${API}/pay/${encodeURIComponent(code)}`),
   payWechat: (code: string) => call<PayInit>(`${API}/pay/${encodeURIComponent(code)}/wechat`, { method: 'POST' }),
+  payCoupon: (code: string, couponId: string | null) =>
+    call<PayOrder>(`${API}/pay/${encodeURIComponent(code)}/coupon`, { method: 'POST', body: { coupon_id: couponId } }),
+  myCoupons: () => call<Coupon[]>(`${API}/me/coupons`),
   payWallet: (code: string) => call<PayOrder>(`${API}/pay/${encodeURIComponent(code)}/wallet`, { method: 'POST' }),
   payment: (id: string) => call<PaymentStatus>(`${API}/payments/${id}`),
   // 会员卡、充值订单（顾客为自己下单；店员代下时带 userId）

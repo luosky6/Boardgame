@@ -6,7 +6,7 @@
 
 import logging
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -25,21 +25,32 @@ from app.txn.models import (
     CLOSED,
     CONFIRMED,
     INITIATED,
+    LINE_COUPON,
     LINE_SEAT_TIME,
     OUTSTANDING,
+    QUOTED,
+    SRC_CHECKOUT,
     SRC_TOPUP,
     WECHAT,
     OrderLine,
     Payment,
     SalesOrder,
 )
-from app.txn.schemas import PayInitOut, PayLineOut, PaymentStatusOut, PayOrderOut
-from app.txn.service import sales
+from app.txn.schemas import (
+    PayCouponOption,
+    PayInitOut,
+    PayLineOut,
+    PaymentStatusOut,
+    PayOrderOut,
+)
+from app.txn.service import coupons, sales
 from app.txn.service.orders import (
     apply_payment,
     ensure_payable,
+    has_initiated_payment,
     is_expired,
     load_order,
+    mark_paid,
     wallet_cap,
     wallet_price,
 )
@@ -68,12 +79,18 @@ async def _order_by_code(
 
 async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> PayOrderOut:
     order = await _order_by_code(session, pay_code, user)
-    lines = (
-        await session.execute(
-            select(OrderLine).where(OrderLine.order_id == order.id).order_by(OrderLine.seq)
-        )
-    ).scalars()
+    lines = list(
+        (
+            await session.execute(
+                select(OrderLine).where(OrderLine.order_id == order.id).order_by(OrderLine.seq)
+            )
+        ).scalars()
+    )
+    live = coupons.live_coupon_lines(lines)
     now = clock.now()
+    assert user.user_id is not None
+    changeable = await _coupon_changeable(session, order, now)
+    options = await _coupon_options(session, order, lines, user.user_id, now) if changeable else []
     _, wallet_fen = await wallet_price(session, order)
     cap = await wallet_cap(session, order)
     assert user.user_id is not None
@@ -99,9 +116,61 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
                 amount_fen=x.amount_fen,
             )
             for x in lines
+            if x.kind != LINE_COUPON or x in live  # 换掉的券和冲回行不显示
         ],
         server_time=now,
+        coupon_changeable=changeable,
+        coupons=options,
     )
+
+
+async def _coupon_changeable(session: AsyncSession, order: SalesOrder, now: datetime) -> bool:
+    return (
+        order.source_type == SRC_CHECKOUT
+        and order.status == QUOTED
+        and not is_expired(order, now)
+        and order.paid_fen == 0
+        and not await has_initiated_payment(session, order.id)
+    )
+
+
+async def _coupon_options(
+    session: AsyncSession,
+    order: SalesOrder,
+    lines: list[OrderLine],
+    user_id: uuid.UUID,
+    now: datetime,
+) -> list[PayCouponOption]:
+    """当前用的券（若是自己的）+ 我可用的券，各自在这张订单上能减多少。"""
+    seats = coupons.coupon_seats(lines)
+    current = await coupons.current_coupon(session, order.id)
+    mine = [current] if current is not None and current.user_id == user_id else []
+    mine += await coupons.usable_coupons(session, user_id, now)
+    return [
+        PayCouponOption(
+            id=c.id,
+            name=c.name,
+            kind=c.kind,
+            expires_at=c.expires_at,
+            off_fen=sum(coupons.cuts_for(c, seats).values()),
+            current=current is not None and c.id == current.id,
+        )
+        for c in mine
+    ]
+
+
+async def apply_coupon(
+    session: AsyncSession, pay_code: str, coupon_id: uuid.UUID | None, *, user: Principal
+) -> PayOrderOut:
+    """C-07：换券 / 不用券（S10a spec §4.2）。只在报价中、未过期、没有付款时可以换。"""
+    assert user.user_id is not None
+    order = await _order_by_code(session, pay_code, user, lock=True)
+    if not await _coupon_changeable(session, order, clock.now()):
+        raise Conflict("TXN_COUPON_LOCKED_ORDER", "这张订单现在不能换券")
+    await coupons.change(session, order, coupon_id, user_id=user.user_id, actor=user)
+    if order.total_fen == 0:
+        await mark_paid(session, order, actor=user)
+    return await pay_view(session, pay_code, user=user)
 
 
 async def pay_wallet(session: AsyncSession, pay_code: str, *, user: Principal) -> PayOrderOut:

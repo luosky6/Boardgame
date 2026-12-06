@@ -12,24 +12,29 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
+from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.mbr import service as mbr
 from app.plt.service import audit, config
 from app.txn.models import (
     LINE_MEMBERSHIP,
     LINE_REDEMPTION,
+    LINE_SEAT_TIME,
     LINE_TOPUP,
     SRC_MEMBERSHIP,
     SRC_TOPUP,
     TIME_SOURCES,
+    FirstTimeOrder,
     OrderLine,
     SalesOrder,
 )
 from app.txn.pricing import SeatFee, benefit_amount
+from app.txn.service import coupons
 
 MEMBER_PRICING_KEY = "txn.member_pricing"
 
@@ -227,3 +232,28 @@ async def on_paid(session: AsyncSession, order: SalesOrder, *, actor: Principal)
         ]
         if items:
             await mbr.record_redemptions(session, order.id, items, actor=actor)
+        await coupons.use(session, order, actor=actor)
+        await _mark_first_time(session, order, lines)
+
+
+async def _mark_first_time(
+    session: AsyncSession, order: SalesOrder, lines: list[OrderLine]
+) -> None:
+    """时长费订单付清：订单里绑定了用户的玩家不再是新客（S10a spec §3.1）。幂等。"""
+    users = {
+        str(x.snapshot["user_id"])
+        for x in lines
+        if x.kind == LINE_SEAT_TIME and x.snapshot.get("user_id")
+    }
+    for u in sorted(users):
+        await session.execute(
+            pg_insert(FirstTimeOrder)
+            .values(
+                id=new_id(),
+                store_id=order.store_id,
+                user_id=uuid.UUID(u),
+                order_id=order.id,
+                paid_at=order.paid_at or clock.now(),
+            )
+            .on_conflict_do_nothing(constraint="uq_first_time_order_user")
+        )

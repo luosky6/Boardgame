@@ -18,8 +18,10 @@ from app.str import service as store
 from app.txn.models import (
     CONFIRMED,
     LINE_ADJUSTMENT,
+    LINE_COUPON,
     LINE_MEMBER_DISCOUNT,
     LINE_PRODUCT,
+    LINE_PROMOTION,
     LINE_REDEMPTION,
     LINE_SEAT_TIME,
     LINE_WALLET_DISCOUNT,
@@ -49,6 +51,8 @@ _LINE_FIELD = {
     LINE_PRODUCT: "product_fen",
     LINE_REDEMPTION: "member_discount_fen",
     LINE_MEMBER_DISCOUNT: "member_discount_fen",
+    LINE_PROMOTION: "promotion_discount_fen",
+    LINE_COUPON: "promotion_discount_fen",
     LINE_WALLET_DISCOUNT: "wallet_discount_fen",
     LINE_ADJUSTMENT: "adjustment_fen",
 }
@@ -56,6 +60,7 @@ _REVENUE_FIELDS = (
     "seat_time_fen",
     "product_fen",
     "member_discount_fen",
+    "promotion_discount_fen",
     "wallet_discount_fen",
     "adjustment_fen",
     "wallet_bonus_fen",

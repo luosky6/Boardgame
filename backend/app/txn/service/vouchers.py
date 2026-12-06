@@ -18,7 +18,6 @@ from app.plt.service import audit, events
 from app.txn.models import (
     CONFIRMED,
     FIXED_AMOUNT,
-    LINE_REDEMPTION,
     LINE_SEAT_TIME,
     REDEEMED,
     SRC_CHECKOUT,
@@ -32,6 +31,7 @@ from app.txn.models import (
     VoucherType,
 )
 from app.txn.schemas import OrderOut, VoucherRedeemIn
+from app.txn.service import coupons
 from app.txn.service.orders import (
     apply_payment,
     ensure_payable,
@@ -63,11 +63,7 @@ async def _hours_cover(
     seat_line = next((x for x in lines if x.kind == LINE_SEAT_TIME and x.ref_id == seat_id), None)
     if seat_line is None:
         raise AppError("TXN_VOUCHER_SEAT_INVALID", "这张订单里没有这个玩家的时长费")
-    net = seat_line.amount_fen + sum(
-        x.amount_fen
-        for x in lines
-        if x.kind == LINE_REDEMPTION and x.snapshot.get("seat_id") == str(seat_id)
-    )
+    net = coupons.seat_nets(lines)[seat_id].net_fen  # 扣掉会员权益、自动优惠、券（S10a）
     minutes = seat_line.minutes or 0
     if minutes <= hours * 60:
         return max(net, 0)
