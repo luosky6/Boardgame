@@ -24,7 +24,7 @@ from app.dat.schemas import (
     TrackIn,
     TrackOut,
 )
-from app.plt.service import config
+from app.plt.service import audit, config
 from app.str import service as str_service
 
 log = logging.getLogger(__name__)
@@ -44,6 +44,29 @@ FORBIDDEN_KEYS = frozenset(
 async def get_settings(session: AsyncSession) -> DatSettings:
     value = await config.get(session, SETTINGS_KEY)
     return DatSettings.model_validate(value) if value else DatSettings()
+
+
+async def put_settings(
+    session: AsyncSession, data: DatSettings, *, actor: Principal
+) -> DatSettings:
+    before = await get_settings(session)
+    await config.publish(
+        session,
+        SETTINGS_KEY,
+        data.model_dump(mode="json"),
+        effective_from=clock.now(),
+        store_id=current_store_id(),
+    )
+    await audit.record(
+        session,
+        actor=actor,
+        action="dat.settings",
+        target_type="config",
+        target_id=SETTINGS_KEY,
+        before=before.model_dump(mode="json"),
+        after=data.model_dump(mode="json"),
+    )
+    return data
 
 
 async def ensure_default_settings(session: AsyncSession) -> bool:

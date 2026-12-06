@@ -69,7 +69,7 @@
 | `plt.config.manage` | 规则配置中心 | ✗ ◐ | |
 | `plt.audit.view` | 审计日志 | ✗ ◐ | |
 | `dat.report.view` | 店铺状况（M-01）、运营分析（M-02：登记、埋点、指标字典），S9a | ✗ ◐ | |
-| `dat.export` | 数据导出 | ✗ ◐ | |
+| `dat.export` | 数据导出 | ✗ ◐ | S9c：M-13 导出 CSV、查看备份列表；每次导出写审计 |
 
 ## 4. 注意
 

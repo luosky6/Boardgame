@@ -171,3 +171,40 @@ async def title_profiles(
         tid: TitleProfile(tid, name, diff, tuple(mech.get(tid, [])))
         for tid, name, diff in titles.all()
     }
+
+
+@dataclass(frozen=True)
+class PlacementRow:
+    table_session_id: uuid.UUID
+    title_name: str
+    copy_code: str
+    placed_at: datetime
+    ended_at: datetime | None
+    end_reason: str | None
+
+
+async def placement_export_rows(
+    session: AsyncSession, t0: datetime, t1: datetime
+) -> list[PlacementRow]:
+    """导出用（S9c）：开始时间落在 [t0, t1) 的全部在桌记录，含结束原因（修正类也给出）。"""
+    rows = await session.execute(
+        select(
+            TablePlacement.table_session_id,
+            GameTitle.name,
+            Asset.code,
+            TablePlacement.placed_at,
+            TablePlacement.ended_at,
+            TablePlacement.end_reason,
+        )
+        .join(GameCopy, GameCopy.asset_id == TablePlacement.copy_id)
+        .join(Asset, Asset.id == GameCopy.asset_id)
+        .join(GameEdition, GameEdition.id == GameCopy.edition_id)
+        .join(GameTitle, GameTitle.id == GameEdition.title_id)
+        .where(
+            TablePlacement.store_id == current_store_id(),
+            TablePlacement.placed_at >= t0,
+            TablePlacement.placed_at < t1,
+        )
+        .order_by(TablePlacement.placed_at)
+    )
+    return [PlacementRow(*r) for r in rows.all()]

@@ -703,3 +703,23 @@ test('个人数据：顾客 C-11 进入 C-14 → 统计与报告列表', async (
   assert.deepEqual(c.errors, [])
   await c.close()
 })
+
+test('数据质量与导出：后台 M-11 覆盖率和质量问题；M-13 导出玩家明细 CSV、备份列表', async () => {
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/data-quality`)
+  for (const text of ['每日采集覆盖率', '质量问题', '检查阈值']) {
+    await admin.page.getByText(text).first().waitFor(TIMEOUT)
+  }
+  await admin.page.goto(`${BASE}/admin/system`)
+  await admin.page.getByText('数据库备份').first().waitFor(TIMEOUT)
+  const res = admin.page.waitForResponse((r) => r.url().includes('/api/v1/dat/exports/seats'), TIMEOUT)
+  await admin.page.getByText('导出 CSV').first().click(TIMEOUT)
+  const r = await res
+  assert.equal(r.status(), 200)
+  assert.ok((await r.text()).includes('营业日,桌号'))
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})

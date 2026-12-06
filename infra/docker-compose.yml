@@ -36,6 +36,12 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${WEB_PORT:-8080}}
       ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-12}
       APP_SESSION_DAYS: ${APP_SESSION_DAYS:-30}
+      BACKUP_DIR: /backups
+    # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组
+    volumes:
+      - ${BACKUP_HOST_DIR:-../backups}:/backups:ro
+    group_add:
+      - "${BACKUP_GID:-1000}"
     depends_on:
       db:
         condition: service_healthy
@@ -54,6 +60,27 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  # 自动备份（S9c，DAT-06）：make up 通过 --profile backup 启动；冒烟等临时环境不启动
+  backup:
+    image: postgres:18
+    profiles: ["backup"]
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-boardgame}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-boardgame}
+      PGDATABASE: ${POSTGRES_DB:-boardgame}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ${BACKUP_HOST_DIR:-../backups}:/backups
+      - ./backup/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["sh", "/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:

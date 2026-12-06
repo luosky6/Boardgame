@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口；S9c 质量与导出接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -174,3 +174,12 @@ S9b 个人数据（顾客只能看自己的）另用：
 | IAM | `companion_profiles(user_ids)`（只返回开启同伴可见且未注销的）、`deleted_user_ids(user_ids)` | 常一起玩的人；报告任务跳过已注销用户 |
 
 DAT 订阅 `USER_DELETED`，删除该用户的报告快照。
+
+S9c 数据质量与导出另用（只读，不含个人资料）：
+
+| 模块 | 接口 | 用途 |
+|---|---|---|
+| PLT | `stats.failed_events()`、`stats.failing_jobs()`（只给任务名）、`stats.event_export_rows(t0, t1)` | 质量问题、业务事件导出 |
+| TXN | `stat_orders(first, last)` | 订单导出 |
+| GAM | `placement_export_rows(t0, t1)` | 在桌记录导出 |
+| SES / STR | 已有的 `stat_seats`、`stat_table_sessions`、`list_tables` | 每日覆盖率、玩家明细导出 |

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# 从备份恢复数据库（S9c spec §5，DAT-06、AC-18）。
+#
+#   scripts/restore.sh <备份文件>               恢复到临时库 <库名>_restore（先删再建），不碰正在用的库
+#   scripts/restore.sh <备份文件> --into-live   覆盖正在用的库：先输入库名确认，自动先做一次备份，
+#                                               停后端 → pg_restore --clean → 启后端
+#
+# 用 Compose 里 db 容器自带的 pg_restore；没有 docker 组权限时 DOCKER="sudo docker"。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
+FILE="${1:-}"
+MODE="${2:-}"
+if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then
+  echo "用法：scripts/restore.sh <备份文件> [--into-live]" >&2
+  exit 2
+fi
+
+DB_USER="${POSTGRES_USER:-boardgame}"
+DB_NAME="${POSTGRES_DB:-boardgame}"
+DOCKER="${DOCKER:-docker}"
+COMPOSE="$DOCKER compose -f infra/docker-compose.yml --env-file .env"
+psql_db() { $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d postgres -q -c "$1"; }
+
+# 先确认文件是有效的备份
+$COMPOSE exec -T db pg_restore --list <"$FILE" >/dev/null
+
+if [ "$MODE" = "--into-live" ]; then
+  echo "将用 $(basename "$FILE") 覆盖正在使用的库 $DB_NAME，当前数据会被替换。"
+  read -r -p "确认请输入库名 $DB_NAME：" answer
+  if [ "$answer" != "$DB_NAME" ]; then
+    echo "已取消" >&2
+    exit 1
+  fi
+  ./scripts/backup.sh
+  $COMPOSE stop backend
+  $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --single-transaction <"$FILE"
+  $COMPOSE start backend
+  echo "已恢复到 $DB_NAME"
+  exit 0
+fi
+if [ -n "$MODE" ]; then
+  echo "未知参数：$MODE" >&2
+  exit 2
+fi
+
+TARGET="${RESTORE_DB:-${DB_NAME}_restore}"
+if [ "$TARGET" = "$DB_NAME" ]; then
+  echo "临时库不能和正在用的库同名" >&2
+  exit 2
+fi
+psql_db "DROP DATABASE IF EXISTS \"$TARGET\" WITH (FORCE)"
+psql_db "CREATE DATABASE \"$TARGET\" OWNER \"$DB_USER\""
+$COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$TARGET" --no-owner --single-transaction <"$FILE"
+echo "已恢复到临时库 $TARGET"

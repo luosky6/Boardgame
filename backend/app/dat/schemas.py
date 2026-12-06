@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.txn.service import DailyReport
 
@@ -193,6 +193,10 @@ class AnalyticsOut(BaseModel):
 
 class DatSettings(BaseModel):
     analytics_retention_months: int = Field(default=13, ge=1, le=60)
+    # 数据质量阈值（S9c spec §3.3）
+    long_seat_hours: int = Field(default=12, ge=1, le=72)
+    skew_alert_ratio: float = Field(default=0.05, gt=0, le=1)
+    backup_stale_hours: int = Field(default=36, ge=1, le=24 * 30)
 
 
 # ---------- 个人数据（S9b） ----------
@@ -260,3 +264,68 @@ class ReportBrief(BaseModel):
 
 class ReportOut(ReportBrief):
     stats: PersonalStats
+
+
+# ---------- 数据质量、导出、备份（S9c） ----------
+
+QualityKind = Literal[
+    "LONG_SEAT", "OPEN_PAST_DAY", "EVENT_FAILED", "JOB_FAILING", "TRACK_SKEW", "BACKUP_STALE"
+]
+IssueStatus = Literal["OPEN", "RESOLVED", "IGNORED"]
+ExportKind = Literal["seats", "orders", "placements", "events"]
+
+
+class QualityDay(BaseModel):
+    day: date
+    seats: int
+    bind_rate: float | None
+    correction_rate: float | None
+    open_seats: int  # 还没有计费截止的玩家
+    table_sessions: int
+    placement_coverage: float | None
+    track_events: int
+    skew_rate: float | None
+    open_issues: int
+
+
+class QualityDaily(BaseModel):
+    start: date
+    end: date
+    days: list[QualityDay]
+
+
+class QualityIssueOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    kind: QualityKind
+    ref_type: str
+    ref_id: str
+    business_day: date | None
+    detail: dict[str, Any]
+    status: IssueStatus
+    first_seen_at: datetime
+    last_seen_at: datetime
+    resolved_at: datetime | None
+    ignore_reason: str | None
+
+
+class IgnoreIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class ScanOut(BaseModel):
+    opened: int
+    resolved: int
+
+
+class BackupFile(BaseModel):
+    name: str
+    size: int
+    modified_at: datetime
+
+
+class BackupsOut(BaseModel):
+    configured: bool
+    files: list[BackupFile]
+    stale_hours: int
