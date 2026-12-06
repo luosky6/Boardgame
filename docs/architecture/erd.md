@@ -172,7 +172,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `analytics_daily` | store_id, business_day, app, event_name, page_id（空串 = 无页面）, events, clients, updated_at | S9a。唯一 (store_id, business_day, app, event_name, page_id) |
 | `business_event` | — | S9a 未建：领域事件长期保存在 PLT outbox，不复制 |
 | `daily_metric` | — | S9a 未建：店铺状况实时计算，变慢时再加预计算（不改接口） |
-| `personal_report` | user_id, period, content | 顾客月度 / 年度报告快照；注销时删除（S9b） |
+| `personal_report` | store_id, user_id, period（YYYY-MM 或 YYYY）, kind（MONTH / YEAR）, content（jsonb，统计快照 + 生成时可见的同伴 user_id 与次数）, generated_at | S9b。唯一 (user_id, period)；注销时删除；同伴展示时再按当前可见设置过滤 |
 | `data_quality_issue` | — | 数据质量问题（S9b） |
 | `acquisition_channel` / `marketing_campaign` | — | 渠道码、营销活动（S13） |
 | `external_context` | — | 天气、节假日、校历（S13） |

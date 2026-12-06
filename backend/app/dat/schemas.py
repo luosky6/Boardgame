@@ -193,3 +193,70 @@ class AnalyticsOut(BaseModel):
 
 class DatSettings(BaseModel):
     analytics_retention_months: int = Field(default=13, ge=1, le=60)
+
+
+# ---------- 个人数据（S9b） ----------
+
+Slot = Literal["MORNING", "AFTERNOON", "EVENING", "NIGHT"]
+
+
+class MonthPoint(BaseModel):
+    month: str  # YYYY-MM
+    minutes: int
+    visits: int
+
+
+class SlotCount(BaseModel):
+    weekday: int  # 0 = 周一
+    slot: Slot  # 上午 6–12、下午 12–18、晚上 18–24、深夜 0–6
+    count: int
+
+
+class PlayedTitle(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    times: int
+    last_day: date
+
+
+class MechanicCount(BaseModel):
+    name: str
+    count: int
+
+
+class Companion(BaseModel):
+    nickname: str
+    avatar_url: str | None
+    times: int  # 共同的桌位会话数
+
+
+class CompanionRaw(BaseModel):
+    user_id: uuid.UUID
+    times: int
+
+
+class PersonalStats(BaseModel):
+    first: date | None  # 统计区间（营业日）；全部时为空
+    last: date | None
+    total_minutes: int
+    visits: int
+    visit_days: int
+    first_visit: date | None
+    playing_now: bool
+    months: list[MonthPoint]
+    top_slot: SlotCount | None
+    slots: list[SlotCount]
+    titles: list[PlayedTitle]
+    mechanics: list[MechanicCount]
+    avg_difficulty: float | None
+    companions: list[Companion]
+
+
+class ReportBrief(BaseModel):
+    period: str
+    kind: Literal["MONTH", "YEAR"]
+    generated_at: datetime
+
+
+class ReportOut(ReportBrief):
+    stats: PersonalStats

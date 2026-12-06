@@ -1831,6 +1831,36 @@
         "title": "CloseSeatsIn",
         "type": "object"
       },
+      "Companion": {
+        "properties": {
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "nickname": {
+            "title": "Nickname",
+            "type": "string"
+          },
+          "times": {
+            "title": "Times",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nickname",
+          "avatar_url",
+          "times"
+        ],
+        "title": "Companion",
+        "type": "object"
+      },
       "CompleteIn": {
         "additionalProperties": false,
         "description": "S8b：教学、规则讲解工单完成时可以记桌游和人数（都可空）。",
@@ -4389,6 +4419,24 @@
         "title": "MeUpdate",
         "type": "object"
       },
+      "MechanicCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "MechanicCount",
+        "type": "object"
+      },
       "MemberPanel": {
         "description": "顾客自己（C-11）或店员扫码看到的会员面板。",
         "properties": {
@@ -4646,6 +4694,29 @@
           "wallet_balance"
         ],
         "title": "Money",
+        "type": "object"
+      },
+      "MonthPoint": {
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "minutes",
+          "visits"
+        ],
+        "title": "MonthPoint",
         "type": "object"
       },
       "MoveIn": {
@@ -5985,6 +6056,136 @@
         "title": "Period",
         "type": "object"
       },
+      "PersonalStats": {
+        "properties": {
+          "avg_difficulty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Difficulty"
+          },
+          "companions": {
+            "items": {
+              "$ref": "#/components/schemas/Companion"
+            },
+            "title": "Companions",
+            "type": "array"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "first_visit": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Visit"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "mechanics": {
+            "items": {
+              "$ref": "#/components/schemas/MechanicCount"
+            },
+            "title": "Mechanics",
+            "type": "array"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthPoint"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "playing_now": {
+            "title": "Playing Now",
+            "type": "boolean"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotCount"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/PlayedTitle"
+            },
+            "title": "Titles",
+            "type": "array"
+          },
+          "top_slot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlotCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          },
+          "visit_days": {
+            "title": "Visit Days",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "total_minutes",
+          "visits",
+          "visit_days",
+          "first_visit",
+          "playing_now",
+          "months",
+          "top_slot",
+          "slots",
+          "titles",
+          "mechanics",
+          "avg_difficulty",
+          "companions"
+        ],
+        "title": "PersonalStats",
+        "type": "object"
+      },
       "PhoneIn": {
         "properties": {
           "code": {
@@ -6153,6 +6354,36 @@
           "end_reason"
         ],
         "title": "PlacementOut",
+        "type": "object"
+      },
+      "PlayedTitle": {
+        "properties": {
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "times": {
+            "title": "Times",
+            "type": "integer"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "times",
+          "last_day"
+        ],
+        "title": "PlayedTitle",
         "type": "object"
       },
       "PricingConfig": {
@@ -7625,6 +7856,66 @@
         "title": "RemoveIn",
         "type": "object"
       },
+      "ReportBrief": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MONTH",
+              "YEAR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "kind",
+          "generated_at"
+        ],
+        "title": "ReportBrief",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MONTH",
+              "YEAR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/PersonalStats"
+          }
+        },
+        "required": [
+          "period",
+          "kind",
+          "generated_at",
+          "stats"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
       "ReservationIn": {
         "additionalProperties": false,
         "description": "顾客创建预约。",
@@ -8898,6 +9189,35 @@
           "parent_id"
         ],
         "title": "ShelfOut",
+        "type": "object"
+      },
+      "SlotCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "slot": {
+            "enum": [
+              "MORNING",
+              "AFTERNOON",
+              "EVENING",
+              "NIGHT"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "slot",
+          "count"
+        ],
+        "title": "SlotCount",
         "type": "object"
       },
       "StaffAddIn": {
@@ -11994,6 +12314,94 @@
           }
         },
         "summary": "Analytics",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/me/reports": {
+      "get": {
+        "operationId": "my_reports_api_v1_dat_me_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportBrief"
+                  },
+                  "title": "Response My Reports Api V1 Dat Me Reports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Reports",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/me/reports/{period}": {
+      "get": {
+        "operationId": "my_report_api_v1_dat_me_reports__period__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Report",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/me/stats": {
+      "get": {
+        "operationId": "my_stats_api_v1_dat_me_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Stats",
         "tags": [
           "dat"
         ]

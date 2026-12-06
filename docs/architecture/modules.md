@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -164,3 +164,13 @@ DAT 不读别的模块的表，所有业务数字都调用对方的只读统计�
 | OPS | `live_counts()`、`reshelve_minutes(t0, t1)` | 实时工单和异常数、平均归位时长 |
 | TXN | `daily_report`（即 `reports.daily`）、`DailyReport`、`REPORT_MAX_DAYS` | 营收与收款块原样取用 |
 | STR | `list_tables`、`business_hours_on`、`day_bounds`、`business_day` | 可营业时长、时间窗 |
+
+S9b 个人数据（顾客只能看自己的）另用：
+
+| 模块 | 接口 | 用途 |
+|---|---|---|
+| SES | `user_seats(user_id, first?, last?)`、`session_bindings(table_session_ids)`、`users_with_seats(first, last)` | 本人当前绑定的玩家、同桌会话里的其他绑定、报告任务的用户范围 |
+| GAM | `placements_for_sessions(ids)`（不含修正类）、`title_profiles(ids)`（名称、难度、机制） | 玩过的桌游与偏好 |
+| IAM | `companion_profiles(user_ids)`（只返回开启同伴可见且未注销的）、`deleted_user_ids(user_ids)` | 常一起玩的人；报告任务跳过已注销用户 |
+
+DAT 订阅 `USER_DELETED`，删除该用户的报告快照。

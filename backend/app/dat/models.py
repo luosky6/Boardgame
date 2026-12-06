@@ -82,3 +82,21 @@ class AnalyticsDaily(Base):
     events: Mapped[int]
     clients: Mapped[int]
     updated_at: Mapped[datetime]
+
+
+class PersonalReport(Base):
+    """顾客月度 / 年度报告快照（DAT-11，S9b）：注销时删除。period = YYYY-MM 或 YYYY。"""
+
+    __tablename__ = "personal_report"
+    __table_args__ = (
+        UniqueConstraint("user_id", "period", name="uq_personal_report_period"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(String(7))
+    kind: Mapped[str] = mapped_column(String(8))  # MONTH / YEAR
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    generated_at: Mapped[datetime]

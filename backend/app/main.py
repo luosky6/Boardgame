@@ -18,7 +18,8 @@ from app.core.logging import (
     set_request_id,
 )
 from app.dat import api as dat_api
-from app.dat import jobs as _dat_jobs  # noqa: F401 — 埋点汇总与清理
+from app.dat import hooks as _dat_hooks  # noqa: F401 — 注销时删除报告
+from app.dat import jobs as _dat_jobs  # noqa: F401 — 埋点汇总、清理与个人报告
 from app.gam import api as gam_api
 from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅桌位释放
 from app.iam import api as iam_api

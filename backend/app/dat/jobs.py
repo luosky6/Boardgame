@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dat.service.personal import generate_due
 from app.dat.service.tracking import purge, rollup
 from app.plt.service import scheduler
 
@@ -16,3 +17,8 @@ async def dat_rollup(session: AsyncSession) -> None:
 @scheduler.job("dat.analytics.purge", every=timedelta(days=1))
 async def dat_purge(session: AsyncSession) -> None:
     await purge(session)
+
+
+@scheduler.job("dat.reports.generate", every=timedelta(hours=1))
+async def dat_reports(session: AsyncSession) -> None:
+    await generate_due(session)

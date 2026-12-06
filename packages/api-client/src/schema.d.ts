@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/me/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Reports */
+        get: operations["my_reports_api_v1_dat_me_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/me/reports/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Report */
+        get: operations["my_report_api_v1_dat_me_reports__period__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/me/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Stats */
+        get: operations["my_stats_api_v1_dat_me_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/metrics": {
         parameters: {
             query?: never;
@@ -4220,6 +4271,15 @@ export interface components {
             /** Seat Ids */
             seat_ids: string[];
         };
+        /** Companion */
+        Companion: {
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Nickname */
+            nickname: string;
+            /** Times */
+            times: number;
+        };
         /**
          * CompleteIn
          * @description S8b：教学、规则讲解工单完成时可以记桌游和人数（都可空）。
@@ -5233,6 +5293,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** MechanicCount */
+        MechanicCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+        };
         /**
          * MemberPanel
          * @description 顾客自己（C-11）或店员扫码看到的会员面板。
@@ -5350,6 +5417,15 @@ export interface components {
             topup: number;
             /** Wallet Balance */
             wallet_balance: number;
+        };
+        /** MonthPoint */
+        MonthPoint: {
+            /** Minutes */
+            minutes: number;
+            /** Month */
+            month: string;
+            /** Visits */
+            visits: number;
         };
         /** MoveIn */
         MoveIn: {
@@ -5962,6 +6038,36 @@ export interface components {
             start: string;
             traffic: components["schemas"]["Traffic"];
         };
+        /** PersonalStats */
+        PersonalStats: {
+            /** Avg Difficulty */
+            avg_difficulty: number | null;
+            /** Companions */
+            companions: components["schemas"]["Companion"][];
+            /** First */
+            first: string | null;
+            /** First Visit */
+            first_visit: string | null;
+            /** Last */
+            last: string | null;
+            /** Mechanics */
+            mechanics: components["schemas"]["MechanicCount"][];
+            /** Months */
+            months: components["schemas"]["MonthPoint"][];
+            /** Playing Now */
+            playing_now: boolean;
+            /** Slots */
+            slots: components["schemas"]["SlotCount"][];
+            /** Titles */
+            titles: components["schemas"]["PlayedTitle"][];
+            top_slot: components["schemas"]["SlotCount"] | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Visit Days */
+            visit_days: number;
+            /** Visits */
+            visits: number;
+        };
         /** PhoneIn */
         PhoneIn: {
             /** Code */
@@ -6037,6 +6143,23 @@ export interface components {
             title_id: string;
             /** Title Name */
             title_name: string;
+        };
+        /** PlayedTitle */
+        PlayedTitle: {
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Name */
+            name: string;
+            /** Times */
+            times: number;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
         };
         /**
          * PricingConfig
@@ -6615,6 +6738,37 @@ export interface components {
             /** Seat Ids */
             seat_ids: string[];
         };
+        /** ReportBrief */
+        ReportBrief: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "MONTH" | "YEAR";
+            /** Period */
+            period: string;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "MONTH" | "YEAR";
+            /** Period */
+            period: string;
+            stats: components["schemas"]["PersonalStats"];
+        };
         /**
          * ReservationIn
          * @description 顾客创建预约。
@@ -7079,6 +7233,18 @@ export interface components {
             name: string | null;
             /** Parent Id */
             parent_id: string | null;
+        };
+        /** SlotCount */
+        SlotCount: {
+            /** Count */
+            count: number;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "MORNING" | "AFTERNOON" | "EVENING" | "NIGHT";
+            /** Weekday */
+            weekday: number;
         };
         /** StaffAddIn */
         StaffAddIn: {
@@ -8271,6 +8437,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reports_api_v1_dat_me_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportBrief"][];
+                };
+            };
+        };
+    };
+    my_report_api_v1_dat_me_reports__period__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_stats_api_v1_dat_me_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalStats"];
                 };
             };
         };
