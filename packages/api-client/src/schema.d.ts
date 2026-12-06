@@ -438,6 +438,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/copies/{copy_id}/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Inspection */
+        post: operations["create_inspection_api_v1_gam_copies__copy_id__inspections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/copies/{copy_id}/maintenance": {
         parameters: {
             query?: never;
@@ -680,6 +697,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/inspection-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inspection Settings */
+        get: operations["get_inspection_settings_api_v1_gam_inspection_settings_get"];
+        /** Put Inspection Settings */
+        put: operations["put_inspection_settings_api_v1_gam_inspection_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Inspections
+         * @description 配件检查任务（S-16）：未完成的按生成时间先后；其余按时间倒序，最多 200 条。
+         */
+        get: operations["list_inspections_api_v1_gam_inspections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/inspections/{task_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Inspection */
+        post: operations["cancel_inspection_api_v1_gam_inspections__task_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/inspections/{task_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Inspection */
+        post: operations["complete_inspection_api_v1_gam_inspections__task_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/maintenance/{record_id}": {
         parameters: {
             query?: never;
@@ -695,6 +784,71 @@ export interface paths {
         head?: never;
         /** Update Maintenance */
         patch: operations["update_maintenance_api_v1_gam_maintenance__record_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/gam/me/match-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Match Options
+         * @description 记一局时的选项：本桌登记的桌游、可选的同桌顾客；不在桌时为空。
+         */
+        get: operations["match_options_api_v1_gam_me_match_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/me/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Matches
+         * @description 我的对局（C-18）：统计 + 最近 100 局；仅作参考。
+         */
+        get: operations["my_matches_api_v1_gam_me_matches_get"];
+        put?: never;
+        /** Record Match */
+        post: operations["record_match_api_v1_gam_me_matches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/me/matches/{match_id}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set My Match Result
+         * @description 改自己的结果和得分（覆盖写，天然幂等）。
+         */
+        put: operations["set_my_match_result_api_v1_gam_me_matches__match_id__me_put"];
+        post?: never;
+        /**
+         * Leave Match
+         * @description 记录人删除整局；其他人"不是我"把自己移出。
+         */
+        delete: operations["leave_match_api_v1_gam_me_matches__match_id__me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/gam/me/placements": {
@@ -6562,6 +6716,103 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["ImportIssue"][];
         };
+        /** InspectionCancelIn */
+        InspectionCancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** InspectionCompleteIn */
+        InspectionCompleteIn: {
+            /** Missing */
+            missing?: string[];
+            /** Note */
+            note?: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "OK" | "MISSING" | "DAMAGED";
+        };
+        /** InspectionOut */
+        InspectionOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Copy Status */
+            copy_status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Manifest */
+            manifest: components["schemas"]["ManifestItem"][];
+            /** Missing */
+            missing: string[];
+            /** Note */
+            note: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "USAGE" | "AGE" | "MANUAL";
+            /** Result */
+            result: ("OK" | "MISSING" | "DAMAGED") | null;
+            /** Shelf */
+            shelf: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "DONE" | "CANCELLED";
+            /** Title Name */
+            title_name: string;
+            /** Uses At Create */
+            uses_at_create: number;
+        };
+        /**
+         * InspectionSettings
+         * @description 配件检查设置（plt 配置 key = gam.inspection，S13c spec §3.1；全部是占位默认值）。
+         */
+        InspectionSettings: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Every Days
+             * @default 0
+             */
+            every_days: number;
+            /**
+             * Every Uses
+             * @default 20
+             */
+            every_uses: number;
+            /**
+             * Max Open
+             * @default 20
+             */
+            max_open: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
         /** InviteAcceptIn */
         InviteAcceptIn: {
             /** Display Name */
@@ -6870,6 +7121,114 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** MatchIn */
+        MatchIn: {
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Mates */
+            mates?: string[];
+            /** Note */
+            note?: string | null;
+            /** Players */
+            players: number;
+            /**
+             * Result
+             * @default NONE
+             * @enum {string}
+             */
+            result: "WIN" | "LOSE" | "DRAW" | "NONE";
+            /** Score */
+            score?: number | null;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
+        /** MatchMate */
+        MatchMate: {
+            /** Display */
+            display: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MatchOptions */
+        MatchOptions: {
+            /** At Table */
+            at_table: boolean;
+            /** Mates */
+            mates: components["schemas"]["MatchMate"][];
+            /** Titles */
+            titles: components["schemas"]["MatchTitle"][];
+        };
+        /** MatchOut */
+        MatchOut: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mates */
+            mates: string[];
+            /**
+             * My Result
+             * @enum {string}
+             */
+            my_result: "WIN" | "LOSE" | "DRAW" | "NONE";
+            /** My Score */
+            my_score: number | null;
+            /** Note */
+            note: string | null;
+            /** Players */
+            players: number;
+            /** Recorded By Me */
+            recorded_by_me: boolean;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+        };
+        /** MatchStats */
+        MatchStats: {
+            /** Decided */
+            decided: number;
+            /** Top Titles */
+            top_titles: components["schemas"]["TitleCount"][];
+            /** Total */
+            total: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
+        };
+        /** MatchTitle */
+        MatchTitle: {
+            /** Name */
+            name: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
         /** MeOut */
         MeOut: {
             /** Avatar Url */
@@ -7051,6 +7410,12 @@ export interface components {
             released_session_ids: string[];
             target: components["schemas"]["SessionOut"];
         };
+        /** MyMatches */
+        MyMatches: {
+            /** Items */
+            items: components["schemas"]["MatchOut"][];
+            stats: components["schemas"]["MatchStats"];
+        };
         /**
          * MyPlacementOut
          * @description 顾客看本桌在桌桌游：不含登记人（S6 spec §9）。
@@ -7077,6 +7442,16 @@ export interface components {
             title_id: string;
             /** Title Name */
             title_name: string;
+        };
+        /** MyResultIn */
+        MyResultIn: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "WIN" | "LOSE" | "DRAW" | "NONE";
+            /** Score */
+            score?: number | null;
         };
         /**
          * MySeatOut
@@ -10190,6 +10565,18 @@ export interface components {
              */
             staff_tags: string[];
         };
+        /** TitleCount */
+        TitleCount: {
+            /** Matches */
+            matches: number;
+            /** Name */
+            name: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
         /** TitleDetail */
         TitleDetail: {
             /** Aliases */
@@ -11675,6 +12062,39 @@ export interface operations {
             };
         };
     };
+    create_inspection_api_v1_gam_copies__copy_id__inspections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_maintenance_api_v1_gam_copies__copy_id__maintenance_post: {
         parameters: {
             query?: never;
@@ -12102,6 +12522,167 @@ export interface operations {
             };
         };
     };
+    get_inspection_settings_api_v1_gam_inspection_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionSettings"];
+                };
+            };
+        };
+    };
+    put_inspection_settings_api_v1_gam_inspection_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inspections_api_v1_gam_inspections_get: {
+        parameters: {
+            query?: {
+                status?: ("OPEN" | "DONE" | "CANCELLED") | null;
+                copy_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_inspection_api_v1_gam_inspections__task_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_inspection_api_v1_gam_inspections__task_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_maintenance_api_v1_gam_maintenance__record_id__patch: {
         parameters: {
             query?: never;
@@ -12125,6 +12706,145 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MaintenanceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_options_api_v1_gam_me_match_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOptions"];
+                };
+            };
+        };
+    };
+    my_matches_api_v1_gam_me_matches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyMatches"];
+                };
+            };
+        };
+    };
+    record_match_api_v1_gam_me_matches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_my_match_result_api_v1_gam_me_matches__match_id__me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_match_api_v1_gam_me_matches__match_id__me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

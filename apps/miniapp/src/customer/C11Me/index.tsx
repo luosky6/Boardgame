@@ -177,6 +177,13 @@ export default function C11Me() {
         </View>
       </View>
 
+      <View className='card' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
+        <View className='row'>
+          <Text className='card__title'>我的对局</Text>
+          <Text className='muted'>记胜负、常玩的桌游 ›</Text>
+        </View>
+      </View>
+
       <View className='card' onClick={() => nav.to(ROUTES.customer.C04Wishlist)}>
         <View className='row'>
           <Text className='card__title'>想玩清单</Text>

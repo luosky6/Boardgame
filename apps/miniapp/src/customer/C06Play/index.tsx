@@ -111,6 +111,9 @@ export default function C06Play() {
         <View className='muted'>
           <Text>玩完放在桌上即可，店员会归位</Text>
         </View>
+        <Button size='mini' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
+          记一局
+        </Button>
       </View>
       <View className='card'>
         <Text className='card__title'>我的点单</Text>

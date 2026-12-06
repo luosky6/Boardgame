@@ -1,11 +1,12 @@
 """GAM 桌游资产模块的表（schema: gam）。字段说明见 docs/architecture/erd.md §4。"""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     ARRAY,
     CheckConstraint,
+    Date,
     ForeignKey,
     Index,
     String,
@@ -453,3 +454,95 @@ class Rental(Base):
     returned_by: Mapped[uuid.UUID | None]
     status_at: Mapped[datetime]
     version: Mapped[int] = mapped_column(server_default="1")
+
+
+# ---------- 对局记录（S13c，GAM-10：顾客自愿填写，仅作参考） ----------
+
+MATCH_RESULTS = ("WIN", "LOSE", "DRAW", "NONE")
+
+
+class GameMatch(Base):
+    """一局对局。记录人注销后置空；删除是软删除（deleted_at）。"""
+
+    __tablename__ = "game_match"
+    __table_args__ = (
+        CheckConstraint("players BETWEEN 1 AND 20", name="players"),
+        CheckConstraint(
+            "duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440", name="duration"
+        ),
+        Index("ix_game_match_creator_day", "created_by", "business_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    title_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_title.id"))
+    business_day: Mapped[date] = mapped_column(Date)
+    players: Mapped[int]
+    duration_minutes: Mapped[int | None]
+    note: Mapped[str | None] = mapped_column(String(100))
+    created_by: Mapped[uuid.UUID | None]
+    table_session_id: Mapped[uuid.UUID | None]
+    deleted_at: Mapped[datetime | None]
+    created_at: Mapped[datetime]
+
+
+class MatchParticipant(Base):
+    __tablename__ = "match_participant"
+    __table_args__ = (
+        CheckConstraint(_in("result", MATCH_RESULTS), name="result"),
+        CheckConstraint("score IS NULL OR score BETWEEN -9999 AND 99999", name="score"),
+        Index("ix_match_participant_user", "user_id"),
+        {"schema": SCHEMA},
+    )
+
+    match_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.game_match.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    result: Mapped[str] = mapped_column(String(8))
+    score: Mapped[int | None]
+    is_recorder: Mapped[bool]
+
+
+# ---------- 配件检查（S13c，GAM-09） ----------
+
+INSPECT_OPEN = "OPEN"
+INSPECT_DONE = "DONE"
+INSPECT_CANCELLED = "CANCELLED"
+INSPECT_STATUSES = (INSPECT_OPEN, INSPECT_DONE, INSPECT_CANCELLED)
+INSPECT_REASONS = ("USAGE", "AGE", "MANUAL")
+
+
+class InspectionTask(Base):
+    """配件检查任务：同一盒同时只有一条未完成的。"""
+
+    __tablename__ = "inspection_task"
+    __table_args__ = (
+        CheckConstraint(_in("status", INSPECT_STATUSES), name="status"),
+        CheckConstraint(_in("reason", INSPECT_REASONS), name="reason"),
+        CheckConstraint(f"result IS NULL OR {_in('result', CONDITIONS)}", name="result"),
+        Index(
+            "uq_inspection_open_copy",
+            "copy_id",
+            unique=True,
+            postgresql_where=text(f"status = '{INSPECT_OPEN}'"),
+        ),
+        Index("ix_inspection_copy_closed", "copy_id", "closed_at"),
+        Index("ix_inspection_store_status", "store_id", "status", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    copy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_copy.asset_id"))
+    reason: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16))
+    uses_at_create: Mapped[int]
+    created_at: Mapped[datetime]
+    created_by: Mapped[str | None] = mapped_column(String(64))
+    closed_at: Mapped[datetime | None]
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    result: Mapped[str | None] = mapped_column(String(8))
+    missing: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
+    note: Mapped[str | None] = mapped_column(String(200))

@@ -3,6 +3,7 @@
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
 // S13a：渠道链接 /c/<编号>、渠道报表、M-02 运营与渠道分页。
 // S13b：自动化规则、手动刷新分群、M-07 分群与自动化分页。
+// S13c：顾客 C-18 我的对局；店员 S-16 配件检查完成；后台 M-06 配件检查设置。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
@@ -954,6 +955,51 @@ test('会员分群与自动化：店长建规则 → 手动刷新 → M-07 分�
   for (const text of ['生命周期', 'RFM 分组', /最近刷新：/]) await admin.page.getByText(text).first().waitFor(TIMEOUT)
   await admin.page.getByText('自动化', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText('冒烟唤醒').first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})
+
+test('对局记录与配件检查：顾客记一局 → C-18；手动发起检查 → 店员 S-16 完成；M-06 配件检查设置', async () => {
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const title = (await api('/api/v1/gam/titles?limit=1', { token: cust })).data[0]
+  const m = await api('/api/v1/gam/me/matches', { method: 'POST', token: cust, body: { title_id: title.id, players: 3, result: 'WIN' } })
+  assert.equal(m.status, 201, JSON.stringify(m.data))
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C18Matches/index`)
+  await c.page.getByText('仅作参考', { exact: false }).first().waitFor(TIMEOUT)
+  await c.page.getByText(title.name).first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const copy = (await api('/api/v1/gam/copies?status=ON_SHELF&limit=1', { token: mgr })).data[0]
+  let task = await api(`/api/v1/gam/copies/${copy.id}/inspections`, { method: 'POST', token: mgr })
+  if (task.status === 409) task = { data: (await api(`/api/v1/gam/inspections?copy_id=${copy.id}`, { token: mgr })).data[0] }
+  else assert.equal(task.status, 201, JSON.stringify(task.data))
+
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S16Inspections/index?id=${task.data.id}`)
+  await staff.page.reload()
+  await staff.page.getByText(`${copy.title_name} · ${copy.code}`).first().waitFor(TIMEOUT)
+  await staff.page.getByText('完成检查', { exact: true }).first().click(TIMEOUT)
+  await staff.page.getByText('没有待检查的桌游').first().waitFor(TIMEOUT)
+  const done = (await api(`/api/v1/gam/inspections?status=DONE&copy_id=${copy.id}`, { token: mgr })).data
+  assert.equal(done[0]?.result, 'OK')
+  assert.equal((await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status, 'ON_SHELF')
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/rules`)
+  await admin.page.getByText('配件检查', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('每使用多少次检查').first().waitFor(TIMEOUT)
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })

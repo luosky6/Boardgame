@@ -19,6 +19,8 @@ export const ROUTES = {
     C16Coupons: '/customer/C16Coupons/index',
     /** 我的租借（S12b） */
     C17Rentals: '/customer/C17Rentals/index',
+    /** 我的对局（S13c，仅作参考） */
+    C18Matches: '/customer/C18Matches/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',
@@ -48,6 +50,8 @@ export const ROUTES = {
     S14Work: '/staff/S14Work/index',
     /** S-15 租借管理（S12b；S-09 更多、S-06 库存页进入） */
     S15Rentals: '/staff/S15Rentals/index',
+    /** S-16 配件检查（S13c；S-09 更多、S-06 库存页进入） */
+    S16Inspections: '/staff/S16Inspections/index',
     /** 后台扫码登录确认（IA 未编号，S2 新增） */
     AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
     /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */

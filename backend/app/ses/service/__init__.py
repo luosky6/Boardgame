@@ -45,17 +45,23 @@ from app.ses.service.stats import (
     Binding,
     SeatStat,
     SessionStat,
+    Tablemate,
+    Tablemates,
     VisitSummary,
     first_bound_days,
     session_bindings,
     stat_seats,
     stat_table_sessions,
+    tablemates,
     user_seats,
     users_with_seats,
     visit_summary,
 )
 
 __all__ = [
+    "Tablemate",
+    "Tablemates",
+    "tablemates",
     "VisitSummary",
     "visit_summary",
     "table_states",

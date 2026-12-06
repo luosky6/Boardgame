@@ -66,6 +66,7 @@ export default function S09More() {
         </Button>
         {can('rsv.manage') && <Button onClick={() => nav.to(ROUTES.staff.S10Reservations)}>预约与拼团</Button>}
         {can('gam.rental') && <Button onClick={() => nav.to(ROUTES.staff.S15Rentals)}>租借管理</Button>}
+        <Button onClick={() => nav.to(ROUTES.staff.S16Inspections)}>配件检查</Button>
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S11Checklist)}>{check ? `每日检查（${check}）` : '每日检查'}</Button>}
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S12Handover)}>{pending ? '交接班（待接班）' : '交接班'}</Button>}
         {can('ops.register') && <Button onClick={() => nav.to(ROUTES.staff.S13Register)}>快速登记</Button>}

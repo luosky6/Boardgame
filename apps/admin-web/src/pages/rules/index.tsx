@@ -6,6 +6,7 @@ import { OperationRules } from './Operations'
 import { PricingVersions } from './Pricing'
 import { Products } from './Products'
 import { Promotions } from './Promotions'
+import { InspectionRules } from './Inspections'
 import { RentalRules } from './Rentals'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
@@ -45,6 +46,9 @@ export function RulesPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='rentals' label='租借'>
           <RentalRules />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='inspections' label='配件检查'>
+          <InspectionRules />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='operations' label='运营'>
           <OperationRules />

@@ -71,6 +71,7 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 | `ops.overtime` | 每分钟 | 超时未结账进入异常 |
 | `gam.wishlist.remind` | 每 5 分钟 | 想玩的桌游有货提醒 |
 | `gam.rental.sweep` | 每 5 分钟 | 租借到期提醒、逾期、押金过期取消 |
+| `gam.inspection.sweep` | 每小时 | 按配件检查设置给在架的库存生成检查任务（S13c） |
 | `mbr.segments` | 每小时 | 当前营业日还没刷新过就刷新顾客画像，并执行自动化运营规则 |
 | `iam.purge_expired` | 每小时 | 清理过期的身份码和后台登录票据 |
 | `dat.analytics.rollup` / `dat.reports.generate` / `dat.quality.scan` | 每小时 | 埋点汇总、个人报告、数据质量扫描 |

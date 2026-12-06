@@ -83,6 +83,9 @@
 | `wishlist` | store_id, user_id, title_id, created_at, available_notified, notified_at | 想玩清单（S10b，GAM-12）。唯一 (store_id, user_id, title_id)；每人最多 50 款；`available_notified` 表示这一轮"有货"已经提醒过（或加入时就有货），没货时清除；两次提醒至少间隔 24 小时。注销时删除 |
 | `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
 | `rental` | store_id, copy_id(FK game_copy), user_id, **status**(PENDING/ACTIVE/OVERDUE/RETURNED/CANCELLED/LOST), days, note, deposit_fen, deposit_order_id, rented_at, started_at, due_at, reminded_at, returned_at, condition(OK/MISSING/DAMAGED), condition_note, rent_fen, overdue_fen, damage_fen, fee_order_id, cancel_reason, created_by, returned_by, status_at, version | S12b。部分唯一 (copy_id) WHERE 未结束；索引 (user_id, status)、(store_id, status, due_at)。押金不另建账本：押金订单（TXN，来源 RENTAL_DEPOSIT）就是记录 |
+| `game_match` | store_id, title_id(FK game_title), business_day, players(1~20), duration_minutes, note, created_by(可空：记录人注销且还有其他参与者), table_session_id(SES，可空，不建外键), deleted_at, created_at | S13c（迁移 0037）。顾客自愿填写，仅作参考，不进经营指标；记录人删除为软删除 |
+| `match_participant` | match_id(FK), user_id, result(WIN/LOSE/DRAW/NONE), score, is_recorder | S13c。主键 (match_id, user_id)；索引 (user_id)；注销时删除 |
+| `inspection_task` | store_id, copy_id(FK game_copy), reason(USAGE/AGE/MANUAL), status(OPEN/DONE/CANCELLED), uses_at_create, created_at, created_by, closed_at, closed_by, result(OK/MISSING/DAMAGED), missing(jsonb 配件名), note | S13c。部分唯一 (copy_id) WHERE status='OPEN'；索引 (copy_id, closed_at)。配置 `gam.inspection` |
 
 ## 5. TXN 计费与交易
 

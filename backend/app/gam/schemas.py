@@ -1,7 +1,7 @@
 """GAM 对外的数据结构（接口和公开 service 共用）。"""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -570,3 +570,123 @@ class RentalOut(BaseModel):
     status_at: datetime
     version: int
     manifest: list[ManifestItem] | None = None  # 只在详情里给（归还验收对照）
+
+
+# ---------- 对局记录（S13c，GAM-10） ----------
+
+MatchResult = Literal["WIN", "LOSE", "DRAW", "NONE"]
+Score = Annotated[int, Field(strict=True, ge=-9999, le=99999)]
+
+
+class MatchTitle(BaseModel):
+    title_id: uuid.UUID
+    name: str
+
+
+class MatchMate(BaseModel):
+    user_id: uuid.UUID
+    display: str  # 对方允许展示的昵称，否则"同桌顾客 座位号"
+
+
+class MatchOptions(BaseModel):
+    at_table: bool
+    titles: list[MatchTitle]  # 本桌登记的桌游
+    mates: list[MatchMate]
+
+
+class MatchIn(BaseModel):
+    title_id: uuid.UUID
+    players: Annotated[int, Field(strict=True, ge=1, le=20)]
+    duration_minutes: Annotated[int, Field(strict=True, ge=1, le=1440)] | None = None
+    result: MatchResult = "NONE"
+    score: Score | None = None
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    mates: list[uuid.UUID] = Field(default_factory=list, max_length=19)
+
+
+class MyResultIn(BaseModel):
+    result: MatchResult
+    score: Score | None = None
+
+
+class MatchOut(BaseModel):
+    id: uuid.UUID
+    title_id: uuid.UUID
+    title_name: str
+    business_day: date
+    players: int
+    duration_minutes: int | None
+    note: str | None  # 只给记录人看
+    recorded_by_me: bool
+    my_result: MatchResult
+    my_score: int | None
+    mates: list[str]  # 记录人看到的一起玩的人（展示名）；被记的人看不到
+    created_at: datetime
+
+
+class TitleCount(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    matches: int
+
+
+class MatchStats(BaseModel):
+    total: int
+    top_titles: list[TitleCount]
+    decided: int  # 记了胜负平的局数
+    wins: int
+    win_rate: float | None
+
+
+class MyMatches(BaseModel):
+    stats: MatchStats
+    items: list[MatchOut]
+
+
+# ---------- 配件检查（S13c，GAM-09） ----------
+
+
+class InspectionSettings(BaseModel):
+    """配件检查设置（plt 配置 key = gam.inspection，S13c spec §3.1；全部是占位默认值）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1] = 1
+    enabled: bool = True
+    every_uses: Annotated[int, Field(ge=0, le=1000)] = 20
+    every_days: Annotated[int, Field(ge=0, le=730)] = 0
+    max_open: Annotated[int, Field(ge=1, le=500)] = 20
+
+
+class InspectionCompleteIn(BaseModel):
+    result: Literal["OK", "MISSING", "DAMAGED"]
+    note: Note | None = None
+    missing: list[Name] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def _note(self) -> InspectionCompleteIn:
+        if self.result != "OK" and not (self.note or "").strip():
+            raise ValueError("缺件或损坏必须写说明")
+        return self
+
+
+class InspectionCancelIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class InspectionOut(BaseModel):
+    id: uuid.UUID
+    copy_id: uuid.UUID
+    copy_code: str
+    title_name: str
+    shelf: str | None
+    copy_status: str
+    reason: Literal["USAGE", "AGE", "MANUAL"]
+    status: Literal["OPEN", "DONE", "CANCELLED"]
+    uses_at_create: int
+    created_at: datetime
+    closed_at: datetime | None
+    result: Literal["OK", "MISSING", "DAMAGED"] | None
+    missing: list[str]
+    note: str | None
+    manifest: list[ManifestItem]

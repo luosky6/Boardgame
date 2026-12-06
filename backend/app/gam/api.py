@@ -1,7 +1,7 @@
 """GAM 的路由（/api/v1/gam）。"""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -34,11 +34,20 @@ from app.gam.schemas import (
     ImportIn,
     ImportReport,
     ImportResult,
+    InspectionCancelIn,
+    InspectionCompleteIn,
+    InspectionOut,
+    InspectionSettings,
     MaintenanceIn,
     MaintenanceOut,
     MaintenanceUpdate,
     ManifestIn,
     ManifestOut,
+    MatchIn,
+    MatchOptions,
+    MatchOut,
+    MyMatches,
+    MyResultIn,
     MyTableGames,
     PlaceIn,
     PlacementOut,
@@ -66,7 +75,7 @@ from app.gam.schemas import (
     TitleUpdate,
     WishOut,
 )
-from app.gam.service import rentals, wishlist
+from app.gam.service import inspections, matches, rentals, wishlist
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -693,4 +702,155 @@ async def lost_rental(
         key,
         {"id": str(rental_id), **body.model_dump()},
         lambda: rentals.lost(session, rental_id, body, actor=principal),
+    )
+
+
+# ---------- 对局记录（S13c，GAM-10） ----------
+
+
+@router.get("/me/match-options")
+async def match_options(session: DbSession, principal: CurrentPrincipal) -> MatchOptions:
+    """记一局时的选项：本桌登记的桌游、可选的同桌顾客；不在桌时为空。"""
+    return await matches.options(session, _me(principal))
+
+
+@router.get("/me/matches")
+async def my_matches(session: DbSession, principal: CurrentPrincipal) -> MyMatches:
+    """我的对局（C-18）：统计 + 最近 100 局；仅作参考。"""
+    return await matches.mine(session, _me(principal))
+
+
+@router.post("/me/matches", response_model=MatchOut, status_code=201)
+async def record_match(
+    body: MatchIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    uid = _me(principal)
+
+    async def do() -> idempotency.Result:
+        return 201, (await matches.record(session, uid, body)).model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("match.record", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+
+
+@router.put("/me/matches/{match_id}/me", response_model=MatchOut)
+async def set_my_match_result(
+    match_id: uuid.UUID, body: MyResultIn, session: DbSession, principal: CurrentPrincipal
+) -> MatchOut:
+    """改自己的结果和得分（覆盖写，天然幂等）。"""
+    return await matches.set_my_result(session, _me(principal), match_id, body)
+
+
+@router.delete("/me/matches/{match_id}/me", status_code=204)
+async def leave_match(
+    match_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    """记录人删除整局；其他人"不是我"把自己移出。"""
+    await matches.leave(session, _me(principal), match_id)
+    return Response(status_code=204)
+
+
+# ---------- 配件检查（S13c，GAM-09） ----------
+
+
+async def _inspect_idem(  # type: ignore[no-untyped-def]
+    session: DbSession,
+    name: str,
+    principal: Principal,
+    key: str,
+    body: dict,
+    fn,
+    status: int = 200,  # type: ignore[type-arg]
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await fn()
+        return status, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session, scope=_scope(f"inspection.{name}", principal), key=key, body=body, fn=do
+    )
+
+
+@router.get("/inspection-settings", dependencies=[require_staff()])
+async def get_inspection_settings(session: DbSession) -> InspectionSettings:
+    return await inspections.get_settings(session)
+
+
+@router.put("/inspection-settings", response_model=InspectionSettings)
+async def put_inspection_settings(
+    body: InspectionSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _inspect_idem(
+        session,
+        "settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: inspections.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/inspections", dependencies=[require_staff()])
+async def list_inspections(
+    session: DbSession,
+    status: Literal["OPEN", "DONE", "CANCELLED"] | None = "OPEN",
+    copy_id: uuid.UUID | None = None,
+) -> list[InspectionOut]:
+    """配件检查任务（S-16）：未完成的按生成时间先后；其余按时间倒序，最多 200 条。"""
+    return await inspections.list_tasks(session, status, copy_id)
+
+
+@router.post("/copies/{copy_id}/inspections", response_model=InspectionOut, status_code=201)
+async def create_inspection(
+    copy_id: uuid.UUID, session: DbSession, principal: CopyStatusPerm, key: IdemKey
+) -> JSONResponse:
+    return await _inspect_idem(
+        session,
+        "create",
+        principal,
+        key,
+        {"copy_id": str(copy_id)},
+        lambda: inspections.create_manual(session, copy_id, actor=principal),
+        201,
+    )
+
+
+@router.post("/inspections/{task_id}/complete", response_model=InspectionOut)
+async def complete_inspection(
+    task_id: uuid.UUID,
+    body: InspectionCompleteIn,
+    session: DbSession,
+    principal: CopyStatusPerm,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _inspect_idem(
+        session,
+        "complete",
+        principal,
+        key,
+        {"id": str(task_id), **body.model_dump(mode="json")},
+        lambda: inspections.complete(session, task_id, body, actor=principal),
+    )
+
+
+@router.post("/inspections/{task_id}/cancel", response_model=InspectionOut)
+async def cancel_inspection(
+    task_id: uuid.UUID,
+    body: InspectionCancelIn,
+    session: DbSession,
+    principal: CopyStatusPerm,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _inspect_idem(
+        session,
+        "cancel",
+        principal,
+        key,
+        {"id": str(task_id), **body.model_dump(mode="json")},
+        lambda: inspections.cancel(session, task_id, body, actor=principal),
     )

@@ -18,6 +18,7 @@ export default defineAppConfig({
         'C14Data/index',
         'C16Coupons/index',
         'C17Rentals/index',
+        'C18Matches/index',
         'C05Table/index',
         'C06Play/index',
         'C07Pay/index',
@@ -46,6 +47,7 @@ export default defineAppConfig({
         'S13Register/index',
         'S14Work/index',
         'S15Rentals/index',
+        'S16Inspections/index',
         'AdminLoginConfirm/index',
         'IdentityResult/index'
       ]

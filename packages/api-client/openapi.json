@@ -5229,6 +5229,237 @@
         "title": "ImportResult",
         "type": "object"
       },
+      "InspectionCancelIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "InspectionCancelIn",
+        "type": "object"
+      },
+      "InspectionCompleteIn": {
+        "properties": {
+          "missing": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Missing",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "result": {
+            "enum": [
+              "OK",
+              "MISSING",
+              "DAMAGED"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "InspectionCompleteIn",
+        "type": "object"
+      },
+      "InspectionOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "copy_status": {
+            "title": "Copy Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "manifest": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestItem"
+            },
+            "title": "Manifest",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "enum": [
+              "USAGE",
+              "AGE",
+              "MANUAL"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OK",
+                  "MISSING",
+                  "DAMAGED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "shelf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "DONE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "uses_at_create": {
+            "title": "Uses At Create",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "copy_id",
+          "copy_code",
+          "title_name",
+          "shelf",
+          "copy_status",
+          "reason",
+          "status",
+          "uses_at_create",
+          "created_at",
+          "closed_at",
+          "result",
+          "missing",
+          "note",
+          "manifest"
+        ],
+        "title": "InspectionOut",
+        "type": "object"
+      },
+      "InspectionSettings": {
+        "additionalProperties": false,
+        "description": "配件检查设置（plt 配置 key = gam.inspection，S13c spec §3.1；全部是占位默认值）。",
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "every_days": {
+            "default": 0,
+            "maximum": 730.0,
+            "minimum": 0.0,
+            "title": "Every Days",
+            "type": "integer"
+          },
+          "every_uses": {
+            "default": 20,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Every Uses",
+            "type": "integer"
+          },
+          "max_open": {
+            "default": 20,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Open",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "InspectionSettings",
+        "type": "object"
+      },
       "InviteAcceptIn": {
         "properties": {
           "display_name": {
@@ -6085,6 +6316,297 @@
         "title": "ManifestOut",
         "type": "object"
       },
+      "MatchIn": {
+        "properties": {
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "mates": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 19,
+            "title": "Mates",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "players": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Players",
+            "type": "integer"
+          },
+          "result": {
+            "default": "NONE",
+            "enum": [
+              "WIN",
+              "LOSE",
+              "DRAW",
+              "NONE"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 99999.0,
+                "minimum": -9999.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "players"
+        ],
+        "title": "MatchIn",
+        "type": "object"
+      },
+      "MatchMate": {
+        "properties": {
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display"
+        ],
+        "title": "MatchMate",
+        "type": "object"
+      },
+      "MatchOptions": {
+        "properties": {
+          "at_table": {
+            "title": "At Table",
+            "type": "boolean"
+          },
+          "mates": {
+            "items": {
+              "$ref": "#/components/schemas/MatchMate"
+            },
+            "title": "Mates",
+            "type": "array"
+          },
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/MatchTitle"
+            },
+            "title": "Titles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at_table",
+          "titles",
+          "mates"
+        ],
+        "title": "MatchOptions",
+        "type": "object"
+      },
+      "MatchOut": {
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mates",
+            "type": "array"
+          },
+          "my_result": {
+            "enum": [
+              "WIN",
+              "LOSE",
+              "DRAW",
+              "NONE"
+            ],
+            "title": "My Result",
+            "type": "string"
+          },
+          "my_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Score"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "recorded_by_me": {
+            "title": "Recorded By Me",
+            "type": "boolean"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title_id",
+          "title_name",
+          "business_day",
+          "players",
+          "duration_minutes",
+          "note",
+          "recorded_by_me",
+          "my_result",
+          "my_score",
+          "mates",
+          "created_at"
+        ],
+        "title": "MatchOut",
+        "type": "object"
+      },
+      "MatchStats": {
+        "properties": {
+          "decided": {
+            "title": "Decided",
+            "type": "integer"
+          },
+          "top_titles": {
+            "items": {
+              "$ref": "#/components/schemas/TitleCount"
+            },
+            "title": "Top Titles",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "top_titles",
+          "decided",
+          "wins",
+          "win_rate"
+        ],
+        "title": "MatchStats",
+        "type": "object"
+      },
+      "MatchTitle": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name"
+        ],
+        "title": "MatchTitle",
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "avatar_url": {
@@ -6539,6 +7061,26 @@
         "title": "MoveOut",
         "type": "object"
       },
+      "MyMatches": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/MatchStats"
+          }
+        },
+        "required": [
+          "stats",
+          "items"
+        ],
+        "title": "MyMatches",
+        "type": "object"
+      },
       "MyPlacementOut": {
         "description": "顾客看本桌在桌桌游：不含登记人（S6 spec §9）。",
         "properties": {
@@ -6579,6 +7121,38 @@
           "placed_at"
         ],
         "title": "MyPlacementOut",
+        "type": "object"
+      },
+      "MyResultIn": {
+        "properties": {
+          "result": {
+            "enum": [
+              "WIN",
+              "LOSE",
+              "DRAW",
+              "NONE"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 99999.0,
+                "minimum": -9999.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "MyResultIn",
         "type": "object"
       },
       "MySeatOut": {
@@ -14365,6 +14939,30 @@
         "title": "TitleBrief",
         "type": "object"
       },
+      "TitleCount": {
+        "properties": {
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "matches"
+        ],
+        "title": "TitleCount",
+        "type": "object"
+      },
       "TitleDetail": {
         "properties": {
           "aliases": {
@@ -17562,6 +18160,66 @@
         ]
       }
     },
+    "/api/v1/gam/copies/{copy_id}/inspections": {
+      "post": {
+        "operationId": "create_inspection_api_v1_gam_copies__copy_id__inspections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Inspection",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/copies/{copy_id}/maintenance": {
       "post": {
         "operationId": "add_maintenance_api_v1_gam_copies__copy_id__maintenance_post",
@@ -18271,6 +18929,302 @@
         ]
       }
     },
+    "/api/v1/gam/inspection-settings": {
+      "get": {
+        "operationId": "get_inspection_settings_api_v1_gam_inspection_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Inspection Settings",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "operationId": "put_inspection_settings_api_v1_gam_inspection_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Inspection Settings",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/inspections": {
+      "get": {
+        "description": "配件检查任务（S-16）：未完成的按生成时间先后；其余按时间倒序，最多 200 条。",
+        "operationId": "list_inspections_api_v1_gam_inspections_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OPEN",
+                    "DONE",
+                    "CANCELLED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "OPEN",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "copy_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Copy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InspectionOut"
+                  },
+                  "title": "Response List Inspections Api V1 Gam Inspections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Inspections",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/inspections/{task_id}/cancel": {
+      "post": {
+        "operationId": "cancel_inspection_api_v1_gam_inspections__task_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionCancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Inspection",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/inspections/{task_id}/complete": {
+      "post": {
+        "operationId": "complete_inspection_api_v1_gam_inspections__task_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionCompleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Inspection",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/maintenance/{record_id}": {
       "patch": {
         "operationId": "update_maintenance_api_v1_gam_maintenance__record_id__patch",
@@ -18319,6 +19273,197 @@
           }
         },
         "summary": "Update Maintenance",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/match-options": {
+      "get": {
+        "description": "记一局时的选项：本桌登记的桌游、可选的同桌顾客；不在桌时为空。",
+        "operationId": "match_options_api_v1_gam_me_match_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Match Options",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/matches": {
+      "get": {
+        "description": "我的对局（C-18）：统计 + 最近 100 局；仅作参考。",
+        "operationId": "my_matches_api_v1_gam_me_matches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMatches"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Matches",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "operationId": "record_match_api_v1_gam_me_matches_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Match",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/matches/{match_id}/me": {
+      "delete": {
+        "description": "记录人删除整局；其他人\"不是我\"把自己移出。",
+        "operationId": "leave_match_api_v1_gam_me_matches__match_id__me_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leave Match",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "description": "改自己的结果和得分（覆盖写，天然幂等）。",
+        "operationId": "set_my_match_result_api_v1_gam_me_matches__match_id__me_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyResultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set My Match Result",
         "tags": [
           "gam"
         ]

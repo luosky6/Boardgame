@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.store import current_store_id
 from app.ses.models import (
+    BILLING_STATUSES,
     EV_BOUND,
     EV_START_CORRECTED,
     REMOVED,
@@ -246,3 +247,37 @@ async def visit_summary(session: AsyncSession, window_start: date) -> dict[uuid.
         .group_by(Seat.user_id)
     )
     return {u: VisitSummary(a, b, n) for u, a, b, n in rows.all() if u}
+
+
+@dataclass(frozen=True)
+class Tablemate:
+    user_id: uuid.UUID
+    label: str  # 座位号
+
+
+@dataclass(frozen=True)
+class Tablemates:
+    table_session_id: uuid.UUID
+    others: tuple[Tablemate, ...]
+
+
+async def tablemates(session: AsyncSession, user_id: uuid.UUID) -> Tablemates | None:
+    """用户当前计费中玩家所在桌位会话里，其他已绑定、计费中的顾客（S13c 对局记录）。"""
+    mine = await session.scalar(
+        select(Seat).where(Seat.user_id == user_id, Seat.status.in_(BILLING_STATUSES))
+    )
+    if mine is None:
+        return None
+    rows = await session.execute(
+        select(Seat.user_id, Seat.label)
+        .where(
+            Seat.table_session_id == mine.table_session_id,
+            Seat.user_id.is_not(None),
+            Seat.user_id != user_id,
+            Seat.status.in_(BILLING_STATUSES),
+        )
+        .order_by(Seat.label)
+    )
+    return Tablemates(
+        mine.table_session_id, tuple(Tablemate(u, label) for u, label in rows.all() if u)
+    )

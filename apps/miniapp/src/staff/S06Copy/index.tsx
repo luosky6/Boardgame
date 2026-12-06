@@ -7,6 +7,7 @@ import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { COPY_STATUS, MAINT_KIND, placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
 import { yuan } from '@/services/money'
+import { inspections } from '@/services/inspections'
 import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
 
@@ -53,6 +54,21 @@ export default function S06Copy() {
   useEffect(() => {
     load()
   }, [load])
+
+  /** S13c：发起配件检查（已有未完成的就直接打开那一条） */
+  const inspect = async () => {
+    if (!copy) return
+    try {
+      const t = await inspections.create(copy.id)
+      nav.to(`${ROUTES.staff.S16Inspections}?id=${t.id}`)
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'GAM_INSPECTION_OPEN') {
+        const [open] = await inspections.list('OPEN', copy.id)
+        if (open) return nav.to(`${ROUTES.staff.S16Inspections}?id=${open.id}`)
+      }
+      toast(errorText(e))
+    }
+  }
 
   const submit = async () => {
     if (!copy || !target) return
@@ -195,6 +211,14 @@ export default function S06Copy() {
             <View className='card'>
               <Button size='mini' type={copy.status === 'RENTED' ? 'primary' : 'default'} onClick={() => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)}>
                 {copy.status === 'RENTED' ? '归还验收' : '租出'}
+              </Button>
+            </View>
+          )}
+
+          {can('gam.copy.status') && (copy.status === 'ON_SHELF' || copy.status === 'INSPECTION') && (
+            <View className='card'>
+              <Button size='mini' onClick={inspect}>
+                配件检查
               </Button>
             </View>
           )}
