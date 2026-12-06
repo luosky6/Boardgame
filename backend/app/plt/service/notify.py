@@ -9,9 +9,21 @@
 import logging
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import clock
 from app.core.config import get_settings
+from app.core.ids import new_id
+from app.core.store import current_store_id
+from app.plt.adapters.group_bot import BotMessage, group_bot
+from app.plt.models import Notification, NotificationCursor
+from app.plt.service.events import _check_no_personal_data
+from app.plt.service.realtime import broadcast_after_commit
 
 log = logging.getLogger(__name__)
 
@@ -63,3 +75,109 @@ def send(user_ids: list[uuid.UUID], template: str, data: dict[str, Any] | None =
         notifier().send(ids, template, data or {})
     except Exception:  # 通知失败不影响业务
         log.exception("notify failed template=%s recipients=%d", template, len(ids))
+
+
+# ---------- 店员站内通知与群机器人（S8a，ADR 0008） ----------
+
+STAFF_ALL = "STAFF_ALL"
+STAFF = "STAFF"
+IN_APP = "IN_APP"
+GROUP_BOT = "GROUP_BOT"
+RECENT_DAYS = 7
+
+
+async def notify_staff(
+    session: AsyncSession,
+    template: str,
+    title: str,
+    payload: dict[str, Any],
+    *,
+    staff_id: uuid.UUID | None = None,
+    bot: bool = False,
+) -> None:
+    """写一条店员站内通知（全体或某店员）；bot=True 时同时发群机器人。
+    提交后广播 notifications 信号。"""
+    _check_no_personal_data(payload)
+    now = clock.now()
+    base = dict(
+        store_id=current_store_id(),
+        recipient_type=STAFF if staff_id else STAFF_ALL,
+        recipient_id=staff_id,
+        template=template,
+        title=title[:100],
+        payload=payload,
+        created_at=now,
+    )
+    session.add(Notification(id=new_id(), channel=IN_APP, status="SENT", **base))
+    if bot:
+        status = "SENT"
+        try:
+            await group_bot().send(BotMessage(template=template, text=title))
+        except Exception:  # 推送失败不影响业务
+            log.exception("group bot failed template=%s", template)
+            status = "FAILED"
+        session.add(Notification(id=new_id(), channel=GROUP_BOT, status=status, **base))
+    await session.flush()
+    broadcast_after_commit(session, "notifications")
+
+
+def _visible(staff_id: uuid.UUID):  # type: ignore[no-untyped-def]
+
+    return (
+        Notification.store_id == current_store_id(),
+        Notification.channel == IN_APP,
+        or_(
+            Notification.recipient_type == STAFF_ALL,
+            (Notification.recipient_type == STAFF) & (Notification.recipient_id == staff_id),
+        ),
+        Notification.created_at >= clock.now() - timedelta(days=RECENT_DAYS),
+    )
+
+
+async def _read_at(session: AsyncSession, staff_id: uuid.UUID) -> datetime | None:
+
+    row = await session.get(NotificationCursor, staff_id)
+    return row.read_at if row else None
+
+
+async def list_for_staff(
+    session: AsyncSession, staff_id: uuid.UUID, limit: int = 50
+) -> list[dict[str, Any]]:
+
+    read_at = await _read_at(session, staff_id)
+    rows = await session.scalars(
+        select(Notification)
+        .where(*_visible(staff_id))
+        .order_by(Notification.created_at.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "id": n.id,
+            "template": n.template,
+            "title": n.title,
+            "payload": n.payload,
+            "created_at": n.created_at,
+            "read": read_at is not None and n.created_at <= read_at,
+        }
+        for n in rows
+    ]
+
+
+async def unread_count(session: AsyncSession, staff_id: uuid.UUID) -> int:
+
+    stmt = select(func.count()).select_from(Notification).where(*_visible(staff_id))
+    read_at = await _read_at(session, staff_id)
+    if read_at is not None:
+        stmt = stmt.where(Notification.created_at > read_at)
+    return (await session.scalar(stmt)) or 0
+
+
+async def mark_read(session: AsyncSession, staff_id: uuid.UUID) -> None:
+
+    now = clock.now()
+    await session.execute(
+        insert(NotificationCursor)
+        .values(staff_id=staff_id, read_at=now)
+        .on_conflict_do_update(index_elements=["staff_id"], set_={"read_at": now})
+    )

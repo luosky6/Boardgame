@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Index, String, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -119,3 +120,38 @@ class JobState(Base):
     last_started_at: Mapped[datetime]
     last_finished_at: Mapped[datetime | None]
     last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class Notification(Base):
+    """站内通知与外部推送记录（PLT-02，S8a）。payload 不含个人资料。
+
+    recipient_type：STAFF_ALL（全体店员）/ STAFF（某店员）/ USER（顾客）；
+    channel：IN_APP（站内）/ GROUP_BOT（群机器人）/ SUBSCRIBE_MSG（订阅消息）。
+    """
+
+    __tablename__ = "notification"
+    __table_args__ = (
+        Index("ix_notification_recipient", "store_id", "recipient_type", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    recipient_type: Mapped[str] = mapped_column(String(16))
+    recipient_id: Mapped[uuid.UUID | None]
+    channel: Mapped[str] = mapped_column(String(16))
+    template: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(100))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    status: Mapped[str] = mapped_column(String(8))  # SENT / FAILED
+    created_at: Mapped[datetime]
+
+
+class NotificationCursor(Base):
+    """店员的已读位置：created_at 不晚于 read_at 的站内通知算已读。"""
+
+    __tablename__ = "notification_cursor"
+    __table_args__ = {"schema": SCHEMA}
+
+    staff_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    read_at: Mapped[datetime]

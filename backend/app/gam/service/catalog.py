@@ -20,6 +20,7 @@ from app.gam.models import (
     MECHANIC,
     ON_SHELF,
     STAFF_TAG,
+    Asset,
     EditionRelation,
     GameCopy,
     GameEdition,
@@ -344,6 +345,20 @@ async def title_names(
     if listed_only:
         stmt = stmt.where(GameTitle.listed.is_(True))
     return {tid: name for tid, name in (await session.execute(stmt)).all()}
+
+
+async def copy_labels(session: AsyncSession, copy_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """库存 ID → "编号 · 作品名"（给 OPS 显示归位、维修工单）。"""
+    if not copy_ids:
+        return {}
+    rows = await session.execute(
+        select(Asset.id, Asset.code, GameTitle.name)
+        .join(GameCopy, GameCopy.asset_id == Asset.id)
+        .join(GameEdition, GameEdition.id == GameCopy.edition_id)
+        .join(GameTitle, GameTitle.id == GameEdition.title_id)
+        .where(Asset.id.in_(copy_ids))
+    )
+    return {cid: f"{code} · {name}" for cid, code, name in rows.all()}
 
 
 async def get_title(
