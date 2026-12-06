@@ -38,6 +38,8 @@ IOT ──► GAM（在桌登记接口）
 | `realtime.broadcast_after_commit(session, kind)` | S8a：进程内广播"某类数据变了"（board / tickets / exceptions / notifications），`GET /plt/stream` 以 SSE 推给店员端；多进程部署需换成 PG LISTEN/NOTIFY，见 open-questions |
 | `config.get(store_id, key, at)` | 读取某时刻生效的配置版本 |
 | `idempotency.run(scope, key, fn)` | 接口幂等包装 |
+| `system.status()` / `system.retry_failed(actor, reason)` | S10b：M-13 系统状态（环境、适配器、迁移版本、定时任务、投递积压；不返回错误原文）；把已放弃的事件重新投递（审计）。只在 PLT 自己的接口里用 |
+| `audit.export_csv(actor, 筛选)` | S10b：M-12 导出（最多 5000 行，不含变更前后内容，导出本身记审计） |
 
 ### IAM 身份
 
@@ -57,6 +59,7 @@ IOT ──► GAM（在桌登记接口）
 | `resolve_table_tag(token)` | 桌位二维码 / NFC → table_id |
 | `get_shelf_zone(zone_id)` | 货架信息 |
 | `business_day(at)` / `day_bounds(first, last)` / `day_resolver()` | 营业日换算；营业日范围的 UTC 时间窗；批量把时刻换成营业日（S5d 报表、对账） |
+| `get_layout()` / `save_layout(LayoutIn, actor)` | S10b：门店地图（公开读，只有几何和桌位 / 货架 ID）；整张图替换保存。GAM 在店状态读它 |
 
 ### SES 营业会话
 
@@ -72,6 +75,7 @@ IOT ──► GAM（在桌登记接口）
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
 | `register_bind_check(fn)` | 绑定前的检查钩子，返回错误时 409 `SES_BIND_BLOCKED` |
+| `table_states()` | S10b：桌位占用状态 `{table_id: BUSY / HELD}`（有未关闭会话 / 预约预留中），不含人；GAM 在店状态用 |
 | `register_reservation_links(held, check, mark)` / `HeldInfo` / `RESERVATION` / `PARTY` | S7a：RSV 启动时注册。`held()` → 预留生效窗口内的桌位 → `HeldInfo`（桌况"已预定"、登记二次确认 409 `SES_TABLE_HELD`）；`check(kind, id)` 登记前预检；`mark(kind, id, table_session_id, actor)` 在登记的同一事务里标记到店。S7b：kind 区分预约和拼团（登记 body 的 `reservation_id` / `party_id` 二选一）。SES 不 import RSV（RSV 经 GAM 已依赖 SES，避免成环） |
 | `start_checkout` / `cancel_checkout` / `renew_quote` / `get_checkout` / `list_open_checkouts` | 结账单（S5a，店员接口调用） |
 | `close_with_debt` / `write_off` | 代结账转欠款、登记坏账（S5a） |
@@ -93,6 +97,8 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `list_copies(...)` / `change_status(copy_id, ...)` | 库存列表与状态（S3 已实现） |
 | `issue_tag` / `revoke_tag` | 盒子标签发放与撤销（S3 已实现，后台调用） |
 | `preview` / `run_import` | CSV 批量导入（S3 已实现；种子数据也走这里） |
+| `floor()` | S10b：在店状态（C-01、M-01）：组合 STR 桌位 / 地图 / 营业时间、SES `table_states`、自己的在桌记录；不含人 |
+| `wishlist.*` | S10b：想玩清单（加入、移除、列表）；定时任务 `gam.wishlist.remind`（5 分钟）经 PLT 通知端口发 `WISHLIST_AVAILABLE`；订阅 `USER_DELETED`（`gam.wishlist`）删除 |
 
 ### TXN 计费与交易
 

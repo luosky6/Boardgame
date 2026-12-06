@@ -5,6 +5,8 @@ export const ROUTES = {
     C01Home: '/customer/C01Home/index',
     C02Games: '/customer/C02Games/index',
     C03Game: '/customer/C03Game/index',
+    /** 想玩清单（S10b） */
+    C04Wishlist: '/customer/C04Wishlist/index',
     C10Party: '/customer/C10Party/index',
     /** 拼团详情（C-10 子页，S7b）：大厅、我的拼团、分享链接打开 */
     PartyDetail: '/customer/PartyDetail/index',

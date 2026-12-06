@@ -21,5 +21,5 @@ export const MENU: MenuItem[] = [
   { id: 'M-10', path: 'templates', title: '模板', summary: '工单模板、检查清单模板', perm: ['ops.checklist.template'] },
   { id: 'M-11', path: 'data-quality', title: '数据质量', summary: '数据质量监控', perm: ['dat.report.view'] },
   { id: 'M-12', path: 'audit', title: '审计', summary: '审计日志', perm: ['plt.audit.view'] },
-  { id: 'M-13', path: 'system', title: '系统', summary: '数据导出、备份', perm: ['plt.config.manage', 'dat.export'] }
+  { id: 'M-13', path: 'system', title: '系统', summary: '系统状态、设置入口、数据导出、备份', perm: ['plt.config.manage', 'dat.export'] }
 ]

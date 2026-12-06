@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, DateRangePicker, Input, Space, Table } from 'tdesign-react'
-import { api, unwrap, type Schemas } from '../api'
+import { useQuery } from '@tanstack/react-query'
+import { Button, Card, DateRangePicker, Input, MessagePlugin, Select, Space, Table } from 'tdesign-react'
+import { api, errorText, unwrap, ApiError, type Schemas } from '../api'
 import { fmtTime } from './common'
 
 type Entry = Schemas['AuditEntry']
@@ -14,11 +15,35 @@ interface Filters {
 }
 const EMPTY: Filters = { actor_id: '', target_type: '', target_id: '', action_prefix: '', range: [] }
 const PAGE = 50
+const MODULES: [string, string][] = [
+  ['iam.', '身份与员工'],
+  ['str.', '门店'],
+  ['ses.', '桌位会话'],
+  ['gam.', '桌游'],
+  ['txn.', '交易'],
+  ['mbr.', '会员'],
+  ['rsv.', '预约拼团'],
+  ['ops.', '运营'],
+  ['dat.', '数据'],
+  ['plt.', '平台']
+]
 
 /** 门店本地日期 → UTC 时间（日期按 Asia/Shanghai 理解） */
 const shanghai = (d: string, endOfDay = false) => new Date(`${d}T00:00:00+08:00`).getTime() + (endOfDay ? 86_400_000 : 0)
 
-/** M-12 审计（PLT-01，S2-AC-10）：按操作人、对象、动作、时间筛选，按时间倒序翻页。 */
+const query = (f: Filters) => ({
+  actor_id: f.actor_id || undefined,
+  target_type: f.target_type || undefined,
+  target_id: f.target_id || undefined,
+  action_prefix: f.action_prefix || undefined,
+  since: f.range[0] ? new Date(shanghai(f.range[0])).toISOString() : undefined,
+  until: f.range[1] ? new Date(shanghai(f.range[1], true)).toISOString() : undefined
+})
+
+/**
+ * M-12 审计（PLT-01，S2-AC-10；S10b）：按员工、模块、对象、时间筛选，按时间倒序翻页；操作人显示员工姓名。
+ * 导出 CSV 最多 5000 行，不含变更前后内容，导出本身也记审计。
+ */
 export function Audit() {
   const [draft, setDraft] = useState<Filters>(EMPTY)
   const [f, setF] = useState<Filters>(EMPTY)
@@ -28,37 +53,75 @@ export function Audit() {
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/plt/audit', {
-          params: {
-            query: {
-              actor_id: f.actor_id || undefined,
-              target_type: f.target_type || undefined,
-              target_id: f.target_id || undefined,
-              action_prefix: f.action_prefix || undefined,
-              since: f.range[0] ? new Date(shanghai(f.range[0])).toISOString() : undefined,
-              until: f.range[1] ? new Date(shanghai(f.range[1], true)).toISOString() : undefined,
-              limit: PAGE,
-              before_id: pageParam
-            }
-          }
+          params: { query: { ...query(f), limit: PAGE, before_id: pageParam } }
         })
       ),
     getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined)
   })
   const rows = q.data?.pages.flat() ?? []
   const set = (patch: Partial<Filters>) => setDraft({ ...draft, ...patch })
+  // 员工姓名：actor_id 是用户 ID；查不到（系统、已删除的员工）时显示原值
+  const { data: staff = [] } = useQuery({ queryKey: ['staff'], queryFn: () => unwrap(api.GET('/api/v1/iam/staff')), retry: false })
+  const names = new Map(staff.map((m) => [m.user.id, m.display_name]))
+  const who = (id: string) => names.get(id) ?? id
+  const [exporting, setExporting] = useState(false)
+  const exportCsv = async () => {
+    setExporting(true)
+    try {
+      const { data, error, response } = await api.GET('/api/v1/plt/audit/export', { params: { query: query(f) }, parseAs: 'blob' })
+      if (error !== undefined || !response.ok || !(data instanceof Blob)) {
+        const body = (await response
+          .clone()
+          .json()
+          .catch(() => ({}))) as { message?: string; code?: string }
+        throw new ApiError(response.status, body.code ?? `HTTP_${response.status}`, body.message ?? `导出失败（${response.status}）`)
+      }
+      const url = URL.createObjectURL(data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'audit.csv'
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      MessagePlugin.error(errorText(e))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <Card title='M-12 审计'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space breakLine>
-          <Input label='操作人 ID：' value={draft.actor_id} onChange={(v) => set({ actor_id: String(v) })} />
+          <Select
+            style={{ width: 200 }}
+            label='操作人：'
+            clearable
+            filterable
+            creatable
+            placeholder='员工或用户 ID'
+            value={draft.actor_id || undefined}
+            options={staff.map((m) => ({ label: m.display_name, value: m.user.id }))}
+            onChange={(v) => set({ actor_id: v ? String(v) : '' })}
+          />
+          <Select
+            style={{ width: 200 }}
+            label='模块：'
+            clearable
+            value={MODULES.some(([p]) => p === draft.action_prefix) ? draft.action_prefix : undefined}
+            options={MODULES.map(([value, label]) => ({ label, value }))}
+            onChange={(v) => set({ action_prefix: v ? String(v) : '' })}
+          />
           <Input label='对象类型：' placeholder='如 table、staff' value={draft.target_type} onChange={(v) => set({ target_type: String(v) })} />
           <Input label='对象 ID：' value={draft.target_id} onChange={(v) => set({ target_id: String(v) })} />
-          <Input label='动作前缀：' placeholder='如 str.、iam.staff' value={draft.action_prefix} onChange={(v) => set({ action_prefix: String(v) })} />
+          <Input label='动作前缀：' placeholder='如 str.table、iam.staff' value={draft.action_prefix} onChange={(v) => set({ action_prefix: String(v) })} />
           <DateRangePicker value={draft.range} onChange={(v) => set({ range: (v as string[]) ?? [] })} />
           <Button onClick={() => setF(draft)}>查询</Button>
           <Button variant='outline' onClick={() => (setDraft(EMPTY), setF(EMPTY))}>
             重置
+          </Button>
+          <Button variant='outline' loading={exporting} onClick={exportCsv}>
+            导出 CSV
           </Button>
         </Space>
         <Table
@@ -73,7 +136,7 @@ export function Audit() {
           columns={[
             { colKey: 'occurred_at', title: '时间', width: 180, cell: ({ row }: { row: Entry }) => fmtTime(row.occurred_at) },
             { colKey: 'action', title: '动作' },
-            { colKey: 'actor_id', title: '操作人', ellipsis: true },
+            { colKey: 'actor_id', title: '操作人', ellipsis: true, cell: ({ row }: { row: Entry }) => (row.actor_type === 'USER' ? who(row.actor_id) : `${row.actor_type}:${row.actor_id}`) },
             { colKey: 'target', title: '对象', ellipsis: true, cell: ({ row }: { row: Entry }) => `${row.target_type}:${row.target_id}` },
             { colKey: 'reason', title: '原因' }
           ]}

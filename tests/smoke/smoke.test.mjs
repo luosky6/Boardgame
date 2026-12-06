@@ -59,7 +59,7 @@ test('后端健康检查', async () => {
 test('顾客端 H5：未登录进入登录页，模拟登录后到首页并显示后端健康状态', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示顾客')
-  await page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await page.getByText('后端状态：正常').first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
@@ -258,7 +258,7 @@ test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟�
 
   const cust = await newPage()
   await miniappLogin(cust.page, '演示顾客')
-  await cust.page.getByText('C-01 首页').first().waitFor(TIMEOUT) // 登录完成后再打开订单码
+  await cust.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT) // 登录完成后再打开订单码
   await cust.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await cust.page.reload() // hash 路由：确保带参数重新进入
   await cust.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
@@ -276,7 +276,7 @@ test('会员中心：C-12 选档位充值 → 模拟微信支付 → 余额到�
   const before = (await api('/api/v1/mbr/me', { token: cust })).data.wallet.principal_fen
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await p.page.goto(`${BASE}/m/#/customer/C12Member/index`)
   await p.page.reload()
   await p.page.getByText('充 ¥100.00', { exact: true }).click(TIMEOUT)
@@ -313,7 +313,7 @@ test('储值支付：店员结账 → 顾客打开 /p/<支付码> → 储值支�
 
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await p.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await p.page.reload()
   await p.page.getByText(/储值支付 ¥/).click(TIMEOUT)
@@ -343,7 +343,7 @@ test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → �
 
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await p.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await p.page.goto(`${BASE}/m/#/customer/C09Order/index`)
   await p.page.reload()
   await p.page.locator('.row', { hasText: '柠檬茶' }).locator('.qty__btn').last().click(TIMEOUT)
@@ -408,7 +408,7 @@ test('对账与账单：后台收入日报、对账分页；现金对账；顾�
 
   const cust = await newPage()
   await miniappLogin(cust.page, '演示顾客')
-  await cust.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await cust.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await cust.page.goto(`${BASE}/m/#/customer/C13Bills/index`)
   await cust.page.reload()
   await cust.page.getByText(/已付清|还没有账单/).first().waitFor(TIMEOUT)
@@ -444,7 +444,7 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   // 顾客：打开盒子码 → 点"登记到我的桌" → 游玩中心看到这款
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(BASE + new URL(tag.data.url).pathname)
   await c.page.getByText(/登记到我的桌/).first().click(TIMEOUT)
   // H5 的页面栈里 C-03 仍在（隐藏），所以只在"本桌桌游"卡片里找
@@ -498,7 +498,7 @@ test('预约：顾客建预约 → C-10 显示 → 取消；店员代建并预�
   // 顾客：C-10 看到预约 → 取消
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
   const card = c.page.locator('.card', { hasText: `${day.slice(5)} 19:00~21:00` })
   await card.getByText('3 人 · 2 小时').first().waitFor(TIMEOUT)
@@ -543,7 +543,7 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
 
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
   await c.page.getByText('拼团', { exact: true }).first().click(TIMEOUT)
   await c.page.getByText('新手友好', { exact: true }).first().click(TIMEOUT)
@@ -591,7 +591,7 @@ test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 
 
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C06Play/index`)
   await c.page.reload()
   await c.page.getByText('呼叫店员', { exact: true }).first().click(TIMEOUT)
@@ -664,7 +664,7 @@ test('清单与交接班：店员 S-11 勾选检查项 → S-12 交班 → 店�
 test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 M-01 显示三个区块，M-02 埋点页签看到搜索事件', async () => {
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C02Games/index`)
   // 攒 10 秒发一批
   const sent = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/track') && r.request().method() === 'POST', { timeout: 20_000 })
@@ -694,7 +694,7 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
 test('个人数据：顾客 C-11 进入 C-14 → 统计与报告列表', async () => {
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C11Me/index`)
   const stats = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/me/stats'), TIMEOUT)
   await c.page.getByText('个人数据', { exact: true }).first().click(TIMEOUT)
@@ -757,7 +757,7 @@ test('优惠券：后台 M-06 自动优惠、优惠券分页；店长发券 → 
   assert.equal(co.status, 201)
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
   await c.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await c.page.reload()
   await c.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
@@ -772,4 +772,51 @@ test('优惠券：后台 M-06 自动优惠、优惠券分页；店长发券 → 
   await c.page.getByText(/已使用/).first().waitFor(TIMEOUT)
   assert.deepEqual(c.errors, [])
   await c.close()
+})
+
+test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；后台 M-04 地图编辑器、M-12 导出、M-13 系统状态', async () => {
+  const floor = await api('/api/v1/gam/floor')
+  assert.equal(floor.status, 200)
+  assert.ok(floor.data.elements.length > 0, '种子数据里有演示地图')
+  const titles = (await api('/api/v1/gam/titles')).data
+  const title = titles[0]
+
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
+  await c.page.locator('.floor-map').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C03Game/index?id=${title.id}`)
+  await c.page.reload()
+  await c.page.getByText(title.name).first().waitFor(TIMEOUT)
+  const wish = c.page.getByText(/加入想玩清单|已在想玩清单/).first()
+  if ((await wish.textContent()).includes('加入')) await wish.click(TIMEOUT)
+  await c.page.getByText('已在想玩清单（点击移除）').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C04Wishlist/index`)
+  await c.page.reload()
+  await c.page.getByText(`${title.name} ›`).first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.getByText(/门店地图 · 空桌/).first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/store`)
+  await admin.page.getByText('地图编辑器', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText('保存地图').first().waitFor(TIMEOUT)
+  await admin.page.getByText(/个元素 · 版本 \d+/).first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/audit`)
+  await admin.page.getByText('M-12 审计').first().waitFor(TIMEOUT)
+  const res = admin.page.waitForResponse((r) => r.url().includes('/api/v1/plt/audit/export'), TIMEOUT)
+  await admin.page.getByText('导出 CSV').first().click(TIMEOUT)
+  const r = await res
+  assert.equal(r.status(), 200)
+  const csv = await r.text()
+  assert.ok(csv.includes('时间,动作') && csv.includes('str.layout.save'))
+  await admin.page.goto(`${BASE}/admin/system`)
+  await admin.page.getByText('系统状态').first().waitFor(TIMEOUT)
+  await admin.page.getByText('gam.wishlist.remind').first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
 })

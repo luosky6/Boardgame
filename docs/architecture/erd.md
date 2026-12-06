@@ -38,12 +38,12 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), version | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2） |
+| `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), quote_hold_minutes, version, layout_version(S10b) | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2） |
 | `table_type` | store_id, code, name, sort, billing_mode(PER_SEAT/PER_TABLE，◐ 预留) | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2）。`billing_mode` 是包间等按桌收费的配置项（2026-12-06 决定预留，规则在 D5；加字段时随 S5 迁移） |
 | `store_table` | store_id, code(T001), name, short_name(简称，可空，如 T1；用作访客编号前缀，2026-12-06 加入), capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 唯一 (store_id, short_name) WHERE short_name 不为空；桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
 | `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
 | `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
-| `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/OTHER), ref_id, geometry(jsonb) | 二维地图 |
+| `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/LABEL), ref_id(桌位或货架 ID，TABLE/SHELF 必填，其他必须为空), label(≤16), x, y, w, h（整数格） | 二维地图（S10b）：画布 40 × 24 格，元素必须在画布内；部分唯一 (store_id, ref_id) WHERE ref_id 不为空；整张图替换保存，`store.layout_version` 校验并发 |
 
 ## 3. SES 营业会话
 
@@ -79,7 +79,7 @@
 | `asset_location_history` | asset_id, location_type(SHELF/TABLE/RENTED), location_id, from_at, to_at | 位置历史；唯一 (asset_id) WHERE to_at IS NULL。在桌写 TABLE，归位写归属货架层，送修 / 送检从桌上拿走时只结束当前记录（S6） |
 | `component_manifest` | copy_id(PK), items(jsonb `[{name, qty}]`，最多 100 项), version, updated_at | 配件清单（S6） |
 | `maintenance_record` | id, copy_id, kind(REPAIR/PARTS/CLEAN/OTHER), description, cost_fen, opened_at, opened_by, closed_at, closed_by | 只追加和编辑，不删除；送修自动开、离开维修自动结束（S6） |
-| `wishlist_item` | user_id, title_id | 唯一 (user_id, title_id) |
+| `wishlist` | store_id, user_id, title_id, created_at, available_notified, notified_at | 想玩清单（S10b，GAM-12）。唯一 (store_id, user_id, title_id)；每人最多 50 款；`available_notified` 表示这一轮"有货"已经提醒过（或加入时就有货），没货时清除；两次提醒至少间隔 24 小时。注销时删除 |
 | `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
 | `rental` / `deposit_ledger` | — | ⏸ S12，届时补充 |
 

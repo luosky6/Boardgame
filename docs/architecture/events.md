@@ -66,7 +66,7 @@
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
 | `USER_REGISTERED` | user_id | —（首次微信登录建号）（S2） |
-| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b） |
+| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）；GAM `gam.wishlist` 删除想玩清单（S10b） |
 | `STAFF_BOUND` | staff_id, user_id, role_id | —（邀请码绑定或按编号添加）（S2） |
 | `STAFF_DISABLED` | staff_id, user_id | —（会话在下次请求时失效，不依赖订阅者）（S2） |
 

@@ -4,6 +4,7 @@ import { Button, Card, DateRangePicker, Select, Space, Table, Tag, Tooltip, Typo
 import { api, unwrap, type Schemas } from '../../api'
 import { yuan } from '../../money'
 import { shift, today } from '../ops/dates'
+import { FloorMap } from '../../components/FloorMap'
 import { MiniChart } from './Chart'
 
 type Period = Schemas['Period']
@@ -68,6 +69,19 @@ function Live({ defs }: { defs: Map<string, Def> }) {
           ))}
         </Space>
       </Space>
+    </Card>
+  )
+}
+
+/** 门店地图（S10b）：与顾客首页同一个接口，只有桌位状态和在桌桌游。 */
+function FloorCard() {
+  const { data } = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), refetchInterval: 30_000 })
+  if (!data || data.elements.length === 0) return null
+  return (
+    <Card title={`门店地图 · 空桌 ${data.free} / ${data.total}`} size='small' bordered>
+      <div style={{ overflowX: 'auto' }}>
+        <FloorMap floor={data} />
+      </div>
     </Card>
   )
 }
@@ -185,6 +199,7 @@ export function OverviewPage() {
     <Card title='M-01 店铺状况'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Live defs={defs} />
+        <FloorCard />
         <Space align='center' breakLine>
           <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
           <Button variant='text' onClick={() => quick(1)}>

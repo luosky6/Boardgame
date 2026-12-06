@@ -9,18 +9,26 @@ from typing import Annotated, Any
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.core import db
-from app.core.auth import CurrentPrincipal, Principal, require_permission, require_staff
+from app.core.auth import (
+    CurrentPrincipal,
+    Principal,
+    Reason,
+    require_permission,
+    require_staff,
+)
 from app.core.db import DbSession
-from app.plt.service import audit, notify, realtime
+from app.plt.service import audit, notify, realtime, system
 
 public_router = APIRouter(tags=["health"])
 api_router = APIRouter(prefix="/api/v1/plt", tags=["plt"])
 Staff = Annotated[Principal, require_staff()]
+AuditViewer = Annotated[Principal, require_permission("plt.audit.view")]
+ConfigManager = Annotated[Principal, require_permission("plt.config.manage")]
 
 
 def _head_revision() -> str | None:
@@ -83,6 +91,62 @@ async def audit_log(
         limit=limit,
         before_id=before_id,
     )
+
+
+@api_router.get(
+    "/audit/export",
+    response_class=PlainTextResponse,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+async def audit_export(
+    session: DbSession,
+    principal: AuditViewer,
+    actor_id: str | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    action_prefix: str | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> PlainTextResponse:
+    """审计日志导出 CSV（最多 5000 行，不含变更内容；导出本身记审计）。"""
+    body = await audit.export_csv(
+        session,
+        actor=principal,
+        actor_id=actor_id,
+        target_type=target_type,
+        target_id=target_id,
+        action_prefix=action_prefix,
+        since=since,
+        until=until,
+    )
+    return PlainTextResponse(
+        body,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="audit.csv"'},
+    )
+
+
+# ---------- 系统状态（S10b，M-13） ----------
+
+
+class RetryIn(BaseModel):
+    reason: Reason
+
+
+class RetryOut(BaseModel):
+    events: int
+
+
+@api_router.get("/system")
+async def system_status(session: DbSession, _: ConfigManager) -> system.SystemOut:
+    """运行环境、适配器、迁移版本、定时任务、事件投递积压。"""
+    return await system.status(session)
+
+
+@api_router.post("/system/events/retry")
+async def retry_events(body: RetryIn, session: DbSession, principal: ConfigManager) -> RetryOut:
+    """把已放弃（FAILED）的事件全部重新投递（天然幂等：再次执行只处理新的失败）。"""
+    return RetryOut(events=await system.retry_failed(session, actor=principal, reason=body.reason))
 
 
 # ---------- 通知中心（S8a spec §5） ----------

@@ -490,6 +490,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/floor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Floor
+         * @description 在店状态（C-01、M-01）：门店营业状态、空桌数、地图、每张桌的状态和在桌桌游；不含人。
+         */
+        get: operations["floor_api_v1_gam_floor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/imports": {
         parameters: {
             query?: never;
@@ -587,6 +607,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/me/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Wishlist
+         * @description 我的想玩清单（C-04），含每款的在架盒数。
+         */
+        get: operations["my_wishlist_api_v1_gam_me_wishlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/me/wishlist/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add Wish
+         * @description 加入想玩清单（已在清单里时什么也不做）。
+         */
+        put: operations["add_wish_api_v1_gam_me_wishlist__title_id__put"];
+        post?: never;
+        /** Remove Wish */
+        delete: operations["remove_wish_api_v1_gam_me_wishlist__title_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/placements": {
         parameters: {
             query?: never;
@@ -674,7 +735,7 @@ export interface paths {
         };
         /**
          * Get Title
-         * @description 作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数。
+         * @description 作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数；登录时含是否在想玩清单。
          */
         get: operations["get_title_api_v1_gam_titles__title_id__get"];
         /** Update Title */
@@ -1864,6 +1925,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plt/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Export
+         * @description 审计日志导出 CSV（最多 5000 行，不含变更内容；导出本身记审计）。
+         */
+        get: operations["audit_export_api_v1_plt_audit_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plt/notifications": {
         parameters: {
             query?: never;
@@ -1956,6 +2037,46 @@ export interface paths {
         get: operations["stream_api_v1_plt_stream_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * System Status
+         * @description 运行环境、适配器、迁移版本、定时任务、事件投递积压。
+         */
+        get: operations["system_status_api_v1_plt_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/system/events/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Events
+         * @description 把已放弃（FAILED）的事件全部重新投递（天然幂等：再次执行只处理新的失败）。
+         */
+        post: operations["retry_events_api_v1_plt_system_events_retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2623,6 +2744,30 @@ export interface paths {
          * @description 顾客按访客编号选择"就是我"，绑定自己的计时。
          */
         post: operations["bind_self_api_v1_ses_tables__token__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/str/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Layout
+         * @description 门店地图（公开：只有几何和桌位、货架 ID，不含人）。
+         */
+        get: operations["get_layout_api_v1_str_layout_get"];
+        /**
+         * Save Layout
+         * @description 整张地图替换保存（版本不一致报冲突）。
+         */
+        put: operations["save_layout_api_v1_str_layout_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3759,6 +3904,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdapterOut */
+        AdapterOut: {
+            /** Impl */
+            impl: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
         /**
          * AdjustIn
          * @description 改价。
@@ -5326,6 +5480,63 @@ export interface components {
              */
             type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID";
         };
+        /** FloorOut */
+        FloorOut: {
+            /** Cols */
+            cols: number;
+            /** Elements */
+            elements: {
+                [key: string]: unknown;
+            }[];
+            /** Free */
+            free: number;
+            /** Rows */
+            rows: number;
+            store: components["schemas"]["FloorStore"];
+            /** Tables */
+            tables: components["schemas"]["FloorTable"][];
+            /** Total */
+            total: number;
+        };
+        /** FloorStore */
+        FloorStore: {
+            /** Closes At */
+            closes_at: string | null;
+            /** Name */
+            name: string;
+            /** Open Now */
+            open_now: boolean;
+            /** Open Today */
+            open_today: boolean;
+            /** Opens At */
+            opens_at: string | null;
+        };
+        /**
+         * FloorTable
+         * @description 一张桌的公开状态：不含任何玩家信息（privacy.md）。
+         */
+        FloorTable: {
+            /** Capacity */
+            capacity: number;
+            /** Code */
+            code: string;
+            /** Games */
+            games: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Short Code */
+            short_code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "FREE" | "BUSY" | "HELD" | "OFF";
+        };
         /** Games */
         Games: {
             /** Available Copies */
@@ -5589,6 +5800,91 @@ export interface components {
             role_name: string;
             /** Text */
             text: string;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Every Seconds */
+            every_seconds: number | null;
+            /** Failed */
+            failed: boolean;
+            /** Last Finished At */
+            last_finished_at: string | null;
+            /** Last Started At */
+            last_started_at: string | null;
+            /** Name */
+            name: string;
+        };
+        /** LayoutElementIn */
+        LayoutElementIn: {
+            /** H */
+            h: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL";
+            /** Label */
+            label?: string | null;
+            /** Ref Id */
+            ref_id?: string | null;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** LayoutElementOut */
+        LayoutElementOut: {
+            /** H */
+            h: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL";
+            /** Label */
+            label?: string | null;
+            /** Ref Id */
+            ref_id?: string | null;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** LayoutIn */
+        LayoutIn: {
+            /** Elements */
+            elements: components["schemas"]["LayoutElementIn"][];
+            /** Version */
+            version: number;
+        };
+        /**
+         * LayoutOut
+         * @description 门店地图（任何人可读：只有几何、桌位与货架 ID 和文字，不含人）。
+         */
+        LayoutOut: {
+            /**
+             * Cols
+             * @default 40
+             */
+            cols: number;
+            /** Elements */
+            elements: components["schemas"]["LayoutElementOut"][];
+            /**
+             * Rows
+             * @default 24
+             */
+            rows: number;
+            /** Version */
+            version: number;
         };
         /** LedgerOut */
         LedgerOut: {
@@ -6279,6 +6575,15 @@ export interface components {
             wallet_discountable_fen: number;
             /** Wallet Price Fen */
             wallet_price_fen: number;
+        };
+        /** OutboxOut */
+        OutboxOut: {
+            /** Failed */
+            failed: number;
+            /** Oldest Pending At */
+            oldest_pending_at: string | null;
+            /** Pending */
+            pending: number;
         };
         /**
          * Overtime
@@ -7618,6 +7923,16 @@ export interface components {
             /** Reshelved */
             reshelved: number;
         };
+        /** RetryIn */
+        RetryIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** RetryOut */
+        RetryOut: {
+            /** Events */
+            events: number;
+        };
         /** RoleIn */
         RoleIn: {
             /** Code */
@@ -8176,6 +8491,23 @@ export interface components {
              */
             seat_b: string;
         };
+        /** SystemOut */
+        SystemOut: {
+            /** Adapters */
+            adapters: components["schemas"]["AdapterOut"][];
+            /** App Env */
+            app_env: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobOut"][];
+            /** Migration */
+            migration: string | null;
+            outbox: components["schemas"]["OutboxOut"];
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+        };
         /**
          * TableEntryOut
          * @description C-05 桌位页：公开信息；登录后再带自己的玩家和本桌访客列表。
@@ -8577,6 +8909,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * In Wishlist
+             * @default false
+             */
+            in_wishlist: boolean;
             /**
              * Kind
              * @enum {string}
@@ -9048,6 +9385,25 @@ export interface components {
             thu?: components["schemas"]["DayHours"] | null;
             tue?: components["schemas"]["DayHours"] | null;
             wed?: components["schemas"]["DayHours"] | null;
+        };
+        /** WishOut */
+        WishOut: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Available */
+            available: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
         };
         /** WorkReport */
         WorkReport: {
@@ -10067,6 +10423,26 @@ export interface operations {
             };
         };
     };
+    floor_api_v1_gam_floor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorOut"];
+                };
+            };
+        };
+    };
     run_import_api_v1_gam_imports_post: {
         parameters: {
             query?: never;
@@ -10206,6 +10582,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyTableGames"];
+                };
+            };
+        };
+    };
+    my_wishlist_api_v1_gam_me_wishlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishOut"][];
+                };
+            };
+        };
+    };
+    add_wish_api_v1_gam_me_wishlist__title_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_wish_api_v1_gam_me_wishlist__title_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12861,6 +13315,43 @@ export interface operations {
             };
         };
     };
+    audit_export_api_v1_plt_audit_export_get: {
+        parameters: {
+            query?: {
+                actor_id?: string | null;
+                target_type?: string | null;
+                target_id?: string | null;
+                action_prefix?: string | null;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     notifications_api_v1_plt_notifications_get: {
         parameters: {
             query?: never;
@@ -12956,6 +13447,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    system_status_api_v1_plt_system_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemOut"];
+                };
+            };
+        };
+    };
+    retry_events_api_v1_plt_system_events_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -14212,6 +14756,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MySeatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layout_api_v1_str_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
+                };
+            };
+        };
+    };
+    save_layout_api_v1_str_layout_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
                 };
             };
             /** @description Validation Error */

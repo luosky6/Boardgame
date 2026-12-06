@@ -264,3 +264,21 @@ async def billing_count(session: AsyncSession, table_session_id: uuid.UUID) -> i
         )
         or 0
     )
+
+
+async def table_states(session: AsyncSession) -> dict[uuid.UUID, str]:
+    """桌位的占用状态（给 GAM 在店状态用，不含人）：BUSY 有未关闭会话，HELD 预约预留中。
+
+    没有出现在结果里的桌位是空闲的；停用由 STR 自己判断。
+    """
+    states: dict[uuid.UUID, str] = dict.fromkeys(
+        await reservation_links.held_tables(session), "HELD"
+    )
+    rows = await session.execute(
+        select(TableSession.table_id).where(
+            TableSession.store_id == current_store_id(), TableSession.status == OPEN
+        )
+    )
+    for (table_id,) in rows:
+        states[table_id] = "BUSY"
+    return states

@@ -66,8 +66,8 @@
 | **IAM / PLT / DAT** | | | |
 | `iam.user.view` | 查看顾客资料（不含手机号原文） | ✓ ◐ | |
 | `iam.staff.manage` | 员工、角色、权限 | ✗ ◐ | |
-| `plt.config.manage` | 规则配置中心 | ✗ ◐ | |
-| `plt.audit.view` | 审计日志 | ✗ ◐ | |
+| `plt.config.manage` | 规则配置中心；M-13 系统状态与重新投递失败事件（S10b） | ✗ ◐ | 重新投递填原因 |
+| `plt.audit.view` | 审计日志查询与导出 CSV（S10b，导出也记审计） | ✗ ◐ | |
 | `dat.report.view` | 店铺状况（M-01）、运营分析（M-02：登记、埋点、指标字典），S9a | ✗ ◐ | |
 | `dat.export` | 数据导出 | ✗ ◐ | S9c：M-13 导出 CSV、查看备份列表；每次导出写审计 |
 

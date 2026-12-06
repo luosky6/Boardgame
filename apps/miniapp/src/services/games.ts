@@ -67,3 +67,23 @@ export const placement = {
   mine: () => call<MyTableGames>('/api/v1/gam/me/placements'),
   toReshelveCount: () => call<{ count: number }>('/api/v1/gam/copies/to-reshelve/count')
 }
+
+export type Floor = components['schemas']['FloorOut']
+export type FloorTable = components['schemas']['FloorTable']
+export type Wish = components['schemas']['WishOut']
+
+/** 桌位公开状态文字（S10b，C-01 / M-01） */
+export const FLOOR_STATUS: Record<FloorTable['status'], string> = {
+  FREE: '空闲',
+  BUSY: '使用中',
+  HELD: '已预留',
+  OFF: '停用'
+}
+
+/** 在店状态与想玩清单（S10b，GAM-12）。在店状态不需要登录；想玩清单需要登录。 */
+export const gam = {
+  floor: () => call<Floor>('/api/v1/gam/floor'),
+  wishlist: () => call<Wish[]>('/api/v1/gam/me/wishlist'),
+  wish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'PUT' }),
+  unwish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'DELETE' })
+}

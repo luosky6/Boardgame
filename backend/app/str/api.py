@@ -11,6 +11,8 @@ from app.core.db import DbSession
 from app.plt.service import idempotency
 from app.str import service
 from app.str.schemas import (
+    LayoutIn,
+    LayoutOut,
     ShelfIn,
     ShelfOut,
     StoreOut,
@@ -44,6 +46,12 @@ def _scope(name: str, p: Principal) -> str:
 async def get_store(session: DbSession) -> StoreOut:
     """门店信息和营业时间（公开）。"""
     return await service.get_store(session)
+
+
+@router.get("/layout")
+async def get_layout(session: DbSession) -> LayoutOut:
+    """门店地图（公开：只有几何和桌位、货架 ID，不含人）。"""
+    return await service.get_layout(session)
 
 
 @router.get("/tags/{token}", responses={410: {"description": "标签已更换失效"}})
@@ -107,6 +115,25 @@ async def update_store(
     return await idempotency.respond(
         session,
         scope=_scope("store.update", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+
+
+@router.put("/layout", response_model=LayoutOut)
+async def save_layout(
+    body: LayoutIn, session: DbSession, principal: LayoutManager, key: IdemKey
+) -> JSONResponse:
+    """整张地图替换保存（版本不一致报冲突）。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.save_layout(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("layout.save", principal),
         key=key,
         body=body.model_dump(mode="json"),
         fn=do,

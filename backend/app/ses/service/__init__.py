@@ -33,6 +33,7 @@ from app.ses.service.queries import (
     lock_open_session,
     my_current,
     table_entry,
+    table_states,
 )
 from app.ses.service.reservation_links import (
     PARTY,
@@ -53,6 +54,7 @@ from app.ses.service.stats import (
 )
 
 __all__ = [
+    "table_states",
     "Binding",
     "session_bindings",
     "user_seats",

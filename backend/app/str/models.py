@@ -39,6 +39,8 @@ class Store(Base):
     # 结账报价保留分钟数（core-flow R12，默认 10）
     quote_hold_minutes: Mapped[int] = mapped_column(server_default="10")
     version: Mapped[int] = mapped_column(server_default="1")
+    # 地图版本：整张图替换保存时校验（S10b）
+    layout_version: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
@@ -126,3 +128,35 @@ class TableTag(Base):
     status: Mapped[str] = mapped_column(String(16), server_default=TAG_ACTIVE)
     issued_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+
+
+LAYOUT_KINDS = ("TABLE", "SHELF", "WALL", "DOOR", "LABEL")
+
+
+class LayoutElement(Base):
+    """门店二维地图上的一个矩形（网格坐标，STR-05）。整张图替换保存。"""
+
+    __tablename__ = "layout_element"
+    __table_args__ = (
+        CheckConstraint("kind IN (" + ", ".join(f"'{k}'" for k in LAYOUT_KINDS) + ")", name="kind"),
+        CheckConstraint("x >= 0 AND y >= 0 AND w >= 1 AND h >= 1", name="geometry"),
+        CheckConstraint("(kind IN ('TABLE', 'SHELF')) = (ref_id IS NOT NULL)", name="ref_by_kind"),
+        Index(
+            "uq_layout_element_ref",
+            "store_id",
+            "ref_id",
+            unique=True,
+            postgresql_where=text("ref_id IS NOT NULL"),
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
+    kind: Mapped[str] = mapped_column(String(8))
+    ref_id: Mapped[uuid.UUID | None]  # 桌位或货架 ID（TABLE / SHELF）
+    label: Mapped[str | None] = mapped_column(String(16))
+    x: Mapped[int]
+    y: Mapped[int]
+    w: Mapped[int]
+    h: Mapped[int]

@@ -14,6 +14,7 @@ from app.core.auth import (
     require_staff,
 )
 from app.core.db import DbSession
+from app.core.errors import Forbidden
 from app.gam import service
 from app.gam.schemas import (
     AssetTagIssued,
@@ -29,6 +30,7 @@ from app.gam.schemas import (
     EditionIn,
     EditionOut,
     EditionUpdate,
+    FloorOut,
     ImportIn,
     ImportReport,
     ImportResult,
@@ -54,7 +56,9 @@ from app.gam.schemas import (
     TitleIn,
     TitleKind,
     TitleUpdate,
+    WishOut,
 )
+from app.gam.service import wishlist
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -105,8 +109,46 @@ async def search_titles(
 async def get_title(
     title_id: uuid.UUID, session: DbSession, principal: OptionalPrincipal
 ) -> TitleDetail:
-    """作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数。"""
-    return await service.get_title(session, title_id, include_unlisted=_sees_unlisted(principal))
+    """作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数；登录时含是否在想玩清单。"""
+    out = await service.get_title(session, title_id, include_unlisted=_sees_unlisted(principal))
+    if principal is not None and principal.user_id is not None:
+        out.in_wishlist = await wishlist.contains(session, principal.user_id, title_id)
+    return out
+
+
+@router.get("/floor")
+async def floor(session: DbSession) -> FloorOut:
+    """在店状态（C-01、M-01）：门店营业状态、空桌数、地图、每张桌的状态和在桌桌游；不含人。"""
+    return await service.floor(session)
+
+
+def _me(p: Principal) -> uuid.UUID:
+    if p.user_id is None:
+        raise Forbidden("GAM_USER_REQUIRED", "需要以顾客身份登录")
+    return p.user_id
+
+
+@router.get("/me/wishlist")
+async def my_wishlist(session: DbSession, principal: CurrentPrincipal) -> list[WishOut]:
+    """我的想玩清单（C-04），含每款的在架盒数。"""
+    return await wishlist.my_wishlist(session, _me(principal))
+
+
+@router.put("/me/wishlist/{title_id}", status_code=204)
+async def add_wish(
+    title_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    """加入想玩清单（已在清单里时什么也不做）。"""
+    await wishlist.add(session, _me(principal), title_id)
+    return Response(status_code=204)
+
+
+@router.delete("/me/wishlist/{title_id}", status_code=204)
+async def remove_wish(
+    title_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    await wishlist.remove(session, _me(principal), title_id)
+    return Response(status_code=204)
 
 
 @router.get("/vocabulary")

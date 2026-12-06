@@ -369,3 +369,23 @@ class ImportBatch(Base):
     created_copies: Mapped[int]
     actor_id: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime]
+
+
+class Wishlist(Base):
+    """想玩清单（S10b，GAM-12）：作品没有在架变成有在架时提醒一次。注销时删除。"""
+
+    __tablename__ = "wishlist"
+    __table_args__ = (
+        UniqueConstraint("store_id", "user_id", "title_id"),
+        Index("ix_wishlist_title", "title_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]  # IAM 用户 ID，不建跨模块外键
+    title_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_title.id"))
+    created_at: Mapped[datetime]
+    # 这一轮"有货"是否已经提醒（或加入时就有货）；没货时清除
+    available_notified: Mapped[bool] = mapped_column(server_default=text("false"))
+    notified_at: Mapped[datetime | None]

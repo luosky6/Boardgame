@@ -9,6 +9,7 @@ export default defineAppConfig({
         'C01Home/index',
         'C02Games/index',
         'C03Game/index',
+        'C04Wishlist/index',
         'C10Party/index',
         'PartyDetail/index',
         'C11Me/index',
