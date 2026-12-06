@@ -122,13 +122,13 @@ jobs:
         run: make smoke
       - name: 种子数据重复导入（S1-AC-11）
         run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
-      - name: 备份并恢复到临时库（S1-AC-12）
+      - name: 自动备份服务已写出备份（S9c）
         run: |
-          ./scripts/backup.sh
-          DB="docker compose -f infra/docker-compose.yml --env-file .env exec -T db"
-          $DB createdb -U boardgame restore_check
-          $DB pg_restore -U boardgame -d restore_check --no-owner < "$(ls backups/*.dump | tail -1)"
-          test "$($DB psql -U boardgame -d restore_check -tAc 'select count(*) from plt.config_version')" -ge 1
+          for i in $(seq 1 20); do ls backups/boardgame-*.dump >/dev/null 2>&1 && break; sleep 3; done
+          ls -l backups/
+          ls backups/boardgame-*.dump
+      - name: 恢复演练：备份 → 恢复到临时库 → 核验（S1-AC-12、S9c-AC-06）
+        run: make restore-drill
       - name: 失败时输出日志
         if: failure()
         run: docker compose -f infra/docker-compose.yml --env-file .env logs --tail=200

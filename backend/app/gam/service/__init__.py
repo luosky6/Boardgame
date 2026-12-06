@@ -36,10 +36,12 @@ from app.gam.service.placements import (
 )
 from app.gam.service.stats import (
     CopyStat,
+    PlacementRow,
     PlacementStat,
     TitleProfile,
     available_copies,
     last_placed_at,
+    placement_export_rows,
     placements_for_sessions,
     sessions_with_placements,
     stat_placements,
@@ -48,6 +50,8 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "PlacementRow",
+    "placement_export_rows",
     "TitleProfile",
     "placements_for_sessions",
     "title_profiles",

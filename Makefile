@@ -10,7 +10,7 @@ BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend weapp backup reset smoke
+        lint-frontend weapp backup restore-drill reset smoke
 
 WEB_PORT ?= 8080
 
@@ -21,11 +21,12 @@ install: ## 安装后端和前端依赖
 	cd backend && uv sync
 	pnpm install
 
-up: ## 用 Docker Compose 启动完整环境，入口 http://localhost:8080
-	$(COMPOSE) up -d --build
+up: ## 用 Docker Compose 启动完整环境（含自动备份），入口 http://localhost:8080
+	@mkdir -p backups && chmod 750 backups
+	BACKUP_UID=$${BACKUP_UID:-$$(id -u)} BACKUP_GID=$${BACKUP_GID:-$$(id -g)} $(COMPOSE) --profile backup up -d --build
 
 down: ## 停止完整环境
-	$(COMPOSE) down
+	$(COMPOSE) --profile backup down
 
 logs: ## 查看完整环境的日志
 	$(COMPOSE) logs -f --tail=100
@@ -92,6 +93,9 @@ weapp: ## 把小程序编译成微信小程序产物（用于自检）
 
 backup: ## 备份数据库到 backups/
 	./scripts/backup.sh
+
+restore-drill: ## 恢复演练：最新备份恢复到临时库并核验，不碰正在用的库
+	./scripts/restore-drill.sh
 
 reset: ## 清空本地数据库，重新迁移并导入种子数据
 	$(BACKEND) python -m app.dbtools reset

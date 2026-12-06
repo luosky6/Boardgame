@@ -22,14 +22,14 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="$OUT_DIR/${DB_NAME}-${STAMP}.dump"
 
 mkdir -p "$OUT_DIR"
-chmod 700 "$OUT_DIR"
+chmod 750 "$OUT_DIR"  # 属组可读：后端容器加入该组只读列出备份（S9c）
 
 DOCKER="${DOCKER:-docker}"  # 没有 docker 组权限时可以 DOCKER="sudo docker"
 TMP_FILE="$OUT_FILE.partial"
 $DOCKER compose -f infra/docker-compose.yml --env-file .env exec -T db \
   pg_dump -U "$DB_USER" -d "$DB_NAME" --format=custom --no-owner >"$TMP_FILE"
 mv "$TMP_FILE" "$OUT_FILE"
-chmod 600 "$OUT_FILE"
+chmod 640 "$OUT_FILE"
 
 # 校验：备份文件能被 pg_restore 读出目录
 $DOCKER compose -f infra/docker-compose.yml --env-file .env exec -T db pg_restore --list <"$OUT_FILE" >/dev/null

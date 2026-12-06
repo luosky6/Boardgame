@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Backups */
+        get: operations["list_backups_api_v1_dat_backups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/exports/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export */
+        get: operations["export_api_v1_dat_exports__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/me/reports": {
         parameters: {
             query?: never;
@@ -116,6 +150,75 @@ export interface paths {
         /** Overview Live */
         get: operations["overview_live_api_v1_dat_overview_live_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/quality/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality Daily */
+        get: operations["quality_daily_api_v1_dat_quality_daily_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/quality/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality Issues */
+        get: operations["quality_issues_api_v1_dat_quality_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/quality/issues/{issue_id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quality Ignore */
+        post: operations["quality_ignore_api_v1_dat_quality_issues__issue_id__ignore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_dat_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_dat_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3635,6 +3738,27 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /** BackupFile */
+        BackupFile: {
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            /** Configured */
+            configured: boolean;
+            /** Files */
+            files: components["schemas"]["BackupFile"][];
+            /** Stale Hours */
+            stale_hours: number;
+        };
         /** BenefitConfig */
         BenefitConfig: {
             /** Daily Limit */
@@ -4656,6 +4780,29 @@ export interface components {
             /** Wallet Principal Fen */
             wallet_principal_fen: number;
         };
+        /** DatSettings */
+        DatSettings: {
+            /**
+             * Analytics Retention Months
+             * @default 13
+             */
+            analytics_retention_months: number;
+            /**
+             * Backup Stale Hours
+             * @default 36
+             */
+            backup_stale_hours: number;
+            /**
+             * Long Seat Hours
+             * @default 12
+             */
+            long_seat_hours: number;
+            /**
+             * Skew Alert Ratio
+             * @default 0.05
+             */
+            skew_alert_ratio: number;
+        };
         /** DayCount */
         DayCount: {
             /** Count */
@@ -4987,6 +5134,11 @@ export interface components {
             last_placed_at: string | null;
             /** Title Name */
             title_name: string;
+        };
+        /** IgnoreIn */
+        IgnoreIn: {
+            /** Reason */
+            reason: string;
         };
         /** ImportIn */
         ImportIn: {
@@ -6330,6 +6482,89 @@ export interface components {
             provisional_seats: number;
             /** Table Sessions */
             table_sessions: number;
+        };
+        /** QualityDaily */
+        QualityDaily: {
+            /** Days */
+            days: components["schemas"]["QualityDay"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
+        /** QualityDay */
+        QualityDay: {
+            /** Bind Rate */
+            bind_rate: number | null;
+            /** Correction Rate */
+            correction_rate: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Open Issues */
+            open_issues: number;
+            /** Open Seats */
+            open_seats: number;
+            /** Placement Coverage */
+            placement_coverage: number | null;
+            /** Seats */
+            seats: number;
+            /** Skew Rate */
+            skew_rate: number | null;
+            /** Table Sessions */
+            table_sessions: number;
+            /** Track Events */
+            track_events: number;
+        };
+        /** QualityIssueOut */
+        QualityIssueOut: {
+            /** Business Day */
+            business_day: string | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ignore Reason */
+            ignore_reason: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "LONG_SEAT" | "OPEN_PAST_DAY" | "EVENT_FAILED" | "JOB_FAILING" | "TRACK_SKEW" | "BACKUP_STALE";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Ref Id */
+            ref_id: string;
+            /** Ref Type */
+            ref_type: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "RESOLVED" | "IGNORED";
         };
         /**
          * Rate
@@ -8441,6 +8676,60 @@ export interface operations {
             };
         };
     };
+    list_backups_api_v1_dat_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    export_api_v1_dat_exports__kind__get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path: {
+                kind: "seats" | "orders" | "placements" | "events";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_reports_api_v1_dat_me_reports_get: {
         parameters: {
             query?: never;
@@ -8581,6 +8870,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Live"];
+                };
+            };
+        };
+    };
+    quality_daily_api_v1_dat_quality_daily_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityDaily"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quality_issues_api_v1_dat_quality_issues_get: {
+        parameters: {
+            query?: {
+                status?: ("OPEN" | "RESOLVED" | "IGNORED") | null;
+                kind?: ("LONG_SEAT" | "OPEN_PAST_DAY" | "EVENT_FAILED" | "JOB_FAILING" | "TRACK_SKEW" | "BACKUP_STALE") | null;
+                limit?: number;
+                before_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityIssueOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quality_ignore_api_v1_dat_quality_issues__issue_id__ignore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IgnoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityIssueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_dat_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_dat_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

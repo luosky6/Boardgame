@@ -345,6 +345,56 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "BackupFile": {
+        "properties": {
+          "modified_at": {
+            "format": "date-time",
+            "title": "Modified At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "modified_at"
+        ],
+        "title": "BackupFile",
+        "type": "object"
+      },
+      "BackupsOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/BackupFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "stale_hours": {
+            "title": "Stale Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configured",
+          "files",
+          "stale_hours"
+        ],
+        "title": "BackupsOut",
+        "type": "object"
+      },
       "BenefitConfig": {
         "additionalProperties": false,
         "properties": {
@@ -2693,6 +2743,40 @@
         "title": "DailyReportOut",
         "type": "object"
       },
+      "DatSettings": {
+        "properties": {
+          "analytics_retention_months": {
+            "default": 13,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Analytics Retention Months",
+            "type": "integer"
+          },
+          "backup_stale_hours": {
+            "default": 36,
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Backup Stale Hours",
+            "type": "integer"
+          },
+          "long_seat_hours": {
+            "default": 12,
+            "maximum": 72.0,
+            "minimum": 1.0,
+            "title": "Long Seat Hours",
+            "type": "integer"
+          },
+          "skew_alert_ratio": {
+            "default": 0.05,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Skew Alert Ratio",
+            "type": "number"
+          }
+        },
+        "title": "DatSettings",
+        "type": "object"
+      },
       "DayCount": {
         "properties": {
           "count": {
@@ -3582,6 +3666,21 @@
           "last_placed_at"
         ],
         "title": "IdleCopy",
+        "type": "object"
+      },
+      "IgnoreIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "IgnoreIn",
         "type": "object"
       },
       "ImportIn": {
@@ -6828,6 +6927,224 @@
           "table_sessions"
         ],
         "title": "Quality",
+        "type": "object"
+      },
+      "QualityDaily": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/QualityDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "days"
+        ],
+        "title": "QualityDaily",
+        "type": "object"
+      },
+      "QualityDay": {
+        "properties": {
+          "bind_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bind Rate"
+          },
+          "correction_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Rate"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "open_issues": {
+            "title": "Open Issues",
+            "type": "integer"
+          },
+          "open_seats": {
+            "title": "Open Seats",
+            "type": "integer"
+          },
+          "placement_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement Coverage"
+          },
+          "seats": {
+            "title": "Seats",
+            "type": "integer"
+          },
+          "skew_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skew Rate"
+          },
+          "table_sessions": {
+            "title": "Table Sessions",
+            "type": "integer"
+          },
+          "track_events": {
+            "title": "Track Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "seats",
+          "bind_rate",
+          "correction_rate",
+          "open_seats",
+          "table_sessions",
+          "placement_coverage",
+          "track_events",
+          "skew_rate",
+          "open_issues"
+        ],
+        "title": "QualityDay",
+        "type": "object"
+      },
+      "QualityIssueOut": {
+        "properties": {
+          "business_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Day"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ignore_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ignore Reason"
+          },
+          "kind": {
+            "enum": [
+              "LONG_SEAT",
+              "OPEN_PAST_DAY",
+              "EVENT_FAILED",
+              "JOB_FAILING",
+              "TRACK_SKEW",
+              "BACKUP_STALE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "ref_id": {
+            "title": "Ref Id",
+            "type": "string"
+          },
+          "ref_type": {
+            "title": "Ref Type",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "IGNORED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ref_type",
+          "ref_id",
+          "business_day",
+          "detail",
+          "status",
+          "first_seen_at",
+          "last_seen_at",
+          "resolved_at",
+          "ignore_reason"
+        ],
+        "title": "QualityIssueOut",
         "type": "object"
       },
       "Rate": {
@@ -12318,6 +12635,91 @@
         ]
       }
     },
+    "/api/v1/dat/backups": {
+      "get": {
+        "operationId": "list_backups_api_v1_dat_backups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Backups",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/exports/{kind}": {
+      "get": {
+        "operationId": "export_api_v1_dat_exports__kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "seats",
+                "orders",
+                "placements",
+                "events"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/dat/me/reports": {
       "get": {
         "operationId": "my_reports_api_v1_dat_me_reports_get",
@@ -12510,6 +12912,283 @@
           }
         },
         "summary": "Overview Live",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/quality/daily": {
+      "get": {
+        "operationId": "quality_daily_api_v1_dat_quality_daily_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityDaily"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quality Daily",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/quality/issues": {
+      "get": {
+        "operationId": "quality_issues_api_v1_dat_quality_issues_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OPEN",
+                    "RESOLVED",
+                    "IGNORED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "LONG_SEAT",
+                    "OPEN_PAST_DAY",
+                    "EVENT_FAILED",
+                    "JOB_FAILING",
+                    "TRACK_SKEW",
+                    "BACKUP_STALE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QualityIssueOut"
+                  },
+                  "title": "Response Quality Issues Api V1 Dat Quality Issues Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quality Issues",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/quality/issues/{issue_id}/ignore": {
+      "post": {
+        "operationId": "quality_ignore_api_v1_dat_quality_issues__issue_id__ignore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Issue Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityIssueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quality Ignore",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_dat_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "dat"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_dat_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
         "tags": [
           "dat"
         ]

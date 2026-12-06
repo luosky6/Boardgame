@@ -38,8 +38,14 @@ from app.txn.service.orders import (
 from app.txn.service.pricing import create_version, list_versions, publish_version
 from app.txn.service.reports import MAX_DAYS as REPORT_MAX_DAYS
 from app.txn.service.reports import daily as daily_report
+from app.txn.service.stats import (
+    OrderStat,
+    stat_orders,
+)
 
 __all__ = [
+    "OrderStat",
+    "stat_orders",
     "DailyReport",
     "DailyReportOut",
     "REPORT_MAX_DAYS",

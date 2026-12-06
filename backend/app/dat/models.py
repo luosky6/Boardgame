@@ -100,3 +100,41 @@ class PersonalReport(Base):
     kind: Mapped[str] = mapped_column(String(8))  # MONTH / YEAR
     content: Mapped[dict[str, Any]] = mapped_column(JSONB)
     generated_at: Mapped[datetime]
+
+
+QUALITY_KINDS = (
+    "LONG_SEAT",
+    "OPEN_PAST_DAY",
+    "EVENT_FAILED",
+    "JOB_FAILING",
+    "TRACK_SKEW",
+    "BACKUP_STALE",
+)
+ISSUE_OPEN, ISSUE_RESOLVED, ISSUE_IGNORED = "OPEN", "RESOLVED", "IGNORED"
+
+
+class QualityIssue(Base):
+    """数据质量问题（DAT-05，S9c spec §3.2）：(种类, 关联对象) 唯一，扫描幂等。
+
+    说明里只放 ID 和数字。
+    """
+
+    __tablename__ = "quality_issue"
+    __table_args__ = (
+        UniqueConstraint("store_id", "kind", "ref_id", name="uq_quality_issue_ref"),
+        Index("ix_quality_issue_status", "store_id", "status", "first_seen_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    ref_type: Mapped[str] = mapped_column(String(16))
+    ref_id: Mapped[str] = mapped_column(String(64))
+    business_day: Mapped[date | None]
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    status: Mapped[str] = mapped_column(String(16), server_default=ISSUE_OPEN)
+    first_seen_at: Mapped[datetime]
+    last_seen_at: Mapped[datetime]
+    resolved_at: Mapped[datetime | None]
+    ignore_reason: Mapped[str | None] = mapped_column(String(200))

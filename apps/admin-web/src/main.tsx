@@ -20,9 +20,11 @@ import { MembersPage } from './pages/members'
 import { TemplatesPage } from './pages/ops/Templates'
 import { OverviewPage } from './pages/overview'
 import { Placeholder } from './pages/Placeholder'
+import { QualityPage } from './pages/quality'
 import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
 import { StorePage } from './pages/Store'
+import { SystemPage } from './pages/system'
 
 const PAGES: Record<string, ReactNode> = {
   store: <StorePage />,
@@ -34,7 +36,9 @@ const PAGES: Record<string, ReactNode> = {
   audit: <Audit />,
   templates: <TemplatesPage />,
   analytics: <AnalyticsPage />,
-  overview: <OverviewPage />
+  overview: <OverviewPage />,
+  'data-quality': <QualityPage />,
+  system: <SystemPage />
 }
 
 const router = createBrowserRouter(

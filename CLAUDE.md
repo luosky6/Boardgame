@@ -10,7 +10,7 @@
 
 技术选型和理由见 `docs/architecture/adr/`
 
-当前阶段：S9b 个人数据与报告已完成，下一个切片是 S9c 数据质量、导出与备份恢复（进度见 SPEC 路线表）。
+当前阶段：S9c 数据质量、导出与备份恢复已完成，下一个切片是 S10 后台完善（进度见 SPEC 路线表）。
 
 ## 开工前必读（按顺序）
 
@@ -75,6 +75,7 @@
 | `make api` | 后端接口改动后重新生成 `packages/api-client`，并提交生成结果 |
 | `make smoke` | 对 `make up` 的环境跑冒烟测试 |
 | `make weapp` | 编译微信小程序产物自检 |
-| `make backup` | 备份数据库到 `backups/` |
+| `make backup` | 备份数据库到 `backups/`（`make up` 另有每天自动备份） |
+| `make restore-drill` | 恢复演练：备份 → 恢复到临时库 → 核验；覆盖正在用的库用 `scripts/restore.sh <文件> --into-live` |
 
 代码位置：后端模块在 `backend/app/<模块>/`（公开接口只放在 `service/`）；小程序页面在 `apps/miniapp/src/{customer,staff}/`，平台能力只在 `apps/miniapp/src/adapters/`；接口约定见 `docs/architecture/api-conventions.md`。
