@@ -33,7 +33,7 @@ interface Perm {
 const useRoles = () =>
   useQuery({ queryKey: ['roles'], queryFn: () => unwrap(api.GET('/api/v1/iam/roles')) }).data ?? []
 
-/** M-09 员工（IAM-06）：员工列表、按用户编号添加、邀请码、角色与权限点。工作量统计在后续切片。 */
+/** M-09 员工（IAM-06）：员工列表、按用户编号添加、账号密码账号（S11 §9.4）、邀请码、角色与权限点、工作量。 */
 export function StaffPage() {
   return (
     <Card title='M-09 员工'>
@@ -63,6 +63,8 @@ function StaffList() {
   const roleOptions = roles.map((r) => ({ label: r.name, value: r.id }))
   const [edit, setEdit] = useState<Staff>()
   const [add, setAdd] = useState<{ user_code: string; role_id: string; display_name: string }>()
+  const [account, setAccount] = useState<{ username: string; display_name: string; role_id: string; password: string }>()
+  const [reset, setReset] = useState<{ staff: Staff; password: string }>()
 
   const save = useWrite(
     (s: Staff) =>
@@ -84,12 +86,39 @@ function StaffList() {
     [['staff']],
     '已添加'
   )
+  const createAccount = useWrite(
+    (a: NonNullable<typeof account>) => unwrap(api.POST('/api/v1/iam/staff-accounts', { body: a })),
+    [['staff']],
+    '已添加账号，对方首次登录时需要修改密码'
+  )
+  const resetPassword = useWrite(
+    (r: NonNullable<typeof reset>) =>
+      unwrap(
+        api.POST('/api/v1/iam/staff/{staff_id}/password', {
+          params: { path: { staff_id: r.staff.id } },
+          body: { password: r.password }
+        })
+      ),
+    [['staff']],
+    '已重置，对方下次登录时需要修改密码'
+  )
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
-      <Button disabled={!roles.length} onClick={() => setAdd({ user_code: '', role_id: roles[0]?.id ?? '', display_name: '' })}>
-        按用户编号添加
-      </Button>
+      <Space>
+        <Button disabled={!roles.length} onClick={() => setAdd({ user_code: '', role_id: roles[0]?.id ?? '', display_name: '' })}>
+          按用户编号添加
+        </Button>
+        <Button
+          variant='outline'
+          disabled={!roles.length}
+          onClick={() =>
+            setAccount({ username: '', display_name: '', role_id: roles.find((r) => r.code === 'staff')?.id ?? roles[0]?.id ?? '', password: '' })
+          }
+        >
+          添加账号（账号密码登录后台）
+        </Button>
+      </Space>
       <Table
         rowKey='id'
         data={data}
@@ -99,6 +128,11 @@ function StaffList() {
           { colKey: 'phone', title: '手机号', cell: ({ row }: { row: Staff }) => row.user.phone_masked ?? '—' },
           { colKey: 'role_name', title: '角色' },
           {
+            colKey: 'username',
+            title: '登录账号',
+            cell: ({ row }: { row: Staff }) => row.username ?? '微信扫码'
+          },
+          {
             colKey: 'status',
             title: '状态',
             cell: ({ row }: { row: Staff }) =>
@@ -107,10 +141,18 @@ function StaffList() {
           {
             colKey: 'op',
             title: '操作',
+            width: 180,
             cell: ({ row }: { row: Staff }) => (
-              <Button variant='text' onClick={() => setEdit(row)}>
-                编辑
-              </Button>
+              <Space size={4}>
+                <Button variant='text' onClick={() => setEdit(row)}>
+                  编辑
+                </Button>
+                {row.username && (
+                  <Button variant='text' onClick={() => setReset({ staff: row, password: '' })}>
+                    重置密码
+                  </Button>
+                )}
+              </Space>
             )
           }
         ]}
@@ -136,6 +178,60 @@ function StaffList() {
                 { label: '停用', value: 'DISABLED' }
               ]}
               onChange={(v) => setEdit({ ...edit, status: v as Staff['status'] })}
+            />
+          </Space>
+        )}
+      </Dialog>
+
+      <Dialog
+        visible={!!account}
+        header='添加账号'
+        onClose={() => setAccount(undefined)}
+        confirmLoading={createAccount.isPending}
+        onConfirm={() => account && createAccount.mutate(account, { onSuccess: () => setAccount(undefined) })}
+      >
+        {account && (
+          <Space direction='vertical' style={{ width: '100%' }}>
+            <Typography.Text theme='secondary'>
+              账号密码只用于登录后台。对方首次登录必须修改初始密码；也可以之后再绑定微信（邀请码）使用小程序。
+            </Typography.Text>
+            <Input
+              label='账号名：'
+              placeholder='小写字母开头，3~32 位，如 wang.li'
+              value={account.username}
+              onChange={(v) => setAccount({ ...account, username: String(v) })}
+            />
+            <Input label='显示名：' value={account.display_name} onChange={(v) => setAccount({ ...account, display_name: String(v) })} />
+            <Select label='角色：' value={account.role_id} options={roleOptions} onChange={(v) => setAccount({ ...account, role_id: String(v) })} />
+            <Input
+              label='初始密码：'
+              type='password'
+              placeholder='至少 8 个字符'
+              autocomplete='new-password'
+              value={account.password}
+              onChange={(v) => setAccount({ ...account, password: String(v) })}
+            />
+          </Space>
+        )}
+      </Dialog>
+
+      <Dialog
+        visible={!!reset}
+        header={reset ? `重置密码：${reset.staff.display_name}（${reset.staff.username}）` : ''}
+        onClose={() => setReset(undefined)}
+        confirmLoading={resetPassword.isPending}
+        onConfirm={() => reset && resetPassword.mutate(reset, { onSuccess: () => setReset(undefined) })}
+      >
+        {reset && (
+          <Space direction='vertical' style={{ width: '100%' }}>
+            <Typography.Text theme='secondary'>设一个临时密码告诉对方；对方下次登录必须修改。重置会同时解除"输错次数过多"的锁定。</Typography.Text>
+            <Input
+              label='临时密码：'
+              type='password'
+              placeholder='至少 8 个字符'
+              autocomplete='new-password'
+              value={reset.password}
+              onChange={(v) => setReset({ ...reset, password: String(v) })}
             />
           </Space>
         )}

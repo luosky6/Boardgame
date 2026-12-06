@@ -1150,6 +1150,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Staff Account
+         * @description 添加账号密码登录的员工（S11 spec §9.4）：首次登录必须改密码。
+         */
+        post: operations["add_staff_account_api_v1_iam_staff_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/staff-invites": {
         parameters: {
             query?: never;
@@ -1204,6 +1224,26 @@ export interface paths {
          */
         put: operations["update_staff_api_v1_iam_staff__staff_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/staff/{staff_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Staff Password
+         * @description 店长重置员工密码：临时密码，对方下次登录必须修改。
+         */
+        post: operations["reset_staff_password_api_v1_iam_staff__staff_id__password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8349,6 +8389,23 @@ export interface components {
             /** Weekday */
             weekday: number;
         };
+        /**
+         * StaffAccountIn
+         * @description 店长添加账号密码账号（S11 spec §9.4）。
+         */
+        StaffAccountIn: {
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+            /** Username */
+            username: string;
+        };
         /** StaffAddIn */
         StaffAddIn: {
             /** Display Name */
@@ -8404,8 +8461,18 @@ export interface components {
              */
             status: "ACTIVE" | "DISABLED";
             user: components["schemas"]["UserBrief"];
+            /** Username */
+            username?: string | null;
             /** Version */
             version: number;
+        };
+        /**
+         * StaffPasswordIn
+         * @description 店长重置员工密码：临时密码，对方下次登录必须修改。
+         */
+        StaffPasswordIn: {
+            /** Password */
+            password: string;
         };
         /**
          * StaffReservationIn
@@ -11712,6 +11779,41 @@ export interface operations {
             };
         };
     };
+    add_staff_account_api_v1_iam_staff_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_invite_api_v1_iam_staff_invites_post: {
         parameters: {
             query?: never;
@@ -11805,6 +11907,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StaffOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_staff_password_api_v1_iam_staff__staff_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

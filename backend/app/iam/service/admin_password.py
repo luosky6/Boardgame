@@ -1,6 +1,6 @@
 """后台账号密码登录与内置管理员（S11 spec §9.1，open-questions 84 用户决定）。
 
-- 启动时没有任何后台密码账号就建内置管理员 admin（店长），初始密码 ADMIN_INITIAL_PASSWORD；
+- 启动时没有账号 admin 就建内置管理员 admin（店长），初始密码 ADMIN_INITIAL_PASSWORD；
 - 用初始密码（或被重置后）登录不发令牌，必须先改密码；
 - 连续输错 MAX_FAILURES 次锁定 LOCK_DURATION；
 - 只存加盐 scrypt 哈希，日志和审计都不含密码。
@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import select, text
@@ -19,13 +20,13 @@ from app.core import clock
 from app.core.auth import ADMIN, Principal
 from app.core.config import get_settings
 from app.core.db import UnitOfWork
-from app.core.errors import AppError, Forbidden
+from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.iam.domain import user_code
 from app.iam.models import ACTIVE, USER_CODE_SEQ, AdminPassword, AppUser
-from app.iam.schemas import LoginOut, PasswordLoginOut
-from app.iam.service.auth import issue_session, login_result
-from app.iam.service.staff import bind_bootstrap_manager
+from app.iam.schemas import LoginOut, PasswordLoginOut, StaffAccountIn, StaffOut
+from app.iam.service.auth import issue_session, login_result, revoke_sessions
+from app.iam.service.staff import bind_account_staff, bind_bootstrap_manager, staff_user_id
 from app.plt.service import audit
 
 BUILTIN_USERNAME = "admin"
@@ -69,11 +70,14 @@ def _system() -> Principal:
 
 
 async def ensure_builtin_admin(session: AsyncSession) -> bool:
-    """没有任何后台密码账号时建内置管理员。返回是否新建。并发启动用 advisory lock 串行化。"""
+    """没有账号 admin 时建内置管理员。返回是否新建。并发启动用 advisory lock 串行化。"""
     await session.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended('iam.builtin_admin', 0))")
     )
-    if (await session.execute(select(AdminPassword.id).limit(1))).first() is not None:
+    exists = await session.execute(
+        select(AdminPassword.id).where(AdminPassword.username == BUILTIN_USERNAME)
+    )
+    if exists.first() is not None:
         return False
     n = (await session.execute(select(USER_CODE_SEQ.next_value()))).scalar_one()
     user = AppUser(id=new_id(), code=user_code(n), nickname=BUILTIN_NAME)
@@ -235,6 +239,7 @@ async def reset(session: AsyncSession, username: str = BUILTIN_USERNAME) -> bool
     acct.password_hash = hash_password(get_settings().admin_initial_password)
     acct.must_change, acct.failed_count, acct.locked_until = True, 0, None
     acct.updated_at = clock.now()
+    await revoke_sessions(session, acct.user_id, ADMIN)  # 旧的后台登录一并失效
     await session.flush()
     await audit.record(
         session,
@@ -244,3 +249,83 @@ async def reset(session: AsyncSession, username: str = BUILTIN_USERNAME) -> bool
         target_id=acct.user_id,
     )
     return True
+
+
+# ---------- 店长添加账号与重置密码（S11 spec §9.4） ----------
+
+
+def _check_initial(username: str, password: str) -> None:
+    if len(password) < MIN_LENGTH:
+        raise AppError("IAM_PASSWORD_WEAK", f"初始密码至少 {MIN_LENGTH} 个字符")
+    if password.lower() == username:
+        raise AppError("IAM_PASSWORD_WEAK", "初始密码不能是账号名")
+
+
+async def create_account(
+    session: AsyncSession, data: StaffAccountIn, *, actor: Principal
+) -> StaffOut:
+    """建一个没有微信身份的用户 + 员工 + 账号密码；首次登录必须改密码。"""
+    _check_initial(data.username, data.password)
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"iam.account:{data.username}"},
+    )
+    taken = (
+        await session.execute(
+            select(AdminPassword.id).where(AdminPassword.username == data.username)
+        )
+    ).first()
+    if taken is not None:
+        raise Conflict("IAM_USERNAME_TAKEN", "账号名已被使用")
+    n = (await session.execute(select(USER_CODE_SEQ.next_value()))).scalar_one()
+    user = AppUser(id=new_id(), code=user_code(n), nickname=data.display_name)
+    session.add(user)
+    await session.flush()
+    out = await bind_account_staff(session, user, data.role_id, data.display_name, actor=actor)
+    session.add(
+        AdminPassword(
+            id=new_id(),
+            user_id=user.id,
+            username=data.username,
+            password_hash=hash_password(data.password),
+            must_change=True,
+            updated_at=clock.now(),
+        )
+    )
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="iam.admin.account_create",
+        target_type="staff",
+        target_id=out.id,
+        after={"username": data.username, "role": out.role_name},
+    )
+    return out.model_copy(update={"username": data.username})
+
+
+async def set_temporary_password(
+    session: AsyncSession, staff_id: uuid.UUID, password: str, *, actor: Principal
+) -> None:
+    """店长重置员工密码：临时密码，下次登录必须改；同时解除锁定。"""
+    user_id = await staff_user_id(session, staff_id)
+    acct = (
+        await session.execute(
+            select(AdminPassword).where(AdminPassword.user_id == user_id).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if acct is None:
+        raise NotFound("IAM_ACCOUNT_NOT_FOUND", "这个员工没有账号密码，只能扫码登录")
+    _check_initial(acct.username, password)
+    acct.password_hash = hash_password(password)
+    acct.must_change, acct.failed_count, acct.locked_until = True, 0, None
+    acct.updated_at = clock.now()
+    await revoke_sessions(session, acct.user_id, ADMIN)  # 旧的后台登录一并失效
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="iam.admin.password_reset",
+        target_type="staff",
+        target_id=staff_id,
+    )
