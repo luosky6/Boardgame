@@ -45,6 +45,14 @@ from app.gam.schemas import (
     PlaceOut,
     RelationIn,
     RelationOut,
+    RentalCancelIn,
+    RentalExtendIn,
+    RentalIn,
+    RentalLostIn,
+    RentalOut,
+    RentalQuote,
+    RentalReturnIn,
+    RentalSettings,
     ReshelveIn,
     ReshelveOut,
     TermIn,
@@ -58,7 +66,7 @@ from app.gam.schemas import (
     TitleUpdate,
     WishOut,
 )
-from app.gam.service import wishlist
+from app.gam.service import rentals, wishlist
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -68,6 +76,8 @@ Catalog = Annotated[Principal, require_permission("gam.catalog.manage")]
 CopyStatusPerm = Annotated[Principal, require_permission("gam.copy.status")]
 Placer = Annotated[Principal, require_permission("gam.placement.manage")]
 Reshelver = Annotated[Principal, require_permission("gam.reshelve")]
+Renter = Annotated[Principal, require_permission("gam.rental")]
+ConfigAdmin = Annotated[Principal, require_permission("plt.config.manage")]
 
 
 def _scope(name: str, p: Principal) -> str:
@@ -540,4 +550,147 @@ async def run_import(
         key,
         {"file_name": body.file_name, "content": body.content},
         lambda: service.run_import(session, body, actor=principal),
+    )
+
+
+# ---------- 租借（S12b） ----------
+
+
+async def _rental_idem(
+    session: DbSession,
+    name: str,
+    principal: Principal,
+    key: str,
+    body: dict,
+    fn,
+    status: int = 200,  # type: ignore[type-arg, no-untyped-def]
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await fn()
+        return status, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session, scope=_scope(f"rental.{name}", principal), key=key, body=body, fn=do
+    )
+
+
+@router.get("/rental-settings")
+async def get_rental_settings(session: DbSession, _: CurrentPrincipal) -> RentalSettings:
+    return await rentals.get_settings(session)
+
+
+@router.put("/rental-settings", response_model=RentalSettings)
+async def put_rental_settings(
+    body: RentalSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _rental_idem(
+        session,
+        "settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: rentals.put_settings(session, body, actor=principal),
+    )
+
+
+@router.post("/rentals", response_model=RentalOut, status_code=201)
+async def create_rental(
+    body: RentalIn, session: DbSession, principal: Renter, key: IdemKey
+) -> JSONResponse:
+    """店员登记租出（扫顾客身份码）。收押金时返回待付押金的订单码。"""
+    return await _rental_idem(
+        session,
+        "create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: rentals.create(session, body, actor=principal),
+        201,
+    )
+
+
+@router.get("/rentals")
+async def list_rentals(
+    session: DbSession,
+    _: Renter,
+    view: Annotated[str, Query(pattern="^(open|recent)$")] = "open",
+    copy_id: uuid.UUID | None = None,
+) -> list[RentalOut]:
+    return await rentals.list_rentals(session, view=view, copy_id=copy_id)
+
+
+@router.get("/me/rentals")
+async def my_rentals(session: DbSession, principal: CurrentPrincipal) -> list[RentalOut]:
+    assert principal.user_id is not None
+    return await rentals.mine(session, principal.user_id)
+
+
+@router.get("/rentals/{rental_id}")
+async def rental_detail(
+    rental_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> RentalOut:
+    """详情（含配件清单）：店员（gam.rental）或租借人本人。"""
+    return await rentals.detail(session, rental_id, principal=principal)
+
+
+@router.post("/rentals/{rental_id}/cancel", response_model=RentalOut)
+async def cancel_rental(
+    rental_id: uuid.UUID, body: RentalCancelIn, session: DbSession, principal: Renter, key: IdemKey
+) -> JSONResponse:
+    return await _rental_idem(
+        session,
+        "cancel",
+        principal,
+        key,
+        {"id": str(rental_id), **body.model_dump()},
+        lambda: rentals.cancel(session, rental_id, body, actor=principal),
+    )
+
+
+@router.post("/rentals/{rental_id}/extend", response_model=RentalOut)
+async def extend_rental(
+    rental_id: uuid.UUID, body: RentalExtendIn, session: DbSession, principal: Renter, key: IdemKey
+) -> JSONResponse:
+    return await _rental_idem(
+        session,
+        "extend",
+        principal,
+        key,
+        {"id": str(rental_id), **body.model_dump()},
+        lambda: rentals.extend(session, rental_id, body, actor=principal),
+    )
+
+
+@router.post("/rentals/{rental_id}/return-quote")
+async def rental_return_quote(rental_id: uuid.UUID, session: DbSession, _: Renter) -> RentalQuote:
+    """归还试算（不写库）：按现在归还的租金、逾期费。"""
+    return await rentals.quote(session, rental_id)
+
+
+@router.post("/rentals/{rental_id}/return", response_model=RentalOut)
+async def return_rental(
+    rental_id: uuid.UUID, body: RentalReturnIn, session: DbSession, principal: Renter, key: IdemKey
+) -> JSONResponse:
+    return await _rental_idem(
+        session,
+        "return",
+        principal,
+        key,
+        {"id": str(rental_id), **body.model_dump()},
+        lambda: rentals.return_(session, rental_id, body, actor=principal),
+    )
+
+
+@router.post("/rentals/{rental_id}/lost", response_model=RentalOut)
+async def lost_rental(
+    rental_id: uuid.UUID, body: RentalLostIn, session: DbSession, principal: Renter, key: IdemKey
+) -> JSONResponse:
+    """登记丢失：另需 gam.catalog.manage，必须填原因。"""
+    return await _rental_idem(
+        session,
+        "lost",
+        principal,
+        key,
+        {"id": str(rental_id), **body.model_dump()},
+        lambda: rentals.lost(session, rental_id, body, actor=principal),
     )

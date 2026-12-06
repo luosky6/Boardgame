@@ -60,7 +60,12 @@ from app.plt.service import audit, events
 from app.ses import service as ses_service
 
 PLACEABLE = (ON_SHELF, TO_RESHELVE, ON_TABLE)
-STATUS_TEXT = {"INSPECTION": "检查中", "MAINTENANCE": "维修中", "RETIRED": "已退役"}
+STATUS_TEXT = {
+    "INSPECTION": "检查中",
+    "MAINTENANCE": "维修中",
+    "RETIRED": "已退役",
+    "RENTED": "已租出",
+}
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="gam.placement")
 
 

@@ -2181,7 +2181,8 @@
               "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
-              "RETIRED"
+              "RETIRED",
+              "RENTED"
             ],
             "title": "Status",
             "type": "string"
@@ -2382,7 +2383,8 @@
               "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
-              "RETIRED"
+              "RETIRED",
+              "RENTED"
             ],
             "title": "Status",
             "type": "string"
@@ -2474,7 +2476,8 @@
               "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
-              "RETIRED"
+              "RETIRED",
+              "RENTED"
             ],
             "title": "Status",
             "type": "string"
@@ -3089,6 +3092,11 @@
             "title": "Refund Fen",
             "type": "integer"
           },
+          "rental_fen": {
+            "default": 0,
+            "title": "Rental Fen",
+            "type": "integer"
+          },
           "revenue_fen": {
             "default": 0,
             "title": "Revenue Fen",
@@ -3592,7 +3600,8 @@
               "BAD_DEBT",
               "OVERTIME_SEAT",
               "PAYMENT_MISMATCH",
-              "PAID_ON_VOID"
+              "PAID_ON_VOID",
+              "RENTAL_OVERDUE"
             ],
             "title": "Type",
             "type": "string"
@@ -3909,7 +3918,8 @@
               "BAD_DEBT",
               "OVERTIME_SEAT",
               "PAYMENT_MISMATCH",
-              "PAID_ON_VOID"
+              "PAID_ON_VOID",
+              "RENTAL_OVERDUE"
             ],
             "title": "Type",
             "type": "string"
@@ -9408,6 +9418,557 @@
         "title": "RemoveIn",
         "type": "object"
       },
+      "RentalCancelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RentalCancelIn",
+        "type": "object"
+      },
+      "RentalExtendIn": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "version"
+        ],
+        "title": "RentalExtendIn",
+        "type": "object"
+      },
+      "RentalIn": {
+        "additionalProperties": false,
+        "properties": {
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "identity_code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Identity Code",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "copy_id",
+          "identity_code",
+          "days"
+        ],
+        "title": "RentalIn",
+        "type": "object"
+      },
+      "RentalLostIn": {
+        "additionalProperties": false,
+        "properties": {
+          "damage_fen": {
+            "default": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Damage Fen",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "version"
+        ],
+        "title": "RentalLostIn",
+        "type": "object"
+      },
+      "RentalOut": {
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OK",
+                  "MISSING",
+                  "DAMAGED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "condition_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition Note"
+          },
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "damage_fen": {
+            "title": "Damage Fen",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "deposit_fen": {
+            "title": "Deposit Fen",
+            "type": "integer"
+          },
+          "deposit_forfeited": {
+            "title": "Deposit Forfeited",
+            "type": "boolean"
+          },
+          "deposit_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Order Id"
+          },
+          "deposit_pay_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Pay Code"
+          },
+          "deposit_refunded_fen": {
+            "title": "Deposit Refunded Fen",
+            "type": "integer"
+          },
+          "deposit_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Status"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "fee_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Order Id"
+          },
+          "fee_pay_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pay Code"
+          },
+          "fee_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Status"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ManifestItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "overdue_fen": {
+            "title": "Overdue Fen",
+            "type": "integer"
+          },
+          "rent_fen": {
+            "title": "Rent Fen",
+            "type": "integer"
+          },
+          "rented_at": {
+            "format": "date-time",
+            "title": "Rented At",
+            "type": "string"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "OVERDUE",
+              "RETURNED",
+              "CANCELLED",
+              "LOST"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_at": {
+            "format": "date-time",
+            "title": "Status At",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "user_nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Nickname"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "copy_id",
+          "copy_code",
+          "title_id",
+          "title_name",
+          "user_code",
+          "user_nickname",
+          "status",
+          "days",
+          "note",
+          "deposit_fen",
+          "deposit_order_id",
+          "deposit_status",
+          "deposit_pay_code",
+          "deposit_refunded_fen",
+          "deposit_forfeited",
+          "rented_at",
+          "started_at",
+          "due_at",
+          "returned_at",
+          "condition",
+          "condition_note",
+          "rent_fen",
+          "overdue_fen",
+          "damage_fen",
+          "fee_order_id",
+          "fee_pay_code",
+          "fee_status",
+          "cancel_reason",
+          "status_at",
+          "version"
+        ],
+        "title": "RentalOut",
+        "type": "object"
+      },
+      "RentalQuote": {
+        "description": "归还试算：按现在归还的租金、逾期费（赔偿由店员另填）。",
+        "properties": {
+          "overdue_days": {
+            "title": "Overdue Days",
+            "type": "integer"
+          },
+          "overdue_fen": {
+            "title": "Overdue Fen",
+            "type": "integer"
+          },
+          "rent_fen": {
+            "title": "Rent Fen",
+            "type": "integer"
+          },
+          "rented_days": {
+            "title": "Rented Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rented_days",
+          "overdue_days",
+          "rent_fen",
+          "overdue_fen"
+        ],
+        "title": "RentalQuote",
+        "type": "object"
+      },
+      "RentalReturnIn": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "enum": [
+              "OK",
+              "MISSING",
+              "DAMAGED"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "damage_fen": {
+            "default": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Damage Fen",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "condition",
+          "version"
+        ],
+        "title": "RentalReturnIn",
+        "type": "object"
+      },
+      "RentalSettings": {
+        "additionalProperties": false,
+        "description": "租借设置（plt 配置 key = gam.rental，S12b spec §4.7）。\n\n金额默认全 0（core-flow §5 费用 ？）。",
+        "properties": {
+          "default_days": {
+            "default": 3,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Default Days",
+            "type": "integer"
+          },
+          "deposit_fen": {
+            "default": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Deposit Fen",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "max_active_per_user": {
+            "default": 2,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Active Per User",
+            "type": "integer"
+          },
+          "max_days": {
+            "default": 14,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Max Days",
+            "type": "integer"
+          },
+          "overdue_fen_per_day": {
+            "default": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Overdue Fen Per Day",
+            "type": "integer"
+          },
+          "remind_hours": {
+            "default": 24,
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Remind Hours",
+            "type": "integer"
+          },
+          "rent_fen_per_day": {
+            "default": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Rent Fen Per Day",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "RentalSettings",
+        "type": "object"
+      },
       "ReportBrief": {
         "properties": {
           "generated_at": {
@@ -14700,7 +15261,8 @@
                     "TO_RESHELVE",
                     "INSPECTION",
                     "MAINTENANCE",
-                    "RETIRED"
+                    "RETIRED",
+                    "RENTED"
                   ],
                   "type": "string"
                 },
@@ -15849,6 +16411,31 @@
         ]
       }
     },
+    "/api/v1/gam/me/rentals": {
+      "get": {
+        "operationId": "my_rentals_api_v1_gam_me_rentals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RentalOut"
+                  },
+                  "title": "Response My Rentals Api V1 Gam Me Rentals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Rentals",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/me/wishlist": {
       "get": {
         "description": "我的想玩清单（C-04），含每款的在架盒数。",
@@ -15996,6 +16583,578 @@
           }
         },
         "summary": "List Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rental-settings": {
+      "get": {
+        "operationId": "get_rental_settings_api_v1_gam_rental_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Rental Settings",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "operationId": "put_rental_settings_api_v1_gam_rental_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Rental Settings",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals": {
+      "get": {
+        "operationId": "list_rentals_api_v1_gam_rentals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "pattern": "^(open|recent)$",
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "copy_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Copy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RentalOut"
+                  },
+                  "title": "Response List Rentals Api V1 Gam Rentals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rentals",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "description": "店员登记租出（扫顾客身份码）。收押金时返回待付押金的订单码。",
+        "operationId": "create_rental_api_v1_gam_rentals_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rental",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}": {
+      "get": {
+        "description": "详情（含配件清单）：店员（gam.rental）或租借人本人。",
+        "operationId": "rental_detail_api_v1_gam_rentals__rental_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rental Detail",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}/cancel": {
+      "post": {
+        "operationId": "cancel_rental_api_v1_gam_rentals__rental_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalCancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Rental",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}/extend": {
+      "post": {
+        "operationId": "extend_rental_api_v1_gam_rentals__rental_id__extend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalExtendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extend Rental",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}/lost": {
+      "post": {
+        "description": "登记丢失：另需 gam.catalog.manage，必须填原因。",
+        "operationId": "lost_rental_api_v1_gam_rentals__rental_id__lost_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalLostIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lost Rental",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}/return": {
+      "post": {
+        "operationId": "return_rental_api_v1_gam_rentals__rental_id__return_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalReturnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Return Rental",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/rentals/{rental_id}/return-quote": {
+      "post": {
+        "description": "归还试算（不写库）：按现在归还的租金、逾期费。",
+        "operationId": "rental_return_quote_api_v1_gam_rentals__rental_id__return_quote_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rental_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rental Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalQuote"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rental Return Quote",
         "tags": [
           "gam"
         ]

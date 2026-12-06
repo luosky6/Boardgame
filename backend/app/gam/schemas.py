@@ -14,7 +14,9 @@ Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 TitleKind = Literal["BASE", "EXPANSION"]
 TermKind = Literal["MECHANIC", "STAFF_TAG"]
 RelationKind = Literal["REQUIRES", "COMPATIBLE_WITH", "LANGUAGE_VARIANT_OF"]
-CopyStatus = Literal["ON_SHELF", "ON_TABLE", "TO_RESHELVE", "INSPECTION", "MAINTENANCE", "RETIRED"]
+CopyStatus = Literal[
+    "ON_SHELF", "ON_TABLE", "TO_RESHELVE", "INSPECTION", "MAINTENANCE", "RETIRED", "RENTED"
+]
 # 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6）
 ManualStatus = Literal["ON_SHELF", "INSPECTION", "MAINTENANCE", "RETIRED"]
 MaintKind = Literal["REPAIR", "PARTS", "CLEAN", "OTHER"]
@@ -447,3 +449,124 @@ class WishOut(BaseModel):
     code: str
     available: int  # 在架盒数
     added_at: datetime
+
+
+# ---------- 租借（S12b spec §4、§5） ----------
+
+RentalStatus = Literal["PENDING", "ACTIVE", "OVERDUE", "RETURNED", "CANCELLED", "LOST"]
+Condition = Literal["OK", "MISSING", "DAMAGED"]
+Fen = Annotated[int, Field(ge=0, le=10_000_000)]
+
+
+class RentalSettings(BaseModel):
+    """租借设置（plt 配置 key = gam.rental，S12b spec §4.7）。
+
+    金额默认全 0（core-flow §5 费用 ？）。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1] = 1
+    enabled: bool = True
+    max_active_per_user: Annotated[int, Field(ge=1, le=20)] = 2
+    default_days: Annotated[int, Field(ge=1, le=90)] = 3
+    max_days: Annotated[int, Field(ge=1, le=90)] = 14
+    deposit_fen: Fen = 0
+    rent_fen_per_day: Fen = 0
+    overdue_fen_per_day: Fen = 0
+    remind_hours: Annotated[int, Field(ge=0, le=168)] = 24
+
+    @model_validator(mode="after")
+    def _check(self) -> RentalSettings:
+        if self.default_days > self.max_days:
+            raise ValueError("默认租期不能超过最长租期")
+        return self
+
+
+class RentalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    copy_id: uuid.UUID
+    identity_code: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    days: Annotated[int, Field(ge=1, le=90)]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)] | None = None
+
+
+class RentalExtendIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: Annotated[int, Field(ge=1, le=90)]  # 从现在起再租几天
+    version: int
+
+
+class RentalReturnIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    condition: Condition
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    damage_fen: Fen = 0
+    version: int
+
+    @model_validator(mode="after")
+    def _check(self) -> RentalReturnIn:
+        if self.condition != "OK" and not self.note:
+            raise ValueError("缺件或损坏要写说明")
+        return self
+
+
+class RentalLostIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    damage_fen: Fen = 0
+    version: int
+
+
+class RentalCancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class RentalQuote(BaseModel):
+    """归还试算：按现在归还的租金、逾期费（赔偿由店员另填）。"""
+
+    rented_days: int
+    overdue_days: int
+    rent_fen: int
+    overdue_fen: int
+
+
+class RentalOut(BaseModel):
+    id: uuid.UUID
+    copy_id: uuid.UUID
+    copy_code: str
+    title_id: uuid.UUID
+    title_name: str
+    user_code: str | None  # 会员编号（店员看）
+    user_nickname: str | None
+    status: RentalStatus
+    days: int
+    note: str | None
+    deposit_fen: int
+    deposit_order_id: uuid.UUID | None
+    deposit_status: str | None  # 押金订单：QUOTED / PAID / VOIDED
+    deposit_pay_code: str | None  # 待付时去 C-07 支付
+    deposit_refunded_fen: int
+    deposit_forfeited: bool
+    rented_at: datetime
+    started_at: datetime | None
+    due_at: datetime | None
+    returned_at: datetime | None
+    condition: Condition | None
+    condition_note: str | None
+    rent_fen: int
+    overdue_fen: int
+    damage_fen: int
+    fee_order_id: uuid.UUID | None
+    fee_pay_code: str | None
+    fee_status: str | None  # 费用订单：OUTSTANDING / PAID
+    cancel_reason: str | None
+    status_at: datetime
+    version: int
+    manifest: list[ManifestItem] | None = None  # 只在详情里给（归还验收对照）

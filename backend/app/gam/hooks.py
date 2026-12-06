@@ -7,7 +7,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.gam.service import wishlist
+from app.gam.service import rentals, wishlist
 from app.gam.service.placements import on_table_released
 from app.plt.service.events import Event, subscribe
 
@@ -27,3 +27,11 @@ async def table_released(session: AsyncSession, event: Event) -> None:
 async def user_deleted(session: AsyncSession, event: Event) -> None:
     """注销：删除想玩清单（privacy.md）。"""
     await wishlist.delete_user(session, uuid.UUID(event.payload["user_id"]))
+
+
+@subscribe("gam.rental", "ORDER_PAID")
+async def order_paid(session: AsyncSession, event: Event) -> None:
+    """租借押金付清 → 租借生效（S12b spec §4.1）。"""
+    if event.payload.get("source_type") != "RENTAL_DEPOSIT":
+        return
+    await rentals.on_deposit_paid(session, uuid.UUID(event.payload["source_id"]))

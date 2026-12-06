@@ -89,6 +89,10 @@ stateDiagram-v2
   MAINTENANCE --> ON_SHELF
   ON_SHELF --> RETIRED
   MAINTENANCE --> RETIRED
+  ON_SHELF --> RENTED: 登记租出（S12b）
+  RENTED --> ON_SHELF: 取消 / 归还完好
+  RENTED --> MAINTENANCE: 归还缺件或损坏
+  RENTED --> RETIRED: 租借丢失
 ```
 
 | 从 | 到 | 触发 | 操作者 | 前置条件 | 事件 |
@@ -105,7 +109,7 @@ stateDiagram-v2
 
 整桌换桌（来源会话因换桌移空而释放）时，ON_TABLE 不转 TO_RESHELVE，而是随桌移到目标桌（结束 `MOVED`、新记录挂到目标会话，发 `GAME_MOVED`）；部分玩家换桌时桌游不动（S6 默认值，见 open-questions）。
 
-租借相关的状态（RENTED，以及归还后的 INSPECTION）在 S12 补充。
+**RENTED 已租出**（S12b）：只经租借进出（§10e），状态接口不能改；已租出的库存不能登记在桌（`GAM_COPY_NOT_PLACEABLE`）、不能送检送修退役。租出时结束货架位置；取消或归还完好时回到归属货架层；归还缺件 / 损坏直接送修（自动开维修记录，不经 INSPECTION）；丢失退役。
 
 ## 5. 结账 `checkout`
 
@@ -188,7 +192,7 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 |---|---|---|
 | DEBT 欠款 | `STAFF_CHECKOUT_DEBT` | 对应订单 `ORDER_PAID` |
 | OVERTIME_SEAT 超时未结账 | 营业结束时仍有计费中的玩家（2026-12-06 确认：默认只在打烊时提醒；"计时超过 N 小时也提醒"做成可配置，默认关闭） | 玩家关闭 |
-| RENTAL_OVERDUE 租借逾期 | S12 | S12 |
+| RENTAL_OVERDUE 租借逾期 | 租借到期未还（定时任务转 OVERDUE，S12b） | 延期、归还、登记丢失 |
 | DEVICE_OFFLINE 设备离线 | IoT 轨道 | 设备恢复 |
 
 所有类型都可以由店员手工关闭（DISMISSED），需填原因。
@@ -238,9 +242,25 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 
 - 比对结果本身不改；处理只写 `resolved_at` 和说明。重新对账生成新批次，旧批次保留。
 
+## 10e. 租借 `rental`（S12b）
+
+| 从 | 到 | 触发 | 操作者 | 事件 |
+|---|---|---|---|---|
+| — | PENDING 待付押金 | 登记租出，配置了押金 | 店员 `gam.rental` | `RENTAL_CREATED` |
+| — | ACTIVE 租借中 | 登记租出，不收押金 | 店员 `gam.rental` | `RENTAL_CREATED`、`RENTAL_STARTED` |
+| PENDING | ACTIVE | 押金订单付清（订阅 `ORDER_PAID`）；到期从付清时刻起算 | 系统 | `RENTAL_STARTED` |
+| PENDING | CANCELLED | 店员取消（填原因）；押金报价过期未付（定时任务） | 店员 / 系统 | `RENTAL_CANCELLED` |
+| ACTIVE | OVERDUE | 到期时刻已过（定时任务每 5 分钟） | 系统 | `RENTAL_OVERDUE` |
+| ACTIVE / OVERDUE | ACTIVE | 延期（总租期 ≤ 最长租期） | 店员 `gam.rental` | `RENTAL_EXTENDED` |
+| ACTIVE / OVERDUE | RETURNED | 归还验收（完好 / 缺件 / 损坏） | 店员 `gam.rental` | `RENTAL_RETURNED` |
+| ACTIVE / OVERDUE | LOST | 登记丢失（填原因） | 店长 `gam.catalog.manage` | `RENTAL_LOST` |
+
+- 一盒库存同时只有一条未结束（PENDING / ACTIVE / OVERDUE）的租借：部分唯一索引。
+- 押金：归还时原路全额退回；取消后才付清的自动全退；丢失时没收。费用（租金、逾期费、赔偿）归还时生成待付订单（OUTSTANDING，算欠款）。
+
 ## 11. 之后的切片
 
 | 对象 | 状态 | 何时细化 |
 |---|---|---|
-| 租借 `rental` | ACTIVE / OVERDUE / RETURNED / EXCEPTION | S12 |
+| 租借 `rental` | 已细化，见 §10e | S12b ✓ |
 | 等位 `waitlist_ticket` | — | ✕ 已取消（2026-12-07） |

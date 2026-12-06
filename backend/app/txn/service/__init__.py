@@ -19,7 +19,10 @@ from app.txn.service.charges import (
 )
 from app.txn.service.deposits import (
     DepositState,
+    FeeOrder,
     create_deposit_order,
+    create_rental_deposit_order,
+    create_rental_fee_order,
     deposit_state,
     deposit_states,
     forfeit_deposit,
@@ -51,7 +54,10 @@ __all__ = [
     "REPORT_MAX_DAYS",
     "daily_report",
     "DepositState",
+    "FeeOrder",
     "create_deposit_order",
+    "create_rental_deposit_order",
+    "create_rental_fee_order",
     "deposit_state",
     "deposit_states",
     "forfeit_deposit",

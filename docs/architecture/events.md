@@ -82,7 +82,11 @@
 | `ASSET_TAG_BOUND` | asset_id, kind(NFC/QR/UHF) | —（payload 不含令牌或 EPC）（S3） |
 | `ASSET_TAG_REVOKED` | asset_id, kind | —（S3） |
 | `GAME_CATALOG_IMPORTED` | batch_id, new_titles, new_editions, new_copies, matched_copies | —（批量导入整批完成）（S3） |
-| `GAME_RENTED` / `RENTAL_RETURNED` / `RENTAL_OVERDUE` | — | S12 |
+| `RENTAL_CREATED` | rental_id, copy_id, status, days, deposit_fen | —（S12b） |
+| `RENTAL_STARTED` | rental_id, copy_id, due_at | —（S12b：不收押金时随登记发出；收押金时付清后发出） |
+| `RENTAL_CANCELLED` | rental_id, copy_id, reason | —（S12b） |
+| `RENTAL_OVERDUE` | rental_id, copy_id | OPS → 打开 RENTAL_OVERDUE 异常（S12b；顾客通知由 GAM 直接发） |
+| `RENTAL_EXTENDED` / `RENTAL_RETURNED` / `RENTAL_LOST` | rental_id, copy_id, due_at / condition, fee_fen / damage_fen | OPS → 关闭 RENTAL_OVERDUE 异常（S12b） |
 
 ### TXN 交易
 
@@ -94,7 +98,7 @@
 | `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen | — |
 | `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
 | `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV（`rsv.deposit`，source_type=RSV_DEPOSIT）→ 待付押金的预约确认；预约已取消时自动全额退还；OPS → 关闭 DEBT 异常 |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV（`rsv.deposit`，source_type=RSV_DEPOSIT）→ 待付押金的预约确认；预约已取消时自动全额退还；GAM（`gam.rental`，source_type=RENTAL_DEPOSIT）→ 待付押金的租借生效，已取消时自动全额退还（S12b）；OPS → 关闭 DEBT 异常 |
 | `PRODUCT_ORDERED` | seat_id, charge_ids, order_id(下单即付时), items[{product_id, name, qty}] | —（S5c） |
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |

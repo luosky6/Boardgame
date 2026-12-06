@@ -1,5 +1,5 @@
 """OPS 的事件订阅（S8a spec §3、§4）：归位工单随库存状态生成、完成、取消；
-异常随结账、支付事件打开、关闭。"""
+异常随结账、支付、租借（S12b）事件打开、关闭。"""
 
 import uuid
 
@@ -84,3 +84,19 @@ async def on_seats_left(session: AsyncSession, event: Event) -> None:
     ts_id = _ref(event, "from_session_id") or _ref(event, "table_session_id")
     if ts_id is not None:
         await exceptions.on_seats_left(session, ts_id)
+
+
+@subscribe("ops.rental", "RENTAL_OVERDUE", "RENTAL_EXTENDED", "RENTAL_RETURNED", "RENTAL_LOST")
+async def on_rental(session: AsyncSession, event: Event) -> None:
+    """租借逾期打开异常；延期、归还、丢失时关闭（S12b spec §3）。"""
+    rental_id = uuid.UUID(event.payload["rental_id"])
+    if event.event_type == "RENTAL_OVERDUE":
+        await exceptions.raise_case(
+            session,
+            "RENTAL_OVERDUE",
+            "RENTAL",
+            rental_id,
+            detail={"copy_id": event.payload["copy_id"]},
+        )
+    else:
+        await exceptions.resolve(session, "RENTAL_OVERDUE", "RENTAL", rental_id)

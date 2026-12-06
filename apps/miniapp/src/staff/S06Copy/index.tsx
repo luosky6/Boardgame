@@ -24,6 +24,7 @@ const END_REASON: Record<string, string> = {
 /**
  * S-06 库存详情：编号、作品版本、状态、归属货架层、标签、位置历史；送检、送修、上架（可填备注）。
  * S6：登记在桌 / 改桌（选开台的桌）、归位；配件清单、维修记录、在桌历史。
+ * S12b：在架时可以租出、已租出时去归还验收（S-15）。
  * 参数 id，或 tag（扫盒子码 / 从 C-03 转来）。退役、改归属层、发标签、编辑配件清单在后台 M-05 做。
  */
 export default function S06Copy() {
@@ -187,6 +188,14 @@ export default function S06Copy() {
                   </Button>
                 </View>
               )}
+            </View>
+          )}
+
+          {can('gam.rental') && (copy.status === 'ON_SHELF' || copy.status === 'RENTED') && (
+            <View className='card'>
+              <Button size='mini' type={copy.status === 'RENTED' ? 'primary' : 'default'} onClick={() => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)}>
+                {copy.status === 'RENTED' ? '归还验收' : '租出'}
+              </Button>
             </View>
           )}
 

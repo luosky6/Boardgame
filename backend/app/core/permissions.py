@@ -36,6 +36,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("gam.placement.manage", "登记在桌、改桌、修正", "桌游", True),
     _P("gam.reshelve", "归位", "桌游", True),
     _P("gam.copy.status", "送检、送修、上架", "桌游", True),
+    _P("gam.rental", "租借：租出、取消、延期、归还验收", "桌游", True),
     _P("gam.catalog.manage", "作品、版本、库存、标签、兼容关系、退役", "桌游", False),
     # TXN 交易
     _P("txn.payment.offline", "登记线下收款、美团券", "交易", True),
