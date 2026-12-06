@@ -20,7 +20,7 @@ IAM ◄── STR
 SES ──► STR、IAM、TXN
 TXN ──► STR（只读桌型）、MBR
 GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客所在的桌；释放经 `TABLE_RELEASED` 事件通知 GAM，S6）
-RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、SES（只在启动时注册预约查询与到店关联，S7a）
+RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、PLT（通知端口）、SES（只在启动时注册预约查询与到店关联，S7a；S7b 起包括拼团）
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
 IOT ──► GAM（在桌登记接口）
 ```
@@ -33,7 +33,7 @@ IOT ──► GAM（在桌登记接口）
 |---|---|
 | `audit.record(actor, action, target, reason, before, after)` | 写审计日志 |
 | `events.publish(event)` | 在当前事务内写 outbox |
-| `notify.send(recipient, template, payload, channels)` | 通知（站内、平板、订阅消息，经适配层） |
+| `notify.send(user_ids, template, data)` | S7b：通知端口（订阅消息，经适配器 `NOTIFY_PROVIDER`；mock 只在日志记模板和人数、内存里留给测试）。尽力而为，失败只记日志；在事件订阅者里调用，不在业务事务里。站内、平板通道在 S8 |
 | `config.get(store_id, key, at)` | 读取某时刻生效的配置版本 |
 | `idempotency.run(scope, key, fn)` | 接口幂等包装 |
 
@@ -68,7 +68,7 @@ IOT ──► GAM（在桌登记接口）
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
 | `register_bind_check(fn)` | 绑定前的检查钩子，返回错误时 409 `SES_BIND_BLOCKED` |
-| `register_reservation_links(held, check, mark)` / `HeldInfo` | S7a：RSV 启动时注册。`held()` → 预留生效窗口内的桌位 → `HeldInfo`（桌况"已预定"、登记二次确认 409 `SES_TABLE_HELD`）；`check(reservation_id)` 登记前预检；`mark(reservation_id, table_session_id, actor)` 在登记的同一事务里标记到店。SES 不 import RSV（RSV 经 GAM 已依赖 SES，避免成环） |
+| `register_reservation_links(held, check, mark)` / `HeldInfo` / `RESERVATION` / `PARTY` | S7a：RSV 启动时注册。`held()` → 预留生效窗口内的桌位 → `HeldInfo`（桌况"已预定"、登记二次确认 409 `SES_TABLE_HELD`）；`check(kind, id)` 登记前预检；`mark(kind, id, table_session_id, actor)` 在登记的同一事务里标记到店。S7b：kind 区分预约和拼团（登记 body 的 `reservation_id` / `party_id` 二选一）。SES 不 import RSV（RSV 经 GAM 已依赖 SES，避免成环） |
 | `start_checkout` / `cancel_checkout` / `renew_quote` / `get_checkout` / `list_open_checkouts` | 结账单（S5a，店员接口调用） |
 | `close_with_debt` / `write_off` | 代结账转欠款、登记坏账（S5a） |
 
@@ -133,7 +133,7 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `check_arrivable(id)` / `mark_arrived(id, table_session_id, actor)` | S7a：入桌登记关联预约（只限今天的 CONFIRMED，否则 409 `RSV_NOT_ARRIVABLE`） |
 | `arrivals()` | S7a：今天待到店的预约（S-02 列表；HTTP 由 RSV 自己的路由提供） |
 | `get_settings()` | 预约设置 |
-| `get_party(id)` 等 | S7b 拼团 |
+| `parties.*`（模块内） | S7b 拼团：发起、加入、退出、取消、大厅、截止任务；到店关联经 SES 注册口（kind = PARTY），只限今天已成团的，否则 409 `RSV_NOT_ARRIVABLE`。HTTP `/rsv/parties*`、`/rsv/me/parties`、`/rsv/staff/parties`；`/rsv/arrivals` 返回 `{reservations, parties}` |
 
 ### OPS 运营 / DAT 数据
 

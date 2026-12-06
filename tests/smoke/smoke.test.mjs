@@ -527,3 +527,42 @@ test('预约：顾客建预约 → C-10 显示 → 取消；店员代建并预�
   const out = await api(`/api/v1/rsv/reservations/${held.data.id}/cancel`, { method: 'POST', token: mgr, body: { reason: '冒烟测试清理' } })
   assert.equal(out.status, 200)
 })
+
+test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → 成团；S-10 拼团分页显示', async () => {
+  const org = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:smoke-organizer' } })).data.token
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const { day, iso } = tomorrowAt19()
+  const made = await api('/api/v1/rsv/parties', {
+    method: 'POST',
+    token: org,
+    body: { start_at: iso, minutes: 150, min_size: 2, max_size: 4, beginner_friendly: true, intro: '冒烟拼团' }
+  })
+  assert.equal(made.status, 201, JSON.stringify(made.data))
+  assert.equal(made.data.status, 'OPEN')
+
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
+  await c.page.getByText('拼团', { exact: true }).first().click(TIMEOUT)
+  await c.page.getByText('新手友好', { exact: true }).first().click(TIMEOUT)
+  const card = c.page.locator('.card', { hasText: `${day.slice(5)} 19:00~21:30` })
+  await card.first().click(TIMEOUT)
+  await c.page.getByText('冒烟拼团').first().waitFor(TIMEOUT)
+  await c.page.getByText('加入拼团').first().click(TIMEOUT)
+  await c.page.getByText('已成团').first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S10Reservations/index?day=${day}`)
+  await staff.page.reload()
+  await staff.page.getByText(/^拼团（\d+）$/).first().click(TIMEOUT)
+  await staff.page.locator('.card', { hasText: '2 人已加入' }).first().waitFor(TIMEOUT)
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+  const out = await api(`/api/v1/rsv/parties/${made.data.id}/cancel`, { method: 'POST', token: mgr, body: { reason: '冒烟测试清理' } })
+  assert.equal(out.status, 200, JSON.stringify(out.data))
+})

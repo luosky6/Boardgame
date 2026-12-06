@@ -129,11 +129,11 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
 | `reservation` | store_id, user_id(可空：电话预定未关联顾客), start_at, end_at, party_size(≥1), wish_title_ids(jsonb，作品 ID，≤5), held_table_id(只有店员能指定), note(≤64 字，不写个人资料), status(PENDING/CONFIRMED/CANCELLED/ARRIVED/NO_SHOW), deposit_fen(≥0，创建时的押金快照), deposit_order_id, cancel_reason, cancelled_by(USER/STAFF/SYSTEM), arrived_table_session_id, status_at, created_by(店员代建时的员工), created_at, version | S7a 实现（迁移 0017）。状态见 state-machines §7。CHECK end_at > start_at；索引 (store_id, start_at)、(user_id, status)、(held_table_id, start_at) WHERE 有效。**同桌有效预约时段不重叠**由服务层在桌位咨询锁内检查（不用排除约束，便于以后放宽）；每人有效条数同样在用户咨询锁内检查 |
-| `party` | store_id, organizer_user_id, title_id(可空=开放式), start_at, min_size, max_size, experience_req, beginner_friendly, status, version | — |
-| `party_member` | party_id, user_id, status(JOINED/LEFT), joined_at | 唯一 (party_id, user_id) WHERE JOINED；满员用行锁检查 |
+| `party` | store_id, organizer_user_id, title_id(可空=开放式), start_at, end_at, min_size, max_size, experience(ANY/PLAYED/EXPERT), beginner_friendly, intro(≤64 字，公开显示), deadline_at(开始前 `party_deadline_minutes`), status(OPEN/CONFIRMED/CANCELLED/COMPLETED), member_count(JOINED 成员数缓存), cancel_reason, cancelled_by(USER/STAFF/SYSTEM), arrived_table_session_id, status_at, created_at, version | S7b 实现（迁移 0018）。状态见 state-machines §8。CHECK 2 ≤ min_size ≤ max_size、0 ≤ member_count ≤ max_size、end_at > start_at；索引 (store_id, start_at)、(organizer_user_id, status)。"已满"不是状态，由 member_count = max_size 推导 |
+| `party_member` | party_id(FK), user_id, status(JOINED/LEFT), joined_at, left_at | 部分唯一 (party_id, user_id) WHERE JOINED；退出只改状态，再加入是新的一行；加入、退出在拼团行锁内维护 member_count |
 | `waitlist_ticket` | — | ⏸ MVP 之后 |
 
-配置（`plt.config_version`）：`rsv.settings`（提前天数、时长、人数、每人条数、预留窗口、爽约时限、押金与退还时限，S7a spec §4.6）。
+配置（`plt.config_version`）：`rsv.settings`（提前天数、时长、人数、每人条数、预留窗口、爽约时限、押金与退还时限，S7a spec §4.6；拼团人数上限、每人发起条数、截止提前量，S7b spec §4.8）。
 
 ## 8. OPS 运营
 
