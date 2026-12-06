@@ -66,7 +66,7 @@
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
 | `USER_REGISTERED` | user_id, channel（渠道编号，可空；S13a） | DAT 记获客来源（每个新用户一条，渠道不存在或停用时为空）（S13a） |
-| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）和获客来源（S13a）；GAM `gam.wishlist` 删除想玩清单（S10b） |
+| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）和获客来源（S13a）；MBR 删除顾客画像和自动化执行记录（S13b）；GAM `gam.wishlist` 删除想玩清单（S10b） |
 | `STAFF_BOUND` | staff_id, user_id, role_id | —（邀请码绑定或按编号添加）（S2） |
 | `STAFF_DISABLED` | staff_id, user_id | —（会话在下次请求时失效，不依赖订阅者）（S2） |
 
@@ -103,7 +103,7 @@
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
 | `VOUCHER_REVERSED` | redemption_id, order_id, refund_id | — |
-| `COUPON_ISSUED` | template_id, coupon_ids, user_id | —（S10a；原因记审计） |
+| `COUPON_ISSUED` | template_id, coupon_ids, user_id | —（S10a；原因记审计。S13b 自动化运营以系统身份发券也发此事件） |
 | `COUPON_APPLIED` | order_id, coupon_id, old_coupon_id, total_fen | —（S10a；顾客在 C-07 换券 / 不用券） |
 | `COUPON_USED` | coupon_id, order_id | —（S10a；订单付清时） |
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |

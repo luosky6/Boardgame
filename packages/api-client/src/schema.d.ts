@@ -1700,6 +1700,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mbr/automation-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Automation Rules */
+        get: operations["list_automation_rules_api_v1_mbr_automation_rules_get"];
+        put?: never;
+        /** Create Automation Rule */
+        post: operations["create_automation_rule_api_v1_mbr_automation_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/automation-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Automation Rule */
+        put: operations["update_automation_rule_api_v1_mbr_automation_rules__rule_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/automation-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Automation Runs */
+        get: operations["list_automation_runs_api_v1_mbr_automation_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mbr/customers/lookup": {
         parameters: {
             query?: never;
@@ -1766,6 +1818,78 @@ export interface paths {
          * @description C-12：在售的会员产品与当前权益。
          */
         get: operations["list_products_api_v1_mbr_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/segment-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Segment Settings */
+        get: operations["get_segment_settings_api_v1_mbr_segment_settings_get"];
+        /** Put Segment Settings */
+        put: operations["put_segment_settings_api_v1_mbr_segment_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/segments/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Segment Refresh */
+        post: operations["segment_refresh_api_v1_mbr_segments_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/segments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Segment Summary */
+        get: operations["segment_summary_api_v1_mbr_segments_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/segments/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Segment Users
+         * @description 名单：编号、昵称（实时从 IAM 取）和统计数字；不含手机号。
+         */
+        get: operations["segment_users_api_v1_mbr_segments_users_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4462,6 +4586,155 @@ export interface components {
             target_id: string;
             /** Target Type */
             target_type: string;
+        };
+        /** AutomationRuleIn */
+        AutomationRuleIn: {
+            /**
+             * Cooldown Days
+             * @default 90
+             */
+            cooldown_days: number;
+            /** Coupon Template Id */
+            coupon_template_id?: string | null;
+            /**
+             * Member Filter
+             * @default ALL
+             * @enum {string}
+             */
+            member_filter: "ALL" | "MEMBER" | "NON_MEMBER";
+            /** Message */
+            message?: string | null;
+            /**
+             * Min M
+             * @default 0
+             */
+            min_m: number;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+        };
+        /** AutomationRuleOut */
+        AutomationRuleOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Audience
+             * @default 0
+             */
+            audience: number;
+            /** Cooldown Days */
+            cooldown_days: number;
+            /** Coupon Template Id */
+            coupon_template_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Member Filter
+             * @enum {string}
+             */
+            member_filter: "ALL" | "MEMBER" | "NON_MEMBER";
+            /** Message */
+            message: string | null;
+            /** Min M */
+            min_m: number;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+            /** Version */
+            version: number;
+        };
+        /** AutomationRuleUpdate */
+        AutomationRuleUpdate: {
+            /** Active */
+            active: boolean;
+            /**
+             * Cooldown Days
+             * @default 90
+             */
+            cooldown_days: number;
+            /** Coupon Template Id */
+            coupon_template_id?: string | null;
+            /**
+             * Member Filter
+             * @default ALL
+             * @enum {string}
+             */
+            member_filter: "ALL" | "MEMBER" | "NON_MEMBER";
+            /** Message */
+            message?: string | null;
+            /**
+             * Min M
+             * @default 0
+             */
+            min_m: number;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+            /** Version */
+            version: number;
+        };
+        /** AutomationRunOut */
+        AutomationRunOut: {
+            /** Coupon Id */
+            coupon_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notified */
+            notified: boolean;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string;
+            /**
+             * Run Day
+             * Format: date
+             */
+            run_day: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DONE" | "SKIPPED";
+            /** User Code */
+            user_code: string | null;
         };
         /** BackupFile */
         BackupFile: {
@@ -7744,6 +8017,49 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ProfileRow */
+        ProfileRow: {
+            /** F */
+            f: number;
+            /** First Visit Day */
+            first_visit_day: string | null;
+            /** Is Member */
+            is_member: boolean;
+            /** Last Visit Day */
+            last_visit_day: string | null;
+            /** M */
+            m: number;
+            /** Nickname */
+            nickname: string | null;
+            /** R */
+            r: number;
+            /**
+             * Segment
+             * @enum {string}
+             */
+            segment: "VALUE" | "RETAIN" | "POTENTIAL" | "GENERAL" | "NONE";
+            /** Spend Fen */
+            spend_fen: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+            /**
+             * Stage Since
+             * Format: date
+             */
+            stage_since: string;
+            /** User Code */
+            user_code: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Visit Days */
+            visit_days: number;
+        };
         /**
          * PromotionIn
          * @description config 按种类校验（txn/promotions.py 的各 Config 模型）。
@@ -8108,6 +8424,25 @@ export interface components {
             kind: "PAY" | "REFUND" | "VOUCHER";
             /** Ref */
             ref: string;
+        };
+        /** RefreshOut */
+        RefreshOut: {
+            /** Baseline */
+            baseline: boolean;
+            /** Business Day */
+            business_day: string | null;
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Rf */
+            rf: components["schemas"]["RfCell"][];
+            /** Segments */
+            segments: components["schemas"]["SegmentCount"][];
+            /** Stages */
+            stages: components["schemas"]["StageCount"][];
+            /** Total */
+            total: number;
+            /** Triggered */
+            triggered: number;
         };
         /** RefundIn */
         RefundIn: {
@@ -8757,6 +9092,15 @@ export interface components {
             /** Events */
             events: number;
         };
+        /** RfCell */
+        RfCell: {
+            /** F */
+            f: number;
+            /** R */
+            r: number;
+            /** Users */
+            users: number;
+        };
         /** RoleIn */
         RoleIn: {
             /** Code */
@@ -8960,6 +9304,90 @@ export interface components {
             user_code?: string | null;
             /** User Id */
             user_id: string | null;
+        };
+        /** SegmentCount */
+        SegmentCount: {
+            /**
+             * Segment
+             * @enum {string}
+             */
+            segment: "VALUE" | "RETAIN" | "POTENTIAL" | "GENERAL" | "NONE";
+            /** Users */
+            users: number;
+        };
+        /**
+         * SegmentSettings
+         * @description 分群阈值（配置 mbr.segments，S13b spec §3；全部是可配置占位）。
+         */
+        SegmentSettings: {
+            /**
+             * Active Days
+             * @default 30
+             */
+            active_days: number;
+            /**
+             * F Days
+             * @default [
+             *       6,
+             *       2
+             *     ]
+             */
+            f_days: [
+                number,
+                number
+            ];
+            /**
+             * Lost Days
+             * @default 90
+             */
+            lost_days: number;
+            /**
+             * M Fen
+             * @default [
+             *       50000,
+             *       10000
+             *     ]
+             */
+            m_fen: [
+                number,
+                number
+            ];
+            /**
+             * New Days
+             * @default 30
+             */
+            new_days: number;
+            /**
+             * R Days
+             * @default [
+             *       14,
+             *       45
+             *     ]
+             */
+            r_days: [
+                number,
+                number
+            ];
+            /**
+             * Window Days
+             * @default 180
+             */
+            window_days: number;
+        };
+        /** SegmentSummary */
+        SegmentSummary: {
+            /** Business Day */
+            business_day: string | null;
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Rf */
+            rf: components["schemas"]["RfCell"][];
+            /** Segments */
+            segments: components["schemas"]["SegmentCount"][];
+            /** Stages */
+            stages: components["schemas"]["StageCount"][];
+            /** Total */
+            total: number;
         };
         /** ServiceTicketOut */
         ServiceTicketOut: {
@@ -9249,6 +9677,18 @@ export interface components {
             status: "ACTIVE" | "DISABLED";
             /** Version */
             version: number;
+        };
+        /** StageCount */
+        StageCount: {
+            /** Members */
+            members: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST";
+            /** Users */
+            users: number;
         };
         /** StoreOut */
         StoreOut: {
@@ -13725,6 +14165,130 @@ export interface operations {
             };
         };
     };
+    list_automation_rules_api_v1_mbr_automation_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRuleOut"][];
+                };
+            };
+        };
+    };
+    create_automation_rule_api_v1_mbr_automation_rules_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_automation_rule_api_v1_mbr_automation_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_automation_runs_api_v1_mbr_automation_runs_get: {
+        parameters: {
+            query?: {
+                rule_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lookup_api_v1_mbr_customers_lookup_post: {
         parameters: {
             query?: never;
@@ -13826,6 +14390,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+        };
+    };
+    get_segment_settings_api_v1_mbr_segment_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentSettings"];
+                };
+            };
+        };
+    };
+    put_segment_settings_api_v1_mbr_segment_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    segment_refresh_api_v1_mbr_segments_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    segment_summary_api_v1_mbr_segments_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentSummary"];
+                };
+            };
+        };
+    };
+    segment_users_api_v1_mbr_segments_users_get: {
+        parameters: {
+            query?: {
+                stage?: ("NEVER" | "NEW" | "ACTIVE" | "DORMANT" | "LOST") | null;
+                segment?: ("VALUE" | "RETAIN" | "POTENTIAL" | "GENERAL" | "NONE") | null;
+                member?: "ALL" | "MEMBER" | "NON_MEMBER";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

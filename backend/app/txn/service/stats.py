@@ -1,13 +1,21 @@
 """TXN 给 DAT 的只读统计接口（S9c spec §7a）：只查本模块的表，不含付款人等个人资料。"""
 
+import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.store import current_store_id
-from app.txn.models import SalesOrder
+from app.txn.models import (
+    CONFIRMED,
+    SRC_DEPOSIT,
+    SRC_RENTAL_DEPOSIT,
+    SRC_TOPUP,
+    Payment,
+    SalesOrder,
+)
 
 
 @dataclass(frozen=True)
@@ -40,3 +48,23 @@ async def stat_orders(session: AsyncSession, first: date, last: date) -> list[Or
         .order_by(SalesOrder.business_day, SalesOrder.code)
     )
     return [OrderStat(*r) for r in rows.all()]
+
+
+NOT_SPEND = (SRC_TOPUP, SRC_DEPOSIT, SRC_RENTAL_DEPOSIT)
+
+
+async def spend_by_user(session: AsyncSession, since: datetime) -> dict[uuid.UUID, int]:
+    """since 之后确认的、本人付款的支付合计（分），不含储值充值和押金；退款不扣减（S13b）。"""
+    rows = await session.execute(
+        select(Payment.payer_user_id, func.sum(Payment.amount_fen))
+        .join(SalesOrder, SalesOrder.id == Payment.order_id)
+        .where(
+            Payment.store_id == current_store_id(),
+            Payment.status == CONFIRMED,
+            Payment.payer_user_id.is_not(None),
+            Payment.confirmed_at >= since,
+            SalesOrder.source_type.not_in(NOT_SPEND),
+        )
+        .group_by(Payment.payer_user_id)
+    )
+    return {u: int(n) for u, n in rows.all() if u}

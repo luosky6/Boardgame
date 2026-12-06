@@ -480,6 +480,365 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "AutomationRuleIn": {
+        "properties": {
+          "cooldown_days": {
+            "default": 90,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Cooldown Days",
+            "type": "integer"
+          },
+          "coupon_template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Template Id"
+          },
+          "member_filter": {
+            "default": "ALL",
+            "enum": [
+              "ALL",
+              "MEMBER",
+              "NON_MEMBER"
+            ],
+            "title": "Member Filter",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "min_m": {
+            "default": 0,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Min M",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "stage"
+        ],
+        "title": "AutomationRuleIn",
+        "type": "object"
+      },
+      "AutomationRuleOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "audience": {
+            "default": 0,
+            "title": "Audience",
+            "type": "integer"
+          },
+          "cooldown_days": {
+            "title": "Cooldown Days",
+            "type": "integer"
+          },
+          "coupon_template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Template Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "member_filter": {
+            "enum": [
+              "ALL",
+              "MEMBER",
+              "NON_MEMBER"
+            ],
+            "title": "Member Filter",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "min_m": {
+            "title": "Min M",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "member_filter",
+          "min_m",
+          "coupon_template_id",
+          "message",
+          "cooldown_days",
+          "active",
+          "created_at",
+          "version"
+        ],
+        "title": "AutomationRuleOut",
+        "type": "object"
+      },
+      "AutomationRuleUpdate": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cooldown_days": {
+            "default": 90,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Cooldown Days",
+            "type": "integer"
+          },
+          "coupon_template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Template Id"
+          },
+          "member_filter": {
+            "default": "ALL",
+            "enum": [
+              "ALL",
+              "MEMBER",
+              "NON_MEMBER"
+            ],
+            "title": "Member Filter",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "min_m": {
+            "default": 0,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Min M",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "stage",
+          "active",
+          "version"
+        ],
+        "title": "AutomationRuleUpdate",
+        "type": "object"
+      },
+      "AutomationRunOut": {
+        "properties": {
+          "coupon_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notified": {
+            "title": "Notified",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule_id": {
+            "format": "uuid",
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_name": {
+            "title": "Rule Name",
+            "type": "string"
+          },
+          "run_day": {
+            "format": "date",
+            "title": "Run Day",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "SKIPPED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          }
+        },
+        "required": [
+          "id",
+          "rule_id",
+          "rule_name",
+          "user_code",
+          "stage",
+          "run_day",
+          "status",
+          "coupon_id",
+          "notified",
+          "reason",
+          "created_at"
+        ],
+        "title": "AutomationRunOut",
+        "type": "object"
+      },
       "BackupFile": {
         "properties": {
           "modified_at": {
@@ -8432,6 +8791,123 @@
         "title": "ProductUpdate",
         "type": "object"
       },
+      "ProfileRow": {
+        "properties": {
+          "f": {
+            "title": "F",
+            "type": "integer"
+          },
+          "first_visit_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Visit Day"
+          },
+          "is_member": {
+            "title": "Is Member",
+            "type": "boolean"
+          },
+          "last_visit_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Visit Day"
+          },
+          "m": {
+            "title": "M",
+            "type": "integer"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "r": {
+            "title": "R",
+            "type": "integer"
+          },
+          "segment": {
+            "enum": [
+              "VALUE",
+              "RETAIN",
+              "POTENTIAL",
+              "GENERAL",
+              "NONE"
+            ],
+            "title": "Segment",
+            "type": "string"
+          },
+          "spend_fen": {
+            "title": "Spend Fen",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "stage_since": {
+            "format": "date",
+            "title": "Stage Since",
+            "type": "string"
+          },
+          "user_code": {
+            "title": "User Code",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "visit_days": {
+            "title": "Visit Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "user_code",
+          "nickname",
+          "stage",
+          "stage_since",
+          "first_visit_day",
+          "last_visit_day",
+          "visit_days",
+          "spend_fen",
+          "r",
+          "f",
+          "m",
+          "segment",
+          "is_member"
+        ],
+        "title": "ProfileRow",
+        "type": "object"
+      },
       "PromotionIn": {
         "description": "config 按种类校验（txn/promotions.py 的各 Config 模型）。",
         "properties": {
@@ -9384,6 +9860,79 @@
           "amount_fen"
         ],
         "title": "ReconRowIn",
+        "type": "object"
+      },
+      "RefreshOut": {
+        "properties": {
+          "baseline": {
+            "title": "Baseline",
+            "type": "boolean"
+          },
+          "business_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Day"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At"
+          },
+          "rf": {
+            "items": {
+              "$ref": "#/components/schemas/RfCell"
+            },
+            "title": "Rf",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentCount"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCount"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "triggered": {
+            "title": "Triggered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "refreshed_at",
+          "business_day",
+          "total",
+          "stages",
+          "segments",
+          "rf",
+          "triggered",
+          "baseline"
+        ],
+        "title": "RefreshOut",
         "type": "object"
       },
       "RefundIn": {
@@ -11078,6 +11627,29 @@
         "title": "RetryOut",
         "type": "object"
       },
+      "RfCell": {
+        "properties": {
+          "f": {
+            "title": "F",
+            "type": "integer"
+          },
+          "r": {
+            "title": "R",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "r",
+          "f",
+          "users"
+        ],
+        "title": "RfCell",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "code": {
@@ -11511,6 +12083,193 @@
           "close_type"
         ],
         "title": "SeatOut",
+        "type": "object"
+      },
+      "SegmentCount": {
+        "properties": {
+          "segment": {
+            "enum": [
+              "VALUE",
+              "RETAIN",
+              "POTENTIAL",
+              "GENERAL",
+              "NONE"
+            ],
+            "title": "Segment",
+            "type": "string"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "segment",
+          "users"
+        ],
+        "title": "SegmentCount",
+        "type": "object"
+      },
+      "SegmentSettings": {
+        "description": "分群阈值（配置 mbr.segments，S13b spec §3；全部是可配置占位）。",
+        "properties": {
+          "active_days": {
+            "default": 30,
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "f_days": {
+            "default": [
+              6,
+              2
+            ],
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maximum": 730.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "maximum": 730.0,
+                "minimum": 1.0,
+                "type": "integer"
+              }
+            ],
+            "title": "F Days",
+            "type": "array"
+          },
+          "lost_days": {
+            "default": 90,
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Lost Days",
+            "type": "integer"
+          },
+          "m_fen": {
+            "default": [
+              50000,
+              10000
+            ],
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              }
+            ],
+            "title": "M Fen",
+            "type": "array"
+          },
+          "new_days": {
+            "default": 30,
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "New Days",
+            "type": "integer"
+          },
+          "r_days": {
+            "default": [
+              14,
+              45
+            ],
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maximum": 730.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "maximum": 730.0,
+                "minimum": 1.0,
+                "type": "integer"
+              }
+            ],
+            "title": "R Days",
+            "type": "array"
+          },
+          "window_days": {
+            "default": 180,
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "SegmentSettings",
+        "type": "object"
+      },
+      "SegmentSummary": {
+        "properties": {
+          "business_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Day"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At"
+          },
+          "rf": {
+            "items": {
+              "$ref": "#/components/schemas/RfCell"
+            },
+            "title": "Rf",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentCount"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCount"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "refreshed_at",
+          "business_day",
+          "total",
+          "stages",
+          "segments",
+          "rf"
+        ],
+        "title": "SegmentSummary",
         "type": "object"
       },
       "ServiceTicketOut": {
@@ -12338,6 +13097,36 @@
           "version"
         ],
         "title": "StaffUpdate",
+        "type": "object"
+      },
+      "StageCount": {
+        "properties": {
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "NEVER",
+              "NEW",
+              "ACTIVE",
+              "DORMANT",
+              "LOST"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stage",
+          "users",
+          "members"
+        ],
+        "title": "StageCount",
         "type": "object"
       },
       "StoreOut": {
@@ -20802,6 +21591,225 @@
         ]
       }
     },
+    "/api/v1/mbr/automation-rules": {
+      "get": {
+        "operationId": "list_automation_rules_api_v1_mbr_automation_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationRuleOut"
+                  },
+                  "title": "Response List Automation Rules Api V1 Mbr Automation Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Automation Rules",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "post": {
+        "operationId": "create_automation_rule_api_v1_mbr_automation_rules_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Automation Rule",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/automation-rules/{rule_id}": {
+      "put": {
+        "operationId": "update_automation_rule_api_v1_mbr_automation_rules__rule_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationRuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Automation Rule",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/automation-runs": {
+      "get": {
+        "operationId": "list_automation_runs_api_v1_mbr_automation_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "rule_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationRunOut"
+                  },
+                  "title": "Response List Automation Runs Api V1 Mbr Automation Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Automation Runs",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
     "/api/v1/mbr/customers/lookup": {
       "post": {
         "description": "店员扫顾客会员码 → 会员面板（只识别身份，不触发任何操作，硬性规则 7）。",
@@ -20952,6 +21960,267 @@
           }
         },
         "summary": "List Products",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/segment-settings": {
+      "get": {
+        "operationId": "get_segment_settings_api_v1_mbr_segment_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Segment Settings",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "put": {
+        "operationId": "put_segment_settings_api_v1_mbr_segment_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Segment Settings",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/segments/refresh": {
+      "post": {
+        "operationId": "segment_refresh_api_v1_mbr_segments_refresh_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Segment Refresh",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/segments/summary": {
+      "get": {
+        "operationId": "segment_summary_api_v1_mbr_segments_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Segment Summary",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/segments/users": {
+      "get": {
+        "description": "名单：编号、昵称（实时从 IAM 取）和统计数字；不含手机号。",
+        "operationId": "segment_users_api_v1_mbr_segments_users_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "NEVER",
+                    "NEW",
+                    "ACTIVE",
+                    "DORMANT",
+                    "LOST"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "segment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "VALUE",
+                    "RETAIN",
+                    "POTENTIAL",
+                    "GENERAL",
+                    "NONE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Segment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "member",
+            "required": false,
+            "schema": {
+              "default": "ALL",
+              "enum": [
+                "ALL",
+                "MEMBER",
+                "NON_MEMBER"
+              ],
+              "title": "Member",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileRow"
+                  },
+                  "title": "Response Segment Users Api V1 Mbr Segments Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Segment Users",
         "tags": [
           "mbr"
         ]

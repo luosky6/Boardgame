@@ -55,6 +55,8 @@
 | `mbr.student.verify` | 学生资格核验 | ✓ ◐ | |
 | `mbr.product.manage` | 会员产品、权益版本 | ✗ ◐ | |
 | `mbr.wallet.adjust` | 储值调整（冲正） | ✗ ◐ | 是 |
+| `mbr.segment.view` | M-07 分群名单、自动化规则与执行记录（S13b） | ✗ ◐ | |
+| `mbr.segment.manage` | 分群设置、手动刷新、自动化规则增改（S13b） | ✗ ◐ | |
 | **RSV 预约** | | | |
 | `rsv.manage` | 预约、拼团的代建、修改、指定桌位、取消；按日期查看（S7a）。预约设置走 `plt.config.manage` | ✓ ◐ | 店员取消预约填原因 |
 | **OPS 运营** | | | |

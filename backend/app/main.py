@@ -27,6 +27,8 @@ from app.iam import api as iam_api
 from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
 from app.iam import service as iam_service
 from app.mbr import api as mbr_api
+from app.mbr import hooks as _mbr_hooks  # noqa: F401 — 注销时删除画像
+from app.mbr import jobs as _mbr_jobs  # noqa: F401 — 每天刷新顾客画像
 from app.ops import api as ops_api
 from app.ops import hooks as _ops_hooks  # noqa: F401 — 归位工单、异常
 from app.ops import jobs as _ops_jobs  # noqa: F401 — 超时未结账

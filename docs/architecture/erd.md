@@ -125,7 +125,12 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `wallet_ledger` | account_id, type(TOPUP/BONUS/SPEND/REFUND/REVERSAL), bucket(PRINCIPAL/BONUS), amount_fen(带符号，≠0), balance_after_fen ≥ 0, ref_type, ref_id, idempotency_key, reason, created_by, created_at | 只追加；唯一 (idempotency_key, bucket)；键：`topup:<订单>`、`pay:<支付>`、`adjust:<uuid>` |
 | `student_verification` | store_id, user_id, valid_to(date), verified_by, created_at, revoked_at, revoked_by, revoke_reason | 索引 (user_id, created_at)；有效 = 最新一条未撤销且未过期 |
 
-配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；TXN 的 `txn.member_pricing`（会员价按谁算）。
+| `customer_profile` | user_id（主键）, store_id, stage, stage_since, first_visit_day, last_visit_day, visit_days, spend_fen, r, f, m, segment, is_member, refreshed_at | S13b（迁移 0036）。整店刷新的快照；索引 (store_id, stage)；注销时删除 |
+| `segment_refresh` | store_id（主键）, business_day, refreshed_at, users, triggered | S13b。没有记录 = 还没建基线；刷新时 FOR UPDATE 串行 |
+| `automation_rule` | store_id, name, stage, member_filter, min_m, coupon_template_id（TXN，跨模块不建外键）, message, cooldown_days, active, created_at, version | S13b。CHECK 发券和消息至少一个；只停用不删除 |
+| `automation_run` | store_id, rule_id(FK), user_id, stage, run_day, status(DONE/SKIPPED), coupon_id, notified, reason, created_at | S13b。唯一 (rule_id, user_id, run_day)；注销时删除 |
+
+配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；TXN 的 `txn.member_pricing`（会员价按谁算）。
 
 ## 7. RSV 预约与组局
 

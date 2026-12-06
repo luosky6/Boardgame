@@ -51,6 +51,8 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("mbr.student.verify", "学生资格核验", "会员", True),
     _P("mbr.product.manage", "会员产品、权益版本", "会员", False),
     _P("mbr.wallet.adjust", "储值调整（冲正）", "会员", False, requires_reason=True),
+    _P("mbr.segment.view", "顾客分群名单、自动化规则与执行记录", "会员", False),
+    _P("mbr.segment.manage", "分群设置、手动刷新、自动化规则", "会员", False),
     # RSV 预约
     _P("rsv.manage", "预约、拼团管理", "预约", True),
     # OPS 运营

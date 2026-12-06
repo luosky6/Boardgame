@@ -2,6 +2,7 @@
 // S1-AC-01：顾客端、店员端、后台都能打开并显示后端健康状态（S2 起需要先登录）。
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
 // S13a：渠道链接 /c/<编号>、渠道报表、M-02 运营与渠道分页。
+// S13b：自动化规则、手动刷新分群、M-07 分群与自动化分页。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
@@ -930,6 +931,29 @@ test('获客渠道：店长建渠道 → /c/<编号> 打开小程序并记下渠
   await admin.page.getByText('渠道', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText('冒烟渠道').first().waitFor(TIMEOUT)
   await admin.page.getByText(/新用户共 \d+ 个/).first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})
+
+test('会员分群与自动化：店长建规则 → 手动刷新 → M-07 分群名单、自动化分页', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const rule = await api('/api/v1/mbr/automation-rules', { method: 'POST', token: mgr, body: { name: '冒烟唤醒', stage: 'DORMANT', message: '好久不见' } })
+  assert.equal(rule.status, 201, JSON.stringify(rule.data))
+  const ref = await api('/api/v1/mbr/segments/refresh', { method: 'POST', token: mgr })
+  assert.equal(ref.status, 200, JSON.stringify(ref.data))
+  assert.ok(ref.data.total >= 1)
+  const staff = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-staff' } })).data.token
+  assert.equal((await api('/api/v1/mbr/segments/users', { token: staff })).status, 403)
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/members`)
+  await admin.page.getByText('分群', { exact: true }).first().click(TIMEOUT)
+  for (const text of ['生命周期', 'RFM 分组', /最近刷新：/]) await admin.page.getByText(text).first().waitFor(TIMEOUT)
+  await admin.page.getByText('自动化', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('冒烟唤醒').first().waitFor(TIMEOUT)
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })

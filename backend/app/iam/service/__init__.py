@@ -36,11 +36,17 @@ from app.iam.service.staff import (
 )
 from app.iam.service.stats import (
     CompanionProfile,
+    UserLabel,
+    active_user_ids,
     companion_profiles,
     deleted_user_ids,
+    user_labels,
 )
 
 __all__ = [
+    "UserLabel",
+    "active_user_ids",
+    "user_labels",
     "deleted_user_ids",
     "CompanionProfile",
     "companion_profiles",

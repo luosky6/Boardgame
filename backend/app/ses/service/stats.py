@@ -220,3 +220,29 @@ async def users_with_seats(session: AsyncSession, first: date, last: date) -> li
         .distinct()
     )
     return [u for u in rows if u]
+
+
+@dataclass(frozen=True)
+class VisitSummary:
+    first_day: date
+    last_day: date
+    days_in_window: int  # window_start 起不同营业日数
+
+
+async def visit_summary(session: AsyncSession, window_start: date) -> dict[uuid.UUID, VisitSummary]:
+    """每个当前绑定过玩家（未被移除）的用户：首次、最近到店营业日，窗口内到店天数（S13b）。"""
+    rows = await session.execute(
+        select(
+            Seat.user_id,
+            func.min(Seat.business_day),
+            func.max(Seat.business_day),
+            func.count(func.distinct(Seat.business_day)).filter(Seat.business_day >= window_start),
+        )
+        .where(
+            Seat.store_id == current_store_id(),
+            Seat.user_id.is_not(None),
+            Seat.status != REMOVED,
+        )
+        .group_by(Seat.user_id)
+    )
+    return {u: VisitSummary(a, b, n) for u, a, b, n in rows.all() if u}

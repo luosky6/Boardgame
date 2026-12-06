@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, Dialog, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { yuan, yuanToFen } from '../../money'
 import { benefitSummary } from '../rules/Members'
 import { fmtTime, useWrite } from '../common'
+import { AutomationPanel } from './Automation'
+import { SegmentsPanel } from './Segments'
 
 type Membership = Schemas['MembershipOut']
 
@@ -18,8 +20,8 @@ const STATE: Record<string, { text: string; theme: 'success' | 'default' | 'warn
 }
 const LEDGER: Record<string, string> = { TOPUP: '充值', BONUS: '赠送', SPEND: '消费', REFUND: '退款', REVERSAL: '调整' }
 
-/** M-07 用户与会员（S5b spec §3、§4.4、§4.7）：按用户编号查会员卡、储值与流水、学生资格、欠款；停用 / 恢复、储值调整。 */
-export function MembersPage() {
+/** 查找（S5b spec §3、§4.4、§4.7）：按用户编号查会员卡、储值与流水、学生资格、欠款；停用 / 恢复、储值调整。 */
+function MemberLookup() {
   const { can } = useSession()
   const [input, setInput] = useState('')
   const [code, setCode] = useState('')
@@ -82,7 +84,7 @@ export function MembersPage() {
   )
 
   return (
-    <Card title='M-07 用户与会员'>
+    <div style={{ paddingTop: 16 }}>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space>
           <Input placeholder='用户编号，例如 U000001' value={input} onChange={(v) => setInput(String(v))} onEnter={() => setCode(input.trim())} />
@@ -212,6 +214,30 @@ export function MembersPage() {
           <Typography.Text theme='secondary'>流水只追加不修改；调整后余额不能小于 0。</Typography.Text>
         </Space>
       </Dialog>
+    </div>
+  )
+}
+
+/** M-07 用户与会员：查找（S5b）；分群、自动化运营（S13b，需要 mbr.segment.view）。 */
+export function MembersPage() {
+  const { can } = useSession()
+  return (
+    <Card title='M-07 用户与会员'>
+      <Tabs defaultValue='lookup'>
+        <Tabs.TabPanel value='lookup' label='查找'>
+          <MemberLookup />
+        </Tabs.TabPanel>
+        {can('mbr.segment.view') && (
+          <Tabs.TabPanel value='segments' label='分群' destroyOnHide>
+            <SegmentsPanel />
+          </Tabs.TabPanel>
+        )}
+        {can('mbr.segment.view') && (
+          <Tabs.TabPanel value='automation' label='自动化' destroyOnHide>
+            <AutomationPanel />
+          </Tabs.TabPanel>
+        )}
+      </Tabs>
     </Card>
   )
 }

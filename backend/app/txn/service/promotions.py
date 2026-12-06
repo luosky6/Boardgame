@@ -333,6 +333,60 @@ async def issue(
     return [coupon_out(AdminCouponOut, c) for c in coupons]
 
 
+async def coupon_template_exists(session: AsyncSession, template_id: uuid.UUID) -> bool:
+    return (
+        await session.scalar(
+            select(CouponTemplate.id).where(
+                CouponTemplate.id == template_id, CouponTemplate.store_id == current_store_id()
+            )
+        )
+    ) is not None
+
+
+async def issue_system(
+    session: AsyncSession,
+    template_id: uuid.UUID,
+    user_id: uuid.UUID,
+    reason: str,
+    *,
+    actor: Principal,
+) -> uuid.UUID:
+    """系统发 1 张券（S13b 自动化运营）：模板必须启用；审计与事件同手工发券。"""
+    t = await _template(session, template_id)
+    if not t.active:
+        raise Conflict("TXN_COUPON_TEMPLATE_INACTIVE", "这个券模板已停用")
+    now = clock.now()
+    c = Coupon(
+        id=new_id(),
+        store_id=current_store_id(),
+        template_id=t.id,
+        template_version=t.version,
+        kind=t.kind,
+        name=t.name,
+        config=t.config,
+        stackable=t.stackable,
+        user_id=user_id,
+        status=COUPON_AVAILABLE,
+        issued_at=now,
+        expires_at=now + timedelta(days=t.valid_days),
+        issued_by=None,
+        reason=reason,
+        version=1,
+    )
+    session.add(c)
+    await session.flush()
+    after = {"template_id": str(t.id), "template_version": t.version, "coupon_ids": [str(c.id)]}
+    await _record(session, actor, "txn.coupon.issue", "user", user_id, None, after, reason=reason)
+    await events.publish(
+        session,
+        "COUPON_ISSUED",
+        {"template_id": str(t.id), "coupon_ids": [str(c.id)], "user_id": str(user_id)},
+        entity_refs={"user_id": str(user_id)},
+        actor=actor,
+    )
+    return c.id
+
+
 async def revoke(
     session: AsyncSession, coupon_id: uuid.UUID, reason: str, *, actor: Principal
 ) -> AdminCouponOut:

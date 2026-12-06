@@ -39,15 +39,21 @@ from app.txn.service.orders import (
     void_order,
 )
 from app.txn.service.pricing import create_version, list_versions, publish_version
+from app.txn.service.promotions import coupon_template_exists
+from app.txn.service.promotions import issue_system as issue_coupon_system
 from app.txn.service.reports import MAX_DAYS as REPORT_MAX_DAYS
 from app.txn.service.reports import daily as daily_report
 from app.txn.service.stats import (
     OrderStat,
+    spend_by_user,
     stat_orders,
 )
 
 __all__ = [
     "OrderStat",
+    "spend_by_user",
+    "issue_coupon_system",
+    "coupon_template_exists",
     "stat_orders",
     "DailyReport",
     "DailyReportOut",

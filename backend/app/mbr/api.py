@@ -14,20 +14,31 @@ from app.core.errors import Forbidden
 from app.iam import service as iam_service
 from app.mbr.benefits import BenefitConfig, WalletSettings
 from app.mbr.schemas import (
+    AutomationRuleIn,
+    AutomationRuleOut,
+    AutomationRuleUpdate,
+    AutomationRunOut,
     BenefitVersionOut,
     LedgerOut,
     LookupIn,
+    MemberFilter,
     MemberPanel,
     ProductIn,
     ProductOut,
     ProductUpdate,
+    ProfileRow,
     ReasonIn,
+    RefreshOut,
+    Segment,
+    SegmentSettings,
+    SegmentSummary,
+    Stage,
     StudentStatus,
     StudentVerifyIn,
     WalletAdjustIn,
     WalletOut,
 )
-from app.mbr.service import memberships, panel, products, students, wallet
+from app.mbr.service import automation, memberships, panel, products, segments, students, wallet
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/mbr", tags=["mbr"])
@@ -37,6 +48,8 @@ Staff = Annotated[Principal, staff_dep()]
 StudentVerifier = Annotated[Principal, require_permission("mbr.student.verify")]
 ProductAdmin = Annotated[Principal, require_permission("mbr.product.manage")]
 WalletAdmin = Annotated[Principal, require_permission("mbr.wallet.adjust")]
+SegmentViewer = Annotated[Principal, require_permission("mbr.segment.view")]
+SegmentAdmin = Annotated[Principal, require_permission("mbr.segment.manage")]
 Limit = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -305,3 +318,111 @@ async def wallet_adjust(
             actor=principal,
         ),
     )
+
+
+# ---------- 顾客分群与自动化运营（S13b，MBR-09/10） ----------
+
+
+@router.get("/segments/summary")
+async def segment_summary(session: DbSession, _: SegmentViewer) -> SegmentSummary:
+    return await segments.summary(session)
+
+
+@router.get("/segments/users")
+async def segment_users(
+    session: DbSession,
+    _: SegmentViewer,
+    stage: Stage | None = None,
+    segment: Segment | None = None,
+    member: MemberFilter = "ALL",
+    limit: Annotated[int, Query(ge=1, le=segments.LIST_MAX)] = 200,
+) -> list[ProfileRow]:
+    """名单：编号、昵称（实时从 IAM 取）和统计数字；不含手机号。"""
+    return await segments.list_profiles(
+        session,
+        stage=stage,
+        segment=segment,
+        member=None if member == "ALL" else member == "MEMBER",
+        limit=limit,
+    )
+
+
+@router.post("/segments/refresh", response_model=RefreshOut)
+async def segment_refresh(
+    session: DbSession, principal: SegmentAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "segment.refresh",
+        principal,
+        key,
+        {},
+        lambda: segments.refresh(session, actor=principal),
+    )
+
+
+@router.get("/segment-settings")
+async def get_segment_settings(session: DbSession, _: SegmentViewer) -> SegmentSettings:
+    return await segments.get_settings(session)
+
+
+@router.put("/segment-settings", response_model=SegmentSettings)
+async def put_segment_settings(
+    body: SegmentSettings, session: DbSession, principal: SegmentAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "segment.settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: segments.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/automation-rules")
+async def list_automation_rules(session: DbSession, _: SegmentViewer) -> list[AutomationRuleOut]:
+    return await automation.list_rules(session)
+
+
+@router.post("/automation-rules", response_model=AutomationRuleOut, status_code=201)
+async def create_automation_rule(
+    body: AutomationRuleIn, session: DbSession, principal: SegmentAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "automation.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: automation.create_rule(session, body, actor=principal),
+        201,
+    )
+
+
+@router.put("/automation-rules/{rule_id}", response_model=AutomationRuleOut)
+async def update_automation_rule(
+    rule_id: uuid.UUID,
+    body: AutomationRuleUpdate,
+    session: DbSession,
+    principal: SegmentAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "automation.update",
+        principal,
+        key,
+        {"id": str(rule_id), **body.model_dump(mode="json")},
+        lambda: automation.update_rule(session, rule_id, body, actor=principal),
+    )
+
+
+@router.get("/automation-runs")
+async def list_automation_runs(
+    session: DbSession,
+    _: SegmentViewer,
+    rule_id: uuid.UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=automation.RUNS_MAX)] = 100,
+) -> list[AutomationRunOut]:
+    return await automation.list_runs(session, rule_id, limit)
