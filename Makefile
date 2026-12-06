@@ -5,12 +5,14 @@ SHELL := /bin/bash
 -include .env
 export
 
-COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
+# 服务器上在 .env 里设 COMPOSE_FILES="infra/docker-compose.yml infra/docker-compose.server.yml"（S11）
+COMPOSE_FILES ?= infra/docker-compose.yml
+COMPOSE := docker compose $(foreach f,$(subst ",,$(COMPOSE_FILES)),-f $(f)) --env-file .env
 BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
-        migrate migration seed bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend weapp backup restore-drill reset smoke
+        migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
+        lint-frontend lint-docs verify weapp backup restore-drill reset smoke
 
 WEB_PORT ?= 8080
 
@@ -57,6 +59,9 @@ migration: ## 新建迁移：make migration module=plt name=init
 seed: ## 导入种子数据（可以重复执行）
 	$(BACKEND) python -m seeds
 
+seed-up: ## 向 make up 启动的环境导入种子数据（演示门店、桌位、账号；可以重复执行）
+	$(COMPOSE) exec -T backend python -m seeds
+
 bgg-catalog: ## 用 BGG 官方 API 重新生成种子桌游目录（需要 .env 里的 BGG_TOKEN）
 	$(BACKEND) python -m seeds.bgg_fetch
 
@@ -75,7 +80,18 @@ test-backend:
 test-frontend:
 	pnpm -r --if-present run test
 
-lint: lint-backend lint-frontend ## 运行全部检查（代码风格、模块边界、前端规则）
+lint: lint-backend lint-frontend lint-docs ## 运行全部检查（代码风格、模块边界、前端规则、文档链接与验收追溯）
+
+lint-docs: ## 文档相对链接有效；每条 MVP 验收场景都有自动化测试（S11）
+	python3 scripts/check_links.py
+	python3 scripts/ac_trace.py
+
+verify: ## 交付前本机全部检查：lint、全部测试、API 类型是否最新、微信小程序构建（S11）
+	$(MAKE) lint
+	$(MAKE) test
+	./scripts/check-api-client.sh
+	$(MAKE) weapp
+	@echo "全部检查通过。完整环境再跑：make up → 导入种子数据 → make smoke → make restore-drill"
 
 lint-backend:
 	$(BACKEND) ruff check .
@@ -85,8 +101,8 @@ lint-backend:
 lint-frontend:
 	pnpm -r --if-present run lint
 
-smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser）
-	BASE_URL=http://localhost:$(WEB_PORT) pnpm --filter @boardgame/smoke smoke
+smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser；HTTPS 用 SMOKE_BASE_URL）
+	BASE_URL=$${SMOKE_BASE_URL:-http://localhost:$(WEB_PORT)} pnpm --filter @boardgame/smoke smoke
 
 weapp: ## 把小程序编译成微信小程序产物（用于自检）
 	pnpm --filter miniapp build:weapp

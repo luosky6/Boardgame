@@ -18,8 +18,8 @@ DB_USER="${POSTGRES_USER:-boardgame}"
 DB_NAME="${POSTGRES_DB:-boardgame}"
 DIR="${BACKUP_DIR:-$ROOT/backups}"
 TARGET="${DB_NAME}_restore"
-DOCKER="${DOCKER:-docker}"
-COMPOSE="$DOCKER compose -f infra/docker-compose.yml --env-file .env"
+# shellcheck source=scripts/compose.sh
+. "$ROOT/scripts/compose.sh"
 
 latest="${1:-}"
 if [ -z "$latest" ]; then

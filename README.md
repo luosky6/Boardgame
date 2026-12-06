@@ -10,7 +10,7 @@
 
 ## 当前状态
 
-S1 工程骨架：三端空壳、后端公共能力（事务、幂等、事件、调度、审计、配置版本）、本地环境和 CI。进度见 [SPEC.md](SPEC.md) 的开发路线表。
+MVP（S1~S11）已完成：三端全部页面、后端全部业务规则、自动化测试与 CI、部署与交接文档。微信登录、支付、订阅消息、扫码等平台能力目前是模拟实现，迁移成正式小程序时替换。**接手部署、测试、迁移请从 [交接包](docs/handover/README.md) 开始。** 进度见 [SPEC.md](SPEC.md) 的开发路线表，变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 快速启动
 
@@ -36,7 +36,7 @@ make up
 | http://localhost:8080/docs | 后端接口文档 |
 | http://localhost:8080/health | 健康检查 |
 
-第一次构建需要几分钟。停止：`make down`。页面上显示"后端状态：正常"即启动成功。
+第一次构建需要几分钟。导入演示门店、桌位和账号：`make seed-up`。停止：`make down`。服务器部署（HTTPS）见 [deployment.md](docs/handover/deployment.md)。页面上显示"后端状态：正常"即启动成功。
 
 ### 本机开发
 
@@ -54,7 +54,7 @@ make install
 make dev
 ```
 
-`make dev` 会启动数据库容器、执行迁移，然后同时运行后端（:8000）、小程序 H5（http://localhost:10086/m/）和后台（http://localhost:5173/admin/），改代码自动刷新。第一次还要执行 `make seed` 导入种子数据。
+`make dev` 会启动数据库容器、执行迁移，然后同时运行后端（:8000）、小程序 H5（http://localhost:10086/m/）和后台（http://localhost:5173/admin/），改代码自动刷新。第一次还要执行 `make seed` 导入种子数据。提交前执行 `make verify` 跑完全部本机检查。
 
 常用命令见 `make help` 和 [CLAUDE.md](CLAUDE.md)「常用命令」。
 
@@ -65,7 +65,9 @@ make dev
 | 文档 | 用途 |
 |---|---|
 | [SPEC.md](SPEC.md) | 项目总纲：目标、范围、需求清单、路线和进度。**请先读这份** |
+| [docs/handover/](docs/handover/README.md) | **交接包**：部署、测试与追溯、手工验收、小程序迁移、运维 |
 | [CLAUDE.md](CLAUDE.md) | 编码 Agent 的工作约定和硬性规则 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 继续开发的流程入口 |
 | [docs/domain/](docs/domain/) | 业务规则：术语、核心流程、状态机、会员、计费、资产 |
 | [docs/architecture/](docs/architecture/) | 架构总览、技术栈、数据模型、事件、接口约定、非功能要求、ADR |
 | [docs/quality/](docs/quality/) | 验收场景和测试策略 |

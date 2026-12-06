@@ -1,5 +1,6 @@
 # 完整环境：PostgreSQL + 后端 + Nginx（托管小程序 H5 和后台，反向代理后端）。见 ADR 0007。
 # 本机开发只需要 db（make dev-db）；make up 启动全部服务，入口 http://localhost:8080
+# 服务器上叠加 docker-compose.server.yml（.env 里设 COMPOSE_FILES，见 docs/handover/deployment.md）
 name: boardgame
 
 services:
@@ -36,6 +37,11 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${WEB_PORT:-8080}}
       ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-12}
       APP_SESSION_DAYS: ${APP_SESSION_DAYS:-30}
+      PAY_PROVIDER: ${PAY_PROVIDER:-mock}
+      PAY_TIMEOUT_MINUTES: ${PAY_TIMEOUT_MINUTES:-5}
+      NOTIFY_PROVIDER: ${NOTIFY_PROVIDER:-mock}
+      GROUP_BOT_PROVIDER: ${GROUP_BOT_PROVIDER:-mock}
+      GROUP_BOT_WEBHOOK: ${GROUP_BOT_WEBHOOK:-}
       BACKUP_DIR: /backups
     # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组
     volumes:
