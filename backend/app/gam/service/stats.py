@@ -12,12 +12,15 @@ from app.gam.models import (
     END_CORRECTED,
     INSPECTION,
     MAINTENANCE,
+    MECHANIC,
     RETIRED,
     Asset,
     GameCopy,
     GameEdition,
     GameTitle,
     TablePlacement,
+    TitleTerm,
+    VocabularyTerm,
 )
 
 # 可用库存：不在检查、维修、报废中的（metrics §5）
@@ -105,3 +108,66 @@ async def last_placed_at(
         .group_by(TablePlacement.copy_id)
     )
     return {cid: at for cid, at in rows.all()}
+
+
+# ---------- 个人数据（S9b） ----------
+
+
+@dataclass(frozen=True)
+class TitleProfile:
+    title_id: uuid.UUID
+    name: str
+    difficulty: int
+    mechanics: tuple[str, ...]
+
+
+async def placements_for_sessions(
+    session: AsyncSession, table_session_ids: list[uuid.UUID]
+) -> list[PlacementStat]:
+    """这些桌位会话上的在桌记录（修正类的不计）。"""
+    if not table_session_ids:
+        return []
+    rows = await session.execute(
+        select(
+            TablePlacement.copy_id,
+            GameEdition.title_id,
+            TablePlacement.table_session_id,
+            TablePlacement.placed_at,
+            TablePlacement.ended_at,
+            TablePlacement.end_reason,
+        )
+        .join(GameCopy, GameCopy.asset_id == TablePlacement.copy_id)
+        .join(GameEdition, GameEdition.id == GameCopy.edition_id)
+        .where(TablePlacement.table_session_id.in_(table_session_ids))
+    )
+    return [
+        PlacementStat(cid, tid, sid, at, end)
+        for cid, tid, sid, at, end, reason in rows.all()
+        if reason != END_CORRECTED
+    ]
+
+
+async def title_profiles(
+    session: AsyncSession, title_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, TitleProfile]:
+    """作品名、难度、机制名称（偏好推断用）。"""
+    if not title_ids:
+        return {}
+    titles = await session.execute(
+        select(GameTitle.id, GameTitle.name, GameTitle.difficulty).where(
+            GameTitle.id.in_(title_ids)
+        )
+    )
+    mech: dict[uuid.UUID, list[str]] = {}
+    rows = await session.execute(
+        select(TitleTerm.title_id, VocabularyTerm.name)
+        .join(VocabularyTerm, VocabularyTerm.id == TitleTerm.term_id)
+        .where(TitleTerm.title_id.in_(title_ids), VocabularyTerm.kind == MECHANIC)
+        .order_by(VocabularyTerm.sort, VocabularyTerm.name)
+    )
+    for tid, name in rows.all():
+        mech.setdefault(tid, []).append(name)
+    return {
+        tid: TitleProfile(tid, name, diff, tuple(mech.get(tid, [])))
+        for tid, name, diff in titles.all()
+    }

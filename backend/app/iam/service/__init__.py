@@ -34,8 +34,16 @@ from app.iam.service.staff import (
     update_role,
     update_staff,
 )
+from app.iam.service.stats import (
+    CompanionProfile,
+    companion_profiles,
+    deleted_user_ids,
+)
 
 __all__ = [
+    "deleted_user_ids",
+    "CompanionProfile",
+    "companion_profiles",
     "DeletionCheck",
     "accept_invite",
     "add_staff_by_code",

@@ -689,3 +689,17 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })
+
+test('个人数据：顾客 C-11 进入 C-14 → 统计与报告列表', async () => {
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C11Me/index`)
+  const stats = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/me/stats'), TIMEOUT)
+  await c.page.getByText('个人数据', { exact: true }).first().click(TIMEOUT)
+  assert.equal((await stats).status(), 200)
+  await c.page.getByText('月度 / 年度报告').first().waitFor(TIMEOUT)
+  await c.page.getByText(/时长与到店|还没有游玩记录/).first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+})

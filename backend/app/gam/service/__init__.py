@@ -37,14 +37,20 @@ from app.gam.service.placements import (
 from app.gam.service.stats import (
     CopyStat,
     PlacementStat,
+    TitleProfile,
     available_copies,
     last_placed_at,
+    placements_for_sessions,
     sessions_with_placements,
     stat_placements,
+    title_profiles,
 )
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "TitleProfile",
+    "placements_for_sessions",
+    "title_profiles",
     "CopyStat",
     "PlacementStat",
     "available_copies",

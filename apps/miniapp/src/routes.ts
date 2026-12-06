@@ -11,6 +11,8 @@ export const ROUTES = {
     C11Me: '/customer/C11Me/index',
     C12Member: '/customer/C12Member/index',
     C13Bills: '/customer/C13Bills/index',
+    /** 个人数据与报告（S9b）：`?period=` 为某一期报告 */
+    C14Data: '/customer/C14Data/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',

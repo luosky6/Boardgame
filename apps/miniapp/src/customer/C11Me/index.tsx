@@ -170,6 +170,13 @@ export default function C11Me() {
         </View>
       )}
 
+      <View className='card' onClick={() => nav.to(ROUTES.customer.C14Data)}>
+        <View className='row'>
+          <Text className='card__title'>个人数据</Text>
+          <Text className='muted'>游玩时长、玩过的桌游、月度报告 ›</Text>
+        </View>
+      </View>
+
       <View className='card' onClick={() => nav.to(ROUTES.customer.C13Bills)}>
         <View className='row'>
           <Text className='card__title'>我的账单</Text>

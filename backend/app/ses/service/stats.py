@@ -150,3 +150,73 @@ async def first_bound_days(
         if uid and (uid not in out or d < out[uid]):
             out[uid] = d
     return out
+
+
+# ---------- 个人数据（S9b） ----------
+
+
+@dataclass(frozen=True)
+class Binding:
+    seat_id: uuid.UUID
+    table_session_id: uuid.UUID
+    user_id: uuid.UUID
+    business_day: date
+    started_at: datetime
+    end_at: datetime | None
+
+
+def _binding(s: Seat) -> Binding:
+    assert s.user_id is not None
+    return Binding(
+        s.id,
+        s.table_session_id,
+        s.user_id,
+        s.business_day,
+        s.started_at,
+        s.billing_end_at or s.closed_at,
+    )
+
+
+async def user_seats(
+    session: AsyncSession, user_id: uuid.UUID, first: date | None = None, last: date | None = None
+) -> list[Binding]:
+    """本人当前绑定、未被移除的玩家（个人数据只认当前绑定）。"""
+    stmt = select(Seat).where(
+        Seat.store_id == current_store_id(), Seat.user_id == user_id, Seat.status != REMOVED
+    )
+    if first:
+        stmt = stmt.where(Seat.business_day >= first)
+    if last:
+        stmt = stmt.where(Seat.business_day <= last)
+    return [_binding(s) for s in await session.scalars(stmt.order_by(Seat.started_at))]
+
+
+async def session_bindings(
+    session: AsyncSession, table_session_ids: list[uuid.UUID]
+) -> list[Binding]:
+    """这些桌位会话里当前绑定了用户、未被移除的玩家。"""
+    if not table_session_ids:
+        return []
+    rows = await session.scalars(
+        select(Seat).where(
+            Seat.table_session_id.in_(table_session_ids),
+            Seat.user_id.is_not(None),
+            Seat.status != REMOVED,
+        )
+    )
+    return [_binding(s) for s in rows]
+
+
+async def users_with_seats(session: AsyncSession, first: date, last: date) -> list[uuid.UUID]:
+    """营业日在 [first, last] 内有绑定玩家的用户（生成报告用）。"""
+    rows = await session.scalars(
+        select(Seat.user_id)
+        .where(
+            Seat.store_id == current_store_id(),
+            Seat.business_day.between(first, last),
+            Seat.user_id.is_not(None),
+            Seat.status != REMOVED,
+        )
+        .distinct()
+    )
+    return [u for u in rows if u]

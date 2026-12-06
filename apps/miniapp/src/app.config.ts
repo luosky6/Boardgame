@@ -14,6 +14,7 @@ export default defineAppConfig({
         'C11Me/index',
         'C12Member/index',
         'C13Bills/index',
+        'C14Data/index',
         'C05Table/index',
         'C06Play/index',
         'C07Pay/index',

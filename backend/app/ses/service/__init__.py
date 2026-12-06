@@ -41,14 +41,22 @@ from app.ses.service.reservation_links import (
     register_reservation_links,
 )
 from app.ses.service.stats import (
+    Binding,
     SeatStat,
     SessionStat,
     first_bound_days,
+    session_bindings,
     stat_seats,
     stat_table_sessions,
+    user_seats,
+    users_with_seats,
 )
 
 __all__ = [
+    "Binding",
+    "session_bindings",
+    "user_seats",
+    "users_with_seats",
     "SeatStat",
     "SessionStat",
     "first_bound_days",
