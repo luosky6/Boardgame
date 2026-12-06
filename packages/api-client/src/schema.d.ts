@@ -7242,7 +7242,7 @@ export interface components {
              * Slot
              * @enum {string}
              */
-            slot: "MORNING" | "AFTERNOON" | "EVENING" | "NIGHT";
+            slot: "AFTERNOON" | "EVENING" | "NIGHT";
             /** Weekday */
             weekday: number;
         };

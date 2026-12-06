@@ -7,7 +7,7 @@ import { ApiError, errorText } from '@/services/api'
 import { ses, type TableEntry } from '@/services/ses'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
-import { useScanOpen } from '@/hooks/useScanOpen'
+import { scanEntry, useScanOpen } from '@/hooks/useScanOpen'
 
 /**
  * C-05 桌位页（S4 spec §4.3）：扫桌位二维码或碰 NFC 打开（参数 token）。只打开页面，不触发任何操作（硬性规则 7）。
@@ -16,8 +16,8 @@ import { useScanOpen } from '@/hooks/useScanOpen'
 export default function C05Table() {
   const { params } = useRouter()
   const token = params.token ?? ''
-  usePageView('C-05', undefined, token ? 'qr' : 'direct')
-  useScanOpen('C-05', 'table', !!token)
+  usePageView('C-05', undefined, token ? scanEntry(params.via) : 'direct')
+  useScanOpen('C-05', 'table', !!token, scanEntry(params.via))
   const [entry, setEntry] = useState<TableEntry>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

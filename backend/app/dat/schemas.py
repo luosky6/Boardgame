@@ -197,7 +197,7 @@ class DatSettings(BaseModel):
 
 # ---------- 个人数据（S9b） ----------
 
-Slot = Literal["MORNING", "AFTERNOON", "EVENING", "NIGHT"]
+Slot = Literal["AFTERNOON", "EVENING", "NIGHT"]
 
 
 class MonthPoint(BaseModel):
@@ -208,7 +208,7 @@ class MonthPoint(BaseModel):
 
 class SlotCount(BaseModel):
     weekday: int  # 0 = 周一
-    slot: Slot  # 上午 6–12、下午 12–18、晚上 18–24、深夜 0–6
+    slot: Slot  # 下午 6–18（上午不单列）、晚上 18–24、深夜 0–6
     count: int
 
 
