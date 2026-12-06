@@ -41,7 +41,8 @@ export const EXCEPTION_TEXT: Record<ExceptionCase['type'], string> = {
   BAD_DEBT: '坏账',
   OVERTIME_SEAT: '超时未结账',
   PAYMENT_MISMATCH: '支付金额不符',
-  PAID_ON_VOID: '作废后到账'
+  PAID_ON_VOID: '作废后到账',
+  RENTAL_OVERDUE: '租借逾期'
 }
 
 export const CUSTOMER_TYPES: CustomerTicketType[] = ['CALL', 'TEACH', 'RULES', 'CLEAN']

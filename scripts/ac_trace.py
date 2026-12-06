@@ -111,11 +111,12 @@ def main() -> int:
         print("| AC | 场景 | 切片用例（有自动化测试的） | 测试文件 |")
         print("|---|---|---|---|")
         for ac, scene, mvp, covered, files in rows:
-            if not mvp:
+            if not mvp and not covered:
                 print(f"| AC-{ac} | {scene} | MVP 之后 | — |")
                 continue
+            label = ("（MVP 之后）" if not mvp else "") + ("、".join(covered) or "**缺**")
             print(
-                f"| AC-{ac} | {scene} | {'、'.join(covered) or '**缺**'} | {'<br>'.join(f'`{f}`' for f in files) or '—'} |"
+                f"| AC-{ac} | {scene} | {label} | {'<br>'.join(f'`{f}`' for f in files) or '—'} |"
             )
         return 0
     uncovered_cases = sorted(

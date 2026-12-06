@@ -17,21 +17,23 @@ from app.mbr import service as mbr
 from app.str import service as store
 from app.txn.models import (
     CONFIRMED,
+    DEPOSIT_SOURCES,
     LINE_ADJUSTMENT,
     LINE_COUPON,
     LINE_MEMBER_DISCOUNT,
     LINE_PRODUCT,
     LINE_PROMOTION,
     LINE_REDEMPTION,
+    LINE_RENTAL,
     LINE_SEAT_TIME,
     LINE_WALLET_DISCOUNT,
     OUTSTANDING,
     PAID,
     REFUND_SUCCEEDED,
     SRC_CHECKOUT,
-    SRC_DEPOSIT,
     SRC_MEMBERSHIP,
     SRC_PRODUCT,
+    SRC_RENTAL_FEE,
     SRC_SEAT_DEBT,
     VOIDED,
     VOUCHER,
@@ -45,7 +47,7 @@ from app.txn.models import (
 from app.txn.schemas import DailyReport, DailyReportOut
 
 MAX_DAYS = 62
-OPERATING = (SRC_CHECKOUT, SRC_PRODUCT, SRC_SEAT_DEBT)
+OPERATING = (SRC_CHECKOUT, SRC_PRODUCT, SRC_SEAT_DEBT, SRC_RENTAL_FEE)
 _LINE_FIELD = {
     LINE_SEAT_TIME: "seat_time_fen",
     LINE_PRODUCT: "product_fen",
@@ -55,6 +57,7 @@ _LINE_FIELD = {
     LINE_COUPON: "promotion_discount_fen",
     LINE_WALLET_DISCOUNT: "wallet_discount_fen",
     LINE_ADJUSTMENT: "adjustment_fen",
+    LINE_RENTAL: "rental_fen",
 }
 _REVENUE_FIELDS = (
     "seat_time_fen",
@@ -68,6 +71,7 @@ _REVENUE_FIELDS = (
     "membership_fen",
     "refund_fen",
     "deposit_forfeited_fen",
+    "rental_fen",
 )
 
 
@@ -126,7 +130,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     rows = await session.execute(
         select(SalesOrder.id, SalesOrder.paid_at).where(
             SalesOrder.store_id == sid,
-            SalesOrder.source_type.in_((SRC_CHECKOUT, SRC_PRODUCT)),
+            SalesOrder.source_type.in_((SRC_CHECKOUT, SRC_PRODUCT, SRC_RENTAL_FEE)),
             SalesOrder.status == PAID,
             SalesOrder.paid_at >= start,
             SalesOrder.paid_at < end,
@@ -246,7 +250,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     rows = await session.execute(
         select(SalesOrder.forfeited_at, SalesOrder.paid_fen - SalesOrder.refunded_fen).where(
             SalesOrder.store_id == sid,
-            SalesOrder.source_type == SRC_DEPOSIT,
+            SalesOrder.source_type.in_(DEPOSIT_SOURCES),
             SalesOrder.forfeited_at >= start,
             SalesOrder.forfeited_at < end,
         )

@@ -13,7 +13,7 @@ import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
 
 /**
- * S-09 更多：扫一扫（后台登录、顾客身份码等）、预约与拼团管理（S7a、S7b）、消息中心（S8a：未读数）、
+ * S-09 更多：扫一扫（后台登录、顾客身份码等）、预约与拼团管理（S7a、S7b）、租借管理（S12b）、消息中心（S8a：未读数）、
  * 常驻平板模式（S8a：新工单 / 异常响提示音，只存本机）、
  * 每日检查（进度）、交接班（待接班提示）、快速登记、我的工作记录（S8b）、切换到顾客模式。
  */
@@ -65,6 +65,7 @@ export default function S09More() {
           扫一扫
         </Button>
         {can('rsv.manage') && <Button onClick={() => nav.to(ROUTES.staff.S10Reservations)}>预约与拼团</Button>}
+        {can('gam.rental') && <Button onClick={() => nav.to(ROUTES.staff.S15Rentals)}>租借管理</Button>}
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S11Checklist)}>{check ? `每日检查（${check}）` : '每日检查'}</Button>}
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S12Handover)}>{pending ? '交接班（待接班）' : '交接班'}</Button>}
         {can('ops.register') && <Button onClick={() => nav.to(ROUTES.staff.S13Register)}>快速登记</Button>}

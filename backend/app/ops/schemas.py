@@ -13,7 +13,9 @@ TicketType = Literal[
 ]
 CustomerTicketType = Literal["CALL", "TEACH", "RULES", "CLEAN"]
 TicketStatus = Literal["OPEN", "IN_PROGRESS", "DONE", "CANCELLED"]
-ExceptionType = Literal["DEBT", "BAD_DEBT", "OVERTIME_SEAT", "PAYMENT_MISMATCH", "PAID_ON_VOID"]
+ExceptionType = Literal[
+    "DEBT", "BAD_DEBT", "OVERTIME_SEAT", "PAYMENT_MISMATCH", "PAID_ON_VOID", "RENTAL_OVERDUE"
+]
 ExceptionStatus = Literal["OPEN", "RESOLVED", "DISMISSED"]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 ChurnReason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]

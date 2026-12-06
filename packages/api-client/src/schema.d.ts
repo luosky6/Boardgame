@@ -607,6 +607,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/me/rentals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Rentals */
+        get: operations["my_rentals_api_v1_gam_me_rentals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/me/wishlist": {
         parameters: {
             query?: never;
@@ -662,6 +679,156 @@ export interface paths {
         get: operations["list_placements_api_v1_gam_placements_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rental-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rental Settings */
+        get: operations["get_rental_settings_api_v1_gam_rental_settings_get"];
+        /** Put Rental Settings */
+        put: operations["put_rental_settings_api_v1_gam_rental_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rentals */
+        get: operations["list_rentals_api_v1_gam_rentals_get"];
+        put?: never;
+        /**
+         * Create Rental
+         * @description 店员登记租出（扫顾客身份码）。收押金时返回待付押金的订单码。
+         */
+        post: operations["create_rental_api_v1_gam_rentals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rental Detail
+         * @description 详情（含配件清单）：店员（gam.rental）或租借人本人。
+         */
+        get: operations["rental_detail_api_v1_gam_rentals__rental_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Rental */
+        post: operations["cancel_rental_api_v1_gam_rentals__rental_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend Rental */
+        post: operations["extend_rental_api_v1_gam_rentals__rental_id__extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lost Rental
+         * @description 登记丢失：另需 gam.catalog.manage，必须填原因。
+         */
+        post: operations["lost_rental_api_v1_gam_rentals__rental_id__lost_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return Rental */
+        post: operations["return_rental_api_v1_gam_rentals__rental_id__return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/rentals/{rental_id}/return-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rental Return Quote
+         * @description 归还试算（不写库）：按现在归还的租金、逾期费。
+         */
+        post: operations["rental_return_quote_api_v1_gam_rentals__rental_id__return_quote_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4905,7 +5072,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED" | "RENTED";
             /** Table Code */
             table_code?: string | null;
             /** Table Id */
@@ -4973,7 +5140,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED" | "RENTED";
             /** Table Code */
             table_code?: string | null;
             /** Table Id */
@@ -5010,7 +5177,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED" | "RENTED";
             /**
              * Title Id
              * Format: uuid
@@ -5312,6 +5479,11 @@ export interface components {
              */
             refund_fen: number;
             /**
+             * Rental Fen
+             * @default 0
+             */
+            rental_fen: number;
+            /**
              * Revenue Fen
              * @default 0
              */
@@ -5558,7 +5730,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID";
+            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE";
         };
         /** FloorOut */
         FloorOut: {
@@ -5663,7 +5835,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID";
+            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE";
         };
         /** HandoverIn */
         HandoverIn: {
@@ -7871,6 +8043,214 @@ export interface components {
             /** Seat Ids */
             seat_ids: string[];
         };
+        /** RentalCancelIn */
+        RentalCancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** RentalExtendIn */
+        RentalExtendIn: {
+            /** Days */
+            days: number;
+            /** Version */
+            version: number;
+        };
+        /** RentalIn */
+        RentalIn: {
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Days */
+            days: number;
+            /** Identity Code */
+            identity_code: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** RentalLostIn */
+        RentalLostIn: {
+            /**
+             * Damage Fen
+             * @default 0
+             */
+            damage_fen: number;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
+        /** RentalOut */
+        RentalOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Condition */
+            condition: ("OK" | "MISSING" | "DAMAGED") | null;
+            /** Condition Note */
+            condition_note: string | null;
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Damage Fen */
+            damage_fen: number;
+            /** Days */
+            days: number;
+            /** Deposit Fen */
+            deposit_fen: number;
+            /** Deposit Forfeited */
+            deposit_forfeited: boolean;
+            /** Deposit Order Id */
+            deposit_order_id: string | null;
+            /** Deposit Pay Code */
+            deposit_pay_code: string | null;
+            /** Deposit Refunded Fen */
+            deposit_refunded_fen: number;
+            /** Deposit Status */
+            deposit_status: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Fee Order Id */
+            fee_order_id: string | null;
+            /** Fee Pay Code */
+            fee_pay_code: string | null;
+            /** Fee Status */
+            fee_status: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Manifest */
+            manifest?: components["schemas"]["ManifestItem"][] | null;
+            /** Note */
+            note: string | null;
+            /** Overdue Fen */
+            overdue_fen: number;
+            /** Rent Fen */
+            rent_fen: number;
+            /**
+             * Rented At
+             * Format: date-time
+             */
+            rented_at: string;
+            /** Returned At */
+            returned_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "ACTIVE" | "OVERDUE" | "RETURNED" | "CANCELLED" | "LOST";
+            /**
+             * Status At
+             * Format: date-time
+             */
+            status_at: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+            /** User Code */
+            user_code: string | null;
+            /** User Nickname */
+            user_nickname: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RentalQuote
+         * @description 归还试算：按现在归还的租金、逾期费（赔偿由店员另填）。
+         */
+        RentalQuote: {
+            /** Overdue Days */
+            overdue_days: number;
+            /** Overdue Fen */
+            overdue_fen: number;
+            /** Rent Fen */
+            rent_fen: number;
+            /** Rented Days */
+            rented_days: number;
+        };
+        /** RentalReturnIn */
+        RentalReturnIn: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "OK" | "MISSING" | "DAMAGED";
+            /**
+             * Damage Fen
+             * @default 0
+             */
+            damage_fen: number;
+            /** Note */
+            note?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RentalSettings
+         * @description 租借设置（plt 配置 key = gam.rental，S12b spec §4.7）。
+         *
+         *     金额默认全 0（core-flow §5 费用 ？）。
+         */
+        RentalSettings: {
+            /**
+             * Default Days
+             * @default 3
+             */
+            default_days: number;
+            /**
+             * Deposit Fen
+             * @default 0
+             */
+            deposit_fen: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Max Active Per User
+             * @default 2
+             */
+            max_active_per_user: number;
+            /**
+             * Max Days
+             * @default 14
+             */
+            max_days: number;
+            /**
+             * Overdue Fen Per Day
+             * @default 0
+             */
+            overdue_fen_per_day: number;
+            /**
+             * Remind Hours
+             * @default 24
+             */
+            remind_hours: number;
+            /**
+             * Rent Fen Per Day
+             * @default 0
+             */
+            rent_fen_per_day: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
         /** ReportBrief */
         ReportBrief: {
             /**
@@ -10046,7 +10426,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
-                status?: ("ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED") | null;
+                status?: ("ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED" | "RENTED") | null;
                 title_id?: string | null;
                 shelf_zone_id?: string | null;
                 after_code?: string | null;
@@ -10718,6 +11098,26 @@ export interface operations {
             };
         };
     };
+    my_rentals_api_v1_gam_me_rentals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"][];
+                };
+            };
+        };
+    };
     my_wishlist_api_v1_gam_me_wishlist_get: {
         parameters: {
             query?: never;
@@ -10814,6 +11214,338 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlacementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rental_settings_api_v1_gam_rental_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalSettings"];
+                };
+            };
+        };
+    };
+    put_rental_settings_api_v1_gam_rental_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rentals_api_v1_gam_rentals_get: {
+        parameters: {
+            query?: {
+                view?: string;
+                copy_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rental_api_v1_gam_rentals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rental_detail_api_v1_gam_rentals__rental_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_rental_api_v1_gam_rentals__rental_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extend_rental_api_v1_gam_rentals__rental_id__extend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalExtendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lost_rental_api_v1_gam_rentals__rental_id__lost_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalLostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_rental_api_v1_gam_rentals__rental_id__return_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalReturnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rental_return_quote_api_v1_gam_rentals__rental_id__return_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rental_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalQuote"];
                 };
             };
             /** @description Validation Error */

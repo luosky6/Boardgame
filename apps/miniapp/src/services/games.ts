@@ -19,7 +19,8 @@ export const COPY_STATUS: Record<CopyStatus, string> = {
   TO_RESHELVE: '待归位',
   INSPECTION: '检查中',
   MAINTENANCE: '维修中',
-  RETIRED: '已退役'
+  RETIRED: '已退役',
+  RENTED: '已租出'
 }
 
 /**
@@ -38,7 +39,8 @@ export const STAFF_TRANSITIONS: Record<CopyStatus, { to: CopyStatus; label: stri
     { to: 'MAINTENANCE', label: '送修' }
   ],
   MAINTENANCE: [{ to: 'ON_SHELF', label: '上架' }],
-  RETIRED: []
+  RETIRED: [],
+  RENTED: [] // 租出、归还只在 S-15 租借管理
 }
 
 export const players = (t: { min_players: number; max_players: number }) =>

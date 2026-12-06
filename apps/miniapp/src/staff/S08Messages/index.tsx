@@ -226,6 +226,11 @@ export default function S08Messages() {
         {c.closed_by_name ? ` · ${c.closed_by_name} 关闭` : ''}
       </View>
       {c.close_reason && <View className='muted'>原因：{c.close_reason}</View>}
+      {c.ref_type === 'RENTAL' && (
+        <Button size='mini' onClick={() => nav.to(`${ROUTES.staff.S15Rentals}?id=${c.ref_id}`)}>
+          查看租借
+        </Button>
+      )}
       {c.status === 'OPEN' && reasonFor !== c.id && (
         <Button size='mini' onClick={() => (setReasonFor(c.id), setReason(''))}>
           手工关闭

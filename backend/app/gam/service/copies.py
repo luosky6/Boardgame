@@ -24,6 +24,7 @@ from app.gam.models import (
     MAINTENANCE,
     ON_SHELF,
     ON_TABLE,
+    RENTED,
     RETIRED,
     SHELF,
     TABLE,
@@ -69,6 +70,7 @@ TRANSITIONS: dict[str, set[str]] = {
     INSPECTION: {ON_SHELF, MAINTENANCE},
     MAINTENANCE: {ON_SHELF, RETIRED},
     RETIRED: set(),
+    RENTED: set(),  # 租出、归还只经租借（S12b）
 }
 EPC_RE = re.compile(r"^[0-9A-F]{8,64}$")
 

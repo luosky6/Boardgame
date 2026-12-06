@@ -41,7 +41,8 @@ MAINTENANCE = "MAINTENANCE"
 RETIRED = "RETIRED"
 ON_TABLE = "ON_TABLE"
 TO_RESHELVE = "TO_RESHELVE"
-COPY_STATUSES = (ON_SHELF, ON_TABLE, TO_RESHELVE, INSPECTION, MAINTENANCE, RETIRED)
+RENTED = "RENTED"  # 已租出（S12b）
+COPY_STATUSES = (ON_SHELF, ON_TABLE, TO_RESHELVE, INSPECTION, MAINTENANCE, RETIRED, RENTED)
 
 # 在桌记录（S6）
 BY_USER = "USER"
@@ -389,3 +390,66 @@ class Wishlist(Base):
     # 这一轮"有货"是否已经提醒（或加入时就有货）；没货时清除
     available_notified: Mapped[bool] = mapped_column(server_default=text("false"))
     notified_at: Mapped[datetime | None]
+
+
+# ---------- 租借（S12b，GAM-13） ----------
+
+R_PENDING = "PENDING"  # 待付押金
+R_ACTIVE = "ACTIVE"
+R_OVERDUE = "OVERDUE"
+R_RETURNED = "RETURNED"
+R_CANCELLED = "CANCELLED"
+R_LOST = "LOST"
+RENTAL_STATUSES = (R_PENDING, R_ACTIVE, R_OVERDUE, R_RETURNED, R_CANCELLED, R_LOST)
+RENTAL_OPEN = (R_PENDING, R_ACTIVE, R_OVERDUE)
+CONDITIONS = ("OK", "MISSING", "DAMAGED")
+
+
+class Rental(Base):
+    """租借：一盒库存被顾客带出店。顾客、订单只存 ID，不建跨模块外键。金额都是分。"""
+
+    __tablename__ = "rental"
+    __table_args__ = (
+        CheckConstraint(_in("status", RENTAL_STATUSES), name="status"),
+        CheckConstraint(f"condition IS NULL OR {_in('condition', CONDITIONS)}", name="condition"),
+        CheckConstraint("days >= 1", name="days_positive"),
+        CheckConstraint(
+            "deposit_fen >= 0 AND rent_fen >= 0 AND overdue_fen >= 0 AND damage_fen >= 0",
+            name="amounts_non_negative",
+        ),
+        Index(
+            "uq_rental_open_copy",
+            "copy_id",
+            unique=True,
+            postgresql_where=text(_in("status", RENTAL_OPEN)),
+        ),
+        Index("ix_rental_user", "user_id", "status"),
+        Index("ix_rental_store_status", "store_id", "status", "due_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    copy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_copy.asset_id"))
+    user_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    days: Mapped[int]
+    note: Mapped[str | None] = mapped_column(String(64))
+    deposit_fen: Mapped[int] = mapped_column(server_default="0")
+    deposit_order_id: Mapped[uuid.UUID | None]
+    rented_at: Mapped[datetime]  # 登记时刻
+    started_at: Mapped[datetime | None]  # 生效时刻（押金付清）
+    due_at: Mapped[datetime | None]
+    reminded_at: Mapped[datetime | None]
+    returned_at: Mapped[datetime | None]
+    condition: Mapped[str | None] = mapped_column(String(8))
+    condition_note: Mapped[str | None] = mapped_column(String(200))
+    rent_fen: Mapped[int] = mapped_column(server_default="0")
+    overdue_fen: Mapped[int] = mapped_column(server_default="0")
+    damage_fen: Mapped[int] = mapped_column(server_default="0")
+    fee_order_id: Mapped[uuid.UUID | None]
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[uuid.UUID | None]
+    returned_by: Mapped[uuid.UUID | None]
+    status_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")

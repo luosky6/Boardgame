@@ -42,6 +42,7 @@
 | `gam.placement.manage` | 登记在桌、改桌、修正 | ✓ ◐ | |
 | `gam.reshelve` | 归位 | ✓ ✅ | |
 | `gam.copy.status` | 送检、送修、上架 | ✓ ◐ | |
+| `gam.rental` | 租借：租出、取消、延期、归还验收（S12b） | ✓ ◐ | 登记丢失另需 `gam.catalog.manage`；迁移 0034 给已有的预设店员角色补上 |
 | `gam.catalog.manage` | 作品、版本、库存、标签、兼容关系、退役 | ✗ ◐ | |
 | **TXN 交易** | | | |
 | `txn.payment.offline` | 登记线下收款、美团券 | ✓ ◐ | |

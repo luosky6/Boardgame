@@ -106,7 +106,14 @@ EXC_OPEN = "OPEN"
 RESOLVED = "RESOLVED"
 DISMISSED = "DISMISSED"
 EXC_STATUSES = (EXC_OPEN, RESOLVED, DISMISSED)
-EXC_TYPES = ("DEBT", "BAD_DEBT", "OVERTIME_SEAT", "PAYMENT_MISMATCH", "PAID_ON_VOID")
+EXC_TYPES = (
+    "DEBT",
+    "BAD_DEBT",
+    "OVERTIME_SEAT",
+    "PAYMENT_MISMATCH",
+    "PAID_ON_VOID",
+    "RENTAL_OVERDUE",  # S12b
+)
 
 
 class ExceptionCase(Base):
@@ -130,7 +137,7 @@ class ExceptionCase(Base):
     store_id: Mapped[uuid.UUID]
     type: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16))
-    ref_type: Mapped[str] = mapped_column(String(16))  # ORDER / TABLE_SESSION / PAYMENT
+    ref_type: Mapped[str] = mapped_column(String(16))  # ORDER / TABLE_SESSION / PAYMENT / RENTAL
     ref_id: Mapped[uuid.UUID]
     table_id: Mapped[uuid.UUID | None]
     amount_fen: Mapped[int | None]

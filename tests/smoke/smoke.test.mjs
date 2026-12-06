@@ -860,3 +860,33 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })
+
+test('租借：店长接口租出 → 顾客"我的租借"看到 → 店员 S-15 归还验收 → 库存回到在架', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  // 用一个专门的顾客，避免受其他用例留下的欠款、未结束租借影响
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:smoke-renter' } })).data.token
+  const copy = (await api('/api/v1/gam/copies?status=ON_SHELF&limit=1', { token: mgr })).data[0]
+  assert.ok(copy, '需要一盒在架库存')
+  const idCode = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
+  const rent = await api('/api/v1/gam/rentals', { method: 'POST', token: mgr, body: { copy_id: copy.id, identity_code: idCode, days: 2 } })
+  assert.equal(rent.status, 201, JSON.stringify(rent.data))
+  assert.equal(rent.data.status, 'ACTIVE')
+  assert.equal((await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status, 'RENTED')
+  const mine = (await api('/api/v1/gam/me/rentals', { token: cust })).data
+  assert.ok(mine.some((r) => r.id === rent.data.id))
+
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S15Rentals/index?copy=${copy.id}`)
+  await staff.page.reload()
+  await staff.page.getByText(`${copy.title_name}（${copy.code}）· 租借中`).first().waitFor(TIMEOUT)
+  await staff.page.getByText('归还验收', { exact: true }).first().click(TIMEOUT)
+  await staff.page.getByText(/租 1 天，租金/).first().waitFor(TIMEOUT)
+  await staff.page.getByText('确认', { exact: true }).last().click(TIMEOUT)
+  await staff.page.getByText('确定').last().click(TIMEOUT)
+  await staff.page.getByText(`${copy.title_name}（${copy.code}）· 已归还`).first().waitFor(TIMEOUT)
+  assert.equal((await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status, 'ON_SHELF')
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+})

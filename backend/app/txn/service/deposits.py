@@ -1,6 +1,7 @@
-"""预约押金订单（S7a spec §4.1、§4.4、§4.7）。RSV 通过这里创建、作废、退还、没收押金。
+"""押金订单：预约押金（S7a spec §4.1、§4.4、§4.7）、租借押金（S12b spec §4.1）。
+RSV、GAM 通过这里创建、作废、退还、没收押金；GAM 还通过这里生成租借费用订单。
 
-- 押金订单来源 RSV_DEPOSIT，source_id = 预约 ID；付款人 = 预约人。
+- 押金订单来源 RSV_DEPOSIT / RENTAL_DEPOSIT，source_id = 预约 / 租借 ID；付款人 = 预约人 / 租借人。
 - 押金收款不算经营收入；没收（forfeited_at）后"已付 − 已退"计入收入（日报"押金没收"）。
 - 退还走正常退款流程（原路退回），由系统操作。
 """
@@ -13,7 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import Conflict
-from app.txn.models import LINE_DEPOSIT, PAID, QUOTED, SRC_DEPOSIT, SalesOrder
+from app.txn.models import (
+    DEPOSIT_SOURCES,
+    LINE_DEPOSIT,
+    LINE_RENTAL,
+    OUTSTANDING,
+    PAID,
+    QUOTED,
+    SRC_DEPOSIT,
+    SRC_RENTAL_DEPOSIT,
+    SRC_RENTAL_FEE,
+    SalesOrder,
+)
 from app.txn.schemas import RefundIn
 from app.txn.service import refunds
 from app.txn.service.orders import (
@@ -57,7 +69,7 @@ async def _state(session: AsyncSession, order: SalesOrder) -> DepositState:
 
 async def _load_deposit(session: AsyncSession, order_id: uuid.UUID) -> SalesOrder:
     order = await load_order(session, order_id, lock=True)
-    assert order.source_type == SRC_DEPOSIT
+    assert order.source_type in DEPOSIT_SOURCES
     return order
 
 
@@ -81,6 +93,60 @@ async def create_deposit_order(
         expires_at=await _expires_at(session),
     )
     return await _state(session, order)
+
+
+async def create_rental_deposit_order(
+    session: AsyncSession,
+    *,
+    rental_id: uuid.UUID,
+    amount_fen: int,
+    user_id: uuid.UUID,
+    actor: Principal,
+) -> DepositState:
+    """租借押金订单（S12b spec §4.1）：不算收入，付清后 GAM 订阅 ORDER_PAID 生效租借。"""
+    assert amount_fen > 0
+    order = await _create_order(
+        session,
+        lines=[_Line(LINE_DEPOSIT, amount_fen, "租借押金", "RENTAL", rental_id)],
+        source_type=SRC_RENTAL_DEPOSIT,
+        source_id=rental_id,
+        status=QUOTED,
+        bill_to_user_id=user_id,
+        actor=actor,
+        expires_at=await _expires_at(session),
+    )
+    return await _state(session, order)
+
+
+@dataclass(frozen=True)
+class FeeOrder:
+    order_id: uuid.UUID
+    pay_code: str
+    total_fen: int
+
+
+async def create_rental_fee_order(
+    session: AsyncSession,
+    *,
+    rental_id: uuid.UUID,
+    items: list[tuple[str, int]],
+    user_id: uuid.UUID,
+    actor: Principal,
+) -> FeeOrder:
+    """租借费用订单（S12b spec §4.4）：租金、逾期费、赔偿各一行（算经营收入），
+    直接是待付欠款（OUTSTANDING），付清前顾客视为有欠款。items = [(名称, 分)]，只收 > 0 的。"""
+    lines = [_Line(LINE_RENTAL, fen, name, "RENTAL", rental_id) for name, fen in items if fen > 0]
+    assert lines
+    order = await _create_order(
+        session,
+        lines=lines,
+        source_type=SRC_RENTAL_FEE,
+        source_id=rental_id,
+        status=OUTSTANDING,
+        bill_to_user_id=user_id,
+        actor=actor,
+    )
+    return FeeOrder(order_id=order.id, pay_code=order.pay_code, total_fen=order.total_fen)
 
 
 async def deposit_state(session: AsyncSession, order_id: uuid.UUID) -> DepositState:
@@ -161,7 +227,10 @@ async def forfeit_deposit(
 
 __all__ = [
     "DepositState",
+    "FeeOrder",
     "create_deposit_order",
+    "create_rental_deposit_order",
+    "create_rental_fee_order",
     "deposit_state",
     "deposit_states",
     "forfeit_deposit",

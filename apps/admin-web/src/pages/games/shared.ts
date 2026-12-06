@@ -16,7 +16,8 @@ export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'war
   TO_RESHELVE: { label: '待归位', theme: 'warning' },
   INSPECTION: { label: '检查中', theme: 'warning' },
   MAINTENANCE: { label: '维修中', theme: 'danger' },
-  RETIRED: { label: '已退役', theme: 'default' }
+  RETIRED: { label: '已退役', theme: 'default' },
+  RENTED: { label: '已租出', theme: 'warning' }
 }
 
 /** 与后端状态机一致（最终以后端校验为准）；退役需要填原因 */
@@ -26,7 +27,8 @@ export const TRANSITIONS: Record<CopyStatus, ManualStatus[]> = {
   TO_RESHELVE: ['INSPECTION'],
   INSPECTION: ['ON_SHELF', 'MAINTENANCE'],
   MAINTENANCE: ['ON_SHELF', 'RETIRED'],
-  RETIRED: []
+  RETIRED: [],
+  RENTED: [] // 租出、归还只在店员端 S-15（S12b）
 }
 
 export const RELATION = {
