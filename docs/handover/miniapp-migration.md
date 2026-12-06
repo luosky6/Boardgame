@@ -72,6 +72,7 @@ TARO_APP_ADAPTER=weapp TARO_APP_API_ORIGIN=https://<正式域名> pnpm --filter 
 2. 页面从 `q` 参数（编码后的原链接）里解析令牌；H5 里令牌在路由参数，两边都要支持。
 3. `PUBLIC_BASE_URL` 必须是正式域名；**换域名后要在 M-04 重新发放全部桌位标签**、重新打印。
 4. NFC 标签写入同样的网址（NDEF URI），安卓碰卡后同样打开对应页面。
+5. **获客渠道**（S13a）：H5 渠道链接 `{PUBLIC_BASE_URL}/c/<渠道编号>` 跳到启动页 `pages/index/index?ch=<编号>`。小程序里二选一：把 `/c/` 也配成扫普通链接二维码的前缀，启动页从 `q` 里解析编号；或者用 `wxacode.getUnlimited` 生成小程序码，`page` 为启动页、`scene` 为 `ch=<编号>`，启动页用 `decodeURIComponent(options.scene)` 取出。拿到编号后照常调用 `services/channel.ts` 的 `rememberChannel`，其余（本地保存 7 天、登录时提交）不用改。
 
 ## 5. 域名与后台配置
 

@@ -35,6 +35,8 @@ from app.gam.service.placements import (
     reshelve,
     to_reshelve_count,
 )
+from app.gam.service.rentals import RentalStats
+from app.gam.service.rentals import stats as rental_stats
 from app.gam.service.stats import (
     CopyStat,
     PlacementRow,
@@ -51,6 +53,8 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "RentalStats",
+    "rental_stats",
     "floor",
     "PlacementRow",
     "placement_export_rows",

@@ -42,6 +42,7 @@
 | `reservation_start` / `party_join_click` | 开始创建预约 / 点击加入拼团 |
 | `membership_view` / `topup_view` | 查看会员产品 / 充值页 |
 | `report_share` | 生成个人报告分享图 |
+| `channel_open` | 通过渠道链接或小程序码进入（props：channel 渠道编号）；S13a |
 | `staff_action` | 店员端主要按钮（props：动作名、page_id）；用于统计操作步数 |
 
 新增事件时先改本表和后端 `app/dat/schemas.py` 的 `EVENT_NAMES`，并升级 DAT-04 指标字典中受影响的定义。S9a 已接入除 `coupon_select`、`report_share` 外的全部事件；`staff_action` 的动作：register、quick_add、checkout、claim_ticket、handover。

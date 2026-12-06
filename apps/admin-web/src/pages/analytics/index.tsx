@@ -4,9 +4,11 @@ import { Card, DateRangePicker, Space, Table, Tabs, Tag, Typography } from 'tdes
 import { api, unwrap } from '../../api'
 import { shift, today } from '../ops/dates'
 import { RegistrationsPage } from '../ops/Registrations'
+import { ChannelsPage } from './Channels'
+import { OpsReport } from './Ops'
 
 const APP: Record<string, string> = { 'miniapp-customer': '顾客端', 'miniapp-staff': '店员端', 'admin-web': '后台' }
-const CATEGORY: Record<string, string> = { REVENUE: '营收', TRAFFIC: '客流与桌位', GAMES: '桌游', LIVE: '实时', QUALITY: '质量' }
+const CATEGORY: Record<string, string> = { REVENUE: '营收', TRAFFIC: '客流与桌位', GAMES: '桌游', LIVE: '实时', QUALITY: '质量', OPS: '运营', MARKETING: '获客' }
 const UNIT: Record<string, string> = { FEN: '金额', COUNT: '数量', RATIO: '比率', MINUTES: '分钟', HOURS: '小时' }
 
 /** 埋点按事件、页面的次数（S9a spec §5.2）：只反映前端行为，不用来统计营收、人次。 */
@@ -74,11 +76,17 @@ function Metrics() {
   )
 }
 
-/** M-02 运营分析：登记（S8b）、埋点、指标字典（S9a）。运营报表在 S13（DAT-08）。 */
+/** M-02 运营分析：运营报表、渠道（S13a）、登记（S8b）、埋点、指标字典（S9a）。 */
 export function AnalyticsPage() {
   return (
     <Card title='M-02 运营分析'>
-      <Tabs defaultValue='registrations'>
+      <Tabs defaultValue='ops'>
+        <Tabs.TabPanel value='ops' label='运营' destroyOnHide>
+          <OpsReport />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='channels' label='渠道' destroyOnHide>
+          <ChannelsPage />
+        </Tabs.TabPanel>
         <Tabs.TabPanel value='registrations' label='登记'>
           <RegistrationsPage embedded />
         </Tabs.TabPanel>

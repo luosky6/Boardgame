@@ -9,8 +9,18 @@ from app.rsv.service.links import (
     mark_arrived,
 )
 from app.rsv.service.reservations import ensure_default_settings, get_settings
+from app.rsv.service.stats import (
+    PartyStat,
+    ReservationStat,
+    stat_parties,
+    stat_reservations,
+)
 
 __all__ = [
+    "PartyStat",
+    "ReservationStat",
+    "stat_parties",
+    "stat_reservations",
     "HeldReservation",
     "ReservationOut",
     "RsvSettings",

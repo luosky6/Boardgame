@@ -38,6 +38,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Campaigns */
+        get: operations["list_campaigns_api_v1_dat_campaigns_get"];
+        put?: never;
+        /** Create Campaign */
+        post: operations["create_campaign_api_v1_dat_campaigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Campaign */
+        put: operations["update_campaign_api_v1_dat_campaigns__campaign_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/channel-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Channel Report
+         * @description 渠道报表：按渠道的打开次数、新用户、其中到过店；另给没有来源的新用户数。
+         */
+        get: operations["channel_report_api_v1_dat_channel_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Channels */
+        get: operations["list_channels_api_v1_dat_channels_get"];
+        put?: never;
+        /** Create Channel */
+        post: operations["create_channel_api_v1_dat_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Channel */
+        put: operations["update_channel_api_v1_dat_channels__channel_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/exports/{kind}": {
         parameters: {
             query?: never;
@@ -115,6 +205,26 @@ export interface paths {
         };
         /** List Metrics */
         get: operations["list_metrics_api_v1_dat_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/ops-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ops Report Route
+         * @description 运营报表（DAT-08，S13a）：工单、异常、预约、拼团、未满足需求、租借。
+         */
+        get: operations["ops_report_route_api_v1_dat_ops_report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4535,6 +4645,62 @@ export interface components {
             /** Zone */
             zone: string | null;
         };
+        /** CampaignIn */
+        CampaignIn: {
+            /** Ends On */
+            ends_on?: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** CampaignOut */
+        CampaignOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends On */
+            ends_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Version */
+            version: number;
+        };
+        /** CampaignUpdate */
+        CampaignUpdate: {
+            /** Ends On */
+            ends_on?: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Version */
+            version: number;
+        };
         /** CancelIn */
         CancelIn: {
             /** Reason */
@@ -4747,6 +4913,95 @@ export interface components {
              * @default true
              */
             wallet_discount_allowed: boolean;
+        };
+        /** ChannelIn */
+        ChannelIn: {
+            /** Campaign Id */
+            campaign_id?: string | null;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** ChannelOut */
+        ChannelOut: {
+            /** Active */
+            active: boolean;
+            /** Campaign Id */
+            campaign_id: string | null;
+            /** Campaign Name */
+            campaign_name: string | null;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Version */
+            version: number;
+        };
+        /** ChannelReport */
+        ChannelReport: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["ChannelRow"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Total New Users */
+            total_new_users: number;
+            /** Unattributed New Users */
+            unattributed_new_users: number;
+        };
+        /** ChannelRow */
+        ChannelRow: {
+            /** Active */
+            active: boolean;
+            arrival_rate: components["schemas"]["Ratio"];
+            /** Arrived */
+            arrived: number;
+            /** Campaign Id */
+            campaign_id: string | null;
+            /**
+             * Channel Id
+             * Format: uuid
+             */
+            channel_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** New Users */
+            new_users: number;
+            /** Opens */
+            opens: number;
+        };
+        /** ChannelUpdate */
+        ChannelUpdate: {
+            /** Active */
+            active: boolean;
+            /** Campaign Id */
+            campaign_id?: string | null;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
         };
         /** ChargeOut */
         ChargeOut: {
@@ -5732,6 +5987,19 @@ export interface components {
              */
             type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE";
         };
+        /** ExceptionRow */
+        ExceptionRow: {
+            /** Dismissed */
+            dismissed: number;
+            /** Opened */
+            opened: number;
+            /** Resolved */
+            resolved: number;
+            /** Still Open */
+            still_open: number;
+            /** Type */
+            type: string;
+        };
         /** FloorOut */
         FloorOut: {
             /** Cols */
@@ -6231,6 +6499,8 @@ export interface components {
         };
         /** LoginIn */
         LoginIn: {
+            /** Channel */
+            channel?: string | null;
             /** Code */
             code: string;
         };
@@ -6649,6 +6919,27 @@ export interface components {
              */
             channel: "CASH" | "OTHER_OFFLINE";
         };
+        /** OpsReport */
+        OpsReport: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Exceptions */
+            exceptions: components["schemas"]["ExceptionRow"][];
+            parties: components["schemas"]["PartyBlock"];
+            rentals: components["schemas"]["RentalBlock"];
+            reservations: components["schemas"]["ReservationBlock"];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Tickets */
+            tickets: components["schemas"]["TicketRow"][];
+            unmet: components["schemas"]["UnmetBlock"];
+        };
         /**
          * OpsSettings
          * @description 配置 ops.settings（S8a spec §7）。
@@ -6865,6 +7156,19 @@ export interface components {
         Overview: {
             current: components["schemas"]["Period"];
             previous: components["schemas"]["Period"];
+        };
+        /** PartyBlock */
+        PartyBlock: {
+            arrival_rate: components["schemas"]["Ratio"];
+            /** Arrived */
+            arrived: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Created */
+            created: number;
+            form_rate: components["schemas"]["Ratio"];
+            /** Formed */
+            formed: number;
         };
         /** PartyIn */
         PartyIn: {
@@ -7646,6 +7950,18 @@ export interface components {
             /** Hourly Fen */
             hourly_fen: number;
         };
+        /**
+         * Ratio
+         * @description 比率：分母为 0 时 value 为空。
+         */
+        Ratio: {
+            /** Denominator */
+            denominator: number;
+            /** Numerator */
+            numerator: number;
+            /** Value */
+            value: number | null;
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -8043,6 +8359,17 @@ export interface components {
             /** Seat Ids */
             seat_ids: string[];
         };
+        /** RentalBlock */
+        RentalBlock: {
+            /** Lost */
+            lost: number;
+            /** Overdue Now */
+            overdue_now: number;
+            /** Rented */
+            rented: number;
+            /** Returned */
+            returned: number;
+        };
         /** RentalCancelIn */
         RentalCancelIn: {
             /** Reason */
@@ -8281,6 +8608,18 @@ export interface components {
             /** Period */
             period: string;
             stats: components["schemas"]["PersonalStats"];
+        };
+        /** ReservationBlock */
+        ReservationBlock: {
+            arrival_rate: components["schemas"]["Ratio"];
+            /** Arrived */
+            arrived: number;
+            /** Cancelled */
+            cancelled: number;
+            /** No Show */
+            no_show: number;
+            /** Valid */
+            valid: number;
         };
         /**
          * ReservationIn
@@ -9308,6 +9647,25 @@ export interface components {
             /** Poll Secret */
             poll_secret: string;
         };
+        /** TicketRow */
+        TicketRow: {
+            /** Cancelled */
+            cancelled: number;
+            /** Created */
+            created: number;
+            /** Done */
+            done: number;
+            /** Handle Minutes */
+            handle_minutes: number | null;
+            /** Handle N */
+            handle_n: number;
+            /** Type */
+            type: string;
+            /** Wait Minutes */
+            wait_minutes: number | null;
+            /** Wait N */
+            wait_n: number;
+        };
         /** TicketScanIn */
         TicketScanIn: {
             /** Qr Text */
@@ -9603,6 +9961,18 @@ export interface components {
         UnbindIn: {
             /** Reason */
             reason: string;
+        };
+        /** UnmetBlock */
+        UnmetBlock: {
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            rate: components["schemas"]["Ratio"];
+            /** Total */
+            total: number;
+            /** Visits */
+            visits: number;
         };
         /** UnmetIn */
         UnmetIn: {
@@ -10057,6 +10427,223 @@ export interface operations {
             };
         };
     };
+    list_campaigns_api_v1_dat_campaigns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"][];
+                };
+            };
+        };
+    };
+    create_campaign_api_v1_dat_campaigns_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_campaign_api_v1_dat_campaigns__campaign_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    channel_report_api_v1_dat_channel_report_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                campaign_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channels_api_v1_dat_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"][];
+                };
+            };
+        };
+    };
+    create_channel_api_v1_dat_channels_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_channel_api_v1_dat_channels__channel_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_api_v1_dat_exports__kind__get: {
         parameters: {
             query: {
@@ -10178,6 +10765,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetricDef"][];
+                };
+            };
+        };
+    };
+    ops_report_route_api_v1_dat_ops_report_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

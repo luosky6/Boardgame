@@ -23,7 +23,9 @@ async def test_concurrent_first_login_creates_one_account():
             await s.scalars(select(Outbox).where(Outbox.event_type == "USER_REGISTERED"))
         ).all()
     assert len(events) == 1
-    assert set(events[0].payload) == {"user_id"}  # 事件里没有个人资料
+    # 事件里没有个人资料
+    assert set(events[0].payload) == {"user_id", "channel"}
+    assert events[0].payload["channel"] is None
 
 
 async def test_different_wechat_users_get_different_codes():

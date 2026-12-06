@@ -1,6 +1,7 @@
 import type { components } from '@boardgame/api-client'
 import { auth, storage } from '@/adapters'
 import { ApiError, call, TOKEN_KEY } from './api'
+import { currentChannel } from './channel'
 
 export type LoginOut = components['schemas']['LoginOut']
 export type SessionInfo = components['schemas']['SessionInfo']
@@ -19,7 +20,7 @@ export async function login(): Promise<LoginOut> {
   const { code } = await auth.login()
   const out = await call<LoginOut>('/api/v1/iam/auth/wechat-login', {
     method: 'POST',
-    body: { code },
+    body: { code, channel: currentChannel() ?? null },
     idempotent: false,
     quiet401: true
   })

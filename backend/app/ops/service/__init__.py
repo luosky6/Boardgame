@@ -4,12 +4,22 @@ from app.ops.schemas import ChecklistItemIn, ChecklistTemplateIn, OpsSettings
 from app.ops.service.checklists import create_template, list_templates
 from app.ops.service.settings import ensure_default_settings, get_settings
 from app.ops.service.stats import (
+    ExceptionStat,
     LiveCounts,
+    TicketStat,
     live_counts,
     reshelve_minutes,
+    stat_exceptions,
+    stat_tickets,
+    unmet_counts,
 )
 
 __all__ = [
+    "ExceptionStat",
+    "TicketStat",
+    "stat_exceptions",
+    "stat_tickets",
+    "unmet_counts",
     "LiveCounts",
     "live_counts",
     "reshelve_minutes",

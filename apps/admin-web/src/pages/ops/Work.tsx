@@ -5,7 +5,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { shift, today } from './dates'
 
 type Row = Schemas['WorkRow']
-const TYPE: Record<string, string> = {
+export const TICKET_TYPE: Record<string, string> = {
   CALL: '呼叫',
   CHECKOUT_HELP: '结账协助',
   ORDER: '点单',
@@ -42,7 +42,7 @@ export function WorkPanel() {
             title: '按类型',
             cell: ({ row }: { row: Row }) =>
               Object.entries(row.done_by_type)
-                .map(([k, n]) => `${TYPE[k] ?? k} ${n}`)
+                .map(([k, n]) => `${TICKET_TYPE[k] ?? k} ${n}`)
                 .join('、')
           },
           { colKey: 'avg_handle_minutes', title: '平均处理（分钟）', width: 130, cell: ({ row }: { row: Row }) => row.avg_handle_minutes ?? '—' },

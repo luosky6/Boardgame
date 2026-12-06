@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.txn.service import DailyReport
 
@@ -31,6 +31,7 @@ EVENT_NAMES = frozenset(
         "topup_view",
         "report_share",
         "staff_action",
+        "channel_open",  # S13a：通过渠道链接打开（props.channel）
     }
 )
 
@@ -329,3 +330,160 @@ class BackupsOut(BaseModel):
     configured: bool
     files: list[BackupFile]
     stale_hours: int
+
+
+# ---------- 运营报表（S13a，DAT-08） ----------
+
+
+class TicketRow(BaseModel):
+    type: str
+    created: int
+    done: int
+    cancelled: int
+    wait_minutes: float | None  # 平均等待（领取 − 创建）
+    wait_n: int
+    handle_minutes: float | None  # 平均处理（完成 − 领取）
+    handle_n: int
+
+
+class ExceptionRow(BaseModel):
+    type: str
+    opened: int
+    resolved: int  # 自动关闭
+    dismissed: int  # 手工关闭
+    still_open: int
+
+
+class Ratio(BaseModel):
+    """比率：分母为 0 时 value 为空。"""
+
+    numerator: int
+    denominator: int
+    value: float | None
+
+
+class ReservationBlock(BaseModel):
+    valid: int
+    arrived: int
+    no_show: int
+    cancelled: int
+    arrival_rate: Ratio
+
+
+class PartyBlock(BaseModel):
+    created: int
+    formed: int
+    arrived: int
+    cancelled: int
+    form_rate: Ratio
+    arrival_rate: Ratio
+
+
+class UnmetBlock(BaseModel):
+    by_kind: dict[str, int]
+    total: int
+    visits: int  # 人次
+    rate: Ratio
+
+
+class RentalBlock(BaseModel):
+    rented: int
+    returned: int
+    lost: int
+    overdue_now: int
+
+
+class OpsReport(BaseModel):
+    start: date
+    end: date
+    tickets: list[TicketRow]
+    exceptions: list[ExceptionRow]
+    reservations: ReservationBlock
+    parties: PartyBlock
+    unmet: UnmetBlock
+    rentals: RentalBlock
+
+
+# ---------- 获客渠道与营销活动（S13a，DAT-03） ----------
+
+ChannelCode = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,31}$")]
+Name32 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+Note200 = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+class CampaignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name32
+    starts_on: date
+    ends_on: date | None = None
+    note: Note200 | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> CampaignIn:
+        if self.ends_on and self.ends_on < self.starts_on:
+            raise ValueError("结束日期不能早于开始日期")
+        return self
+
+
+class CampaignUpdate(CampaignIn):
+    version: int
+
+
+class CampaignOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    starts_on: date
+    ends_on: date | None
+    note: str | None
+    created_at: datetime
+    version: int
+
+
+class ChannelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: ChannelCode
+    name: Name32
+    campaign_id: uuid.UUID | None = None
+
+
+class ChannelUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name32
+    campaign_id: uuid.UUID | None = None
+    active: bool
+    version: int
+
+
+class ChannelOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    campaign_id: uuid.UUID | None
+    campaign_name: str | None
+    active: bool
+    url: str  # {public_base_url}/c/<code>，后台生成二维码
+    created_at: datetime
+    version: int
+
+
+class ChannelRow(BaseModel):
+    channel_id: uuid.UUID
+    code: str
+    name: str
+    campaign_id: uuid.UUID | None
+    active: bool
+    opens: int
+    new_users: int
+    arrived: int  # 其中绑定过玩家的（不限区间）
+    arrival_rate: Ratio
+
+
+class ChannelReport(BaseModel):
+    start: date
+    end: date
+    rows: list[ChannelRow]
+    total_new_users: int  # 区间内所有新注册用户（含没有来源的）
+    unattributed_new_users: int

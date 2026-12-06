@@ -1,6 +1,7 @@
 // 完整环境（make up + 种子数据）的冒烟测试。
 // S1-AC-01：顾客端、店员端、后台都能打开并显示后端健康状态（S2 起需要先登录）。
 // S2：模拟登录、后台扫码登录、桌位标签链接（/t/<令牌>）打开 C-05，更换后旧标签失效（S2-AC-08）。
+// S13a：渠道链接 /c/<编号>、渠道报表、M-02 运营与渠道分页。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
@@ -889,4 +890,46 @@ test('租借：店长接口租出 → 顾客"我的租借"看到 → 店员 S-15
   assert.equal((await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status, 'ON_SHELF')
   assert.deepEqual(staff.errors, [])
   await staff.close()
+})
+
+test('获客渠道：店长建渠道 → /c/<编号> 打开小程序并记下渠道 → 新用户登录记来源 → 后台 M-02 运营、渠道分页', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const code = `smoke-${randomUUID().slice(0, 8)}`
+  const ch = await api('/api/v1/dat/channels', { method: 'POST', token: mgr, body: { code, name: '冒烟渠道' } })
+  assert.equal(ch.status, 201, JSON.stringify(ch.data))
+  assert.ok(ch.data.url.endsWith(`/c/${code}`))
+
+  const c = await newPage()
+  await c.page.goto(`${BASE}/c/${code}`)
+  await c.page.getByText('微信登录').first().waitFor(TIMEOUT)
+  const saved = await c.page.evaluate(() => localStorage.getItem('acq.channel'))
+  assert.ok(saved && saved.includes(code), `本地应记下渠道编号：${saved}`)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  // 模拟登录在 H5 里只能选演示身份（都是老用户），新用户走接口
+  const who = await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: `mock:${code}-user`, channel: code } })
+  assert.equal(who.status, 200)
+  const day = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
+  const prev = new Date(Date.now() - 16 * 3600_000).toISOString().slice(0, 10)
+  let row
+  for (let i = 0; i < 20 && !(row && row.new_users === 1); i++) {
+    const rep = await api(`/api/v1/dat/channel-report?start=${prev}&end=${day}`, { token: mgr })
+    assert.equal(rep.status, 200, JSON.stringify(rep.data))
+    row = rep.data.rows.find((r) => r.code === code)
+    if (!(row && row.new_users === 1)) await new Promise((r) => setTimeout(r, 500)) // 来源由事件订阅者异步记录
+  }
+  assert.equal(row?.new_users, 1, JSON.stringify(row))
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/analytics`)
+  for (const text of ['未满足需求率', '成团率', '当前逾期']) await admin.page.getByText(text).first().waitFor(TIMEOUT)
+  await admin.page.getByText('渠道', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('冒烟渠道').first().waitFor(TIMEOUT)
+  await admin.page.getByText(/新用户共 \d+ 个/).first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
 })

@@ -178,8 +178,10 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `personal_report` | store_id, user_id, period（YYYY-MM 或 YYYY）, kind（MONTH / YEAR）, content（jsonb，统计快照 + 生成时可见的同伴 user_id 与次数）, generated_at | S9b。唯一 (user_id, period)；注销时删除；同伴展示时再按当前可见设置过滤 |
 | `quality_issue` | store_id, kind（LONG_SEAT / OPEN_PAST_DAY / EVENT_FAILED / JOB_FAILING / TRACK_SKEW / BACKUP_STALE）, ref_type, ref_id, business_day, detail（jsonb，只放 ID 和数字）, status（OPEN / RESOLVED / IGNORED）, first_seen_at, last_seen_at, resolved_at, ignore_reason | S9c。唯一 (store_id, kind, ref_id)；定时扫描幂等，条件消失自动恢复 |
 | `data_quality_issue` | — | 数据质量问题（S9b） |
-| `acquisition_channel` / `marketing_campaign` | — | 渠道码、营销活动（S13） |
-| `external_context` | — | 天气、节假日、校历（S13） |
+| `campaign` | store_id, name, starts_on, ends_on, note, created_at, version | S13a（迁移 0035）。只停用不删除（没有删除接口） |
+| `channel` | store_id, code, name, campaign_id（可空）, active, created_at, version | S13a。唯一 (store_id, code)，编号建后不能改 |
+| `acquisition` | user_id（主键）, store_id, channel_id（可空 = 没有来源）, attributed_at | S13a。每个新用户一条（订阅 USER_REGISTERED），注销时删除 |
+| `external_context` | — | 天气、节假日、校历（S13d） |
 
 ## 11. IOT（独立轨道，届时补充）
 

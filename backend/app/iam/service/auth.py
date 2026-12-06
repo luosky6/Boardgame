@@ -1,5 +1,6 @@
 """登录、会话与令牌解析（IAM-01、IAM-06）。"""
 
+import re
 import uuid
 from datetime import datetime, timedelta
 
@@ -101,8 +102,16 @@ async def login_result(
     )
 
 
-async def find_or_create_user(session: AsyncSession, openid: str, unionid: str | None) -> AppUser:
-    """按微信身份找用户，找不到就建号。同一身份的并发首次登录用事务级 advisory lock 串行化。"""
+CHANNEL_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,31}")
+
+
+async def find_or_create_user(
+    session: AsyncSession, openid: str, unionid: str | None, *, channel: str | None = None
+) -> AppUser:
+    """按微信身份找用户，找不到就建号。同一身份的并发首次登录用事务级 advisory lock 串行化。
+
+    新建时把获客渠道编号放进 USER_REGISTERED（S13a，DAT 订阅后记来源）；已有用户忽略。
+    """
     app_id = get_settings().wechat_app_id
     await session.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
@@ -129,7 +138,7 @@ async def find_or_create_user(session: AsyncSession, openid: str, unionid: str |
     await events.publish(
         session,
         "USER_REGISTERED",
-        {"user_id": str(user.id)},
+        {"user_id": str(user.id), "channel": _channel(channel)},
         entity_refs={"user_id": str(user.id)},
         entity_key=f"user:{user.id}",
         actor=Principal(actor_type="USER", actor_id=str(user.id)),
@@ -137,9 +146,14 @@ async def find_or_create_user(session: AsyncSession, openid: str, unionid: str |
     return user
 
 
-async def login_wechat(session: AsyncSession, code: str) -> LoginOut:
+def _channel(code: str | None) -> str | None:
+    """渠道编号只接受 2~32 位小写字母、数字、短横线；其他的当作没有。"""
+    return code if code and CHANNEL_RE.fullmatch(code) else None
+
+
+async def login_wechat(session: AsyncSession, code: str, channel: str | None = None) -> LoginOut:
     info = await get_wechat_auth().exchange_code(code)
-    user = await find_or_create_user(session, info.openid, info.unionid)
+    user = await find_or_create_user(session, info.openid, info.unionid, channel=channel)
     if user.status != ACTIVE:
         raise Forbidden("IAM_USER_DISABLED", "账户已停用，请联系门店")
     token, expires_at = await issue_session(session, user.id, APP)

@@ -64,7 +64,7 @@ def _scope(name: str, p: Principal) -> str:
 @router.post("/auth/wechat-login")
 async def wechat_login(body: LoginIn, session: DbSession) -> LoginOut:
     """小程序登录：首次登录自动建号（IAM-01）。"""
-    return await service.login_wechat(session, body.code)
+    return await service.login_wechat(session, body.code, body.channel)
 
 
 @router.post("/auth/logout", status_code=204)

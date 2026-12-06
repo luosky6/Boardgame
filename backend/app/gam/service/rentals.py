@@ -7,6 +7,7 @@
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, text
@@ -596,6 +597,35 @@ async def lost(
     return await _out(session, r)
 
 
+# ---------- 统计（S13a，DAT-08） ----------
+
+
+@dataclass(frozen=True)
+class RentalStats:
+    rented: int  # 区间内登记租出
+    returned: int
+    lost: int
+    overdue_now: int  # 此刻逾期中
+
+
+async def stats(session: AsyncSession, t0: datetime, t1: datetime) -> RentalStats:
+    store = current_store_id()
+
+    async def n(*conds: object) -> int:
+        return (
+            await session.scalar(
+                select(func.count()).select_from(Rental).where(Rental.store_id == store, *conds)  # type: ignore[arg-type]
+            )
+        ) or 0
+
+    return RentalStats(
+        rented=await n(Rental.rented_at >= t0, Rental.rented_at < t1),
+        returned=await n(Rental.returned_at >= t0, Rental.returned_at < t1),
+        lost=await n(Rental.status == R_LOST, Rental.status_at >= t0, Rental.status_at < t1),
+        overdue_now=await n(Rental.status == R_OVERDUE),
+    )
+
+
 # ---------- 定时任务 ----------
 
 
@@ -667,6 +697,8 @@ async def sweep(session: AsyncSession) -> int:
 
 
 __all__ = [
+    "RentalStats",
+    "stats",
     "cancel",
     "create",
     "detail",

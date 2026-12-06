@@ -892,6 +892,164 @@
         "title": "BoardTable",
         "type": "object"
       },
+      "CampaignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "starts_on"
+        ],
+        "title": "CampaignIn",
+        "type": "object"
+      },
+      "CampaignOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "starts_on",
+          "ends_on",
+          "note",
+          "created_at",
+          "version"
+        ],
+        "title": "CampaignOut",
+        "type": "object"
+      },
+      "CampaignUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "starts_on",
+          "version"
+        ],
+        "title": "CampaignUpdate",
+        "type": "object"
+      },
       "CancelIn": {
         "additionalProperties": false,
         "properties": {
@@ -1335,6 +1493,247 @@
           "version"
         ],
         "title": "CategoryUpdate",
+        "type": "object"
+      },
+      "ChannelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "code": {
+            "pattern": "^[a-z0-9][a-z0-9-]{1,31}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ChannelIn",
+        "type": "object"
+      },
+      "ChannelOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "campaign_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Name"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "campaign_id",
+          "campaign_name",
+          "active",
+          "url",
+          "created_at",
+          "version"
+        ],
+        "title": "ChannelOut",
+        "type": "object"
+      },
+      "ChannelReport": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "total_new_users": {
+            "title": "Total New Users",
+            "type": "integer"
+          },
+          "unattributed_new_users": {
+            "title": "Unattributed New Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "rows",
+          "total_new_users",
+          "unattributed_new_users"
+        ],
+        "title": "ChannelReport",
+        "type": "object"
+      },
+      "ChannelRow": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "arrival_rate": {
+            "$ref": "#/components/schemas/Ratio"
+          },
+          "arrived": {
+            "title": "Arrived",
+            "type": "integer"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "channel_id": {
+            "format": "uuid",
+            "title": "Channel Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_users": {
+            "title": "New Users",
+            "type": "integer"
+          },
+          "opens": {
+            "title": "Opens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel_id",
+          "code",
+          "name",
+          "campaign_id",
+          "active",
+          "opens",
+          "new_users",
+          "arrived",
+          "arrival_rate"
+        ],
+        "title": "ChannelRow",
+        "type": "object"
+      },
+      "ChannelUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "active",
+          "version"
+        ],
+        "title": "ChannelUpdate",
         "type": "object"
       },
       "ChargeOut": {
@@ -3625,6 +4024,39 @@
         "title": "ExceptionOut",
         "type": "object"
       },
+      "ExceptionRow": {
+        "properties": {
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "still_open": {
+            "title": "Still Open",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "opened",
+          "resolved",
+          "dismissed",
+          "still_open"
+        ],
+        "title": "ExceptionRow",
+        "type": "object"
+      },
       "FloorOut": {
         "properties": {
           "cols": {
@@ -4999,6 +5431,18 @@
       },
       "LoginIn": {
         "properties": {
+          "channel": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
           "code": {
             "maxLength": 256,
             "minLength": 1,
@@ -6001,6 +6445,58 @@
         "title": "OfflinePaymentIn",
         "type": "object"
       },
+      "OpsReport": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/ExceptionRow"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "parties": {
+            "$ref": "#/components/schemas/PartyBlock"
+          },
+          "rentals": {
+            "$ref": "#/components/schemas/RentalBlock"
+          },
+          "reservations": {
+            "$ref": "#/components/schemas/ReservationBlock"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/TicketRow"
+            },
+            "title": "Tickets",
+            "type": "array"
+          },
+          "unmet": {
+            "$ref": "#/components/schemas/UnmetBlock"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "tickets",
+          "exceptions",
+          "reservations",
+          "parties",
+          "unmet",
+          "rentals"
+        ],
+        "title": "OpsReport",
+        "type": "object"
+      },
       "OpsSettings": {
         "additionalProperties": false,
         "description": "配置 ops.settings（S8a spec §7）。",
@@ -6480,6 +6976,42 @@
           "previous"
         ],
         "title": "Overview",
+        "type": "object"
+      },
+      "PartyBlock": {
+        "properties": {
+          "arrival_rate": {
+            "$ref": "#/components/schemas/Ratio"
+          },
+          "arrived": {
+            "title": "Arrived",
+            "type": "integer"
+          },
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "form_rate": {
+            "$ref": "#/components/schemas/Ratio"
+          },
+          "formed": {
+            "title": "Formed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "formed",
+          "arrived",
+          "cancelled",
+          "form_rate",
+          "arrival_rate"
+        ],
+        "title": "PartyBlock",
         "type": "object"
       },
       "PartyIn": {
@@ -8420,6 +8952,37 @@
         "title": "Rate",
         "type": "object"
       },
+      "Ratio": {
+        "description": "比率：分母为 0 时 value 为空。",
+        "properties": {
+          "denominator": {
+            "title": "Denominator",
+            "type": "integer"
+          },
+          "numerator": {
+            "title": "Numerator",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "numerator",
+          "denominator",
+          "value"
+        ],
+        "title": "Ratio",
+        "type": "object"
+      },
       "ReasonIn": {
         "properties": {
           "reason": {
@@ -9418,6 +9981,34 @@
         "title": "RemoveIn",
         "type": "object"
       },
+      "RentalBlock": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "overdue_now": {
+            "title": "Overdue Now",
+            "type": "integer"
+          },
+          "rented": {
+            "title": "Rented",
+            "type": "integer"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rented",
+          "returned",
+          "lost",
+          "overdue_now"
+        ],
+        "title": "RentalBlock",
+        "type": "object"
+      },
       "RentalCancelIn": {
         "additionalProperties": false,
         "properties": {
@@ -10027,6 +10618,38 @@
           "stats"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "ReservationBlock": {
+        "properties": {
+          "arrival_rate": {
+            "$ref": "#/components/schemas/Ratio"
+          },
+          "arrived": {
+            "title": "Arrived",
+            "type": "integer"
+          },
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "no_show": {
+            "title": "No Show",
+            "type": "integer"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valid",
+          "arrived",
+          "no_show",
+          "cancelled",
+          "arrival_rate"
+        ],
+        "title": "ReservationBlock",
         "type": "object"
       },
       "ReservationIn": {
@@ -12689,6 +13312,68 @@
         "title": "TicketPollIn",
         "type": "object"
       },
+      "TicketRow": {
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "handle_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handle Minutes"
+          },
+          "handle_n": {
+            "title": "Handle N",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
+          },
+          "wait_n": {
+            "title": "Wait N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "created",
+          "done",
+          "cancelled",
+          "wait_minutes",
+          "wait_n",
+          "handle_minutes",
+          "handle_n"
+        ],
+        "title": "TicketRow",
+        "type": "object"
+      },
       "TicketScanIn": {
         "properties": {
           "qr_text": {
@@ -13574,6 +14259,36 @@
           "reason"
         ],
         "title": "UnbindIn",
+        "type": "object"
+      },
+      "UnmetBlock": {
+        "properties": {
+          "by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Kind",
+            "type": "object"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Ratio"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "by_kind",
+          "total",
+          "visits",
+          "rate"
+        ],
+        "title": "UnmetBlock",
         "type": "object"
       },
       "UnmetIn": {
@@ -14647,6 +15362,383 @@
         ]
       }
     },
+    "/api/v1/dat/campaigns": {
+      "get": {
+        "operationId": "list_campaigns_api_v1_dat_campaigns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignOut"
+                  },
+                  "title": "Response List Campaigns Api V1 Dat Campaigns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Campaigns",
+        "tags": [
+          "dat"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_api_v1_dat_campaigns_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Campaign",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/campaigns/{campaign_id}": {
+      "put": {
+        "operationId": "update_campaign_api_v1_dat_campaigns__campaign_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Campaign",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/channel-report": {
+      "get": {
+        "description": "渠道报表：按渠道的打开次数、新用户、其中到过店；另给没有来源的新用户数。",
+        "operationId": "channel_report_api_v1_dat_channel_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Channel Report",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/channels": {
+      "get": {
+        "operationId": "list_channels_api_v1_dat_channels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelOut"
+                  },
+                  "title": "Response List Channels Api V1 Dat Channels Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Channels",
+        "tags": [
+          "dat"
+        ]
+      },
+      "post": {
+        "operationId": "create_channel_api_v1_dat_channels_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Channel",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/channels/{channel_id}": {
+      "put": {
+        "operationId": "update_channel_api_v1_dat_channels__channel_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Channel Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Channel",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/dat/exports/{kind}": {
       "get": {
         "operationId": "export_api_v1_dat_exports__kind__get",
@@ -14819,6 +15911,60 @@
           }
         },
         "summary": "List Metrics",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/ops-report": {
+      "get": {
+        "description": "运营报表（DAT-08，S13a）：工单、异常、预约、拼团、未满足需求、租借。",
+        "operationId": "ops_report_route_api_v1_dat_ops_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ops Report Route",
         "tags": [
           "dat"
         ]

@@ -13,13 +13,14 @@ STAFF = "STAFF_REPORTED"
 FRONT = "FRONTEND"  # 前端埋点（tracking.md），不用于业务指标
 
 V1 = date(2026, 12, 6)
+V_S13A = date(2026, 12, 7)
 
 
 @dataclass(frozen=True)
 class Metric:
     code: str
     name: str
-    category: str  # REVENUE / TRAFFIC / GAMES / LIVE / QUALITY
+    category: str  # REVENUE / TRAFFIC / GAMES / LIVE / QUALITY / OPS / MARKETING
     unit: str  # FEN / COUNT / RATIO / MINUTES / HOURS
     definition: str
     sources: tuple[str, ...] = (SYS,)
@@ -176,6 +177,92 @@ METRICS: tuple[Metric, ...] = (
         "COUNT",
         "上报过事件的不同 client_id 数（设备随机标识）",
         (FRONT,),
+    ),
+    # ---------- 运营（metrics §6，S13a） ----------
+    Metric(
+        "ticket_wait",
+        "工单平均等待",
+        "OPS",
+        "MINUTES",
+        "领取时间 − 创建时间的平均值；只算区间内创建、已领取的工单，同时给出样本数",
+        (SYS, STAFF),
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "ticket_handle",
+        "工单平均处理",
+        "OPS",
+        "MINUTES",
+        "完成时间 − 领取时间的平均值；只算区间内创建、已完成的工单，同时给出样本数",
+        (SYS, STAFF),
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "exceptions_opened",
+        "新开异常",
+        "OPS",
+        "COUNT",
+        "区间内打开的异常，按类型；另列其中自动关闭、手工关闭、仍未处理的数",
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "reservation_arrival_rate",
+        "预约到店率",
+        "OPS",
+        "RATIO",
+        "到店的预约 ÷ 有效预约（开始时刻在区间内，不含已取消）",
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "party_form_rate",
+        "拼团成团率",
+        "OPS",
+        "RATIO",
+        "成团（现为已成团或已结束）÷ 发起（开始时刻在区间内）",
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "party_arrival_rate",
+        "拼团到店率",
+        "OPS",
+        "RATIO",
+        "关联过入桌的拼团 ÷ 成团数",
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "unmet_rate",
+        "未满足需求率",
+        "OPS",
+        "RATIO",
+        "已登记的未满足需求 ÷（登记数 + 人次）；只反映登记了的，不等于真实漏客率",
+        (SYS, STAFF),
+        effective_from=V_S13A,
+    ),
+    # ---------- 获客渠道（DAT-03，S13a） ----------
+    Metric(
+        "channel_opens",
+        "渠道打开次数",
+        "MARKETING",
+        "COUNT",
+        "通过渠道链接打开小程序的次数（埋点 channel_open，按设备不去重）",
+        (FRONT,),
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "channel_new_users",
+        "渠道新用户",
+        "MARKETING",
+        "COUNT",
+        "通过渠道链接首次登录新建账户的用户数（只记第一次来源）",
+        effective_from=V_S13A,
+    ),
+    Metric(
+        "channel_arrival_rate",
+        "渠道新用户到店率",
+        "MARKETING",
+        "RATIO",
+        "渠道新用户中绑定过玩家的人数 ÷ 渠道新用户",
+        effective_from=V_S13A,
     ),
 )
 

@@ -51,6 +51,8 @@ class StaffInfo(BaseModel):
 
 class LoginIn(BaseModel):
     code: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+    # 获客渠道编号（S13a，DAT-03）：只在这次登录新建账户时记来源；格式不对的直接忽略
+    channel: Annotated[str, StringConstraints(max_length=64)] | None = None
 
 
 class LoginOut(BaseModel):

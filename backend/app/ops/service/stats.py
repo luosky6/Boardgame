@@ -1,13 +1,21 @@
 """OPS 给 DAT 的只读统计接口（S9a spec §6）。"""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.store import current_store_id
-from app.ops.models import DONE, EXC_OPEN, IN_PROGRESS, OPEN, ExceptionCase, ServiceTicket
+from app.ops.models import (
+    DONE,
+    EXC_OPEN,
+    IN_PROGRESS,
+    OPEN,
+    ExceptionCase,
+    ServiceTicket,
+    UnmetDemand,
+)
 
 
 @dataclass(frozen=True)
@@ -51,3 +59,66 @@ async def reshelve_minutes(session: AsyncSession, t0: datetime, t1: datetime) ->
         )
     )
     return [(d - c).total_seconds() / 60 for c, d in rows.all() if d]
+
+
+# ---------- 运营报表（S13a，DAT-08） ----------
+
+
+@dataclass(frozen=True)
+class TicketStat:
+    type: str
+    status: str
+    created_at: datetime
+    claimed_at: datetime | None
+    done_at: datetime | None
+
+
+async def stat_tickets(session: AsyncSession, t0: datetime, t1: datetime) -> list[TicketStat]:
+    """创建时刻在 [t0, t1) 的工单（不含备注、顾客等资料）。"""
+    rows = await session.execute(
+        select(
+            ServiceTicket.type,
+            ServiceTicket.status,
+            ServiceTicket.created_at,
+            ServiceTicket.claimed_at,
+            ServiceTicket.done_at,
+        ).where(
+            ServiceTicket.store_id == current_store_id(),
+            ServiceTicket.created_at >= t0,
+            ServiceTicket.created_at < t1,
+        )
+    )
+    return [TicketStat(*r) for r in rows.all()]
+
+
+@dataclass(frozen=True)
+class ExceptionStat:
+    type: str
+    status: str  # OPEN / RESOLVED / DISMISSED（当前）
+    opened_at: datetime
+
+
+async def stat_exceptions(session: AsyncSession, t0: datetime, t1: datetime) -> list[ExceptionStat]:
+    """打开时刻在 [t0, t1) 的异常。"""
+    rows = await session.execute(
+        select(ExceptionCase.type, ExceptionCase.status, ExceptionCase.opened_at).where(
+            ExceptionCase.store_id == current_store_id(),
+            ExceptionCase.opened_at >= t0,
+            ExceptionCase.opened_at < t1,
+        )
+    )
+    return [ExceptionStat(*r) for r in rows.all()]
+
+
+async def unmet_counts(session: AsyncSession, first: date, last: date) -> dict[str, int]:
+    """营业日在区间内的未满足需求登记，按类型计数。"""
+    rows = await session.execute(
+        select(UnmetDemand.kind, func.count())
+        .where(
+            UnmetDemand.store_id == current_store_id(),
+            UnmetDemand.business_day >= first,
+            UnmetDemand.business_day <= last,
+        )
+        .group_by(UnmetDemand.kind)
+    )
+    return {k: n for k, n in rows.all()}

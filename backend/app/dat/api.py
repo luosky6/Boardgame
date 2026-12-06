@@ -4,7 +4,8 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
@@ -12,12 +13,20 @@ from app.core.errors import Forbidden
 from app.dat.schemas import (
     AnalyticsOut,
     BackupsOut,
+    CampaignIn,
+    CampaignOut,
+    CampaignUpdate,
+    ChannelIn,
+    ChannelOut,
+    ChannelReport,
+    ChannelUpdate,
     DatSettings,
     ExportKind,
     IgnoreIn,
     IssueStatus,
     Live,
     MetricDef,
+    OpsReport,
     Overview,
     PersonalStats,
     QualityDaily,
@@ -28,13 +37,26 @@ from app.dat.schemas import (
     TrackIn,
     TrackOut,
 )
-from app.dat.service import backups, definitions, exports, overview, personal, quality, tracking
+from app.dat.service import (
+    backups,
+    channels,
+    definitions,
+    exports,
+    ops_report,
+    overview,
+    personal,
+    quality,
+    tracking,
+)
+from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/dat", tags=["dat"])
 
 Reporter = Annotated[Principal, require_permission("dat.report.view")]
 Exporter = Annotated[Principal, require_permission("dat.export")]
 Configurer = Annotated[Principal, require_permission("plt.config.manage")]
+ChannelAdmin = Annotated[Principal, require_permission("dat.channel.manage")]
+IdemKey = Annotated[str, Depends(idempotency.require_key)]
 
 
 @router.get("/metrics")
@@ -56,6 +78,12 @@ async def overview_range(
     idle_days: Annotated[int, Query()] = 30,
 ) -> Overview:
     return await overview.overview(session, start, end, idle_days)
+
+
+@router.get("/ops-report")
+async def ops_report_route(session: DbSession, _: Reporter, start: date, end: date) -> OpsReport:
+    """运营报表（DAT-08，S13a）：工单、异常、预约、拼团、未满足需求、租借。"""
+    return await ops_report.ops_report(session, start, end)
 
 
 @router.post("/track")
@@ -156,3 +184,112 @@ async def list_backups(session: DbSession, _: Exporter) -> BackupsOut:
         files=backups.list_backups(),
         stale_hours=st.backup_stale_hours,
     )
+
+
+# ---------- 获客渠道与营销活动（S13a，DAT-03） ----------
+
+
+async def _idem(  # type: ignore[no-untyped-def]
+    session: DbSession,
+    name: str,
+    p: Principal,
+    key: str,
+    body: dict,
+    fn,
+    status: int = 200,  # type: ignore[type-arg]
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await fn()
+        return status, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session, scope=f"dat.{name}:{p.actor_id}", key=key, body=body, fn=do
+    )
+
+
+@router.get("/campaigns")
+async def list_campaigns(session: DbSession, _: Reporter) -> list[CampaignOut]:
+    return await channels.list_campaigns(session)
+
+
+@router.post("/campaigns", response_model=CampaignOut, status_code=201)
+async def create_campaign(
+    body: CampaignIn, session: DbSession, principal: ChannelAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "campaign.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: channels.create_campaign(session, body, actor=principal),
+        201,
+    )
+
+
+@router.put("/campaigns/{campaign_id}", response_model=CampaignOut)
+async def update_campaign(
+    campaign_id: uuid.UUID,
+    body: CampaignUpdate,
+    session: DbSession,
+    principal: ChannelAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "campaign.update",
+        principal,
+        key,
+        {"id": str(campaign_id), **body.model_dump(mode="json")},
+        lambda: channels.update_campaign(session, campaign_id, body, actor=principal),
+    )
+
+
+@router.get("/channels")
+async def list_channels(session: DbSession, _: Reporter) -> list[ChannelOut]:
+    return await channels.list_channels(session)
+
+
+@router.post("/channels", response_model=ChannelOut, status_code=201)
+async def create_channel(
+    body: ChannelIn, session: DbSession, principal: ChannelAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "channel.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: channels.create_channel(session, body, actor=principal),
+        201,
+    )
+
+
+@router.put("/channels/{channel_id}", response_model=ChannelOut)
+async def update_channel(
+    channel_id: uuid.UUID,
+    body: ChannelUpdate,
+    session: DbSession,
+    principal: ChannelAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "channel.update",
+        principal,
+        key,
+        {"id": str(channel_id), **body.model_dump(mode="json")},
+        lambda: channels.update_channel(session, channel_id, body, actor=principal),
+    )
+
+
+@router.get("/channel-report")
+async def channel_report(
+    session: DbSession,
+    _: Reporter,
+    start: date,
+    end: date,
+    campaign_id: uuid.UUID | None = None,
+) -> ChannelReport:
+    """渠道报表：按渠道的打开次数、新用户、其中到过店；另给没有来源的新用户数。"""
+    return await channels.report(session, start, end, campaign_id)

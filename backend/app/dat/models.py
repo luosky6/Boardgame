@@ -7,7 +7,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Index, String, UniqueConstraint, text
+from sqlalchemy import Boolean, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -138,3 +138,58 @@ class QualityIssue(Base):
     last_seen_at: Mapped[datetime]
     resolved_at: Mapped[datetime | None]
     ignore_reason: Mapped[str | None] = mapped_column(String(200))
+
+
+# ---------- 获客渠道与营销活动（S13a，DAT-03） ----------
+
+
+class Campaign(Base):
+    """营销活动：只用来给渠道分组，日期仅作展示和筛选。不删除。"""
+
+    __tablename__ = "campaign"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(32))
+    starts_on: Mapped[date]
+    ends_on: Mapped[date | None]
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class Channel(Base):
+    """获客渠道：链接 /c/<code>。编号建后不改；不删除，只停用。"""
+
+    __tablename__ = "channel"
+    __table_args__ = (
+        UniqueConstraint("store_id", "code", name="uq_channel_code"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(32))
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.campaign.id"))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    created_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class Acquisition(Base):
+    """新用户的第一次来源（first-touch）：每个新用户一条（没有来源时 channel_id 为空），
+    用于渠道报表的新用户数与占比；注销时删除。"""
+
+    __tablename__ = "acquisition"
+    __table_args__ = (
+        Index("ix_acquisition_channel", "channel_id", "attributed_at"),
+        Index("ix_acquisition_store_at", "store_id", "attributed_at"),
+        {"schema": SCHEMA},
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    channel_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.channel.id"))
+    attributed_at: Mapped[datetime]
