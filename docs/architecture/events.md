@@ -50,7 +50,7 @@
 | `SEAT_CLOSED` | seat_ids, close_type(PAID/DEBT/WRITTEN_OFF), order_id, checkout_id(PAID 时) | OPS → 关闭该玩家的超时异常；PLT → 玩家被别人结账时通知绑定的用户 |
 | `SEAT_WRITTEN_OFF` | seat_id, order_id, total_fen, reason | OPS → 打开 BAD_DEBT 异常（S5） |
 | `STAFF_CHECKOUT_DEBT` | seat_id, user_id, order_id, total_fen, reason（每个玩家一条，各一张欠款订单） | OPS → 打开 DEBT 异常 |
-| `TABLE_RELEASED` | table_session_id, table_id, reason | GAM → 桌上库存转为待归位；PLT → 推送平板 |
+| `TABLE_RELEASED` | table_session_id, table_id, reason, moved_to_table_id(可选，整桌换桌移空时) | GAM → 桌上库存转为待归位；有 moved_to_table_id 且目标桌开台时随桌移动（S6）；PLT → 推送平板 |
 
 调换绑定不单独设事件：对原来绑定的玩家发 `SEAT_UNBOUND`，对新绑定的玩家发 `SEAT_BOUND`(by=STAFF)。
 
@@ -74,9 +74,9 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `GAME_PLACED` | copy_id, table_session_id, table_id, from_status, placed_by_type | OPS → 若来自待归位，取消归位工单；MBR/PLT → 想玩清单提醒（S10 之后） |
-| `GAME_MOVED` | copy_id, from_table_id, to_table_id, reason(MOVED/CORRECTED) | — |
-| `GAME_TO_RESHELVE` | copy_id, table_id | OPS → 生成归位工单 |
+| `GAME_PLACED` | copy_id, table_session_id, table_id, from_status, placed_by_type | OPS → 若来自待归位，取消归位工单（S8）；MBR/PLT → 想玩清单提醒（S10 之后）。来源：顾客 USER_REPORTED，店员 STAFF_REPORTED（S6） |
+| `GAME_MOVED` | copy_id, from_table_id, to_table_id, reason(MOVED/CORRECTED) | —（整桌换桌时由 GAM 订阅 `TABLE_RELEASED` 发出，S6） |
+| `GAME_TO_RESHELVE` | copy_id, table_id | OPS → 生成归位工单（S8；S6 期间待办即 S-05 待归位列表） |
 | `GAME_RESHELVED` | copy_id, shelf_zone_id | OPS → 完成归位工单；PLT → 想玩清单提醒 |
 | `ASSET_STATE_CHANGED` | copy_id, from_status, to_status, reason | —（S3：送检、送修、上架、退役） |
 | `ASSET_TAG_BOUND` | asset_id, kind(NFC/QR/UHF) | —（payload 不含令牌或 EPC）（S3） |
