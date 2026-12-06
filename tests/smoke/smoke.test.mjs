@@ -7,6 +7,7 @@
 // S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
 // S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
 // S5d：后台 M-08 收入日报与对账分页可打开；API 现金对账得到比对结果；顾客 C-13 看到自己的账单。
+// S10a：后台 M-06 自动优惠、优惠券分页；店长发券 → 顾客 C-07 选券 → 付清 → C-16 已使用。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -722,4 +723,53 @@ test('数据质量与导出：后台 M-11 覆盖率和质量问题；M-13 导出
   assert.ok((await r.text()).includes('营业日,桌号'))
   assert.deepEqual(admin.errors, [])
   await admin.close()
+})
+
+test('优惠券：后台 M-06 自动优惠、优惠券分页；店长发券 → 顾客 C-07 选券 → 付清 → C-16 已使用', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const me = (await api('/api/v1/iam/me', { token: cust })).data
+  const name = `冒烟减1元${randomUUID().slice(0, 4)}`
+  const tpl = await api('/api/v1/txn/admin/coupon-templates', {
+    method: 'POST',
+    token: mgr,
+    body: { kind: 'AMOUNT_OFF', name, config: { threshold_fen: 0, off_fen: 100 }, valid_days: 7 }
+  })
+  assert.equal(tpl.status, 201)
+  const issued = await api('/api/v1/txn/admin/coupons/issue', { method: 'POST', token: mgr, body: { template_id: tpl.data.id, user_code: me.code } })
+  assert.equal(issued.status, 201)
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/rules`)
+  await admin.page.getByText('自动优惠', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText('新建自动优惠').first().waitFor(TIMEOUT)
+  await admin.page.getByText('优惠券', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText(name).first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: [reg.data.seats[0].id], end_overrides: [] } })
+  assert.equal(co.status, 201)
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
+  await c.page.reload()
+  await c.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
+  await c.page.getByText(name).first().click(TIMEOUT)
+  await c.page.getByText(`优惠券（${name}）`).first().waitFor(TIMEOUT)
+  await c.page.getByText(/微信支付 ¥/).click(TIMEOUT)
+  await c.page.getByText('成功', { exact: true }).click(TIMEOUT)
+  await c.page.getByText('订单已付清').first().waitFor(TIMEOUT)
+  await waitReleased(mgr, t.table_id)
+  await c.page.goto(`${BASE}/m/#/customer/C16Coupons/index`)
+  await c.page.reload()
+  await c.page.getByText(/已使用/).first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
 })

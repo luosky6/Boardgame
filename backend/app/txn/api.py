@@ -15,6 +15,7 @@ from app.iam import service as iam_service
 from app.plt.service import idempotency
 from app.txn.schemas import (
     AdjustIn,
+    AdminCouponOut,
     CatalogOut,
     CatalogProductIn,
     CatalogProductOut,
@@ -23,6 +24,12 @@ from app.txn.schemas import (
     CategoryOut,
     CategoryUpdate,
     ChargeOut,
+    CouponApplyIn,
+    CouponIssueIn,
+    CouponOut,
+    CouponTemplateIn,
+    CouponTemplateOut,
+    CouponTemplateUpdate,
     DailyReportOut,
     DebtLookupIn,
     HolidayItem,
@@ -38,6 +45,9 @@ from app.txn.schemas import (
     PricingVersionIn,
     PricingVersionOut,
     PricingVersionUpdate,
+    PromotionIn,
+    PromotionOut,
+    PromotionUpdate,
     PublishIn,
     ReconBatchBrief,
     ReconBatchOut,
@@ -68,6 +78,7 @@ from app.txn.service import (
     sales,
     vouchers,
 )
+from app.txn.service import promotions as promo_service
 from app.txn.service.benefits import MemberPricing
 
 router = APIRouter(prefix="/api/v1/txn", tags=["txn"])
@@ -381,6 +392,32 @@ async def topup_order(
         ),
         status=201,
     )
+
+
+@router.post("/pay/{pay_code}/coupon", response_model=PayOrderOut)
+async def pay_coupon(
+    pay_code: str,
+    body: CouponApplyIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    key: IdemKey,
+) -> JSONResponse:
+    """C-07：换券 / 不用券（S10a spec §4.2）。"""
+    return await _idem(
+        session,
+        "pay_coupon",
+        principal,
+        key,
+        {"pay_code": pay_code, **body.model_dump(mode="json")},
+        lambda: pay.apply_coupon(session, pay_code, body.coupon_id, user=principal),
+    )
+
+
+@router.get("/me/coupons")
+async def my_coupons(session: DbSession, principal: CurrentPrincipal) -> list[CouponOut]:
+    """C-16：我的优惠券（不含作废的）。"""
+    assert principal.user_id is not None
+    return await promo_service.my_coupons(session, principal.user_id)
 
 
 @router.post("/pay/{pay_code}/wallet", response_model=PayOrderOut)
@@ -727,3 +764,129 @@ async def my_order(
 ) -> OrderOut:
     assert principal.user_id is not None
     return await finance.my_order(session, principal.user_id, order_id)
+
+
+# ---------- 自动优惠与优惠券（后台，S10a） ----------
+
+
+@router.get("/admin/promotions")
+async def list_promotions(session: DbSession, _: PricingAdmin) -> list[PromotionOut]:
+    return await promo_service.list_promotions(session)
+
+
+@router.post("/admin/promotions", status_code=201, response_model=PromotionOut)
+async def create_promotion(
+    body: PromotionIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "promotion.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: promo_service.create_promotion(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.put("/admin/promotions/{promotion_id}", response_model=PromotionOut)
+async def update_promotion(
+    promotion_id: uuid.UUID,
+    body: PromotionUpdate,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "promotion.update",
+        principal,
+        key,
+        {"id": str(promotion_id), **body.model_dump(mode="json")},
+        lambda: promo_service.update_promotion(session, promotion_id, body, actor=principal),
+    )
+
+
+@router.get("/admin/coupon-templates")
+async def list_coupon_templates(session: DbSession, _: PricingAdmin) -> list[CouponTemplateOut]:
+    return await promo_service.list_templates(session)
+
+
+@router.post("/admin/coupon-templates", status_code=201, response_model=CouponTemplateOut)
+async def create_coupon_template(
+    body: CouponTemplateIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "coupon_template.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: promo_service.create_template(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.put("/admin/coupon-templates/{template_id}", response_model=CouponTemplateOut)
+async def update_coupon_template(
+    template_id: uuid.UUID,
+    body: CouponTemplateUpdate,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "coupon_template.update",
+        principal,
+        key,
+        {"id": str(template_id), **body.model_dump(mode="json")},
+        lambda: promo_service.update_template(session, template_id, body, actor=principal),
+    )
+
+
+@router.post("/admin/coupons/issue", status_code=201, response_model=list[AdminCouponOut])
+async def issue_coupons(
+    body: CouponIssueIn, session: DbSession, principal: PricingAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "coupon.issue",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: promo_service.issue(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.get("/admin/coupons")
+async def list_coupons(
+    session: DbSession,
+    _: PricingAdmin,
+    user_code: Annotated[str | None, Query(max_length=20)] = None,
+    status: Annotated[str | None, Query(pattern="^(AVAILABLE|LOCKED|USED|REVOKED)$")] = None,
+) -> list[AdminCouponOut]:
+    return await promo_service.list_admin(session, user_code=user_code, status=status)
+
+
+class _RevokeIn(BaseModel):
+    reason: Reason
+
+
+@router.post("/admin/coupons/{coupon_id}/revoke", response_model=AdminCouponOut)
+async def revoke_coupon(
+    coupon_id: uuid.UUID,
+    body: _RevokeIn,
+    session: DbSession,
+    principal: PricingAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "coupon.revoke",
+        principal,
+        key,
+        {"id": str(coupon_id), **body.model_dump(mode="json")},
+        lambda: promo_service.revoke(session, coupon_id, body.reason, actor=principal),
+    )

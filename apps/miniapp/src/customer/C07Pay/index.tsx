@@ -74,6 +74,20 @@ export default function C07Pay() {
     }
   }
 
+  const chooseCoupon = async (couponId: string | null) => {
+    setBusy(true)
+    try {
+      const o = await txn.payCoupon(code, couponId)
+      setOrder(o)
+      toast(couponId ? '已使用优惠券' : '已不用优惠券')
+    } catch (e) {
+      toast(errorText(e))
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const payWallet = async () => {
     track.track('order_pay_click', { channel: 'WALLET' })
     if (!order) return
@@ -105,6 +119,7 @@ export default function C07Pay() {
     )
   }
   if (!order) return <View className='page muted'>加载中…</View>
+  const coupons = order.coupons ?? []
   const payable = (order.status === 'QUOTED' || order.status === 'OUTSTANDING') && order.due_fen > 0
   const remain = order.status === 'QUOTED' && order.paid_fen === 0 ? remainText(order.quote_expires_at, now + offset) : null
   return (
@@ -149,6 +164,30 @@ export default function C07Pay() {
         {order.expired && <Text className='error'>报价已过期，请让店员重新报价后再扫码</Text>}
         {remain && <Text className='muted'>请在 {remain} 内完成支付</Text>}
       </View>
+      {order.coupon_changeable && coupons.length > 0 && (
+        <View className='card'>
+          <Text className='card__title'>优惠券</Text>
+          {coupons.map((c) => (
+            <View
+              key={c.id}
+              className={`row ${c.off_fen > 0 ? '' : 'muted'}`}
+              onClick={() => !busy && !c.current && c.off_fen > 0 && chooseCoupon(c.id)}
+            >
+              <Text>
+                {c.current ? '✓ ' : ''}
+                {c.name}
+              </Text>
+              <Text className={c.current ? 'error' : 'muted'}>{c.off_fen > 0 ? `可减 ${yuan(c.off_fen)}` : '这张订单用不了'}</Text>
+            </View>
+          ))}
+          {coupons.some((c) => c.current) && (
+            <View className='row' onClick={() => !busy && chooseCoupon(null)}>
+              <Text className='muted'>不用优惠券</Text>
+              <Text className='muted'>›</Text>
+            </View>
+          )}
+        </View>
+      )}
       {payable && !order.expired && (
         <Button type='primary' loading={busy || undefined} onClick={payNow}>
           微信支付 {yuan(order.due_fen)}

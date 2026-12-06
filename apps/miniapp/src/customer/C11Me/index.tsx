@@ -177,6 +177,13 @@ export default function C11Me() {
         </View>
       </View>
 
+      <View className='card' onClick={() => nav.to(ROUTES.customer.C16Coupons)}>
+        <View className='row'>
+          <Text className='card__title'>优惠券</Text>
+          <Text className='muted'>结账时自动使用 ›</Text>
+        </View>
+      </View>
+
       <View className='card' onClick={() => nav.to(ROUTES.customer.C13Bills)}>
         <View className='row'>
           <Text className='card__title'>我的账单</Text>

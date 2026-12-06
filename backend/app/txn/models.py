@@ -62,6 +62,8 @@ LINE_WALLET_DISCOUNT = "WALLET_DISCOUNT"  # 储值支付折扣（负数）
 LINE_PRODUCT = "PRODUCT"  # 商品（S5c）
 LINE_MEMBER_DISCOUNT = "MEMBER_DISCOUNT"  # 会员商品折扣（负数，S5c）
 LINE_DEPOSIT = "DEPOSIT"  # 预约押金（S7a）
+LINE_PROMOTION = "PROMOTION"  # 自动优惠（负数，S10a）
+LINE_COUPON = "COUPON"  # 优惠券（负数；换券时追加一行正数冲回，S10a）
 LINE_KINDS = (
     LINE_SEAT_TIME,
     LINE_ADJUSTMENT,
@@ -72,9 +74,19 @@ LINE_KINDS = (
     LINE_PRODUCT,
     LINE_MEMBER_DISCOUNT,
     LINE_DEPOSIT,
+    LINE_PROMOTION,
+    LINE_COUPON,
 )
 POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP, LINE_PRODUCT, LINE_DEPOSIT)
-NEGATIVE_LINES = (LINE_ADJUSTMENT, LINE_REDEMPTION, LINE_WALLET_DISCOUNT, LINE_MEMBER_DISCOUNT)
+NEGATIVE_LINES = (
+    LINE_ADJUSTMENT,
+    LINE_REDEMPTION,
+    LINE_WALLET_DISCOUNT,
+    LINE_MEMBER_DISCOUNT,
+    LINE_PROMOTION,
+)
+SIGNED_LINES = (LINE_COUPON,)  # 券行负数，冲回行正数
+SEAT_DISCOUNT_LINES = (LINE_REDEMPTION, LINE_PROMOTION, LINE_COUPON)  # 作用于玩家时长费的优惠
 
 # 支付
 WECHAT = "WECHAT"
@@ -105,6 +117,13 @@ FIXED_AMOUNT = "FIXED_AMOUNT"
 HOURS = "HOURS"
 REDEEMED = "REDEEMED"
 REVERSED = "REVERSED"
+
+# 优惠券（S10a）
+COUPON_AVAILABLE = "AVAILABLE"
+COUPON_LOCKED = "LOCKED"
+COUPON_USED = "USED"
+COUPON_REVOKED = "REVOKED"
+COUPON_STATUSES = (COUPON_AVAILABLE, COUPON_LOCKED, COUPON_USED, COUPON_REVOKED)
 
 # 退款
 REFUND_PENDING = "PENDING"
@@ -214,7 +233,8 @@ class OrderLine(Base):
         CheckConstraint(_in("kind", LINE_KINDS), name="kind"),
         CheckConstraint(
             f"({_in('kind', POSITIVE_LINES)} AND amount_fen >= 0)"
-            f" OR ({_in('kind', NEGATIVE_LINES)} AND amount_fen <= 0)",
+            f" OR ({_in('kind', NEGATIVE_LINES)} AND amount_fen <= 0)"
+            f" OR {_in('kind', SIGNED_LINES)}",
             name="amount_sign",
         ),
         Index("ix_order_line_order", "order_id"),
@@ -553,3 +573,102 @@ class ReconciliationItem(Base):
     resolved_at: Mapped[datetime | None]
     resolved_by: Mapped[uuid.UUID | None]
     resolution_note: Mapped[str | None] = mapped_column(String(200))
+
+
+class Promotion(Base):
+    """自动优惠（S10a spec §3）：限时折扣、时长套餐、新客首单。只能停用不能删；修改时版本 +1。"""
+
+    __tablename__ = "promotion"
+    __table_args__ = (
+        CheckConstraint(_in("kind", ("TIME_DISCOUNT", "PACKAGE", "NEW_CUSTOMER")), name="kind"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(32))
+    stackable: Mapped[bool] = mapped_column(server_default=text("false"))
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    version: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime]
+    created_by: Mapped[uuid.UUID | None]
+    updated_at: Mapped[datetime]
+    updated_by: Mapped[uuid.UUID | None]
+
+
+class CouponTemplate(Base):
+    """优惠券模板（S10a spec §4.1）。发出的券存模板快照，修改模板不影响已发的券。"""
+
+    __tablename__ = "coupon_template"
+    __table_args__ = (
+        CheckConstraint(_in("kind", ("AMOUNT_OFF", "PERCENT_OFF", "HOURS")), name="kind"),
+        CheckConstraint("valid_days BETWEEN 1 AND 365", name="valid_days"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(32))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    valid_days: Mapped[int]
+    stackable: Mapped[bool] = mapped_column(server_default=text("false"))
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    version: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+
+
+class Coupon(Base):
+    """发给用户的优惠券（S10a spec §4）。AVAILABLE → LOCKED（被报价占用）→ USED；可作废。"""
+
+    __tablename__ = "coupon"
+    __table_args__ = (
+        CheckConstraint(_in("status", COUPON_STATUSES), name="status"),
+        CheckConstraint(
+            f"(status = '{COUPON_LOCKED}') = (order_id IS NOT NULL AND used_at IS NULL)"
+            f" OR status = '{COUPON_USED}'",
+            name="locked_order",
+        ),
+        Index("ix_coupon_user", "user_id", "status"),
+        Index("ix_coupon_order", "order_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.coupon_template.id"))
+    template_version: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(32))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    stackable: Mapped[bool]
+    user_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    issued_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    order_id: Mapped[uuid.UUID | None]
+    used_at: Mapped[datetime | None]
+    issued_by: Mapped[uuid.UUID | None]
+    reason: Mapped[str | None] = mapped_column(String(200))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class FirstTimeOrder(Base):
+    """用户第一张付清的时长费订单（新客首单判断，S10a spec §3.1）。"""
+
+    __tablename__ = "first_time_order"
+    __table_args__ = (
+        UniqueConstraint("store_id", "user_id", name="uq_first_time_order_user"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+    order_id: Mapped[uuid.UUID]
+    paid_at: Mapped[datetime]

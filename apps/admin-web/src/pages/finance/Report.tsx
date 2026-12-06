@@ -50,6 +50,7 @@ export function DailyReportPage() {
           { colKey: 'seat_time_fen', title: '时长费', cell: money('seat_time_fen') },
           { colKey: 'product_fen', title: '商品', cell: money('product_fen') },
           { colKey: 'member_discount_fen', title: '会员优惠', cell: money('member_discount_fen') },
+          { colKey: 'promotion_discount_fen', title: '促销与优惠券', cell: money('promotion_discount_fen') },
           { colKey: 'wallet_discount_fen', title: '储值折扣', cell: money('wallet_discount_fen') },
           { colKey: 'adjustment_fen', title: '改价', cell: money('adjustment_fen') },
           { colKey: 'wallet_bonus_fen', title: '赠送抵扣', cell: money('wallet_bonus_fen') },

@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -91,13 +91,15 @@
 | `holiday` | store_id, day, day_type(WORKDAY/HOLIDAY), note | 唯一 (store_id, day)；覆盖“周六日为 HOLIDAY”的默认规则；按整年替换 |
 | `product_category` | store_id, name, sort, pay_timing(AT_CHECKOUT/IMMEDIATE), wallet_allowed, member_discount_allowed, wallet_discount_allowed, active, version | 点单规则按分类配置（S5c） |
 | `product` | store_id, category_id(FK), code, name, price_fen(>0), status(ON_SALE/OFF_SALE), sort, description, version | 唯一 (store_id, code)；改价只影响之后的点单 |
-| `promotion` | store_id, kind(LIMITED_DISCOUNT/PACKAGE/NEW_CUSTOMER/WALLET_PAY_DISCOUNT), config(jsonb), stackable, priority, effective_from, effective_to, status | 自动生效的优惠 |
-| `coupon_template` / `user_coupon` | kind(满减/折扣/抵扣时长), config / user_id, template_id, status(ISSUED/LOCKED/USED/EXPIRED), used_order_id | 一张券只能用一次：结账报价时锁定，订单作废时释放 |
+| `promotion` | store_id, kind(TIME_DISCOUNT/PACKAGE/NEW_CUSTOMER), name, stackable, active, config(jsonb：条件与优惠，见 `app/txn/promotions.py`), valid_from, valid_to(营业日), version, created_at/by, updated_at/by | 自动优惠（S10a）；只能停用不能删；修改时 version + 1，订单行快照记 ID 和版本。储值支付折扣仍在 MBR 设置里 |
+| `coupon_template` | store_id, kind(AMOUNT_OFF/PERCENT_OFF/HOURS), name, config(jsonb), valid_days(1~365), stackable, active, version | 券模板（S10a） |
+| `coupon` | store_id, template_id(FK), template_version, kind, name, config(快照), stackable, user_id, status(AVAILABLE/LOCKED/USED/REVOKED), issued_at, expires_at, order_id, used_at, issued_by, reason, version | 一张券只能用一次：报价时锁定（行锁 + 状态条件），订单作废时释放，付清时 USED；CHECK LOCKED ⇔ 有 order_id；过期按 expires_at 判断不改状态；索引 (user_id, status)、(order_id) |
+| `first_time_order` | store_id, user_id, order_id, paid_at | 唯一 (store_id, user_id)：用户第一张付清的时长费订单，判断新客首单（S10a） |
 | `voucher_type` | store_id, platform, name, kind(FIXED_AMOUNT/HOURS), face_fen, hours, settle_price_fen(≥0), active, version | CHECK：FIXED_AMOUNT 必须有 face_fen，HOURS 必须有 hours（S5c） |
 | `voucher_redemption` | store_id, voucher_type_id, platform, code(规范化大写), order_id, payment_id(唯一), seat_id, amount_fen, settle_price_fen(快照), status(REDEEMED/REVERSED), created_at, created_by, reversed_at | **唯一 (store_id, platform, code) WHERE status='REDEEMED'**：同一券码只能核销一次，撤销后可再用 |
 | `pending_charge` | store_id, seat_id, user_id(点单顾客，可空), product_id, name, unit_price_fen, qty(1~99), rules(jsonb，分类规则快照), status(PENDING/BILLED/CANCELLED), order_id, created_at, created_by, cancelled_at, cancelled_by, cancel_reason | 挂到结账的点单；报价时 BILLED 并写入 order_id，订单作废回 PENDING；索引 (seat_id, status)。只存 seat_id，TXN 不读 SES 的表 |
 | `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP/PRODUCT/RSV_DEPOSIT（预约押金，S7a）), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(负数行合计：会员优惠、储值折扣、改价，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, refunded_fen(CHECK 0 ≤ refunded_fen ≤ paid_fen，S5c), forfeited_at(押金没收时刻，S7a), version | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
-| `order_line` | order_id, seq, kind(正数行 SEAT_TIME/MEMBERSHIP/TOPUP；PRODUCT；DEPOSIT（S7a）；负数行 ADJUSTMENT/REDEMPTION/WALLET_DISCOUNT/MEMBER_DISCOUNT), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
+| `order_line` | order_id, seq, kind(正数行 SEAT_TIME/MEMBERSHIP/TOPUP；PRODUCT；DEPOSIT（S7a）；负数行 ADJUSTMENT/REDEMPTION/WALLET_DISCOUNT/MEMBER_DISCOUNT/PROMOTION（S10a）；COUPON（券行负数，换券时追加正数冲回行，快照 reversal_of，S10a）), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
 | `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE/WALLET/VOUCHER), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | store_id, order_id, payment_id, channel, amount_fen(>0), status(PENDING/SUCCEEDED/FAILED), line_ids(jsonb), reason, provider_refund_id, created_at, created_by, completed_at | 只追加；按支付逐笔退，同一笔支付累计退款 ≤ 支付金额（S5c） |

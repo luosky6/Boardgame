@@ -31,6 +31,7 @@ from app.txn.models import (
     LINE_ADJUSTMENT,
     LINE_MEMBER_DISCOUNT,
     LINE_PRODUCT,
+    LINE_PROMOTION,
     LINE_REDEMPTION,
     LINE_SEAT_TIME,
     LINE_WALLET_DISCOUNT,
@@ -47,6 +48,7 @@ from app.txn.models import (
     TIME_SOURCES,
     VOIDED,
     WRITTEN_OFF,
+    FirstTimeOrder,
     OrderLine,
     Payment,
     PaymentAllocation,
@@ -56,6 +58,16 @@ from app.txn.models import (
     VoucherRedemption,
 )
 from app.txn.pricing import PricingError, Segment, day_type_of, seat_fee
+from app.txn.promotions import (
+    BENEFIT,
+    Candidate,
+    Choice,
+    NewCustomerConfig,
+    Promo,
+    SeatInput,
+    choose,
+    raw_discount,
+)
 from app.txn.schemas import (
     AdjustIn,
     OfflinePaymentIn,
@@ -67,8 +79,9 @@ from app.txn.schemas import (
     SeatQuoteItem,
     VoucherRedemptionOut,
 )
-from app.txn.service import benefits
+from app.txn.service import benefits, coupons
 from app.txn.service import pricing as pricing_service
+from app.txn.service import promotions as promotion_service
 from app.txn.service.benefits import PricedSeat
 
 
@@ -180,22 +193,15 @@ async def discountable_fen(
 ) -> int:
     """可享受储值支付折扣的金额（S5b spec §4.6、S5c spec §4.4）：
 
-    - 时长费：没用卡或所用卡可叠加的玩家的（时长费 − 会员优惠）；
+    - 时长费：没用优惠或所用优惠都可叠加的玩家的（时长费 − 会员优惠 − 自动优惠 − 券）；
     - 商品：分类允许储值支付且允许储值折扣的商品净额；
     扣掉已有的储值折扣覆盖的部分，不超过储值能付的上限。
     """
     if order.source_type not in WALLET_DISCOUNT_SOURCES:
         return 0
     lines = lines if lines is not None else await _lines(session, order.id)
-    seat_amount = {x.ref_id: x.amount_fen for x in lines if x.kind == LINE_SEAT_TIME}
-    for x in lines:
-        if x.kind == LINE_REDEMPTION:
-            sid = uuid.UUID(x.snapshot["seat_id"])
-            if x.snapshot.get("stackable"):
-                seat_amount[sid] += x.amount_fen
-            else:
-                seat_amount.pop(sid, None)
-    base = sum(seat_amount.values())
+    # 用了不可叠加的优惠（会员权益、自动优惠、券）的玩家不享受储值折扣
+    base = sum(max(x.net_fen, 0) for x in coupons.seat_nets(lines).values() if x.all_stackable)
     gross = sum(
         x.amount_fen for x in lines if x.kind == LINE_PRODUCT and _wallet_discount_ok(x.snapshot)
     )
@@ -417,6 +423,41 @@ class _Line:
     snapshot: dict[str, object] = field(default_factory=dict)
 
 
+async def _returning_users(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """付清过时长费订单的用户（不是新客，S10a spec §3.1）。"""
+    rows = await session.scalars(
+        select(FirstTimeOrder.user_id).where(
+            FirstTimeOrder.store_id == current_store_id(), FirstTimeOrder.user_id.in_(user_ids)
+        )
+    )
+    return set(rows)
+
+
+def _choose_discounts(
+    seat: benefits.PricedSeat,
+    red: benefits.Redemption | None,
+    promos: list[Promo],
+    returning: set[uuid.UUID],
+) -> Choice:
+    """一个玩家的优惠：会员权益 + 自动优惠，互斥或叠加取更便宜的（S10a spec §3.2）。"""
+    cands: list[Candidate] = []
+    if red is not None:
+        cands.append(Candidate(BENEFIT, red.amount_fen, bool(red.snapshot.get("stackable")), red))
+    si = SeatInput(
+        fee=seat.fee,
+        day_type=seat.day_type,
+        business_day=seat.business_day,
+        type_ids=seat.type_ids,
+        new_customer=seat.user_id is not None and seat.user_id not in returning,
+    )
+    for promo in promos:
+        amount = raw_discount(promo, si)
+        if amount > 0:
+            fixed = isinstance(promo.config, NewCustomerConfig) and promo.config.mode == "AMOUNT"
+            cands.append(Candidate(promo.kind, amount, promo.stackable, promo, fixed))
+    return choose(seat.fee.amount_fen, cands)
+
+
 async def _seat_lines(
     session: AsyncSession,
     items: list[SeatQuoteItem],
@@ -424,7 +465,7 @@ async def _seat_lines(
     with_benefits: bool,
     payer_user_id: uuid.UUID | None,
 ) -> tuple[list[_Line], list[str]]:
-    """时长费行；享受会员权益时每个用了卡的玩家后面跟一行 REDEMPTION。"""
+    """时长费行；每个玩家后面跟用上的优惠：会员权益 REDEMPTION、自动优惠 PROMOTION（S10a）。"""
     type_cache: dict[uuid.UUID, str] = {}
     priced = [await _price_item(session, it, type_cache) for it in items]
     reds = (
@@ -434,8 +475,20 @@ async def _seat_lines(
         if with_benefits
         else [None] * len(priced)
     )
+    promos = (
+        await promotion_service.active_promotions(
+            session,
+            min(p.seat.business_day for p in priced),
+            max(p.seat.business_day for p in priced),
+        )
+        if with_benefits and priced
+        else []
+    )
+    users = [p.seat.user_id for p in priced if p.seat.user_id is not None]
+    returning = await _returning_users(session, users) if promos and users else set()
     lines: list[_Line] = []
     for it, p, red in zip(items, priced, reds, strict=True):
+        p.snapshot["user_id"] = str(it.user_id) if it.user_id else None
         lines.append(
             _Line(
                 LINE_SEAT_TIME,
@@ -447,16 +500,42 @@ async def _seat_lines(
                 p.snapshot,
             )
         )
-        if red is not None:
+        choice = _choose_discounts(p.seat, red, promos, returning)
+        for cand, amount in zip(choice.items, choice.amounts, strict=True):
+            if isinstance(cand.ref, benefits.Redemption):
+                r = cand.ref
+                lines.append(
+                    _Line(
+                        LINE_REDEMPTION,
+                        -amount,
+                        r.description,
+                        "MEMBERSHIP",
+                        uuid.UUID(str(r.snapshot["membership_id"])),
+                        None,
+                        r.snapshot,
+                    )
+                )
+                continue
+            promo = cand.ref
+            assert isinstance(promo, Promo)
             lines.append(
                 _Line(
-                    LINE_REDEMPTION,
-                    -red.amount_fen,
-                    red.description,
-                    "MEMBERSHIP",
-                    uuid.UUID(str(red.snapshot["membership_id"])),
+                    LINE_PROMOTION,
+                    -amount,
+                    f"{it.label} {promo.name}",
+                    "PROMOTION",
+                    uuid.UUID(promo.id),
                     None,
-                    red.snapshot,
+                    {
+                        "promotion_id": promo.id,
+                        "version": promo.version,
+                        "kind": promo.kind,
+                        "name": promo.name,
+                        "stackable": promo.stackable,
+                        "seat_id": str(it.seat_id),
+                        "business_day": p.seat.business_day.isoformat(),
+                        "raw_fen": cand.amount_fen,
+                    },
                 )
             )
     return lines, sorted({str(p.version_id) for p in priced})
@@ -734,6 +813,8 @@ async def quote(
         expires_at=clock.now() + timedelta(minutes=store.quote_hold_minutes),
         payer_user_id=payer_user_id,
     )
+    if payer_user_id is not None:
+        await coupons.lock_best(session, order, payer_user_id, actor=actor)
     if order.total_fen == 0:
         await _mark_paid(session, order, actor=actor)
     return await order_out(session, order)
@@ -751,6 +832,7 @@ async def void_order(
     order.status = VOIDED
     order.voided_at = clock.now()
     order.version += 1
+    await coupons.release(session, order.id)
     # 取消结账时点单保留（billing-rules §5）：回到待结账
     await session.execute(
         update(PendingCharge)
@@ -824,6 +906,9 @@ async def _mark_paid(session: AsyncSession, order: SalesOrder, *, actor: Princip
         actor=actor,
     )
     await benefits.on_paid(session, order, actor=actor)
+
+
+mark_paid = _mark_paid  # 换券后合计为 0 时直接付清（pay.apply_coupon）
 
 
 async def apply_payment(

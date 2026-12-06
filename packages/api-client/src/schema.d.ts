@@ -2817,6 +2817,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/admin/coupon-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Coupon Templates */
+        get: operations["list_coupon_templates_api_v1_txn_admin_coupon_templates_get"];
+        put?: never;
+        /** Create Coupon Template */
+        post: operations["create_coupon_template_api_v1_txn_admin_coupon_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/coupon-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Coupon Template */
+        put: operations["update_coupon_template_api_v1_txn_admin_coupon_templates__template_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Coupons */
+        get: operations["list_coupons_api_v1_txn_admin_coupons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/coupons/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue Coupons */
+        post: operations["issue_coupons_api_v1_txn_admin_coupons_issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/coupons/{coupon_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Coupon */
+        post: operations["revoke_coupon_api_v1_txn_admin_coupons__coupon_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/admin/product-categories": {
         parameters: {
             query?: never;
@@ -2880,6 +2966,41 @@ export interface paths {
         get?: never;
         /** Update Product */
         put: operations["update_product_api_v1_txn_admin_products__product_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Promotions */
+        get: operations["list_promotions_api_v1_txn_admin_promotions_get"];
+        put?: never;
+        /** Create Promotion */
+        post: operations["create_promotion_api_v1_txn_admin_promotions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/admin/promotions/{promotion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Promotion */
+        put: operations["update_promotion_api_v1_txn_admin_promotions__promotion_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2990,6 +3111,26 @@ export interface paths {
         get: operations["list_holidays_api_v1_txn_holidays_get"];
         /** Replace Holidays */
         put: operations["replace_holidays_api_v1_txn_holidays_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/me/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Coupons
+         * @description C-16：我的优惠券（不含作废的）。
+         */
+        get: operations["my_coupons_api_v1_txn_me_coupons_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3248,6 +3389,26 @@ export interface paths {
         get: operations["pay_view_api_v1_txn_pay__pay_code__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/txn/pay/{pay_code}/coupon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Coupon
+         * @description C-07：换券 / 不用券（S10a spec §4.2）。
+         */
+        post: operations["pay_coupon_api_v1_txn_pay__pay_code__coupon_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3617,6 +3778,59 @@ export interface components {
             rate_pct?: number | null;
             /** Reason */
             reason: string;
+        };
+        /** AdminCouponOut */
+        AdminCouponOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Expired
+             * @default false
+             */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Stackable */
+            stackable: boolean;
+            /** Status */
+            status: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Used At */
+            used_at: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** AnalyticsOut */
         AnalyticsOut: {
@@ -4618,6 +4832,152 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** CouponApplyIn */
+        CouponApplyIn: {
+            /** Coupon Id */
+            coupon_id?: string | null;
+        };
+        /** CouponIssueIn */
+        CouponIssueIn: {
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** User Code */
+            user_code: string;
+        };
+        /** CouponOut */
+        CouponOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Expired
+             * @default false
+             */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Stackable */
+            stackable: boolean;
+            /** Status */
+            status: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Used At */
+            used_at: string | null;
+        };
+        /** CouponTemplateIn */
+        CouponTemplateIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "AMOUNT_OFF" | "PERCENT_OFF" | "HOURS";
+            /** Name */
+            name: string;
+            /**
+             * Stackable
+             * @default false
+             */
+            stackable: boolean;
+            /** Valid Days */
+            valid_days: number;
+        };
+        /** CouponTemplateOut */
+        CouponTemplateOut: {
+            /** Active */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Stackable */
+            stackable: boolean;
+            /** Valid Days */
+            valid_days: number;
+            /** Version */
+            version: number;
+        };
+        /** CouponTemplateUpdate */
+        CouponTemplateUpdate: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "AMOUNT_OFF" | "PERCENT_OFF" | "HOURS";
+            /** Name */
+            name: string;
+            /**
+             * Stackable
+             * @default false
+             */
+            stackable: boolean;
+            /** Valid Days */
+            valid_days: number;
+            /** Version */
+            version: number;
+        };
         /** CurvePoint */
         CurvePoint: {
             /**
@@ -4707,6 +5067,11 @@ export interface components {
              * @default 0
              */
             product_fen: number;
+            /**
+             * Promotion Discount Fen
+             * @default 0
+             */
+            promotion_discount_fen: number;
             /**
              * Refund Fen
              * @default 0
@@ -6052,6 +6417,30 @@ export interface components {
             status_at: string;
             title: components["schemas"]["app__rsv__schemas__TitleRef"] | null;
         };
+        /**
+         * PayCouponOption
+         * @description 支付页可选的券：在这张订单上能减多少（0 = 用不了）。
+         */
+        PayCouponOption: {
+            /** Current */
+            current: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Off Fen */
+            off_fen: number;
+        };
         /** PayInitOut */
         PayInitOut: {
             /** Amount Fen */
@@ -6082,6 +6471,13 @@ export interface components {
         PayOrderOut: {
             /** Code */
             code: string;
+            /**
+             * Coupon Changeable
+             * @default false
+             */
+            coupon_changeable: boolean;
+            /** Coupons */
+            coupons?: components["schemas"]["PayCouponOption"][];
             /** Due Fen */
             due_fen: number;
             /** Expired */
@@ -6459,6 +6855,98 @@ export interface components {
              * @enum {string}
              */
             status: "ON_SALE" | "OFF_SALE";
+            /** Version */
+            version: number;
+        };
+        /**
+         * PromotionIn
+         * @description config 按种类校验（txn/promotions.py 的各 Config 模型）。
+         */
+        PromotionIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TIME_DISCOUNT" | "PACKAGE" | "NEW_CUSTOMER";
+            /** Name */
+            name: string;
+            /**
+             * Stackable
+             * @default false
+             */
+            stackable: boolean;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+        };
+        /** PromotionOut */
+        PromotionOut: {
+            /** Active */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Stackable */
+            stackable: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Version */
+            version: number;
+        };
+        /** PromotionUpdate */
+        PromotionUpdate: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TIME_DISCOUNT" | "PACKAGE" | "NEW_CUSTOMER";
+            /** Name */
+            name: string;
+            /**
+             * Stackable
+             * @default false
+             */
+            stackable: boolean;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
             /** Version */
             version: number;
         };
@@ -8610,6 +9098,11 @@ export interface components {
         };
         /** _CancelIn */
         _CancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** _RevokeIn */
+        _RevokeIn: {
             /** Reason */
             reason: string;
         };
@@ -14173,6 +14666,202 @@ export interface operations {
             };
         };
     };
+    list_coupon_templates_api_v1_txn_admin_coupon_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponTemplateOut"][];
+                };
+            };
+        };
+    };
+    create_coupon_template_api_v1_txn_admin_coupon_templates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_coupon_template_api_v1_txn_admin_coupon_templates__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_coupons_api_v1_txn_admin_coupons_get: {
+        parameters: {
+            query?: {
+                user_code?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_coupons_api_v1_txn_admin_coupons_issue_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponIssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_coupon_api_v1_txn_admin_coupons__coupon_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                coupon_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["_RevokeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories_api_v1_txn_admin_product_categories_get: {
         parameters: {
             query?: never;
@@ -14344,6 +15033,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_promotions_api_v1_txn_admin_promotions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"][];
+                };
+            };
+        };
+    };
+    create_promotion_api_v1_txn_admin_promotions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_promotion_api_v1_txn_admin_promotions__promotion_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
                 };
             };
             /** @description Validation Error */
@@ -14601,6 +15382,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_coupons_api_v1_txn_me_coupons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponOut"][];
                 };
             };
         };
@@ -15069,6 +15870,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_coupon_api_v1_txn_pay__pay_code__coupon_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                pay_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponApplyIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
