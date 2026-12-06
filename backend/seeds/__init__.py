@@ -24,7 +24,7 @@ from app.ops import service as ops
 from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
-from app.str.schemas import ShelfIn, TableIn, TableTypeIn
+from app.str.schemas import LayoutElementIn, LayoutIn, ShelfIn, TableIn, TableTypeIn
 from app.txn import service as txn
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import CatalogProductIn, CategoryIn, PricingVersionIn, PublishIn, VoucherTypeIn
@@ -110,6 +110,48 @@ async def seed_str(session: AsyncSession) -> list[str]:
                     session, ShelfIn(code=code, parent_id=shelves[rack_code].id), actor=SEED_ACTOR
                 )
                 created.append(f"shelf:{code}")
+
+    # 演示地图（S10b）：只在从没保存过地图时写入
+    if (await store.get_layout(session)).version == 0:
+        ids = {t.code: t.id for t in await store.list_tables(session)}
+        els = [
+            LayoutElementIn(kind="WALL", x=0, y=0, w=40, h=1),
+            LayoutElementIn(kind="WALL", x=0, y=23, w=40, h=1),
+            LayoutElementIn(kind="WALL", x=0, y=1, w=1, h=22),
+            LayoutElementIn(kind="WALL", x=39, y=1, w=1, h=22),
+            LayoutElementIn(kind="DOOR", label="入口", x=17, y=22, w=6, h=1),
+            LayoutElementIn(kind="LABEL", label="前台", x=26, y=19, w=6, h=2),
+        ]
+        for i in range(6):
+            els.append(
+                LayoutElementIn(
+                    kind="TABLE",
+                    ref_id=ids[f"T{i + 1:03d}"],
+                    x=3 + 7 * (i % 3),
+                    y=3 + 6 * (i // 3),
+                    w=5,
+                    h=3,
+                )
+            )
+        for i in range(2):
+            els.append(
+                LayoutElementIn(
+                    kind="TABLE", ref_id=ids[f"T{i + 7:03d}"], x=3 + 10 * i, y=15, w=8, h=4
+                )
+            )
+        for r in range(4):
+            els.append(
+                LayoutElementIn(
+                    kind="SHELF",
+                    ref_id=shelves[f"R{r + 1:03d}"].id,
+                    x=26 + 5 * (r % 2),
+                    y=3 + 7 * (r // 2),
+                    w=2,
+                    h=6,
+                )
+            )
+        await store.save_layout(session, LayoutIn(version=0, elements=els), actor=SEED_ACTOR)
+        created.append("layout")
     return created
 
 

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, DateRangePicker, MessagePlugin, Radio, Space, Table, Typography } from 'tdesign-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { Button, Card, DateRangePicker, Descriptions, Dialog, Input, MessagePlugin, Radio, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { fmtTime } from '../common'
@@ -104,11 +106,125 @@ function Backups() {
   )
 }
 
-/** M-13 系统：数据导出、备份。 */
+/** 系统状态（S10b，PLT-04）：运行环境、适配器、迁移版本、定时任务、事件投递积压；可把失败事件重新投递。 */
+function Status() {
+  const qc = useQueryClient()
+  const { data, error, refetch, isFetching } = useQuery({ queryKey: ['plt-system'], queryFn: () => unwrap(api.GET('/api/v1/plt/system')), refetchInterval: 60_000 })
+  const [retrying, setRetrying] = useState(false)
+  const [reason, setReason] = useState('')
+  const retry = async () => {
+    try {
+      const out = await unwrap(api.POST('/api/v1/plt/system/events/retry', { body: { reason } }))
+      MessagePlugin.success(`已重新投递 ${out.events} 条`)
+      setRetrying(false)
+      setReason('')
+      qc.invalidateQueries({ queryKey: ['plt-system'] })
+    } catch (e) {
+      MessagePlugin.error(errorText(e))
+    }
+  }
+  return (
+    <Card
+      title='系统状态'
+      bordered
+      actions={
+        <Button size='small' variant='outline' loading={isFetching} onClick={() => refetch()}>
+          刷新
+        </Button>
+      }
+    >
+      {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
+      {data && (
+        <Space direction='vertical' style={{ width: '100%' }}>
+          <Descriptions
+            column={3}
+            items={[
+              { label: '运行环境', content: data.app_env },
+              { label: '数据库迁移', content: data.migration ?? '—' },
+              { label: '服务器时间', content: fmtTime(data.server_time) },
+              ...data.adapters.map((a) => ({
+                label: a.label,
+                content: (
+                  <Tag theme={a.impl === 'mock' ? 'warning' : 'success'} variant='light'>
+                    {a.impl === 'mock' ? '模拟实现' : a.impl}
+                  </Tag>
+                )
+              }))
+            ]}
+          />
+          <Space align='center'>
+            <Typography.Text>
+              事件投递：待投递 {data.outbox.pending} 条
+              {data.outbox.oldest_pending_at ? `（最早 ${fmtTime(data.outbox.oldest_pending_at)}）` : ''}，已放弃 {data.outbox.failed} 条
+            </Typography.Text>
+            {data.outbox.failed > 0 && (
+              <Button size='small' theme='warning' variant='outline' onClick={() => setRetrying(true)}>
+                重新投递已放弃的事件
+              </Button>
+            )}
+          </Space>
+          <Table
+            rowKey='name'
+            size='small'
+            data={data.jobs}
+            columns={[
+              { colKey: 'name', title: '定时任务' },
+              { colKey: 'every_seconds', title: '周期', width: 100, cell: ({ row }) => (row.every_seconds ? (row.every_seconds >= 3600 ? `${row.every_seconds / 3600} 小时` : `${row.every_seconds / 60} 分钟`) : '已停用') },
+              { colKey: 'last_started_at', title: '上次开始', width: 190, cell: ({ row }) => (row.last_started_at ? fmtTime(row.last_started_at) : '未运行') },
+              { colKey: 'last_finished_at', title: '上次结束', width: 190, cell: ({ row }) => (row.last_finished_at ? fmtTime(row.last_finished_at) : '—') },
+              {
+                colKey: 'failed',
+                title: '结果',
+                width: 90,
+                cell: ({ row }) =>
+                  row.failed ? (
+                    <Tag theme='danger' variant='light'>
+                      报错
+                    </Tag>
+                  ) : row.last_finished_at ? (
+                    <Tag theme='success' variant='light'>
+                      正常
+                    </Tag>
+                  ) : (
+                    '—'
+                  )
+              }
+            ]}
+          />
+          <Typography.Text theme='secondary'>错误详情只在服务器日志里查看（不在页面上显示，避免泄露数据）。</Typography.Text>
+        </Space>
+      )}
+      <Dialog header='重新投递已放弃的事件' visible={retrying} onClose={() => setRetrying(false)} onConfirm={retry} confirmBtn={{ content: '重新投递', disabled: !reason.trim() }}>
+        <Space direction='vertical' style={{ width: '100%' }}>
+          <Typography.Text>已经成功的订阅者不会重复执行。请先确认导致失败的问题已经修好。</Typography.Text>
+          <Input placeholder='原因（必填，记入审计）' maxlength={200} value={reason} onChange={(v) => setReason(String(v))} />
+        </Space>
+      </Dialog>
+    </Card>
+  )
+}
+
+/** 各项设置的入口：设置仍在所属页面（S10b §6）。 */
+function SettingLinks() {
+  return (
+    <Card title='设置入口' bordered>
+      <Space>
+        <Link to='/store'>门店信息、营业时间、地图（M-04）</Link>
+        <Link to='/rules'>价格、会员、活动与规则（M-06）</Link>
+        <Link to='/data-quality'>数据质量阈值（M-11）</Link>
+        <Link to='/staff'>员工与权限（M-09）</Link>
+      </Space>
+    </Card>
+  )
+}
+
+/** M-13 系统：系统状态、设置入口、数据导出、备份。 */
 export function SystemPage() {
   const { can } = useSession()
   return (
     <Space direction='vertical' style={{ width: '100%' }}>
+      {can('plt.config.manage') && <Status />}
+      <SettingLinks />
       {can('dat.export') ? <Exports /> : <Card bordered>没有数据导出权限</Card>}
       {can('dat.export') && <Backups />}
     </Space>

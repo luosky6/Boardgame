@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AdapterOut": {
+        "properties": {
+          "impl": {
+            "title": "Impl",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "impl"
+        ],
+        "title": "AdapterOut",
+        "type": "object"
+      },
       "AdjustIn": {
         "description": "改价。\n\nDISCOUNT 按整数百分比打折（90 = 9 折）；ROUND_OFF 抹零（减去 amount_fen）；\nWAIVE 免单（减免全部未付）。",
         "properties": {
@@ -3593,6 +3616,165 @@
         "title": "ExceptionOut",
         "type": "object"
       },
+      "FloorOut": {
+        "properties": {
+          "cols": {
+            "title": "Cols",
+            "type": "integer"
+          },
+          "elements": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "free": {
+            "title": "Free",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "store": {
+            "$ref": "#/components/schemas/FloorStore"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/FloorTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "store",
+          "free",
+          "total",
+          "tables",
+          "cols",
+          "rows",
+          "elements"
+        ],
+        "title": "FloorOut",
+        "type": "object"
+      },
+      "FloorStore": {
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open_now": {
+            "title": "Open Now",
+            "type": "boolean"
+          },
+          "open_today": {
+            "title": "Open Today",
+            "type": "boolean"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          }
+        },
+        "required": [
+          "name",
+          "open_today",
+          "opens_at",
+          "closes_at",
+          "open_now"
+        ],
+        "title": "FloorStore",
+        "type": "object"
+      },
+      "FloorTable": {
+        "description": "一张桌的公开状态：不含任何玩家信息（privacy.md）。",
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "games": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "short_code": {
+            "title": "Short Code",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "FREE",
+              "BUSY",
+              "HELD",
+              "OFF"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "short_code",
+          "name",
+          "capacity",
+          "status",
+          "games"
+        ],
+        "title": "FloorTable",
+        "type": "object"
+      },
       "Games": {
         "properties": {
           "available_copies": {
@@ -4317,6 +4499,266 @@
           "expires_at"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "JobOut": {
+        "properties": {
+          "every_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every Seconds"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "last_finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Finished At"
+          },
+          "last_started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Started At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "every_seconds",
+          "last_started_at",
+          "last_finished_at",
+          "failed"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "LayoutElementIn": {
+        "properties": {
+          "h": {
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "H",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "TABLE",
+              "SHELF",
+              "WALL",
+              "DOOR",
+              "LABEL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          },
+          "w": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "W",
+            "type": "integer"
+          },
+          "x": {
+            "exclusiveMaximum": 40.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "exclusiveMaximum": 24.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "LayoutElementIn",
+        "type": "object"
+      },
+      "LayoutElementOut": {
+        "properties": {
+          "h": {
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "H",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TABLE",
+              "SHELF",
+              "WALL",
+              "DOOR",
+              "LABEL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          },
+          "w": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "W",
+            "type": "integer"
+          },
+          "x": {
+            "exclusiveMaximum": 40.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "exclusiveMaximum": 24.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "w",
+          "h",
+          "id"
+        ],
+        "title": "LayoutElementOut",
+        "type": "object"
+      },
+      "LayoutIn": {
+        "properties": {
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutElementIn"
+            },
+            "maxItems": 200,
+            "title": "Elements",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "elements"
+        ],
+        "title": "LayoutIn",
+        "type": "object"
+      },
+      "LayoutOut": {
+        "description": "门店地图（任何人可读：只有几何、桌位与货架 ID 和文字，不含人）。",
+        "properties": {
+          "cols": {
+            "default": 40,
+            "title": "Cols",
+            "type": "integer"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutElementOut"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "rows": {
+            "default": 24,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "elements"
+        ],
+        "title": "LayoutOut",
         "type": "object"
       },
       "LedgerOut": {
@@ -5951,6 +6393,37 @@
           "server_time"
         ],
         "title": "OrderOut",
+        "type": "object"
+      },
+      "OutboxOut": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "oldest_pending_at",
+          "failed"
+        ],
+        "title": "OutboxOut",
         "type": "object"
       },
       "Overtime": {
@@ -9317,6 +9790,34 @@
         "title": "ReshelveOut",
         "type": "object"
       },
+      "RetryIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RetryIn",
+        "type": "object"
+      },
+      "RetryOut": {
+        "properties": {
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "RetryOut",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "code": {
@@ -10752,6 +11253,57 @@
         "title": "SwapIn",
         "type": "object"
       },
+      "SystemOut": {
+        "properties": {
+          "adapters": {
+            "items": {
+              "$ref": "#/components/schemas/AdapterOut"
+            },
+            "title": "Adapters",
+            "type": "array"
+          },
+          "app_env": {
+            "title": "App Env",
+            "type": "string"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobOut"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "migration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration"
+          },
+          "outbox": {
+            "$ref": "#/components/schemas/OutboxOut"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_env",
+          "server_time",
+          "migration",
+          "adapters",
+          "jobs",
+          "outbox"
+        ],
+        "title": "SystemOut",
+        "type": "object"
+      },
       "TableEntryOut": {
         "description": "C-05 桌位页：公开信息；登录后再带自己的玩家和本桌访客列表。",
         "properties": {
@@ -11718,6 +12270,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "in_wishlist": {
+            "default": false,
+            "title": "In Wishlist",
+            "type": "boolean"
           },
           "kind": {
             "enum": [
@@ -13090,6 +13647,41 @@
           }
         },
         "title": "WeeklyHours",
+        "type": "object"
+      },
+      "WishOut": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "code",
+          "available",
+          "added_at"
+        ],
+        "title": "WishOut",
         "type": "object"
       },
       "WorkReport": {
@@ -14898,6 +15490,28 @@
         ]
       }
     },
+    "/api/v1/gam/floor": {
+      "get": {
+        "description": "在店状态（C-01、M-01）：门店营业状态、空桌数、地图、每张桌的状态和在桌桌游；不含人。",
+        "operationId": "floor_api_v1_gam_floor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Floor",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/imports": {
       "post": {
         "description": "整批导入：有任何错误则整批不导入（400 GAM_IMPORT_INVALID，details.errors 逐行列出）。",
@@ -15093,6 +15707,103 @@
           }
         },
         "summary": "My Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/wishlist": {
+      "get": {
+        "description": "我的想玩清单（C-04），含每款的在架盒数。",
+        "operationId": "my_wishlist_api_v1_gam_me_wishlist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WishOut"
+                  },
+                  "title": "Response My Wishlist Api V1 Gam Me Wishlist Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Wishlist",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/wishlist/{title_id}": {
+      "delete": {
+        "operationId": "remove_wish_api_v1_gam_me_wishlist__title_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Wish",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "description": "加入想玩清单（已在清单里时什么也不做）。",
+        "operationId": "add_wish_api_v1_gam_me_wishlist__title_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Wish",
         "tags": [
           "gam"
         ]
@@ -15461,7 +16172,7 @@
     },
     "/api/v1/gam/titles/{title_id}": {
       "get": {
-        "description": "作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数。",
+        "description": "作品详情（C-03）：基础信息、扩展、版本与关系、在架盒数；登录时含是否在想玩清单。",
         "operationId": "get_title_api_v1_gam_titles__title_id__get",
         "parameters": [
           {
@@ -19581,6 +20292,139 @@
         ]
       }
     },
+    "/api/v1/plt/audit/export": {
+      "get": {
+        "description": "审计日志导出 CSV（最多 5000 行，不含变更内容；导出本身记审计）。",
+        "operationId": "audit_export_api_v1_plt_audit_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "actor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action_prefix",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action Prefix"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {},
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Export",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
     "/api/v1/plt/notifications": {
       "get": {
         "description": "店员站内通知（最近 7 天、最多 50 条），新的在前。",
@@ -19679,6 +20523,70 @@
           }
         },
         "summary": "Stream",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/system": {
+      "get": {
+        "description": "运行环境、适配器、迁移版本、定时任务、事件投递积压。",
+        "operationId": "system_status_api_v1_plt_system_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "System Status",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/system/events/retry": {
+      "post": {
+        "description": "把已放弃（FAILED）的事件全部重新投递（天然幂等：再次执行只处理新的失败）。",
+        "operationId": "retry_events_api_v1_plt_system_events_retry_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Events",
         "tags": [
           "plt"
         ]
@@ -21843,6 +22751,87 @@
         "summary": "Bind Self",
         "tags": [
           "ses"
+        ]
+      }
+    },
+    "/api/v1/str/layout": {
+      "get": {
+        "description": "门店地图（公开：只有几何和桌位、货架 ID，不含人）。",
+        "operationId": "get_layout_api_v1_str_layout_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Layout",
+        "tags": [
+          "str"
+        ]
+      },
+      "put": {
+        "description": "整张地图替换保存（版本不一致报冲突）。",
+        "operationId": "save_layout_api_v1_str_layout_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Layout",
+        "tags": [
+          "str"
         ]
       }
     },

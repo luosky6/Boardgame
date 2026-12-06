@@ -18,6 +18,7 @@ import {
 import { api, unwrap, type Schemas } from '../api'
 import { Qr, qrDataUrl } from '../components/Qr'
 import { useWrite } from './common'
+import { LayoutEditor } from './store/LayoutEditor'
 
 type Store = Schemas['StoreOut']
 type Table = Schemas['TableOut']
@@ -38,7 +39,7 @@ const DAYS: [Day, string][] = [
 ]
 const hm = (t: string) => t.slice(0, 5)
 
-/** M-04 门店（STR-01~04）：门店信息与营业时间、桌型、桌位与标签、货架。地图编辑器在 S10。 */
+/** M-04 门店（STR-01~05）：门店信息与营业时间、桌型、桌位与标签、货架、地图编辑器（S10b）。 */
 export function StorePage() {
   return (
     <Card title='M-04 门店'>
@@ -54,6 +55,9 @@ export function StorePage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='shelves' label='货架'>
           <Shelves />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='layout' label='地图编辑器' destroyOnHide>
+          <LayoutEditor />
         </Tabs.TabPanel>
       </Tabs>
     </Card>

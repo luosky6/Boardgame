@@ -128,3 +128,38 @@ class TablePublic(BaseModel):
     table_type_name: str
     capacity: int
     service_status: str
+
+
+LAYOUT_COLS = 40
+LAYOUT_ROWS = 24
+LAYOUT_MAX_ELEMENTS = 200
+
+
+class LayoutElementIn(BaseModel):
+    kind: Literal["TABLE", "SHELF", "WALL", "DOOR", "LABEL"]
+    ref_id: uuid.UUID | None = None
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
+    x: Annotated[int, Field(ge=0, lt=LAYOUT_COLS)]
+    y: Annotated[int, Field(ge=0, lt=LAYOUT_ROWS)]
+    w: Annotated[int, Field(ge=1, le=LAYOUT_COLS)]
+    h: Annotated[int, Field(ge=1, le=LAYOUT_ROWS)]
+
+
+class LayoutElementOut(LayoutElementIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+
+
+class LayoutIn(BaseModel):
+    version: int
+    elements: Annotated[list[LayoutElementIn], Field(max_length=LAYOUT_MAX_ELEMENTS)]
+
+
+class LayoutOut(BaseModel):
+    """门店地图（任何人可读：只有几何、桌位与货架 ID 和文字，不含人）。"""
+
+    cols: int = LAYOUT_COLS
+    rows: int = LAYOUT_ROWS
+    version: int
+    elements: list[LayoutElementOut]

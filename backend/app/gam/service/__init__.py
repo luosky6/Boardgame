@@ -26,6 +26,7 @@ from app.gam.service.copies import (
     revoke_tag,
     update_copy,
 )
+from app.gam.service.floor import floor
 from app.gam.service.importer import preview, run_import, template
 from app.gam.service.placements import (
     list_placements,
@@ -50,6 +51,7 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "floor",
     "PlacementRow",
     "placement_export_rows",
     "TitleProfile",

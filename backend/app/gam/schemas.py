@@ -138,6 +138,7 @@ class TitleDetail(TitleBrief):
     expansions: list[TitleRef]
     editions: list[EditionOut]
     relations: list[RelationOut]
+    in_wishlist: bool = False  # 当前顾客是否已加入想玩清单（S10b）
 
 
 # ---------- 版本与关系 ----------
@@ -402,3 +403,47 @@ class ImportReport(BaseModel):
 
 class ImportResult(ImportReport):
     batch_id: uuid.UUID
+
+
+# ---------- 在店状态（S10b，GAM-12 / STR-05） ----------
+
+
+class FloorStore(BaseModel):
+    name: str
+    open_today: bool
+    opens_at: datetime | None  # 今天（营业日）的开门、打烊时刻（UTC）
+    closes_at: datetime | None
+    open_now: bool
+
+
+class FloorTable(BaseModel):
+    """一张桌的公开状态：不含任何玩家信息（privacy.md）。"""
+
+    id: uuid.UUID
+    code: str
+    short_code: str
+    name: str | None
+    capacity: int
+    status: Literal["FREE", "BUSY", "HELD", "OFF"]
+    games: list[str]
+
+
+class FloorOut(BaseModel):
+    store: FloorStore
+    free: int
+    total: int  # 可用桌数（停用的不算）
+    tables: list[FloorTable]
+    cols: int
+    rows: int
+    elements: list[dict[str, object]]  # 同 STR 地图元素
+
+
+# ---------- 想玩清单（S10b，GAM-12） ----------
+
+
+class WishOut(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    code: str
+    available: int  # 在架盒数
+    added_at: datetime
