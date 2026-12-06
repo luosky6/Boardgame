@@ -51,6 +51,31 @@
         "title": "AdjustIn",
         "type": "object"
       },
+      "Arrivals": {
+        "description": "S-02 关联用：今天待到店的预约、今天已成团的拼团。",
+        "properties": {
+          "parties": {
+            "items": {
+              "$ref": "#/components/schemas/PartyOut"
+            },
+            "title": "Parties",
+            "type": "array"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationOut"
+            },
+            "title": "Reservations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reservations",
+          "parties"
+        ],
+        "title": "Arrivals",
+        "type": "object"
+      },
       "AssetTagIssueIn": {
         "properties": {
           "epc": {
@@ -3983,6 +4008,275 @@
         "title": "Overtime",
         "type": "object"
       },
+      "PartyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "beginner_friendly": {
+            "default": false,
+            "title": "Beginner Friendly",
+            "type": "boolean"
+          },
+          "experience": {
+            "default": "ANY",
+            "enum": [
+              "ANY",
+              "PLAYED",
+              "EXPERT"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "max_size": {
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Max Size",
+            "type": "integer"
+          },
+          "min_size": {
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Min Size",
+            "type": "integer"
+          },
+          "minutes": {
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Id"
+          }
+        },
+        "required": [
+          "start_at",
+          "minutes",
+          "min_size",
+          "max_size"
+        ],
+        "title": "PartyIn",
+        "type": "object"
+      },
+      "PartyMemberOut": {
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "boolean"
+          },
+          "nickname": {
+            "title": "Nickname",
+            "type": "string"
+          },
+          "organizer": {
+            "title": "Organizer",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nickname",
+          "organizer",
+          "me"
+        ],
+        "title": "PartyMemberOut",
+        "type": "object"
+      },
+      "PartyOut": {
+        "properties": {
+          "beginner_friendly": {
+            "title": "Beginner Friendly",
+            "type": "boolean"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "experience": {
+            "enum": [
+              "ANY",
+              "PLAYED",
+              "EXPERT"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "max_size": {
+            "title": "Max Size",
+            "type": "integer"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "members": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PartyMemberOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
+          "min_size": {
+            "title": "Min Size",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "organizer": {
+            "title": "Organizer",
+            "type": "boolean"
+          },
+          "organizer_nickname": {
+            "title": "Organizer Nickname",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CONFIRMED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_at": {
+            "format": "date-time",
+            "title": "Status At",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__rsv__schemas__TitleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start_at",
+          "end_at",
+          "minutes",
+          "min_size",
+          "max_size",
+          "member_count",
+          "full",
+          "experience",
+          "beginner_friendly",
+          "intro",
+          "organizer_nickname",
+          "deadline_at",
+          "status",
+          "cancel_reason",
+          "cancelled_by",
+          "joined",
+          "organizer",
+          "status_at",
+          "created_at"
+        ],
+        "title": "PartyOut",
+        "type": "object"
+      },
       "PayInitOut": {
         "properties": {
           "amount_fen": {
@@ -5520,6 +5814,18 @@
             "title": "Identity Codes",
             "type": "array"
           },
+          "party_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
           "reservation_id": {
             "anyOf": [
               {
@@ -6241,6 +6547,27 @@
             "maximum": 720.0,
             "minimum": 5.0,
             "title": "No Show Minutes",
+            "type": "integer"
+          },
+          "party_deadline_minutes": {
+            "default": 120,
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Party Deadline Minutes",
+            "type": "integer"
+          },
+          "party_max_active_per_user": {
+            "default": 2,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Party Max Active Per User",
+            "type": "integer"
+          },
+          "party_max_size": {
+            "default": 12,
+            "maximum": 50.0,
+            "minimum": 2.0,
+            "title": "Party Max Size",
             "type": "integer"
           },
           "schema_version": {
@@ -13260,18 +13587,14 @@
     },
     "/api/v1/rsv/arrivals": {
       "get": {
-        "description": "今天待到店的预约（S-02 关联用）。",
+        "description": "今天待到店的预约、今天已成团的拼团（S-02 关联用）。",
         "operationId": "arrivals_api_v1_rsv_arrivals_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ReservationOut"
-                  },
-                  "title": "Response Arrivals Api V1 Rsv Arrivals Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/Arrivals"
                 }
               }
             },
@@ -13279,6 +13602,31 @@
           }
         },
         "summary": "Arrivals",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/me/parties": {
+      "get": {
+        "operationId": "my_parties_api_v1_rsv_me_parties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartyOut"
+                  },
+                  "title": "Response My Parties Api V1 Rsv Me Parties Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Parties",
         "tags": [
           "rsv"
         ]
@@ -13304,6 +13652,395 @@
           }
         },
         "summary": "Mine",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/parties": {
+      "get": {
+        "description": "组局大厅：未来的、未结束的拼团。",
+        "operationId": "party_lobby_api_v1_rsv_parties_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "title_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Title Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beginner_friendly",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beginner Friendly"
+            }
+          },
+          {
+            "in": "query",
+            "name": "has_spots",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Has Spots",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartyOut"
+                  },
+                  "title": "Response Party Lobby Api V1 Rsv Parties Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Lobby",
+        "tags": [
+          "rsv"
+        ]
+      },
+      "post": {
+        "operationId": "party_create_api_v1_rsv_parties_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Create",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/parties/{party_id}": {
+      "get": {
+        "operationId": "party_detail_api_v1_rsv_parties__party_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Detail",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/parties/{party_id}/cancel": {
+      "post": {
+        "operationId": "party_cancel_api_v1_rsv_parties__party_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Cancel",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/parties/{party_id}/join": {
+      "post": {
+        "operationId": "party_join_api_v1_rsv_parties__party_id__join_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Join",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/parties/{party_id}/leave": {
+      "post": {
+        "operationId": "party_leave_api_v1_rsv_parties__party_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party Leave",
         "tags": [
           "rsv"
         ]
@@ -13636,6 +14373,61 @@
           }
         },
         "summary": "Put Settings",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/staff/parties": {
+      "get": {
+        "description": "某营业日（默认今天）的全部拼团（含已取消、已到店）。",
+        "operationId": "party_by_day_api_v1_rsv_staff_parties_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartyOut"
+                  },
+                  "title": "Response Party By Day Api V1 Rsv Staff Parties Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Party By Day",
         "tags": [
           "rsv"
         ]

@@ -29,6 +29,10 @@ class RsvSettings(BaseModel):
     no_show_minutes: Annotated[int, Field(ge=5, le=720)] = 30
     deposit_fen: Annotated[int, Field(ge=0, le=1_000_000)] = 0
     deposit_refund_hours: Annotated[int, Field(ge=0, le=168)] = 2
+    # 拼团（S7b）
+    party_max_size: Annotated[int, Field(ge=2, le=50)] = 12
+    party_max_active_per_user: Annotated[int, Field(ge=1, le=20)] = 2
+    party_deadline_minutes: Annotated[int, Field(ge=0, le=1440)] = 120
 
     @model_validator(mode="after")
     def _check(self) -> RsvSettings:
@@ -117,3 +121,67 @@ class HeldReservation(BaseModel):
     table_id: uuid.UUID
     start_at: datetime
     party_size: int
+
+
+# ---------- 拼团（S7b spec §4、§5） ----------
+
+PartyStatus = Literal["OPEN", "CONFIRMED", "CANCELLED", "COMPLETED"]
+Experience = Literal["ANY", "PLAYED", "EXPERT"]
+Intro = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
+
+
+class PartyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_at: datetime
+    minutes: Annotated[int, Field(ge=1, le=1440)]
+    min_size: Annotated[int, Field(ge=2, le=100)]
+    max_size: Annotated[int, Field(ge=2, le=100)]
+    title_id: uuid.UUID | None = None  # 空 = 开放式
+    experience: Experience = "ANY"
+    beginner_friendly: bool = False
+    intro: Intro | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> PartyIn:
+        if self.min_size > self.max_size:
+            raise ValueError("最少人数不能大于最多人数")
+        return self
+
+
+class PartyMemberOut(BaseModel):
+    nickname: str  # 隐私：只显示昵称，没填显示"玩家"
+    organizer: bool
+    me: bool
+
+
+class PartyOut(BaseModel):
+    id: uuid.UUID
+    title: TitleRef | None
+    start_at: datetime
+    end_at: datetime
+    minutes: int
+    min_size: int
+    max_size: int
+    member_count: int
+    full: bool
+    experience: Experience
+    beginner_friendly: bool
+    intro: str | None
+    organizer_nickname: str
+    deadline_at: datetime
+    status: PartyStatus
+    cancel_reason: str | None
+    cancelled_by: str | None
+    joined: bool  # 当前用户是否已加入
+    organizer: bool  # 当前用户是否发起人
+    members: list[PartyMemberOut] | None = None  # 只在详情、店员列表里给
+    status_at: datetime
+    created_at: datetime
+
+
+class Arrivals(BaseModel):
+    """S-02 关联用：今天待到店的预约、今天已成团的拼团。"""
+
+    reservations: list[ReservationOut]
+    parties: list[PartyOut]

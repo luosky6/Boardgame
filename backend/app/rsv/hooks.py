@@ -6,8 +6,9 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Principal
+from app.plt.service import notify
 from app.plt.service.events import Event, subscribe
-from app.rsv.service import links, reservations
+from app.rsv.service import links, parties, reservations
 from app.ses import service as ses_service
 
 DEPOSIT_SOURCE = "RSV_DEPOSIT"
@@ -34,10 +35,47 @@ async def _held(session: AsyncSession) -> dict[uuid.UUID, ses_service.HeldInfo]:
     }
 
 
+async def _check(session: AsyncSession, kind: str, ref_id: uuid.UUID) -> None:
+    if kind == ses_service.PARTY:
+        await parties.check_arrivable(session, ref_id)
+    else:
+        await links.check_arrivable(session, ref_id)
+
+
 async def _mark(
-    session: AsyncSession, rid: uuid.UUID, table_session_id: uuid.UUID, actor: Principal
+    session: AsyncSession,
+    kind: str,
+    ref_id: uuid.UUID,
+    table_session_id: uuid.UUID,
+    actor: Principal,
 ) -> None:
-    await links.mark_arrived(session, rid, table_session_id=table_session_id, actor=actor)
+    if kind == ses_service.PARTY:
+        await parties.mark_arrived(session, ref_id, table_session_id=table_session_id, actor=actor)
+    else:
+        await links.mark_arrived(session, ref_id, table_session_id=table_session_id, actor=actor)
 
 
-ses_service.register_reservation_links(held=_held, check=links.check_arrivable, mark=_mark)
+ses_service.register_reservation_links(held=_held, check=_check, mark=_mark)
+
+
+# ---------- 拼团提醒（S7b spec §4.5） ----------
+
+
+@subscribe("rsv.party.confirmed", "PARTY_CONFIRMED")
+async def on_party_confirmed(session: AsyncSession, event: Event) -> None:
+    pid = uuid.UUID(event.payload["party_id"])
+    notify.send(
+        await parties.member_ids(session, pid),
+        "PARTY_CONFIRMED",
+        {"party_id": str(pid), "start_at": event.payload["start_at"]},
+    )
+
+
+@subscribe("rsv.party.cancelled", "PARTY_CANCELLED")
+async def on_party_cancelled(session: AsyncSession, event: Event) -> None:
+    pid = uuid.UUID(event.payload["party_id"])
+    actor = event.payload.get("actor_user_id")
+    ids = [u for u in await parties.member_ids(session, pid) if str(u) != actor]
+    notify.send(
+        ids, "PARTY_CANCELLED", {"party_id": str(pid), "start_at": event.payload["start_at"]}
+    )

@@ -1217,9 +1217,26 @@ export interface paths {
         };
         /**
          * Arrivals
-         * @description 今天待到店的预约（S-02 关联用）。
+         * @description 今天待到店的预约、今天已成团的拼团（S-02 关联用）。
          */
         get: operations["arrivals_api_v1_rsv_arrivals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/me/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Parties */
+        get: operations["my_parties_api_v1_rsv_me_parties_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1239,6 +1256,95 @@ export interface paths {
         get: operations["mine_api_v1_rsv_me_reservations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Party Lobby
+         * @description 组局大厅：未来的、未结束的拼团。
+         */
+        get: operations["party_lobby_api_v1_rsv_parties_get"];
+        put?: never;
+        /** Party Create */
+        post: operations["party_create_api_v1_rsv_parties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/parties/{party_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Party Detail */
+        get: operations["party_detail_api_v1_rsv_parties__party_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/parties/{party_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Party Cancel */
+        post: operations["party_cancel_api_v1_rsv_parties__party_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/parties/{party_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Party Join */
+        post: operations["party_join_api_v1_rsv_parties__party_id__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/parties/{party_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Party Leave */
+        post: operations["party_leave_api_v1_rsv_parties__party_id__leave_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1311,6 +1417,26 @@ export interface paths {
         get: operations["get_settings_api_v1_rsv_settings_get"];
         /** Put Settings */
         put: operations["put_settings_api_v1_rsv_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/staff/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Party By Day
+         * @description 某营业日（默认今天）的全部拼团（含已取消、已到店）。
+         */
+        get: operations["party_by_day_api_v1_rsv_staff_parties_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2737,6 +2863,16 @@ export interface components {
             rate_pct?: number | null;
             /** Reason */
             reason: string;
+        };
+        /**
+         * Arrivals
+         * @description S-02 关联用：今天待到店的预约、今天已成团的拼团。
+         */
+        Arrivals: {
+            /** Parties */
+            parties: components["schemas"]["PartyOut"][];
+            /** Reservations */
+            reservations: components["schemas"]["ReservationOut"][];
         };
         /** AssetTagIssueIn */
         AssetTagIssueIn: {
@@ -4437,6 +4573,114 @@ export interface components {
              */
             mode: "NONE" | "HOURLY" | "FIXED";
         };
+        /** PartyIn */
+        PartyIn: {
+            /**
+             * Beginner Friendly
+             * @default false
+             */
+            beginner_friendly: boolean;
+            /**
+             * Experience
+             * @default ANY
+             * @enum {string}
+             */
+            experience: "ANY" | "PLAYED" | "EXPERT";
+            /** Intro */
+            intro?: string | null;
+            /** Max Size */
+            max_size: number;
+            /** Min Size */
+            min_size: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title Id */
+            title_id?: string | null;
+        };
+        /** PartyMemberOut */
+        PartyMemberOut: {
+            /** Me */
+            me: boolean;
+            /** Nickname */
+            nickname: string;
+            /** Organizer */
+            organizer: boolean;
+        };
+        /** PartyOut */
+        PartyOut: {
+            /** Beginner Friendly */
+            beginner_friendly: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "ANY" | "PLAYED" | "EXPERT";
+            /** Full */
+            full: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Intro */
+            intro: string | null;
+            /** Joined */
+            joined: boolean;
+            /** Max Size */
+            max_size: number;
+            /** Member Count */
+            member_count: number;
+            /** Members */
+            members?: components["schemas"]["PartyMemberOut"][] | null;
+            /** Min Size */
+            min_size: number;
+            /** Minutes */
+            minutes: number;
+            /** Organizer */
+            organizer: boolean;
+            /** Organizer Nickname */
+            organizer_nickname: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+            /**
+             * Status At
+             * Format: date-time
+             */
+            status_at: string;
+            title: components["schemas"]["app__rsv__schemas__TitleRef"] | null;
+        };
         /** PayInitOut */
         PayInitOut: {
             /** Amount Fen */
@@ -5075,6 +5319,8 @@ export interface components {
             count: number;
             /** Identity Codes */
             identity_codes?: string[];
+            /** Party Id */
+            party_id?: string | null;
             /** Reservation Id */
             reservation_id?: string | null;
         };
@@ -5369,6 +5615,21 @@ export interface components {
              * @default 30
              */
             no_show_minutes: number;
+            /**
+             * Party Deadline Minutes
+             * @default 120
+             */
+            party_deadline_minutes: number;
+            /**
+             * Party Max Active Per User
+             * @default 2
+             */
+            party_max_active_per_user: number;
+            /**
+             * Party Max Size
+             * @default 12
+             */
+            party_max_size: number;
             /**
              * Schema Version
              * @default 1
@@ -8905,7 +9166,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReservationOut"][];
+                    "application/json": components["schemas"]["Arrivals"];
+                };
+            };
+        };
+    };
+    my_parties_api_v1_rsv_me_parties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"][];
                 };
             };
         };
@@ -8926,6 +9207,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReservationOut"][];
+                };
+            };
+        };
+    };
+    party_lobby_api_v1_rsv_parties_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+                title_id?: string | null;
+                beginner_friendly?: boolean | null;
+                has_spots?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_create_api_v1_rsv_parties_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_detail_api_v1_rsv_parties__party_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_cancel_api_v1_rsv_parties__party_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_join_api_v1_rsv_parties__party_id__join_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_leave_api_v1_rsv_parties__party_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9112,6 +9596,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RsvSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_by_day_api_v1_rsv_staff_parties_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"][];
                 };
             };
             /** @description Validation Error */

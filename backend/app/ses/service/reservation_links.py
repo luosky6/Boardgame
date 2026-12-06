@@ -2,7 +2,8 @@
 
 RSV 依赖 SES（经 GAM），SES 不能反过来导入 RSV，所以由 RSV 在启动时注册：
 - 预留查询：桌况显示"已预定"、登记到被预留的桌时要求二次确认；
-- 到店关联：登记时带 reservation_id，预检可关联，登记成功的同一事务里标记到店。
+- 到店关联：登记时带 reservation_id 或 party_id（kind = RESERVATION / PARTY），预检可关联，
+  登记成功的同一事务里标记到店（S7b 起包括拼团）。
 没有注册时（例如只测 SES）这些功能都不生效。
 """
 
@@ -24,8 +25,10 @@ class HeldInfo:
 
 
 HeldLookup = Callable[[AsyncSession], Awaitable[dict[uuid.UUID, HeldInfo]]]
-ArrivalCheck = Callable[[AsyncSession, uuid.UUID], Awaitable[None]]
-ArrivalMark = Callable[[AsyncSession, uuid.UUID, uuid.UUID, Principal], Awaitable[None]]
+RESERVATION = "RESERVATION"
+PARTY = "PARTY"
+ArrivalCheck = Callable[[AsyncSession, str, uuid.UUID], Awaitable[None]]
+ArrivalMark = Callable[[AsyncSession, str, uuid.UUID, uuid.UUID, Principal], Awaitable[None]]
 
 
 @dataclass
@@ -46,15 +49,19 @@ async def held_tables(session: AsyncSession) -> dict[uuid.UUID, HeldInfo]:
     return await _links.held(session) if _links.held else {}
 
 
-async def check_arrivable(session: AsyncSession, reservation_id: uuid.UUID) -> None:
+async def check_arrivable(session: AsyncSession, kind: str, ref_id: uuid.UUID) -> None:
     if _links.check is None:
         raise RuntimeError("预约模块未注册")
-    await _links.check(session, reservation_id)
+    await _links.check(session, kind, ref_id)
 
 
 async def mark_arrived(
-    session: AsyncSession, reservation_id: uuid.UUID, table_session_id: uuid.UUID, actor: Principal
+    session: AsyncSession,
+    kind: str,
+    ref_id: uuid.UUID,
+    table_session_id: uuid.UUID,
+    actor: Principal,
 ) -> None:
     if _links.mark is None:
         raise RuntimeError("预约模块未注册")
-    await _links.mark(session, reservation_id, table_session_id, actor)
+    await _links.mark(session, kind, ref_id, table_session_id, actor)

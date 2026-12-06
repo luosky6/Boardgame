@@ -11,14 +11,17 @@ from app.core.auth import CurrentPrincipal, Principal, require_permission
 from app.core.db import DbSession
 from app.plt.service import idempotency
 from app.rsv.schemas import (
+    Arrivals,
     CancelIn,
+    PartyIn,
+    PartyOut,
     ReservationIn,
     ReservationOut,
     ReservationUpdate,
     RsvSettings,
     StaffReservationIn,
 )
-from app.rsv.service import links, reservations
+from app.rsv.service import links, parties, reservations
 from app.str import service as str_service
 
 router = APIRouter(prefix="/api/v1/rsv", tags=["rsv"])
@@ -156,6 +159,113 @@ async def by_day(session: DbSession, _: Manager, day: date | None = None) -> lis
 
 
 @router.get("/arrivals")
-async def arrivals(session: DbSession, _: Seater) -> list[ReservationOut]:
-    """今天待到店的预约（S-02 关联用）。"""
-    return await links.arrivals(session)
+async def arrivals(session: DbSession, _: Seater) -> Arrivals:
+    """今天待到店的预约、今天已成团的拼团（S-02 关联用）。"""
+    return Arrivals(
+        reservations=await links.arrivals(session), parties=await parties.arrivals(session)
+    )
+
+
+# ---------- 拼团（S7b） ----------
+
+
+@router.post("/parties", response_model=PartyOut, status_code=201)
+async def party_create(
+    body: PartyIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "party.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: parties.create(session, body, actor=principal),
+        201,
+    )
+
+
+@router.get("/parties")
+async def party_lobby(
+    session: DbSession,
+    principal: CurrentPrincipal,
+    day: date | None = None,
+    title_id: uuid.UUID | None = None,
+    beginner_friendly: bool | None = None,
+    has_spots: bool = False,
+) -> list[PartyOut]:
+    """组局大厅：未来的、未结束的拼团。"""
+    return await parties.lobby(
+        session,
+        viewer=principal.user_id,
+        day=day,
+        title_id=title_id,
+        beginner_friendly=beginner_friendly,
+        has_spots=has_spots,
+    )
+
+
+@router.get("/me/parties")
+async def my_parties(session: DbSession, principal: CurrentPrincipal) -> list[PartyOut]:
+    assert principal.user_id is not None
+    return await parties.my_parties(session, principal.user_id)
+
+
+@router.get("/parties/{party_id}")
+async def party_detail(
+    party_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> PartyOut:
+    return await parties.detail(session, party_id, viewer=principal.user_id)
+
+
+@router.post("/parties/{party_id}/join", response_model=PartyOut)
+async def party_join(
+    party_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        f"party.join:{party_id}",
+        principal,
+        key,
+        {},
+        lambda: parties.join(session, party_id, actor=principal),
+    )
+
+
+@router.post("/parties/{party_id}/leave", response_model=PartyOut)
+async def party_leave(
+    party_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        f"party.leave:{party_id}",
+        principal,
+        key,
+        {},
+        lambda: parties.leave(session, party_id, actor=principal),
+    )
+
+
+@router.post("/parties/{party_id}/cancel", response_model=PartyOut)
+async def party_cancel(
+    party_id: uuid.UUID,
+    body: CancelIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        f"party.cancel:{party_id}",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: parties.cancel(session, party_id, body, actor=principal),
+    )
+
+
+@router.get("/staff/parties")
+async def party_by_day(session: DbSession, _: Manager, day: date | None = None) -> list[PartyOut]:
+    """某营业日（默认今天）的全部拼团（含已取消、已到店）。"""
+    d = day or await str_service.business_day(session)
+    start, end = await str_service.day_bounds(session, d)
+    return await parties.list_by_day(session, start, end)
