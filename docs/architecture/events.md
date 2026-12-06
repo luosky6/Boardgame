@@ -50,7 +50,7 @@
 | `SEAT_CLOSED` | seat_ids, close_type(PAID/DEBT/WRITTEN_OFF), order_id, checkout_id(PAID 时) | OPS → 关闭该玩家的超时异常；PLT → 玩家被别人结账时通知绑定的用户 |
 | `SEAT_WRITTEN_OFF` | seat_id, order_id, total_fen, reason | OPS → 打开 BAD_DEBT 异常（S5） |
 | `STAFF_CHECKOUT_DEBT` | seat_id, user_id, order_id, total_fen, reason（每个玩家一条，各一张欠款订单） | OPS → 打开 DEBT 异常 |
-| `TABLE_RELEASED` | table_session_id, table_id, reason, moved_to_table_id(可选，整桌换桌移空时) | GAM → 桌上库存转为待归位；有 moved_to_table_id 且目标桌开台时随桌移动（S6）；PLT → 推送平板；RSV（`rsv.waitlist.table_free`）→ 还有人等位时给全体店员发站内通知 `WAITLIST_TABLE_FREE`（S12a） |
+| `TABLE_RELEASED` | table_session_id, table_id, reason, moved_to_table_id(可选，整桌换桌移空时) | GAM → 桌上库存转为待归位；有 moved_to_table_id 且目标桌开台时随桌移动（S6）；PLT → 推送平板 |
 
 调换绑定不单独设事件：对原来绑定的玩家发 `SEAT_UNBOUND`，对新绑定的玩家发 `SEAT_BOUND`(by=STAFF)。
 
@@ -66,7 +66,7 @@
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
 | `USER_REGISTERED` | user_id | —（首次微信登录建号）（S2） |
-| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）；GAM `gam.wishlist` 删除想玩清单（S10b）；RSV `rsv.waitlist.user_deleted` 取消当前等位号（S12a） |
+| `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）；GAM `gam.wishlist` 删除想玩清单（S10b） |
 | `STAFF_BOUND` | staff_id, user_id, role_id | —（邀请码绑定或按编号添加）（S2） |
 | `STAFF_DISABLED` | staff_id, user_id | —（会话在下次请求时失效，不依赖订阅者）（S2） |
 
@@ -127,7 +127,6 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 |---|---|---|
 | `RESERVATION_CREATED` / `_CONFIRMED` / `_CANCELLED` / `_ARRIVED` / `_NO_SHOW` | reservation_id, start_at, party_size, held_table_id；CREATED 带 deposit_fen；CANCELLED 带 by(USER/STAFF/SYSTEM)、from_status；ARRIVED 带 table_session_id（不含用户资料，S7a） | RSV（`rsv.arrived`）→ ARRIVED 后押金原路退回；PLT → 通知顾客和平板（S7b 通知适配器） |
 | `PARTY_CREATED` / `PARTY_JOINED` / `PARTY_LEFT` / `PARTY_CONFIRMED` / `PARTY_UNCONFIRMED` / `PARTY_CANCELLED` / `PARTY_ARRIVED` / `PARTY_ENDED` | party_id, start_at, member_count, min_size, max_size, title_id；CANCELLED 带 by(USER/STAFF/SYSTEM)、from_status、actor_user_id（操作人，不通知他自己）；ARRIVED 带 table_session_id；ENDED 带 arrived=false（不含昵称等资料，S7b） | RSV（`rsv.party.confirmed`、`rsv.party.cancelled`）→ 经 PLT 通知端口发成团 / 取消提醒（订阅消息；模拟实现只记模板和人数） |
-| `WAITLIST_TAKEN` / `WAITLIST_CALLED` / `WAITLIST_SEATED` / `WAITLIST_EXPIRED` / `WAITLIST_CANCELLED` | ticket_id, number, party_size, business_day, user_id(代取为空), status；TAKEN 带 by_staff；CALLED 带 call_deadline_at、again；EXPIRED 带 reason(TIMEOUT/SKIPPED/DAY_END)；CANCELLED 带 reason(USER/STAFF/USER_DELETED)（S12a） | RSV（`rsv.waitlist.notify`）→ 叫号、过号、店员取消时通知顾客本人（模板 `WAITLIST_CALLED` / `WAITLIST_ENDED`）；PLT（`plt.signal`）→ 实时信号 `waitlist` |
 
 ### OPS 运营
 
@@ -153,7 +152,6 @@ PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内
 | 超时未结账（`ops.overtime`，每分钟） | OPS | 读取 SES 的计费中桌会话（`billing_sessions`）：打烊后仍在计时，或计时超过 `overtime_hours`（>0 时）→ 打开 OVERTIME_SEAT 异常；每个桌会话只开一次（S8a） |
 | 预约爽约与押金过期（`rsv.sweep`，每分钟） | RSV | CONFIRMED 且超过开始时间 `no_show_minutes` → NO_SHOW、押金没收；PENDING 且押金订单过期（或已到开始时间）未付 → 作废订单、CANCELLED |
 | 拼团截止与结束（`rsv.party.sweep`，每分钟） | RSV | OPEN 且到了截止时间 → CANCELLED（SYSTEM，通知成员）；CONFIRMED 且结束时间已过、没有到店 → COMPLETED（`PARTY_ENDED`），S7b |
-| 等位过号（`rsv.waitlist.sweep`，每分钟） | RSV | CALLED 且过了叫号截止 → EXPIRED（TIMEOUT）；营业日早于今天的 WAITING / CALLED → EXPIRED（DAY_END），S12a |
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
 | 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |

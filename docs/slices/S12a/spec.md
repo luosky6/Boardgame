@@ -1,7 +1,9 @@
 # S12a 等位 — 规格（spec）
 
+> **已撤销（2026-12-07）**：实现并上线后用户决定不需要等位（"用不上这个功能"）。代码、页面、设置已全部删除，迁移 0030 删除等位号表；本文件只作记录。
+
 > 状态：**已冻结 v1（自审通过，待用户复核）** · 更新：2026-12-07
-> 需求 ID：RSV-11（等位取号：满桌时排队，有空桌时通知） · 覆盖 AC：AC-14b、AC-27（等位部分）
+> 需求 ID：RSV-11（等位取号：满桌时排队，有空桌时通知） · 覆盖 AC：无（已撤销）
 > 依赖切片：S7a（RSV 模块、`rsv.settings`）、S8a（店员站内通知、实时信号）、S10b（首页桌况） · 规则来源：[state-machines.md](../../domain/state-machines.md) §11，[privacy.md](../../domain/privacy.md)，[information-architecture.md](../../ui/information-architecture.md) §5（MVP 之后的页面）
 > S12 拆成两片：S12a 等位（本切片）、S12b 租借（GAM-13、TXN-11、AC-20）。
 

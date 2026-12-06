@@ -33,9 +33,6 @@ class RsvSettings(BaseModel):
     party_max_size: Annotated[int, Field(ge=2, le=50)] = 12
     party_max_active_per_user: Annotated[int, Field(ge=1, le=20)] = 2
     party_deadline_minutes: Annotated[int, Field(ge=0, le=1440)] = 120
-    # 等位（S12a）
-    waitlist_enabled: bool = True
-    waitlist_call_minutes: Annotated[int, Field(ge=1, le=120)] = 10
 
     @model_validator(mode="after")
     def _check(self) -> RsvSettings:
@@ -188,47 +185,3 @@ class Arrivals(BaseModel):
 
     reservations: list[ReservationOut]
     parties: list[PartyOut]
-
-
-# ---------- 等位（S12a spec §4、§5） ----------
-
-WaitlistStatus = Literal["WAITING", "CALLED", "SEATED", "EXPIRED", "CANCELLED"]
-WaitlistNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)]
-
-
-class WaitlistIn(BaseModel):
-    """顾客取号。"""
-
-    model_config = ConfigDict(extra="forbid")
-
-    party_size: Annotated[int, Field(ge=1, le=100)]
-
-
-class StaffWaitlistIn(WaitlistIn):
-    """店员代客取号：不关联顾客，只写简短备注（不要写手机号、姓名）。"""
-
-    note: WaitlistNote | None = None
-
-
-class WaitlistSummary(BaseModel):
-    """首页用：只有数量，不含个人信息。"""
-
-    enabled: bool
-    waiting: int  # 等待中 + 已叫号
-
-
-class WaitlistOut(BaseModel):
-    id: uuid.UUID
-    number: int
-    party_size: int
-    status: WaitlistStatus
-    ahead: int  # 前面还有几组（号码更小的等待中 / 已叫号）；已结束为 0
-    note: str | None
-    user_code: str | None  # 会员编号（店员看）；代取的为空
-    by_staff: bool
-    called_at: datetime | None
-    call_deadline_at: datetime | None
-    ended_at: datetime | None
-    end_reason: str | None
-    created_at: datetime
-    version: int

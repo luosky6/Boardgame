@@ -50,7 +50,7 @@ make test-frontend
 
 ## 4. 冒烟测试（完整环境，浏览器端到端）
 
-对 `make up` 启动的完整环境，用 Playwright 驱动 Chromium 走三端的主要流程（`tests/smoke/smoke.test.mjs`，目前 26 条）：
+对 `make up` 启动的完整环境，用 Playwright 驱动 Chromium 走三端的主要流程（`tests/smoke/smoke.test.mjs`，目前 25 条）：
 
 ```bash
 make up && make seed-up
@@ -123,7 +123,7 @@ python3 scripts/ac_trace.py --markdown
 | AC-12 | 全员结账但桌游还在桌上 | S6-AC-01、S6-AC-02、S6-AC-05、S6-AC-06、S6-AC-07、S6-AC-08、S6-AC-09、S6-AC-10、S6-AC-11 | `backend/tests/gam/test_placements.py` |
 | AC-13 | RFID 串读、漏读、离线、消息重放 | MVP 之后 | — |
 | AC-14 | 预约取消、超时释放、押金、重复加入拼团、拼团满员 | S7a-AC-02、S7a-AC-03、S7a-AC-04、S7a-AC-05、S7a-AC-06、S7a-AC-07、S7a-AC-08、S7a-AC-09、S7a-AC-10、S7a-AC-11、S7b-AC-01、S7b-AC-02、S7b-AC-03、S7b-AC-04、S7b-AC-05、S7b-AC-06、S7b-AC-07、S7b-AC-08 | `backend/tests/rsv/test_parties.py`<br>`backend/tests/rsv/test_reservations.py` |
-| AC-14b | 等位取号与叫号 | S12a-AC-01、S12a-AC-02、S12a-AC-03、S12a-AC-04、S12a-AC-05、S12a-AC-06、S12a-AC-07、S12a-AC-08、S12a-AC-09、S12a-AC-10 | `backend/tests/rsv/test_waitlist.py` |
+| AC-14b | 等位取号与叫号 | MVP 之后 | — |
 | AC-15 | 工单流转、交接班 | S8a-AC-01、S8a-AC-02、S8a-AC-03、S8a-AC-04、S8a-AC-05、S8a-AC-06、S8a-AC-07、S8a-AC-08、S8a-AC-09、S8b-AC-01、S8b-AC-02、S8b-AC-03、S8b-AC-04、S8b-AC-05、S8b-AC-06、S8b-AC-07 | `backend/tests/ops/test_checklists.py`<br>`backend/tests/ops/test_exceptions.py`<br>`backend/tests/ops/test_handovers.py`<br>`backend/tests/ops/test_notifications.py`<br>`backend/tests/ops/test_registrations.py`<br>`backend/tests/ops/test_tickets.py`<br>`backend/tests/ops/test_work.py` |
 | AC-16 | 多渠道收款、退款、对账 | S5c-AC-01、S5c-AC-02、S5c-AC-03、S5c-AC-04、S5c-AC-05、S5c-AC-06、S5c-AC-07、S5c-AC-08、S5c-AC-09、S5c-AC-10、S5c-AC-11、S5c-AC-12、S5c-AC-13、S5c-AC-14、S5d-AC-01、S5d-AC-02、S5d-AC-03、S5d-AC-04、S5d-AC-05、S5d-AC-06、S5d-AC-07、S5d-AC-08、S5d-AC-09、S5d-AC-10、S5d-AC-11、S5d-AC-12、S5d-AC-13 | `backend/tests/txn/test_catalog.py`<br>`backend/tests/txn/test_finance.py`<br>`backend/tests/txn/test_refunds.py` |
 | AC-17 | 数据缺失或重复；用户自报战绩 | S9a-AC-01、S9a-AC-02、S9a-AC-03、S9a-AC-04、S9a-AC-05、S9a-AC-06、S9a-AC-07、S9a-AC-08、S9a-AC-09、S9c-AC-01、S9c-AC-02、S9c-AC-03、S9c-AC-04、S9c-AC-05、S9c-AC-06 | `.github/workflows/ci.yml`<br>`backend/tests/dat/test_overview.py`<br>`backend/tests/dat/test_quality.py`<br>`backend/tests/dat/test_tracking.py` |
@@ -136,6 +136,6 @@ python3 scripts/ac_trace.py --markdown
 | AC-24 | 店员修正玩家开始时间；店员调换两个玩家的绑定 | S4-AC-05、S4-AC-06、S4-AC-07、S4-AC-09、S4-AC-13 | `backend/tests/ses/test_api.py`<br>`backend/tests/ses/test_operations.py`<br>`backend/tests/ses/test_register_bind.py` |
 | AC-25 | 计费：不满起步、跨封顶、营业结束后的加班、换到不同桌型、跨午夜 | S5a-AC-01 | `backend/tests/txn/test_pricing.py` |
 | AC-26 | 多种优惠同时适用（会员、限时折扣、优惠券、套餐、新客、储值折扣） | S10a-AC-04、S10a-AC-05、S5b-AC-04 | `backend/tests/mbr/test_members.py`<br>`backend/tests/txn/test_coupons.py`<br>`backend/tests/txn/test_promotions.py` |
-| AC-27 | 有欠款的用户绑定玩家、创建预约、加入拼团 | S12a-AC-01、S12a-AC-02、S12a-AC-03、S12a-AC-04、S12a-AC-05、S12a-AC-06、S12a-AC-07、S12a-AC-08、S12a-AC-09、S12a-AC-10、S7a-AC-01、S7a-AC-02、S7a-AC-03、S7a-AC-04、S7a-AC-05、S7a-AC-06、S7a-AC-07、S7a-AC-08、S7a-AC-09、S7a-AC-10、S7a-AC-11、S7b-AC-01、S7b-AC-02、S7b-AC-03、S7b-AC-04、S7b-AC-05、S7b-AC-06、S7b-AC-07、S7b-AC-08 | `backend/tests/rsv/test_parties.py`<br>`backend/tests/rsv/test_reservations.py`<br>`backend/tests/rsv/test_waitlist.py` |
+| AC-27 | 有欠款的用户绑定玩家、创建预约、加入拼团 | S7a-AC-01、S7a-AC-02、S7a-AC-03、S7a-AC-04、S7a-AC-05、S7a-AC-06、S7a-AC-07、S7a-AC-08、S7a-AC-09、S7a-AC-10、S7a-AC-11、S7b-AC-01、S7b-AC-02、S7b-AC-03、S7b-AC-04、S7b-AC-05、S7b-AC-06、S7b-AC-07、S7b-AC-08 | `backend/tests/rsv/test_parties.py`<br>`backend/tests/rsv/test_reservations.py` |
 | AC-28 | 顾客注销账号 | S9b-AC-01、S9b-AC-02、S9b-AC-03、S9b-AC-04、S9b-AC-05、S9b-AC-06、S9b-AC-07 | `backend/tests/dat/test_personal.py` |
 | AC-29 | 店长日报与顾客个人数据 | S9b-AC-01、S9b-AC-02、S9b-AC-03、S9b-AC-04、S9b-AC-05、S9b-AC-06、S9b-AC-07 | `backend/tests/dat/test_personal.py` |
