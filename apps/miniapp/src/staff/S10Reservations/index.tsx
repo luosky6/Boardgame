@@ -2,26 +2,29 @@ import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
+import PartyCard from '@/components/PartyCard'
 import ReservationForm, { type FormValues, type TableChoice } from '@/components/ReservationForm'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { dayOf, minutesText, slotText } from '@/services/reserveTime'
-import { ACTIVE, RSV_STATUS, rsv, timeChange, type Reservation, type RsvSettings } from '@/services/rsv'
+import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
 
 const DAYS = 15
 
 /**
  * S-10 预约管理（S7a）：按营业日看预约；代客人建预约（电话预定，可指定桌位、扫会员码关联）；修改；取消（填原因）。
- * 拼团管理在 S7b 加入。`?day=YYYY-MM-DD` 直接打开某个营业日。
+ * 拼团分页（S7b）：某营业日的拼团（含已取消、已结束），可取消（填原因）。`?day=YYYY-MM-DD` 直接打开某个营业日。
  */
 export default function S10Reservations() {
   useSession({ staff: true })
   const { params } = useRouter()
   const [day, setDay] = useState(params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : dayOf(Date.now()))
+  const [tab, setTab] = useState<'reserve' | 'party'>('reserve')
   const [items, setItems] = useState<Reservation[]>([])
+  const [parties, setParties] = useState<Party[]>([])
   const [settings, setSettings] = useState<RsvSettings>()
   const [tables, setTables] = useState<TableChoice[]>([])
   const [creating, setCreating] = useState(false)
@@ -32,14 +35,19 @@ export default function S10Reservations() {
 
   const load = useCallback(async (d: string) => {
     try {
-      setItems(await rsv.byDay(d))
+      const [r, p] = await Promise.all([rsv.byDay(d), partyApi.byDay(d)])
+      setItems(r)
+      setParties(p)
     } catch (e) {
       toast(errorText(e))
     }
   }, [])
   useDidShow(() => {
     load(day)
-    rsv.settings().then(setSettings).catch(() => undefined)
+    rsv
+      .settings()
+      .then(setSettings)
+      .catch(() => undefined)
     ses
       .board()
       .then((b) => setTables(b.tables.filter((t) => t.service_status === 'IN_SERVICE').map((t) => ({ id: t.table_id, code: t.code }))))
@@ -104,7 +112,7 @@ export default function S10Reservations() {
   return (
     <View className='page'>
       <View className='row'>
-        <Text className='page__title'>预约管理</Text>
+        <Text className='page__title'>预约与拼团</Text>
         {!creating && settings && (
           <Button size='mini' type='primary' onClick={() => (setEditing(undefined), setCreating(true))}>
             代建预约
@@ -116,56 +124,47 @@ export default function S10Reservations() {
       )}
       <Picker mode='selector' range={days} value={Math.max(0, days.indexOf(day))} onChange={(e) => pickDay(days[Number(e.detail.value)])}>
         <View className='card row'>
-          <Text>营业日 {day}{day === dayOf(Date.now()) ? '（今天）' : ''}</Text>
+          <Text>
+            营业日 {day}
+            {day === dayOf(Date.now()) ? '（今天）' : ''}
+          </Text>
           <Text className='muted'>切换 ›</Text>
         </View>
       </Picker>
-      {items.length === 0 && (
+      <View className='chips'>
+        <Text className={`chip ${tab === 'reserve' ? 'chip--on' : ''}`} onClick={() => setTab('reserve')}>
+          预约（{items.length}）
+        </Text>
+        <Text className={`chip ${tab === 'party' ? 'chip--on' : ''}`} onClick={() => setTab('party')}>
+          拼团（{parties.length}）
+        </Text>
+      </View>
+      {tab === 'party' && parties.length === 0 && (
         <View className='card center muted'>
-          <Text>这天没有预约</Text>
+          <Text>这天没有拼团</Text>
         </View>
       )}
-      {items.map((r) =>
-        editing === r.id && settings ? (
-          <ReservationForm key={r.id} settings={settings} staff tables={tables} initial={r} busy={busy} submitText='保存修改' onSubmit={(v) => update(r, v)} onCancel={() => setEditing(undefined)} />
-        ) : (
-          <View key={r.id} className='card'>
-            <View className='row'>
-              <Text>
-                {slotText(r.start_at, r.end_at)} · {r.party_size} 人
-              </Text>
-              <Text className={r.status === 'NO_SHOW' ? 'error' : 'muted'}>{RSV_STATUS[r.status]}</Text>
-            </View>
-            <Text className='muted'>
-              {who(r)} · {minutesText(r.minutes)}
-              {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
-              {r.by_staff ? ' · 店员代建' : ''}
-              {r.deposit_fen ? ` · 押金 ${yuan(r.deposit_fen)}` : ''}
-            </Text>
-            {r.note && <Text className='muted'>备注：{r.note}</Text>}
-            {r.wish_titles.length > 0 && <Text className='muted'>想玩：{r.wish_titles.map((t) => t.name).join('、')}</Text>}
-            {r.cancel_reason && <Text className='muted'>取消原因：{r.cancel_reason}</Text>}
-            {ACTIVE(r) && cancelling !== r.id && (
-              <View className='row'>
-                <Button size='mini' onClick={() => (setCreating(false), setEditing(r.id))}>
-                  修改
-                </Button>
-                <Button size='mini' onClick={() => (setCancelling(r.id), setReason(''))}>
-                  取消预约
-                </Button>
-              </View>
+      {tab === 'party' &&
+        parties.map((p) => (
+          <PartyCard key={p.id} party={p}>
+            {p.members && p.members.length > 0 && <Text className='muted'>成员：{p.members.map((m) => m.nickname).join('、')}</Text>}
+            {p.intro && <Text className='muted'>介绍：{p.intro}</Text>}
+            {PARTY_ACTIVE(p) && cancelling !== p.id && (
+              <Button size='mini' onClick={() => (setCancelling(p.id), setReason(''))}>
+                取消拼团
+              </Button>
             )}
-            {cancelling === r.id && (
+            {cancelling === p.id && (
               <View>
-                <Input className='field' placeholder='取消原因（必填）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
+                <Input className='field' placeholder='取消原因（必填，会通知成员）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
                 <View className='row'>
                   <Button
                     size='mini'
                     type='warn'
                     disabled={busy || !reason.trim() || undefined}
-                    onClick={() => run(() => rsv.cancel(r.id, reason.trim()), '已取消')}
+                    onClick={() => run(() => partyApi.cancel(p.id, reason.trim()), '已取消')}
                   >
-                    确认取消{r.deposit_status === 'PAID' ? '（押金全额退还）' : ''}
+                    确认取消
                   </Button>
                   <Button size='mini' onClick={() => setCancelling(undefined)}>
                     返回
@@ -173,9 +172,76 @@ export default function S10Reservations() {
                 </View>
               </View>
             )}
-          </View>
-        )
+          </PartyCard>
+        ))}
+      {tab === 'reserve' && items.length === 0 && (
+        <View className='card center muted'>
+          <Text>这天没有预约</Text>
+        </View>
       )}
+      {tab === 'reserve' &&
+        items.map((r) =>
+          editing === r.id && settings ? (
+            <ReservationForm
+              key={r.id}
+              settings={settings}
+              staff
+              tables={tables}
+              initial={r}
+              busy={busy}
+              submitText='保存修改'
+              onSubmit={(v) => update(r, v)}
+              onCancel={() => setEditing(undefined)}
+            />
+          ) : (
+            <View key={r.id} className='card'>
+              <View className='row'>
+                <Text>
+                  {slotText(r.start_at, r.end_at)} · {r.party_size} 人
+                </Text>
+                <Text className={r.status === 'NO_SHOW' ? 'error' : 'muted'}>{RSV_STATUS[r.status]}</Text>
+              </View>
+              <Text className='muted'>
+                {who(r)} · {minutesText(r.minutes)}
+                {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
+                {r.by_staff ? ' · 店员代建' : ''}
+                {r.deposit_fen ? ` · 押金 ${yuan(r.deposit_fen)}` : ''}
+              </Text>
+              {r.note && <Text className='muted'>备注：{r.note}</Text>}
+              {r.wish_titles.length > 0 && <Text className='muted'>想玩：{r.wish_titles.map((t) => t.name).join('、')}</Text>}
+              {r.cancel_reason && <Text className='muted'>取消原因：{r.cancel_reason}</Text>}
+              {ACTIVE(r) && cancelling !== r.id && (
+                <View className='row'>
+                  <Button size='mini' onClick={() => (setCreating(false), setEditing(r.id))}>
+                    修改
+                  </Button>
+                  <Button size='mini' onClick={() => (setCancelling(r.id), setReason(''))}>
+                    取消预约
+                  </Button>
+                </View>
+              )}
+              {cancelling === r.id && (
+                <View>
+                  <Input className='field' placeholder='取消原因（必填）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
+                  <View className='row'>
+                    <Button
+                      size='mini'
+                      type='warn'
+                      disabled={busy || !reason.trim() || undefined}
+                      onClick={() => run(() => rsv.cancel(r.id, reason.trim()), '已取消')}
+                    >
+                      确认取消
+                      {r.deposit_status === 'PAID' ? '（押金全额退还）' : ''}
+                    </Button>
+                    <Button size='mini' onClick={() => setCancelling(undefined)}>
+                      返回
+                    </Button>
+                  </View>
+                </View>
+              )}
+            </View>
+          )
+        )}
       <Button size='mini' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
         返回
       </Button>

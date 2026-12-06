@@ -123,7 +123,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
 | `RESERVATION_CREATED` / `_CONFIRMED` / `_CANCELLED` / `_ARRIVED` / `_NO_SHOW` | reservation_id, start_at, party_size, held_table_id；CREATED 带 deposit_fen；CANCELLED 带 by(USER/STAFF/SYSTEM)、from_status；ARRIVED 带 table_session_id（不含用户资料，S7a） | RSV（`rsv.arrived`）→ ARRIVED 后押金原路退回；PLT → 通知顾客和平板（S7b 通知适配器） |
-| `PARTY_CREATED` / `PARTY_JOINED` / `PARTY_LEFT` / `PARTY_CONFIRMED` / `PARTY_CANCELLED` / `PARTY_ARRIVED` | party_id, user_id, member_count | PLT → 成团提醒（订阅消息） |
+| `PARTY_CREATED` / `PARTY_JOINED` / `PARTY_LEFT` / `PARTY_CONFIRMED` / `PARTY_UNCONFIRMED` / `PARTY_CANCELLED` / `PARTY_ARRIVED` / `PARTY_ENDED` | party_id, start_at, member_count, min_size, max_size, title_id；CANCELLED 带 by(USER/STAFF/SYSTEM)、from_status、actor_user_id（操作人，不通知他自己）；ARRIVED 带 table_session_id；ENDED 带 arrived=false（不含昵称等资料，S7b） | RSV（`rsv.party.confirmed`、`rsv.party.cancelled`）→ 经 PLT 通知端口发成团 / 取消提醒（订阅消息；模拟实现只记模板和人数） |
 
 ### OPS 运营
 
@@ -144,6 +144,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 |---|---|---|
 | 玩家超时检查 | OPS | 读取 SES 的计费中玩家，超过阈值打开 OVERTIME_SEAT 异常 |
 | 预约爽约与押金过期（`rsv.sweep`，每分钟） | RSV | CONFIRMED 且超过开始时间 `no_show_minutes` → NO_SHOW、押金没收；PENDING 且押金订单过期（或已到开始时间）未付 → 作废订单、CANCELLED |
+| 拼团截止与结束（`rsv.party.sweep`，每分钟） | RSV | OPEN 且到了截止时间 → CANCELLED（SYSTEM，通知成员）；CONFIRMED 且结束时间已过、没有到店 → COMPLETED（`PARTY_ENDED`），S7b |
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
 | 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |

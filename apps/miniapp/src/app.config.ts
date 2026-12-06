@@ -10,6 +10,7 @@ export default defineAppConfig({
         'C02Games/index',
         'C03Game/index',
         'C10Party/index',
+        'PartyDetail/index',
         'C11Me/index',
         'C12Member/index',
         'C13Bills/index',

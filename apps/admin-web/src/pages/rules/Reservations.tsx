@@ -17,10 +17,13 @@ const FIELDS: { key: NumKey; label: string; suffix: string; min: number; max: nu
   { key: 'max_active_per_user', label: '每位顾客同时有效的预约', suffix: '条', min: 1, max: 20 },
   { key: 'hold_before_minutes', label: '开始前多久显示"已预定"', suffix: '分钟', min: 0, max: 720, help: '指定了桌位的预约，在这个时间之后桌况上显示已预定，给别的客人登记要二次确认' },
   { key: 'no_show_minutes', label: '超过开始时间多久算爽约', suffix: '分钟', min: 5, max: 720, help: '爽约后释放预留，押金不退' },
-  { key: 'deposit_refund_hours', label: '开始前多少小时以前取消全额退押金', suffix: '小时', min: 0, max: 168 }
+  { key: 'deposit_refund_hours', label: '开始前多少小时以前取消全额退押金', suffix: '小时', min: 0, max: 168 },
+  { key: 'party_max_size', label: '拼团最多人数上限', suffix: '人', min: 2, max: 50 },
+  { key: 'party_max_active_per_user', label: '每位顾客同时发起的拼团', suffix: '个', min: 1, max: 20 },
+  { key: 'party_deadline_minutes', label: '拼团开始前多久截止加入', suffix: '分钟', min: 0, max: 1440, help: '截止时人数不足最少人数自动取消，并通知成员' }
 ]
 
-/** 预约设置（S7a spec §4.6，配置 rsv.settings）。押金为 0 表示不收。 */
+/** 预约与拼团设置（S7a spec §4.6、S7b spec §4.8，配置 rsv.settings）。押金为 0 表示不收。 */
 export function ReservationRules() {
   const { data } = useQuery({ queryKey: ['rsv-settings'], queryFn: () => unwrap(api.GET('/api/v1/rsv/settings')) })
   const [form, setForm] = useState<Settings>()
@@ -59,7 +62,7 @@ export function ReservationRules() {
       </Space>
       <Typography.Text theme='secondary'>店员代建的预约（电话预定）不收押金；店员取消一律全额退还。</Typography.Text>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
-        保存预约设置
+        保存预约与拼团设置
       </Button>
     </Space>
   )

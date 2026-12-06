@@ -37,6 +37,22 @@ export const clipboard = {
   set: (data: string) => Taro.setClipboardData({ data })
 }
 
+/**
+ * 分享页面（RSV-08）。小程序：页面用 useShareAppMessage 提供标题和路径，这里提示用户点右上角转发；
+ * H5：复制页面链接（hash 路由）。分享链接只打开页面，不触发任何操作。
+ */
+export const share = {
+  async link(path: string): Promise<'copied' | 'menu'> {
+    if (process.env.TARO_ENV === 'h5') {
+      const { origin, pathname } = window.location
+      await Taro.setClipboardData({ data: `${origin}${pathname}#${path}` })
+      return 'copied'
+    }
+    await Taro.showToast({ title: '点右上角 ··· 转发给朋友', icon: 'none' })
+    return 'menu'
+  }
+}
+
 export interface HttpResponse<T> {
   status: number
   data: T

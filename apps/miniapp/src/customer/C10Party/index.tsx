@@ -3,19 +3,33 @@ import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import PartyCard from '@/components/PartyCard'
+import PartyForm from '@/components/PartyForm'
 import ReservationForm, { type FormValues } from '@/components/ReservationForm'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { minutesText, slotText } from '@/services/reserveTime'
-import { ACTIVE, RSV_STATUS, rsv, timeChange, type Reservation, type RsvSettings } from '@/services/rsv'
+import { dayOf, minutesText, slotText } from '@/services/reserveTime'
+import {
+  ACTIVE,
+  RSV_STATUS,
+  party as partyApi,
+  rsv,
+  timeChange,
+  type LobbyFilter,
+  type Party,
+  type PartyIn,
+  type Reservation,
+  type RsvSettings
+} from '@/services/rsv'
 
 type Tab = 'reserve' | 'party'
 
 /**
- * C-10 组局（S7a）：预约分页——新建预约、我的预约（修改、取消、去付押金）。拼团分页在 S7b。
+ * C-10 组局：预约分页（S7a）——新建预约、我的预约（修改、取消、去付押金）；
+ * 拼团分页（S7b）——组局大厅（按日期、新手友好、有空位筛选）、我的拼团、发起拼团。点卡片进详情。
  */
 export default function C10Party() {
   const { session } = useSession()
@@ -25,6 +39,10 @@ export default function C10Party() {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Reservation>()
   const [busy, setBusy] = useState(false)
+  const [lobby, setLobby] = useState<Party[]>([])
+  const [myParties, setMyParties] = useState<Party[]>([])
+  const [filter, setFilter] = useState<LobbyFilter>({})
+  const [creatingParty, setCreatingParty] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -35,9 +53,39 @@ export default function C10Party() {
       toast(errorText(e))
     }
   }, [])
+  const loadParties = useCallback(async (f: LobbyFilter) => {
+    try {
+      const [l, m] = await Promise.all([partyApi.lobby(f), partyApi.mine()])
+      setLobby(l)
+      setMyParties(m)
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }, [])
   useDidShow(() => {
     load()
+    loadParties(filter)
   })
+  const pickFilter = (f: LobbyFilter) => {
+    setFilter(f)
+    loadParties(f)
+  }
+  const days = Array.from({ length: 8 }, (_, i) => dayOf(Date.now(), i))
+
+  const createParty = async (v: PartyIn) => {
+    setBusy(true)
+    try {
+      const p = await partyApi.create(v)
+      toast('已发起')
+      setCreatingParty(false)
+      nav.to(`${ROUTES.customer.PartyDetail}?id=${p.id}`)
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const openParty = (p: Party) => nav.to(`${ROUTES.customer.PartyDetail}?id=${p.id}`)
 
   const run = async (fn: () => Promise<Reservation>, done: string) => {
     setBusy(true)
@@ -109,10 +157,54 @@ export default function C10Party() {
           拼团
         </Text>
       </View>
-      {tab === 'party' && (
-        <View className='card center muted'>
-          <Text>拼团即将开放</Text>
-        </View>
+      {tab === 'party' && session && settings && (
+        <>
+          {creatingParty ? (
+            <PartyForm settings={settings} busy={busy} onSubmit={createParty} onCancel={() => setCreatingParty(false)} />
+          ) : (
+            <Button type='primary' onClick={() => setCreatingParty(true)}>
+              发起拼团
+            </Button>
+          )}
+          {myParties.length > 0 && (
+            <>
+              <Text className='card__title'>我的拼团</Text>
+              {myParties.map((p) => (
+                <PartyCard key={p.id} party={p} onClick={() => openParty(p)} />
+              ))}
+            </>
+          )}
+          <Text className='card__title'>组局大厅</Text>
+          <View className='chips'>
+            <Text className={`chip ${!filter.day ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, day: undefined })}>
+              全部日期
+            </Text>
+            {days.map((d, i) => (
+              <Text key={d} className={`chip ${filter.day === d ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, day: d })}>
+                {i === 0 ? '今天' : i === 1 ? '明天' : d.slice(5)}
+              </Text>
+            ))}
+          </View>
+          <View className='chips'>
+            <Text
+              className={`chip ${filter.beginner_friendly ? 'chip--on' : ''}`}
+              onClick={() => pickFilter({ ...filter, beginner_friendly: !filter.beginner_friendly })}
+            >
+              新手友好
+            </Text>
+            <Text className={`chip ${filter.has_spots ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, has_spots: !filter.has_spots })}>
+              只看有空位
+            </Text>
+          </View>
+          {lobby.length === 0 && (
+            <View className='card center muted'>
+              <Text>暂时没有拼团，发起一个吧</Text>
+            </View>
+          )}
+          {lobby.map((p) => (
+            <PartyCard key={p.id} party={p} onClick={() => openParty(p)} />
+          ))}
+        </>
       )}
       {tab === 'reserve' && session && settings && (
         <>

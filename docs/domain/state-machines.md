@@ -161,12 +161,15 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 
 | 从 | 到 | 触发 | 事件 |
 |---|---|---|---|
-| — | OPEN | 发起拼团 | `PARTY_CREATED` |
-| OPEN | FULL | 人数达到上限（自动） | `PARTY_JOINED` |
-| FULL | OPEN | 有人退出 | `PARTY_LEFT` |
-| OPEN / FULL | CONFIRMED | 成团：达到最低人数时自动成团（2026-12-06 确认） | `PARTY_CONFIRMED` |
-| OPEN / FULL / CONFIRMED | CANCELLED | 发起人或店员取消；截止时人数不足自动取消并通知成员（2026-12-06 确认） | `PARTY_CANCELLED` |
-| CONFIRMED | COMPLETED | 锁桌时关联了这个拼团 | `PARTY_ARRIVED` |
+| — | OPEN | 发起拼团（发起人自动成为第一个成员） | `PARTY_CREATED` |
+| OPEN | CONFIRMED | 成团：成员数达到最少人数时自动成团（2026-12-06 确认） | `PARTY_JOINED` + `PARTY_CONFIRMED` |
+| CONFIRMED | OPEN | 有人退出后低于最少人数（S7b） | `PARTY_LEFT` + `PARTY_UNCONFIRMED` |
+| OPEN / CONFIRMED | CANCELLED | 发起人取消；店员 `rsv.manage` 取消（填原因）；截止时仍 OPEN 自动取消并通知成员（2026-12-06 确认） | `PARTY_CANCELLED` |
+| CONFIRMED | COMPLETED | 入桌登记时关联了这个拼团（只限今天的） | `PARTY_ARRIVED` |
+| CONFIRMED | COMPLETED | 结束时间已过仍没有关联到店（arrived_table_session_id 为空，S7b 默认规则） | `PARTY_ENDED` |
+
+- **满员不是状态**（S7b 校准）：成员数 = 最多人数时显示"已满"，不能再加入；有人退出又可加入。
+- 截止时间 = 开始前 `party_deadline_minutes`（默认 120）；截止后不能加入、退出，只能取消。发起人不能退出，只能取消。
 
 ## 9. 工单 `service_ticket`
 
