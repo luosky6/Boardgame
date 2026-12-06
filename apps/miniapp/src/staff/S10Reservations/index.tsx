@@ -3,6 +3,7 @@ import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
+import WaitlistQueue from '@/components/WaitlistQueue'
 import ReservationForm, { type FormValues, type TableChoice } from '@/components/ReservationForm'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -18,13 +19,15 @@ const DAYS = 15
 /**
  * S-10 预约管理（S7a）：按营业日看预约；代客人建预约（电话预定，可指定桌位、扫会员码关联）；修改；取消（填原因）。
  * 拼团分页（S7b）：某营业日的拼团（含已取消、已结束），可取消（填原因）。`?day=YYYY-MM-DD` 直接打开某个营业日。
+ * 等位分页（S12a）：今天的等位队列（不随营业日切换）。`?tab=waitlist` 直接打开等位分页。
  */
 export default function S10Reservations() {
   usePageView('S-10')
   useSession({ staff: true })
   const { params } = useRouter()
   const [day, setDay] = useState(params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : dayOf(Date.now()))
-  const [tab, setTab] = useState<'reserve' | 'party'>('reserve')
+  const [tab, setTab] = useState<'reserve' | 'party' | 'waitlist'>(params.tab === 'waitlist' ? 'waitlist' : 'reserve')
+  const [waiting, setWaiting] = useState<number>()
   const [items, setItems] = useState<Reservation[]>([])
   const [parties, setParties] = useState<Party[]>([])
   const [settings, setSettings] = useState<RsvSettings>()
@@ -114,7 +117,7 @@ export default function S10Reservations() {
   return (
     <View className='page'>
       <View className='row'>
-        <Text className='page__title'>预约与拼团</Text>
+        <Text className='page__title'>预约、拼团与等位</Text>
         {!creating && settings && (
           <Button size='mini' type='primary' onClick={() => (setEditing(undefined), setCreating(true))}>
             代建预约
@@ -140,7 +143,11 @@ export default function S10Reservations() {
         <Text className={`chip ${tab === 'party' ? 'chip--on' : ''}`} onClick={() => setTab('party')}>
           拼团（{parties.length}）
         </Text>
+        <Text className={`chip ${tab === 'waitlist' ? 'chip--on' : ''}`} onClick={() => setTab('waitlist')}>
+          等位{waiting === undefined ? '' : `（${waiting}）`}
+        </Text>
       </View>
+      {tab === 'waitlist' && <WaitlistQueue onCount={setWaiting} />}
       {tab === 'party' && parties.length === 0 && (
         <View className='card center muted'>
           <Text>这天没有拼团</Text>

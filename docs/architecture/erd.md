@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码） · 更新：2026-12-07 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码；S12a §7 等位号） · 更新：2026-12-07 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -134,9 +134,9 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `reservation` | store_id, user_id(可空：电话预定未关联顾客), start_at, end_at, party_size(≥1), wish_title_ids(jsonb，作品 ID，≤5), held_table_id(只有店员能指定), note(≤64 字，不写个人资料), status(PENDING/CONFIRMED/CANCELLED/ARRIVED/NO_SHOW), deposit_fen(≥0，创建时的押金快照), deposit_order_id, cancel_reason, cancelled_by(USER/STAFF/SYSTEM), arrived_table_session_id, status_at, created_by(店员代建时的员工), created_at, version | S7a 实现（迁移 0017）。状态见 state-machines §7。CHECK end_at > start_at；索引 (store_id, start_at)、(user_id, status)、(held_table_id, start_at) WHERE 有效。**同桌有效预约时段不重叠**由服务层在桌位咨询锁内检查（不用排除约束，便于以后放宽）；每人有效条数同样在用户咨询锁内检查 |
 | `party` | store_id, organizer_user_id, title_id(可空=开放式), start_at, end_at, min_size, max_size, experience(ANY/PLAYED/EXPERT), beginner_friendly, intro(≤64 字，公开显示), deadline_at(开始前 `party_deadline_minutes`), status(OPEN/CONFIRMED/CANCELLED/COMPLETED), member_count(JOINED 成员数缓存), cancel_reason, cancelled_by(USER/STAFF/SYSTEM), arrived_table_session_id, status_at, created_at, version | S7b 实现（迁移 0018）。状态见 state-machines §8。CHECK 2 ≤ min_size ≤ max_size、0 ≤ member_count ≤ max_size、end_at > start_at；索引 (store_id, start_at)、(organizer_user_id, status)。"已满"不是状态，由 member_count = max_size 推导 |
 | `party_member` | party_id(FK), user_id, status(JOINED/LEFT), joined_at, left_at | 部分唯一 (party_id, user_id) WHERE JOINED；退出只改状态，再加入是新的一行；加入、退出在拼团行锁内维护 member_count |
-| `waitlist_ticket` | — | ⏸ MVP 之后 |
+| `waitlist_ticket` | store_id, business_day, number, user_id(可空：店员代取), party_size(≥1), note(≤32 字，不写个人资料), status(WAITING/CALLED/SEATED/EXPIRED/CANCELLED), called_at, call_deadline_at, ended_at, end_reason(TIMEOUT/SKIPPED/DAY_END/USER/STAFF/USER_DELETED/SEATED), created_by(代取的员工), created_at, version | S12a 实现（迁移 0029）。状态见 state-machines §10e。唯一 (store_id, business_day, number)，号码在门店 + 营业日咨询锁内分配；部分唯一 (user_id) WHERE WAITING / CALLED（每人一个有效号）；索引 (store_id, business_day, status) |
 
-配置（`plt.config_version`）：`rsv.settings`（提前天数、时长、人数、每人条数、预留窗口、爽约时限、押金与退还时限，S7a spec §4.6；拼团人数上限、每人发起条数、截止提前量，S7b spec §4.8）。
+配置（`plt.config_version`）：`rsv.settings`（提前天数、时长、人数、每人条数、预留窗口、爽约时限、押金与退还时限，S7a spec §4.6；拼团人数上限、每人发起条数、截止提前量，S7b spec §4.8；是否开放线上取号、叫号时限，S12a spec §4.6）。
 
 ## 8. OPS 运营
 
@@ -196,3 +196,4 @@ iot_device, antenna_port, read_zone, device_config_version, rfid_observation, lo
 | 钱包不重复扣款 | `mbr.wallet_ledger` 唯一幂等键 + 账户行锁 |
 | 订阅者不重复处理事件 | `plt.consumed_event` 主键 |
 | 拼团不超员、不重复加入 | `rsv.party_member` 部分唯一索引 + 拼团行锁 |
+| 等位号不重复、每人一个有效号 | `rsv.waitlist_ticket` 唯一 (store_id, business_day, number) + 部分唯一 (user_id) |

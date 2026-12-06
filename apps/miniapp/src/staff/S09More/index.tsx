@@ -64,7 +64,7 @@ export default function S09More() {
         <Button type='primary' onClick={() => scanAndOpen(true)}>
           扫一扫
         </Button>
-        {can('rsv.manage') && <Button onClick={() => nav.to(ROUTES.staff.S10Reservations)}>预约与拼团</Button>}
+        {can('rsv.manage') && <Button onClick={() => nav.to(ROUTES.staff.S10Reservations)}>预约、拼团与等位</Button>}
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S11Checklist)}>{check ? `每日检查（${check}）` : '每日检查'}</Button>}
         {can('ops.checklist.run') && <Button onClick={() => nav.to(ROUTES.staff.S12Handover)}>{pending ? '交接班（待接班）' : '交接班'}</Button>}
         {can('ops.register') && <Button onClick={() => nav.to(ROUTES.staff.S13Register)}>快速登记</Button>}

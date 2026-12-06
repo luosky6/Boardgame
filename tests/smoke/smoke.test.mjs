@@ -608,6 +608,33 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
   assert.equal(out.status, 200, JSON.stringify(out.data))
 })
 
+test('等位（S12a）：首页摘要；营业中时店员代客取号 → S-10 等位分页显示 → 取消', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const sum = await api('/api/v1/rsv/waitlist/summary')
+  assert.equal(sum.status, 200, JSON.stringify(sum.data))
+  assert.equal(sum.data.enabled, true)
+  // 取号只在营业时间内可以（演示门店 12:00~次日 02:00），CI 不一定在营业时间跑
+  const open = (await api('/api/v1/gam/floor')).data.store.open_now
+  let made = null
+  if (open) {
+    made = await api('/api/v1/rsv/staff/waitlist', { method: 'POST', token: mgr, body: { party_size: 3, note: '冒烟等位' } })
+    assert.equal(made.status, 201, JSON.stringify(made.data))
+  }
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S10Reservations/index?tab=waitlist`)
+  await staff.page.reload()
+  await staff.page.getByText('代客取号').first().waitFor(TIMEOUT)
+  if (made) await staff.page.locator('.card', { hasText: '备注：冒烟等位' }).getByText(`${made.data.number} 号 · 3 人`).first().waitFor(TIMEOUT)
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+  if (made) {
+    const out = await api(`/api/v1/rsv/waitlist/${made.data.id}/cancel`, { method: 'POST', token: mgr, body: { reason: '冒烟测试清理' } })
+    assert.equal(out.status, 200, JSON.stringify(out.data))
+  }
+})
+
 test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 → 完成；S-09 未读数', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token

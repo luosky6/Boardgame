@@ -20,8 +20,12 @@ from app.rsv.schemas import (
     ReservationUpdate,
     RsvSettings,
     StaffReservationIn,
+    StaffWaitlistIn,
+    WaitlistIn,
+    WaitlistOut,
+    WaitlistSummary,
 )
-from app.rsv.service import links, parties, reservations
+from app.rsv.service import links, parties, reservations, waitlist
 from app.str import service as str_service
 
 router = APIRouter(prefix="/api/v1/rsv", tags=["rsv"])
@@ -269,3 +273,99 @@ async def party_by_day(session: DbSession, _: Manager, day: date | None = None) 
     d = day or await str_service.business_day(session)
     start, end = await str_service.day_bounds(session, d)
     return await parties.list_by_day(session, start, end)
+
+
+# ---------- 等位（S12a spec §5） ----------
+
+
+@router.get("/waitlist/summary")
+async def waitlist_summary(session: DbSession) -> WaitlistSummary:
+    """首页用：只有组数，不需要登录。"""
+    return await waitlist.summary(session)
+
+
+@router.post("/waitlist", response_model=WaitlistOut, status_code=201)
+async def waitlist_take(
+    body: WaitlistIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "waitlist.take",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: waitlist.take(session, body, actor=principal),
+        status=201,
+    )
+
+
+@router.get("/me/waitlist")
+async def my_waitlist(session: DbSession, principal: CurrentPrincipal) -> WaitlistOut | None:
+    assert principal.user_id is not None
+    return await waitlist.mine(session, principal.user_id)
+
+
+@router.post("/waitlist/{ticket_id}/cancel", response_model=WaitlistOut)
+async def waitlist_cancel(
+    ticket_id: uuid.UUID,
+    body: CancelIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        f"waitlist.cancel:{ticket_id}",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: waitlist.cancel(session, ticket_id, body, actor=principal),
+    )
+
+
+@router.get("/staff/waitlist")
+async def waitlist_queue(session: DbSession, _: Manager) -> list[WaitlistOut]:
+    """今天的队列：等待中、已叫号在前，之后是最近结束的。"""
+    return await waitlist.today_queue(session)
+
+
+@router.post("/staff/waitlist", response_model=WaitlistOut, status_code=201)
+async def waitlist_staff_take(
+    body: StaffWaitlistIn, session: DbSession, principal: Manager, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "waitlist.staff_take",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: waitlist.staff_take(session, body, actor=principal),
+        status=201,
+    )
+
+
+def _waitlist_action(action: str, fn: Any) -> Any:
+    async def route(
+        ticket_id: uuid.UUID, session: DbSession, principal: Manager, key: IdemKey
+    ) -> JSONResponse:
+        return await _idem(
+            session,
+            f"waitlist.{action}:{ticket_id}",
+            principal,
+            key,
+            {},
+            lambda: fn(session, ticket_id, actor=principal),
+        )
+
+    route.__name__ = f"waitlist_{action}"
+    return route
+
+
+for _action, _fn, _doc in (
+    ("call", waitlist.call, "叫号 / 再次叫号"),
+    ("seat", waitlist.seat, "入座"),
+    ("skip", waitlist.skip, "过号（只限已叫号）"),
+):
+    router.post(f"/waitlist/{{ticket_id}}/{_action}", response_model=WaitlistOut, summary=_doc)(
+        _waitlist_action(_action, _fn)
+    )

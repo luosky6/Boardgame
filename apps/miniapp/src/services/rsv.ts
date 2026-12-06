@@ -86,3 +86,43 @@ export function timeChange(r: Reservation, v: { start_at: string; minutes: numbe
   if (v.minutes !== r.minutes) out.minutes = v.minutes
   return out
 }
+
+// ---------- 等位（S12a） ----------
+
+export type WaitlistTicket = components['schemas']['WaitlistOut']
+export type WaitlistSummary = components['schemas']['WaitlistSummary']
+
+export const WAITLIST_STATUS: Record<WaitlistTicket['status'], string> = {
+  WAITING: '等待中',
+  CALLED: '已叫号',
+  SEATED: '已入座',
+  EXPIRED: '已过号',
+  CANCELLED: '已取消'
+}
+
+export const WAITLIST_END: Record<string, string> = {
+  TIMEOUT: '叫号超时',
+  SKIPPED: '店员过号',
+  DAY_END: '营业日结束',
+  USER: '顾客取消',
+  STAFF: '店员取消',
+  USER_DELETED: '顾客注销',
+  SEATED: '已入座'
+}
+
+export const WAITLIST_ACTIVE = (t: WaitlistTicket) => t.status === 'WAITING' || t.status === 'CALLED'
+
+export const waitlist = {
+  summary: () => call<WaitlistSummary>(`${API}/waitlist/summary`),
+  take: (party_size: number) => call<WaitlistTicket>(`${API}/waitlist`, { method: 'POST', body: { party_size } }),
+  mine: () => call<WaitlistTicket | null>(`${API}/me/waitlist`),
+  cancel: (id: string, reason?: string) =>
+    call<WaitlistTicket>(`${API}/waitlist/${id}/cancel`, { method: 'POST', body: { reason: reason || null } }),
+  // 店员
+  queue: () => call<WaitlistTicket[]>(`${API}/staff/waitlist`),
+  staffTake: (party_size: number, note: string) =>
+    call<WaitlistTicket>(`${API}/staff/waitlist`, { method: 'POST', body: { party_size, note: note || null } }),
+  call: (id: string) => call<WaitlistTicket>(`${API}/waitlist/${id}/call`, { method: 'POST' }),
+  seat: (id: string) => call<WaitlistTicket>(`${API}/waitlist/${id}/seat`, { method: 'POST' }),
+  skip: (id: string) => call<WaitlistTicket>(`${API}/waitlist/${id}/skip`, { method: 'POST' })
+}

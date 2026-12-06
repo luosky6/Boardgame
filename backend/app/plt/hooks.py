@@ -119,6 +119,11 @@ async def on_handover(session: AsyncSession, event: Event) -> None:
     "HANDOVER_CREATED",
     "HANDOVER_ACKNOWLEDGED",
     "HANDOVER_CANCELLED",
+    "WAITLIST_TAKEN",
+    "WAITLIST_CALLED",
+    "WAITLIST_SEATED",
+    "WAITLIST_EXPIRED",
+    "WAITLIST_CANCELLED",
 )
 async def on_signal(session: AsyncSession, event: Event) -> None:
     t = event.event_type
@@ -128,5 +133,7 @@ async def on_signal(session: AsyncSession, event: Event) -> None:
         broadcast_after_commit(session, "exceptions")
     elif t.startswith("HANDOVER_"):
         broadcast_after_commit(session, "handover")
+    elif t.startswith("WAITLIST_"):
+        broadcast_after_commit(session, "waitlist")
     else:
         broadcast_after_commit(session, "board")

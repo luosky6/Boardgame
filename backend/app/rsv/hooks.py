@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import Principal
 from app.plt.service import notify
 from app.plt.service.events import Event, subscribe
-from app.rsv.service import links, parties, reservations
+from app.rsv.service import links, parties, reservations, waitlist
 from app.ses import service as ses_service
 
 DEPOSIT_SOURCE = "RSV_DEPOSIT"
@@ -79,3 +79,52 @@ async def on_party_cancelled(session: AsyncSession, event: Event) -> None:
     notify.send(
         ids, "PARTY_CANCELLED", {"party_id": str(pid), "start_at": event.payload["start_at"]}
     )
+
+
+# ---------- 等位（S12a spec §4.4） ----------
+
+WAITLIST_RESULT = {
+    "TIMEOUT": "叫号超时已过号",
+    "SKIPPED": "已过号",
+    "DAY_END": "已过号",
+    "STAFF": "已被店员取消",
+}
+
+
+@subscribe("rsv.waitlist.notify", "WAITLIST_CALLED", "WAITLIST_EXPIRED", "WAITLIST_CANCELLED")
+async def on_waitlist(session: AsyncSession, event: Event) -> None:
+    """叫号通知顾客本人；过号、店员取消告诉顾客结果。代客取号的号没有通知对象。"""
+    p = event.payload
+    if not p.get("user_id"):
+        return
+    uid = uuid.UUID(p["user_id"])
+    if event.event_type == "WAITLIST_CALLED":
+        notify.send(
+            [uid],
+            "WAITLIST_CALLED",
+            {"ticket_id": p["ticket_id"], "number": p["number"], "deadline": p["call_deadline_at"]},
+        )
+        return
+    reason = str(p.get("reason"))
+    if reason not in WAITLIST_RESULT:
+        return  # 顾客自己取消、注销不通知
+    notify.send(
+        [uid],
+        "WAITLIST_ENDED",
+        {"ticket_id": p["ticket_id"], "number": p["number"], "result": WAITLIST_RESULT[reason]},
+    )
+
+
+@subscribe("rsv.waitlist.table_free", "TABLE_RELEASED")
+async def on_table_released(session: AsyncSession, event: Event) -> None:
+    """桌位释放时还有人在等 → 提醒全体店员（不发群机器人）。"""
+    n = await waitlist.waiting_count(session)
+    if n > 0:
+        await notify.notify_staff(
+            session, "WAITLIST_TABLE_FREE", f"有空桌：等位 {n} 组", {"waiting": n}
+        )
+
+
+@subscribe("rsv.waitlist.user_deleted", "USER_DELETED")
+async def on_user_deleted(session: AsyncSession, event: Event) -> None:
+    await waitlist.on_user_deleted(session, uuid.UUID(event.payload["user_id"]))
