@@ -51,7 +51,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("mbr.product.manage", "会员产品、权益版本", "会员", False),
     _P("mbr.wallet.adjust", "储值调整（冲正）", "会员", False, requires_reason=True),
     # RSV 预约
-    _P("rsv.manage", "预约、拼团、等位管理", "预约", True),
+    _P("rsv.manage", "预约、拼团管理", "预约", True),
     # OPS 运营
     _P("ops.ticket.handle", "领取、处理工单", "运营", True),
     _P("ops.ticket.assign", "指派工单", "运营", False),

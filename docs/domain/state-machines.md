@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡；S7a 校准 §7 预约；S8b 加 §10d 交接班、工单改派；S12a 加 §10e 等位号） · 更新：2026-12-07 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、RSV-11、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡；S7a 校准 §7 预约；S8b 加 §10d 交接班、工单改派） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -238,22 +238,9 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 
 - 比对结果本身不改；处理只写 `resolved_at` 和说明。重新对账生成新批次，旧批次保留。
 
-## 10e. 等位号 `waitlist_ticket`（S12a）
-
-| 从 | 到 | 触发 | 事件 |
-|---|---|---|---|
-| — | WAITING 等待中 | 顾客取号（营业时间内、开放线上取号、没有欠款、没有别的有效号）；店员代客取号 | `WAITLIST_TAKEN` |
-| WAITING / CALLED | CALLED 已叫号 | 店员叫号（再次叫号重新计算截止 = 现在 + `waitlist_call_minutes`） | `WAITLIST_CALLED` |
-| WAITING / CALLED | SEATED 已入座 | 店员标记入座 | `WAITLIST_SEATED` |
-| CALLED | EXPIRED 已过号 | 叫号截止仍未入座（系统，TIMEOUT）；店员过号（SKIPPED） | `WAITLIST_EXPIRED` |
-| WAITING / CALLED | EXPIRED | 所属营业日已过（系统，DAY_END） | `WAITLIST_EXPIRED` |
-| WAITING / CALLED | CANCELLED 已取消 | 顾客取消（USER）；店员取消，填原因（STAFF）；顾客注销（USER_DELETED） | `WAITLIST_CANCELLED` |
-
-- SEATED、EXPIRED、CANCELLED 是终态；过号后重新取号排到队尾。号码按门店 + 营业日从 1 递增。
-- 入座只改等位状态，不自动开台（开台照常走 S-02）。
-
 ## 11. 之后的切片
 
 | 对象 | 状态 | 何时细化 |
 |---|---|---|
 | 租借 `rental` | ACTIVE / OVERDUE / RETURNED / EXCEPTION | S12 |
+| 等位 `waitlist_ticket` | — | ✕ 已取消（2026-12-07） |
