@@ -15,6 +15,15 @@ from app.txn.service.charges import (
     place_product_order,
     seat_charges,
 )
+from app.txn.service.deposits import (
+    DepositState,
+    create_deposit_order,
+    deposit_state,
+    deposit_states,
+    forfeit_deposit,
+    refund_deposit,
+    void_unpaid_deposit,
+)
 from app.txn.service.orders import (
     create_debt_orders,
     create_write_off_orders,
@@ -27,6 +36,13 @@ from app.txn.service.orders import (
 from app.txn.service.pricing import create_version, list_versions, publish_version
 
 __all__ = [
+    "DepositState",
+    "create_deposit_order",
+    "deposit_state",
+    "deposit_states",
+    "forfeit_deposit",
+    "refund_deposit",
+    "void_unpaid_deposit",
     "CartItem",
     "ChargeOut",
     "ProductOrderOut",

@@ -360,6 +360,32 @@
         "title": "BindIn",
         "type": "object"
       },
+      "BoardHeld": {
+        "description": "空闲桌上生效的预约预留（S7a）。",
+        "properties": {
+          "party_size": {
+            "title": "Party Size",
+            "type": "integer"
+          },
+          "reservation_id": {
+            "format": "uuid",
+            "title": "Reservation Id",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reservation_id",
+          "start_at",
+          "party_size"
+        ],
+        "title": "BoardHeld",
+        "type": "object"
+      },
       "BoardOut": {
         "properties": {
           "server_time": {
@@ -468,6 +494,16 @@
             "title": "Code",
             "type": "string"
           },
+          "held": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardHeld"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "locked_at": {
             "anyOf": [
               {
@@ -564,6 +600,26 @@
           "over_capacity"
         ],
         "title": "BoardTable",
+        "type": "object"
+      },
+      "CancelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "CancelIn",
         "type": "object"
       },
       "CartItem": {
@@ -1948,6 +2004,11 @@
           "debt_repaid_fen": {
             "default": 0,
             "title": "Debt Repaid Fen",
+            "type": "integer"
+          },
+          "deposit_forfeited_fen": {
+            "default": 0,
+            "title": "Deposit Forfeited Fen",
             "type": "integer"
           },
           "member_discount_fen": {
@@ -5438,6 +5499,11 @@
       "RegisterIn": {
         "description": "入桌登记：生成 count 个玩家，从现在开始计时；空闲桌同时锁桌。\n\nidentity_codes 依次绑定到新玩家（可选，个数不超过 count）。",
         "properties": {
+          "confirm_held": {
+            "default": false,
+            "title": "Confirm Held",
+            "type": "boolean"
+          },
           "count": {
             "maximum": 30.0,
             "minimum": 1.0,
@@ -5453,6 +5519,18 @@
             "maxItems": 30,
             "title": "Identity Codes",
             "type": "array"
+          },
+          "reservation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Id"
           }
         },
         "required": [
@@ -5561,6 +5639,372 @@
           "reason"
         ],
         "title": "RemoveIn",
+        "type": "object"
+      },
+      "ReservationIn": {
+        "additionalProperties": false,
+        "description": "顾客创建预约。",
+        "properties": {
+          "minutes": {
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "party_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Party Size",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "wish_title_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Wish Title Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_at",
+          "minutes",
+          "party_size"
+        ],
+        "title": "ReservationIn",
+        "type": "object"
+      },
+      "ReservationOut": {
+        "properties": {
+          "by_staff": {
+            "title": "By Staff",
+            "type": "boolean"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deposit_fen": {
+            "title": "Deposit Fen",
+            "type": "integer"
+          },
+          "deposit_forfeited": {
+            "title": "Deposit Forfeited",
+            "type": "boolean"
+          },
+          "deposit_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Order Id"
+          },
+          "deposit_pay_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Pay Code"
+          },
+          "deposit_refunded_fen": {
+            "title": "Deposit Refunded Fen",
+            "type": "integer"
+          },
+          "deposit_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Status"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "held_table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Table Code"
+          },
+          "held_table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Table Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "title": "Party Size",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "CANCELLED",
+              "ARRIVED",
+              "NO_SHOW"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_at": {
+            "format": "date-time",
+            "title": "Status At",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "user_nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Nickname"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "wish_titles": {
+            "items": {
+              "$ref": "#/components/schemas/app__rsv__schemas__TitleRef"
+            },
+            "title": "Wish Titles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "user_code",
+          "user_nickname",
+          "start_at",
+          "end_at",
+          "minutes",
+          "party_size",
+          "wish_titles",
+          "held_table_id",
+          "held_table_code",
+          "note",
+          "status",
+          "deposit_fen",
+          "deposit_order_id",
+          "deposit_pay_code",
+          "deposit_status",
+          "deposit_refunded_fen",
+          "deposit_forfeited",
+          "cancel_reason",
+          "cancelled_by",
+          "by_staff",
+          "status_at",
+          "created_at",
+          "version"
+        ],
+        "title": "ReservationOut",
+        "type": "object"
+      },
+      "ReservationUpdate": {
+        "additionalProperties": false,
+        "description": "修改。不传的字段不变；held_table_id、note 只有店员能改（传 clear_table 取消指定桌位）。",
+        "properties": {
+          "clear_table": {
+            "default": false,
+            "title": "Clear Table",
+            "type": "boolean"
+          },
+          "held_table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Table Id"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Size"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "wish_title_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wish Title Ids"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ReservationUpdate",
         "type": "object"
       },
       "ReshelveIn": {
@@ -5723,6 +6167,90 @@
           }
         },
         "title": "Rounding",
+        "type": "object"
+      },
+      "RsvSettings": {
+        "additionalProperties": false,
+        "description": "预约设置（plt 配置 key = rsv.settings，S7a spec §4.6）。",
+        "properties": {
+          "default_minutes": {
+            "default": 180,
+            "maximum": 1440.0,
+            "minimum": 15.0,
+            "title": "Default Minutes",
+            "type": "integer"
+          },
+          "deposit_fen": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Deposit Fen",
+            "type": "integer"
+          },
+          "deposit_refund_hours": {
+            "default": 2,
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Deposit Refund Hours",
+            "type": "integer"
+          },
+          "hold_before_minutes": {
+            "default": 60,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Hold Before Minutes",
+            "type": "integer"
+          },
+          "max_active_per_user": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Active Per User",
+            "type": "integer"
+          },
+          "max_days_ahead": {
+            "default": 14,
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Max Days Ahead",
+            "type": "integer"
+          },
+          "max_minutes": {
+            "default": 480,
+            "maximum": 1440.0,
+            "minimum": 15.0,
+            "title": "Max Minutes",
+            "type": "integer"
+          },
+          "max_party_size": {
+            "default": 20,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Party Size",
+            "type": "integer"
+          },
+          "min_minutes": {
+            "default": 60,
+            "maximum": 1440.0,
+            "minimum": 15.0,
+            "title": "Min Minutes",
+            "type": "integer"
+          },
+          "no_show_minutes": {
+            "default": 30,
+            "maximum": 720.0,
+            "minimum": 5.0,
+            "title": "No Show Minutes",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "RsvSettings",
         "type": "object"
       },
       "SeatEventOut": {
@@ -6256,6 +6784,82 @@
           "version"
         ],
         "title": "StaffOut",
+        "type": "object"
+      },
+      "StaffReservationIn": {
+        "additionalProperties": false,
+        "description": "店员代建：可指定桌位、关联顾客（扫身份码）、写简短备注。",
+        "properties": {
+          "held_table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Table Id"
+          },
+          "identity_code": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Code"
+          },
+          "minutes": {
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Party Size",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "wish_title_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Wish Title Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_at",
+          "minutes",
+          "party_size"
+        ],
+        "title": "StaffReservationIn",
         "type": "object"
       },
       "StaffUpdate": {
@@ -7433,7 +8037,7 @@
           "base": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TitleRef"
+                "$ref": "#/components/schemas/app__gam__schemas__TitleRef"
               },
               {
                 "type": "null"
@@ -7484,7 +8088,7 @@
           },
           "expansions": {
             "items": {
-              "$ref": "#/components/schemas/TitleRef"
+              "$ref": "#/components/schemas/app__gam__schemas__TitleRef"
             },
             "title": "Expansions",
             "type": "array"
@@ -7728,30 +8332,6 @@
           "duration_min"
         ],
         "title": "TitleIn",
-        "type": "object"
-      },
-      "TitleRef": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "title": "TitleRef",
         "type": "object"
       },
       "TitleUpdate": {
@@ -8607,6 +9187,49 @@
           "reason"
         ],
         "title": "_CancelIn",
+        "type": "object"
+      },
+      "app__gam__schemas__TitleRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "TitleRef",
+        "type": "object"
+      },
+      "app__rsv__schemas__TitleRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TitleRef",
         "type": "object"
       }
     }
@@ -12632,6 +13255,449 @@
         "summary": "Ping",
         "tags": [
           "plt"
+        ]
+      }
+    },
+    "/api/v1/rsv/arrivals": {
+      "get": {
+        "description": "今天待到店的预约（S-02 关联用）。",
+        "operationId": "arrivals_api_v1_rsv_arrivals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationOut"
+                  },
+                  "title": "Response Arrivals Api V1 Rsv Arrivals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Arrivals",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/me/reservations": {
+      "get": {
+        "operationId": "mine_api_v1_rsv_me_reservations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationOut"
+                  },
+                  "title": "Response Mine Api V1 Rsv Me Reservations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/reservations": {
+      "get": {
+        "description": "某营业日（默认今天）的全部预约。",
+        "operationId": "by_day_api_v1_rsv_reservations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationOut"
+                  },
+                  "title": "Response By Day Api V1 Rsv Reservations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "By Day",
+        "tags": [
+          "rsv"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_v1_rsv_reservations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/reservations/{reservation_id}": {
+      "patch": {
+        "operationId": "update_api_v1_rsv_reservations__reservation_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reservation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reservation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/reservations/{reservation_id}/cancel": {
+      "post": {
+        "operationId": "cancel_api_v1_rsv_reservations__reservation_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reservation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reservation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_rsv_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "rsv"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_rsv_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/staff/reservations": {
+      "post": {
+        "operationId": "staff_create_api_v1_rsv_staff_reservations_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffReservationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Staff Create",
+        "tags": [
+          "rsv"
         ]
       }
     },

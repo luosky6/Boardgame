@@ -538,6 +538,7 @@ class DailyReport(BaseModel):
     voucher_diff_fen: int = 0  # 团购券差价：结算价 − 抵扣金额（≤ 0）
     membership_fen: int = 0  # 会员卡摊销
     refund_fen: int = 0  # 经营订单退款（≤ 0）
+    deposit_forfeited_fen: int = 0  # 没收的预约押金（S7a）
     revenue_fen: int = 0  # 经营收入
     collected: dict[str, int] = {}  # 收款：渠道 → 支付 − 退款
     membership_sales_fen: int = 0  # 售卡收款（不算收入）

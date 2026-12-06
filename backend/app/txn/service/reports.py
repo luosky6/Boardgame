@@ -27,6 +27,7 @@ from app.txn.models import (
     PAID,
     REFUND_SUCCEEDED,
     SRC_CHECKOUT,
+    SRC_DEPOSIT,
     SRC_MEMBERSHIP,
     SRC_PRODUCT,
     SRC_SEAT_DEBT,
@@ -61,6 +62,7 @@ _REVENUE_FIELDS = (
     "voucher_diff_fen",
     "membership_fen",
     "refund_fen",
+    "deposit_forfeited_fen",
 )
 
 
@@ -235,11 +237,23 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
             if e.ref_id in wallet_refund_payments and e.amount_fen > 0:
                 add(day_of(e.created_at), "refund_fen", -e.amount_fen)
 
-    # 5. 会员卡摊销
+    # 5. 没收的押金：没收当天按"已付 − 已退"计入收入（S7a spec §4.7）
+    rows = await session.execute(
+        select(SalesOrder.forfeited_at, SalesOrder.paid_fen - SalesOrder.refunded_fen).where(
+            SalesOrder.store_id == sid,
+            SalesOrder.source_type == SRC_DEPOSIT,
+            SalesOrder.forfeited_at >= start,
+            SalesOrder.forfeited_at < end,
+        )
+    )
+    for at, amount in rows.all():
+        add(day_of(at), "deposit_forfeited_fen", int(amount))
+
+    # 6. 会员卡摊销
     for d, amount in (await _membership_amortization(session, day_of)).items():
         add(d, "membership_fen", amount)
 
-    # 6. 经营收入与合计
+    # 7. 经营收入与合计
     total = DailyReport(business_day=None)
     for rep in days.values():
         rep.revenue_fen = sum(getattr(rep, f) for f in _REVENUE_FIELDS)
