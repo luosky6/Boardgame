@@ -6,11 +6,13 @@ import { nav } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
+import { usePageView } from '@/hooks/usePageView'
 
 type UserBrief = components['schemas']['UserBrief']
 
 /** 扫顾客身份码的识别结果（IAM-05）：只识别，不触发任何操作。手机号只显示脱敏结果。 */
 export default function IdentityResult() {
+  usePageView('Identity')
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const { session } = useSession({ staff: true })

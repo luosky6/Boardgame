@@ -9,6 +9,7 @@ import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { COPY_STATUS, placement, query, type CopyOut, type CopyStatus } from '@/services/games'
 import { scanAndOpen } from '@/services/scanOpen'
+import { usePageView } from '@/hooks/usePageView'
 
 const TABS: CopyStatus[] = ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE', 'INSPECTION', 'MAINTENANCE']
 const PAGE = 100
@@ -19,6 +20,7 @@ const PAGE = 100
  * 选择模式 `?pick=<桌 id>&code=<桌号>`（从 S-03"登记桌游"进来）：点一盒即登记到该桌。
  */
 export default function S05Games() {
+  usePageView('S-05')
   const { params } = useRouter()
   const pick = params.pick ? { id: params.pick, code: params.code ?? '' } : undefined
   const { can } = useSession({ staff: true })

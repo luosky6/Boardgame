@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button, Layout as TLayout, Loading, Menu, Space } from 'tdesign-react'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { useLogout, useSession } from './session'
+import { trackPage } from './track'
 
 const { Header, Aside, Content } = TLayout
 
@@ -10,6 +12,10 @@ const { Header, Aside, Content } = TLayout
 export function Layout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  useEffect(() => {
+    const item = MENU.find((m) => m.path === pathname.split('/')[1])
+    if (item) trackPage(item.id)
+  }, [pathname])
   const { token, session, loading, error, can } = useSession()
   const logout = useLogout()
   if (!token || error) return <Navigate to='/login' replace />

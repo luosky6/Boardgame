@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { nav, toast, track } from '@/adapters'
 import { GameAvailability, GameBasics, GameExpansions, GameHeader, GameRules } from '@/components/GameBlocks'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
@@ -10,6 +10,8 @@ import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
+import { usePageView } from '@/hooks/usePageView'
+import { useScanOpen } from '@/hooks/useScanOpen'
 
 /**
  * C-03 桌游详情。参数 id（作品）或 tag（碰盒子 NFC / 扫盒子码，Nginx 从 /g/<令牌> 跳来）。
@@ -19,6 +21,8 @@ import { loadSession } from '@/services/session'
  */
 export default function C03Game() {
   const { params } = useRouter()
+  usePageView('C-03', undefined, params.tag ? 'qr' : 'direct')
+  useScanOpen('C-03', 'game', !!params.tag)
   const [title, setTitle] = useState<TitleDetail>()
   const [box, setBox] = useState<CopyPublic>()
   const [error, setError] = useState('')
@@ -43,6 +47,7 @@ export default function C03Game() {
       }
       if (!id) return setError('链接不完整')
       setTitle(await call<TitleDetail>(`/api/v1/gam/titles/${id}`))
+      track.track('game_detail_view', { title_id: id, from: params.tag ? 'tag' : 'list' })
     }
     run().catch((e) => {
       if (e instanceof ApiError && e.status === 410) setError('这个标签已失效，请联系店员')
@@ -53,6 +58,7 @@ export default function C03Game() {
 
   const placeMine = async () => {
     if (!box || !seat) return
+    track.track('placement_start', { via: 'scan' })
     setBusy(true)
     try {
       const out = await placement.place(box.id, {})
@@ -73,6 +79,7 @@ export default function C03Game() {
     if (!title) return
     if (!(await loadSession().catch(() => null))) return nav.to(ROUTES.customer.C15Login)
     setBusy(true)
+    track.track('wishlist_toggle', { title_id: title.id, on: true })
     try {
       await ops.want(title.id)
       setWanted(true)

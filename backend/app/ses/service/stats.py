@@ -1,0 +1,152 @@
+"""SES 给 DAT 的只读统计接口（S9a spec §6）：只查本模块的表，不含个人资料。"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.store import current_store_id
+from app.ses.models import (
+    EV_BOUND,
+    EV_START_CORRECTED,
+    REMOVED,
+    Seat,
+    SeatEvent,
+    TableSession,
+)
+
+
+@dataclass(frozen=True)
+class SeatStat:
+    id: uuid.UUID
+    table_session_id: uuid.UUID
+    business_day: date
+    started_at: datetime
+    end_at: datetime | None  # 计费截止；还在计时为空
+    status: str
+    user_ids: frozenset[uuid.UUID]  # 绑定过的用户（解绑后仍在）
+    corrected: bool  # 修正过开始时间
+
+
+@dataclass(frozen=True)
+class SessionStat:
+    id: uuid.UUID
+    table_id: uuid.UUID
+    locked_at: datetime
+    released_at: datetime | None
+
+
+async def _bound_users(
+    session: AsyncSession, seat_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    out: dict[uuid.UUID, set[uuid.UUID]] = {}
+    rows = await session.execute(
+        select(SeatEvent.seat_id, SeatEvent.payload["user_id"].astext).where(
+            SeatEvent.seat_id.in_(seat_ids), SeatEvent.type == EV_BOUND
+        )
+    )
+    for sid, uid in rows.all():
+        if uid and uid != "None":
+            out.setdefault(sid, set()).add(uuid.UUID(uid))
+    return out
+
+
+async def stat_seats(
+    session: AsyncSession,
+    first: date,
+    last: date,
+    window: tuple[datetime, datetime] | None = None,
+) -> list[SeatStat]:
+    """营业日在 [first, last] 内、没有被移除的玩家；给了 window 时再加上计时时段与它相交的
+    （例如前一个营业日开始、一直计时到今天的），调用方按 business_day 区分人次。"""
+    cond = Seat.business_day.between(first, last)
+    if window:
+        end = func.coalesce(Seat.billing_end_at, Seat.closed_at)
+        cond = or_(
+            cond,
+            and_(Seat.started_at < window[1], or_(end.is_(None), end > window[0])),
+        )
+    seats = list(
+        await session.scalars(
+            select(Seat).where(Seat.store_id == current_store_id(), cond, Seat.status != REMOVED)
+        )
+    )
+    ids = [s.id for s in seats]
+    bound = await _bound_users(session, ids) if ids else {}
+    corrected = (
+        set(
+            await session.scalars(
+                select(SeatEvent.seat_id)
+                .where(SeatEvent.seat_id.in_(ids), SeatEvent.type == EV_START_CORRECTED)
+                .distinct()
+            )
+        )
+        if ids
+        else set()
+    )
+    out = []
+    for s in seats:
+        users = set(bound.get(s.id, set()))
+        if s.user_id:
+            users.add(s.user_id)
+        out.append(
+            SeatStat(
+                id=s.id,
+                table_session_id=s.table_session_id,
+                business_day=s.business_day,
+                started_at=s.started_at,
+                end_at=s.billing_end_at or s.closed_at,
+                status=s.status,
+                user_ids=frozenset(users),
+                corrected=s.id in corrected,
+            )
+        )
+    return out
+
+
+async def stat_table_sessions(
+    session: AsyncSession, t0: datetime, t1: datetime
+) -> list[SessionStat]:
+    """与时间窗 [t0, t1) 相交的桌位会话。"""
+    rows = await session.execute(
+        select(
+            TableSession.id, TableSession.table_id, TableSession.locked_at, TableSession.released_at
+        ).where(
+            TableSession.store_id == current_store_id(),
+            TableSession.locked_at < t1,
+            or_(TableSession.released_at.is_(None), TableSession.released_at > t0),
+        )
+    )
+    return [SessionStat(*r) for r in rows.all()]
+
+
+async def first_bound_days(
+    session: AsyncSession, user_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, date]:
+    """每个用户第一次绑定玩家的营业日（新客判断用；被移除的玩家不算）。"""
+    if not user_ids:
+        return {}
+    keys = [str(u) for u in user_ids]
+    uid = SeatEvent.payload["user_id"].astext.label("uid")
+    via_event = await session.execute(
+        select(uid, func.min(Seat.business_day))
+        .join(Seat, Seat.id == SeatEvent.seat_id)
+        .where(
+            SeatEvent.type == EV_BOUND,
+            uid.in_(keys),
+            Seat.status != REMOVED,
+        )
+        .group_by("uid")
+    )
+    out: dict[uuid.UUID, date] = {uuid.UUID(u): d for u, d in via_event.all()}
+    direct = await session.execute(
+        select(Seat.user_id, func.min(Seat.business_day))
+        .where(Seat.user_id.in_(user_ids), Seat.status != REMOVED)
+        .group_by(Seat.user_id)
+    )
+    for uid, d in direct.all():
+        if uid and (uid not in out or d < out[uid]):
+            out[uid] = d
+    return out

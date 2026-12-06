@@ -7,6 +7,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { txn, type PaymentStatus } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
 
 const POLL_MS = 2000
 const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会关闭这笔支付
@@ -15,6 +16,7 @@ const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会
  * C-08 支付结果：轮询后端，以服务端收到并验签的回调为准（客户端"成功"只用来跳到这里）。
  */
 export default function C08PayResult() {
+  usePageView('C-08')
   const { params } = useRouter()
   const paymentId = params.payment ?? ''
   const code = params.code ?? ''

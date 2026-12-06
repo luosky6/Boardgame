@@ -11,6 +11,7 @@ import { moveText } from '@/services/board'
 import { placement, type Placement } from '@/services/games'
 import { markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 const POLL_MS = 10000
 
@@ -33,6 +34,7 @@ const EVENT_TEXT: Record<string, string> = {
  * 打开即视为已看过（清除"新"标记）。
  */
 export default function S03Session() {
+  usePageView('S-03')
   const { params } = useRouter()
   const id = params.id ?? ''
   const { can } = useSession({ staff: true })

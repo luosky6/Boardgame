@@ -177,6 +177,18 @@ async def redemption_counts(
     return Counter({mid: n for mid, n in rows.all()})
 
 
+async def redeemed_seat_ids(session: AsyncSession, seat_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """有会员权益核销的玩家（DAT 会员占比用，S9a）。"""
+    if not seat_ids:
+        return set()
+    rows = await session.scalars(
+        select(EntitlementRedemption.seat_id)
+        .where(EntitlementRedemption.seat_id.in_(seat_ids))
+        .distinct()
+    )
+    return set(rows)
+
+
 async def record_redemptions(
     session: AsyncSession, order_id: uuid.UUID, items: list[RedemptionIn], *, actor: Principal
 ) -> None:

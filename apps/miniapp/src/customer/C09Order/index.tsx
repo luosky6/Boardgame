@@ -4,12 +4,14 @@ import ProductPicker from '@/components/ProductPicker'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import type { ProductOrderResult } from '@/services/shop'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * C-09 点单（S5c spec §4.2）：挂到结账的商品记到自己的玩家上（需要在桌）；
  * 下单即付的商品生成订单，跳到 C-07 支付。
  */
 export default function C09Order() {
+  usePageView('C-09')
   const { session } = useSession()
   if (!session) return <View className='page muted'>加载中…</View>
 

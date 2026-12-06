@@ -4,6 +4,7 @@
 """
 
 from app.core.db import Base
+from app.dat import models as dat_models
 from app.gam import models as gam_models
 from app.iam import models as iam_models
 from app.mbr import models as mbr_models
@@ -24,6 +25,7 @@ SCHEMAS: tuple[str, ...] = (
     mbr_models.SCHEMA,
     rsv_models.SCHEMA,
     ops_models.SCHEMA,
+    dat_models.SCHEMA,
 )
 
 metadata = Base.metadata

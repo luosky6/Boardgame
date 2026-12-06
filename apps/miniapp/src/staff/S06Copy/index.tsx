@@ -8,6 +8,7 @@ import { ApiError, call, errorText } from '@/services/api'
 import { COPY_STATUS, MAINT_KIND, placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
 import { yuan } from '@/services/money'
 import { ses, type BoardTable } from '@/services/ses'
+import { usePageView } from '@/hooks/usePageView'
 
 const TAG_KIND = { NFC: 'NFC', QR: '二维码', UHF: 'UHF' } as const
 const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
@@ -26,6 +27,7 @@ const END_REASON: Record<string, string> = {
  * 参数 id，或 tag（扫盒子码 / 从 C-03 转来）。退役、改归属层、发标签、编辑配件清单在后台 M-05 做。
  */
 export default function S06Copy() {
+  usePageView('S-06')
   const { params } = useRouter()
   const { can } = useSession({ staff: true })
   const [copy, setCopy] = useState<CopyDetail>()

@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/api/v1/dat/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics */
+        get: operations["analytics_api_v1_dat_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Metrics */
+        get: operations["list_metrics_api_v1_dat_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview Range */
+        get: operations["overview_range_api_v1_dat_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/overview/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview Live */
+        get: operations["overview_live_api_v1_dat_overview_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Track */
+        post: operations["track_api_v1_dat_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/copies": {
         parameters: {
             query?: never;
@@ -3379,6 +3464,36 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AnalyticsOut */
+        AnalyticsOut: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["AnalyticsRow"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Total Events */
+            total_events: number;
+        };
+        /** AnalyticsRow */
+        AnalyticsRow: {
+            /** App */
+            app: string;
+            /** Clients */
+            clients: number;
+            /** Event Name */
+            event_name: string;
+            /** Events */
+            events: number;
+            /** Page Id */
+            page_id: string;
+        };
         /**
          * Arrivals
          * @description S-02 关联用：今天待到店的预约、今天已成团的拼团。
@@ -4319,6 +4434,16 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** CurvePoint */
+        CurvePoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Value */
+            value: number;
+        };
         /**
          * CustomerBindIn
          * @description 顾客扫桌位码后按访客编号选一个玩家绑定（"就是我"）。
@@ -4471,6 +4596,16 @@ export interface components {
             /** Wallet Principal Fen */
             wallet_principal_fen: number;
         };
+        /** DayCount */
+        DayCount: {
+            /** Count */
+            count: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
         /** DayHours */
         DayHours: {
             /**
@@ -4619,6 +4754,25 @@ export interface components {
              */
             type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID";
         };
+        /** Games */
+        Games: {
+            /** Available Copies */
+            available_copies: number;
+            /** Idle Copies */
+            idle_copies: components["schemas"]["IdleCopy"][];
+            /** Idle Count */
+            idle_count: number;
+            /** Idle Days */
+            idle_days: number;
+            /** Placements */
+            placements: number;
+            /** Reshelve Avg Minutes */
+            reshelve_avg_minutes: number | null;
+            /** Top Titles */
+            top_titles: components["schemas"]["TitleRow"][];
+            /** Turnover */
+            turnover: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4760,6 +4914,20 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** IdleCopy */
+        IdleCopy: {
+            /** Code */
+            code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Last Placed At */
+            last_placed_at: string | null;
+            /** Title Name */
+            title_name: string;
+        };
         /** ImportIn */
         ImportIn: {
             /** Content */
@@ -4871,6 +5039,51 @@ export interface components {
             ref_type: string | null;
             /** Type */
             type: string;
+        };
+        /** Live */
+        Live: {
+            /** By State */
+            by_state: {
+                [key: string]: number;
+            };
+            /** Live Billing */
+            live_billing: number;
+            /** Live Exceptions */
+            live_exceptions: number;
+            /** Live Reshelve */
+            live_reshelve: number;
+            /** Live Tickets */
+            live_tickets: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Tables */
+            tables: components["schemas"]["LiveTable"][];
+            /** Tickets In Progress */
+            tickets_in_progress: number;
+            /** Tickets Open */
+            tickets_open: number;
+        };
+        /** LiveTable */
+        LiveTable: {
+            /** Capacity */
+            capacity: number;
+            /** Code */
+            code: string;
+            /** Players */
+            players: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "FREE" | "BUSY" | "CHECKOUT" | "MAINTENANCE";
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
         };
         /** LocationOut */
         LocationOut: {
@@ -5101,6 +5314,42 @@ export interface components {
              * Format: date
              */
             valid_to_day: string;
+        };
+        /** MetricDef */
+        MetricDef: {
+            /** Category */
+            category: string;
+            /** Code */
+            code: string;
+            /** Current */
+            current: boolean;
+            /** Definition */
+            definition: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Name */
+            name: string;
+            /** Sources */
+            sources: string[];
+            /** Unit */
+            unit: string;
+            /** Version */
+            version: number;
+        };
+        /** Money */
+        Money: {
+            /** Debt Outstanding */
+            debt_outstanding: number;
+            /** Discounts */
+            discounts: number;
+            report: components["schemas"]["DailyReport"];
+            /** Topup */
+            topup: number;
+            /** Wallet Balance */
+            wallet_balance: number;
         };
         /** MoveIn */
         MoveIn: {
@@ -5462,6 +5711,11 @@ export interface components {
              */
             mode: "NONE" | "HOURLY" | "FIXED";
         };
+        /** Overview */
+        Overview: {
+            current: components["schemas"]["Period"];
+            previous: components["schemas"]["Period"];
+        };
         /** PartyIn */
         PartyIn: {
             /**
@@ -5690,6 +5944,23 @@ export interface components {
             payment_id: string;
             /** Status */
             status: string;
+        };
+        /** Period */
+        Period: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            games: components["schemas"]["Games"];
+            money: components["schemas"]["Money"];
+            quality: components["schemas"]["Quality"];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            traffic: components["schemas"]["Traffic"];
         };
         /** PhoneIn */
         PhoneIn: {
@@ -5925,6 +6196,17 @@ export interface components {
             effective_from: string;
             /** Version */
             version: number;
+        };
+        /** Quality */
+        Quality: {
+            /** Correction Rate */
+            correction_rate: number | null;
+            /** Placement Coverage */
+            placement_coverage: number | null;
+            /** Provisional Seats */
+            provisional_seats: number;
+            /** Table Sessions */
+            table_sessions: number;
         };
         /**
          * Rate
@@ -7478,6 +7760,20 @@ export interface components {
             /** Tutorial Links */
             tutorial_links?: components["schemas"]["TutorialLink"][];
         };
+        /** TitleRow */
+        TitleRow: {
+            /** Hours */
+            hours: number;
+            /** Name */
+            name: string;
+            /** Placements */
+            placements: number;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
         /** TitleUpdate */
         TitleUpdate: {
             /** Aliases */
@@ -7514,6 +7810,49 @@ export interface components {
             amount_fen: number;
             /** User Id */
             user_id?: string | null;
+        };
+        /** TrackIn */
+        TrackIn: {
+            /** Events */
+            events: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** TrackOut */
+        TrackOut: {
+            /** Accepted */
+            accepted: number;
+            /** Dropped */
+            dropped: number;
+        };
+        /** Traffic */
+        Traffic: {
+            /** Avg Concurrent */
+            avg_concurrent: number | null;
+            /** Bind Rate */
+            bind_rate: number | null;
+            /** Curve */
+            curve: components["schemas"]["CurvePoint"][] | null;
+            /** Customers */
+            customers: number;
+            /** Daily Visits */
+            daily_visits: components["schemas"]["DayCount"][];
+            /** Member Share */
+            member_share: number | null;
+            /** New Customers */
+            new_customers: number;
+            /** Open Hours */
+            open_hours: number;
+            /** Seat Util */
+            seat_util: number | null;
+            /** Stay Avg Minutes */
+            stay_avg_minutes: number | null;
+            /** Stay Median Minutes */
+            stay_median_minutes: number | null;
+            /** Table Util */
+            table_util: number | null;
+            /** Visits */
+            visits: number;
         };
         /** TutorialLink */
         TutorialLink: {
@@ -7904,6 +8243,144 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analytics_api_v1_dat_analytics_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_metrics_api_v1_dat_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricDef"][];
+                };
+            };
+        };
+    };
+    overview_range_api_v1_dat_overview_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                idle_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_live_api_v1_dat_overview_live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Live"];
+                };
+            };
+        };
+    };
+    track_api_v1_dat_track_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_copies_api_v1_gam_copies_get: {
         parameters: {
             query?: {

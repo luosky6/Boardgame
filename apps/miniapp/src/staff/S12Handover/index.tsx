@@ -1,7 +1,7 @@
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { confirm, nav, toast } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -10,6 +10,7 @@ import { yuan } from '@/services/money'
 import { useRealtime } from '@/services/notices'
 import { EXCEPTION_TEXT, TICKET_STATUS, TICKET_TEXT, ops, type Handover, type HandoverSummary } from '@/services/ops'
 import { clockText, dayText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 function Summary({ s }: { s: HandoverSummary }) {
   return (
@@ -45,6 +46,7 @@ function Summary({ s }: { s: HandoverSummary }) {
  * 另一位店员确认接班，交班人手上处理中的工单转给接班人。全店同时只有一条待接班。
  */
 export default function S12Handover() {
+  usePageView('S-12')
   useSession({ staff: true })
   const [list, setList] = useState<Handover[]>([])
   const [preview, setPreview] = useState<HandoverSummary>()
@@ -121,7 +123,7 @@ export default function S12Handover() {
             value={note}
             onInput={(e) => setNote(e.detail.value)}
           />
-          <Button type='primary' disabled={busy || undefined} onClick={() => run(() => ops.handOver(note.trim()), '已交班，等待接班')}>
+          <Button type='primary' disabled={busy || undefined} onClick={() => (track.track('staff_action', { action: 'handover' }), run(() => ops.handOver(note.trim()), '已交班，等待接班'))}>
             交班
           </Button>
         </View>

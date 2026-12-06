@@ -1,11 +1,13 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
-import { confirm, nav, toast } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import { ROUTES } from '@/routes'
 import { ApiError, errorText } from '@/services/api'
 import { ses, type TableEntry } from '@/services/ses'
 import { clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
+import { useScanOpen } from '@/hooks/useScanOpen'
 
 /**
  * C-05 桌位页（S4 spec §4.3）：扫桌位二维码或碰 NFC 打开（参数 token）。只打开页面，不触发任何操作（硬性规则 7）。
@@ -14,6 +16,8 @@ import { clockText } from '@/services/timer'
 export default function C05Table() {
   const { params } = useRouter()
   const token = params.token ?? ''
+  usePageView('C-05', undefined, token ? 'qr' : 'direct')
+  useScanOpen('C-05', 'table', !!token)
   const [entry, setEntry] = useState<TableEntry>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,6 +48,7 @@ export default function C05Table() {
 
   const bind = async (seatId: string, label: string) => {
     if (!(await confirm('就是我', `确认 ${label} 是你？绑定后计时从店员登记时算起。`))) return
+    track.track('bind_confirm_click')
     setBusy(true)
     try {
       await ses.bindSelf(token, seatId)

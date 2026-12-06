@@ -40,8 +40,20 @@ from app.ses.service.reservation_links import (
     HeldInfo,
     register_reservation_links,
 )
+from app.ses.service.stats import (
+    SeatStat,
+    SessionStat,
+    first_bound_days,
+    stat_seats,
+    stat_table_sessions,
+)
 
 __all__ = [
+    "SeatStat",
+    "SessionStat",
+    "first_bound_days",
+    "stat_seats",
+    "stat_table_sessions",
     "HeldInfo",
     "PARTY",
     "RESERVATION",

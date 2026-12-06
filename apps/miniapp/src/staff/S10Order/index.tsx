@@ -8,12 +8,14 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { shop, type Charge, type ProductOrderResult } from '@/services/shop'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * 店员代点单（S-03 / 桌况玩家操作进入，S5c spec §4.2）：这位玩家还没结账的点单（可取消，填原因）+ 点单。
  * 下单即付的商品生成订单后去 S-07 收款。
  */
 export default function S10Order() {
+  usePageView('S-10O')
   const { session, can } = useSession({ staff: true })
   const { params } = useRouter()
   const seatId = params.seat ?? ''

@@ -1,7 +1,4 @@
-import type { TrackAdapter } from './index'
+import { createBatcher } from './batcher'
 
-export const mockTrack: TrackAdapter = {
-  track(event, props = {}) {
-    console.info('[track]', event, props)
-  }
-}
+/** 模拟模式也真正上报后端（便于本地看数据），同时输出到控制台。 */
+export const mockTrack = createBatcher(true)

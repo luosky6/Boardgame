@@ -31,7 +31,9 @@ async def test_seed_is_idempotent():
         second = await run_all(session)
     assert first and second == []
     async with UnitOfWork() as s:
-        assert await _count(s, ConfigVersion) == 3  # 时区、储值规则、运营设置（S8b）
+        assert (
+            await _count(s, ConfigVersion) == 4
+        )  # 时区、储值规则、运营设置（S8b）、数据设置（S9a）
         assert await _count(s, MembershipProduct) == 3
         assert await _count(s, ChecklistTemplate) == 3
         assert await _count(s, Product) == 5

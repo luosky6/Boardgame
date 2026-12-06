@@ -659,3 +659,33 @@ test('清单与交接班：店员 S-11 勾选检查项 → S-12 交班 → 店�
   assert.deepEqual(s.errors, [])
   await s.close()
 })
+
+test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 M-01 显示三个区块，M-02 埋点页签看到搜索事件', async () => {
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C02Games/index`)
+  // 攒 10 秒发一批
+  const sent = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/track') && r.request().method() === 'POST', { timeout: 20_000 })
+  await c.page.reload()
+  const res = await sent
+  assert.equal(res.status(), 200)
+  assert.ok((await res.json()).accepted >= 1)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  for (const text of ['计费中玩家', '营收与收款', '客流与桌位', '在店人数（每 15 分钟）', '热门桌游前 10']) {
+    await admin.page.getByText(text).first().waitFor(TIMEOUT)
+  }
+  await admin.page.goto(`${BASE}/admin/analytics`)
+  await admin.page.getByText('埋点', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('game_search').first().waitFor(TIMEOUT)
+  await admin.page.getByText('指标字典', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('桌位利用率').first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})

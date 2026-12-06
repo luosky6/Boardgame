@@ -5,6 +5,7 @@ import { nav, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
+import { usePageView } from '@/hooks/usePageView'
 
 type Status = 'loading' | 'ready' | 'done' | 'error'
 
@@ -13,6 +14,7 @@ type Status = 'loading' | 'ready' | 'done' | 'error'
  * 必须点"确认登录"后台才会登录（硬性规则 7）；点"拒绝"则这个二维码作废。
  */
 export default function AdminLoginConfirm() {
+  usePageView('AdminLogin')
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const { session } = useSession({ staff: true })

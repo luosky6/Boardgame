@@ -10,6 +10,7 @@ from app.mbr.service.memberships import (
     membership_refund_quote,
     prepare_purchase,
     record_redemptions,
+    redeemed_seat_ids,
     redemption_counts,
     refund_membership,
 )
@@ -67,6 +68,7 @@ __all__ = [
     "prepare_purchase",
     "prepare_topup",
     "record_redemptions",
+    "redeemed_seat_ids",
     "redemption_counts",
     "refund_membership",
     "refund_payment",

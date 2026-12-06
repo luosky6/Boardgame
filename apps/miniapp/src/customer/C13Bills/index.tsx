@@ -8,6 +8,7 @@ import { yuan } from '@/services/money'
 import { CHANNEL_TEXT } from '@/services/shop'
 import { clockText, dayText } from '@/services/timer'
 import { ORDER_STATUS, SOURCE_TEXT, txn, type Order, type OrderBrief } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
 
 const PAGE = 20
 
@@ -16,6 +17,7 @@ const PAGE = 20
  * 不带参数为列表；`?id=` 为详情（明细、支付、团购券、退款）。未付清的可去 C-07 支付。
  */
 export default function C13Bills() {
+  usePageView('C-13')
   const { params } = useRouter()
   return params.id ? <BillDetail id={params.id} /> : <BillList />
 }

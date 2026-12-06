@@ -9,6 +9,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { UNMET_TEXT, ops, type Registration, type RegistrationIn } from '@/services/ops'
 import { clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
 const KIND_TEXT: Record<Kind, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', CHURN: '流失原因', OTHER: '其他' }
@@ -19,6 +20,7 @@ const SIZES = Array.from({ length: 12 }, (_, i) => i + 1)
  * 10 分钟内可以删除自己的登记；维修登记在库存详情（S-06）。
  */
 export default function S13Register() {
+  usePageView('S-13')
   useSession({ staff: true })
   const [kind, setKind] = useState<Kind>('TABLE_FULL')
   const [size, setSize] = useState(2)

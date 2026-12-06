@@ -1,6 +1,6 @@
 # 埋点规范
 
-> 状态：**已冻结 v1**（议程 D7，2026-12-05；2026-12-06 按 core-flow v2 修订绑定与订单支付埋点） · 更新：2026-12-06 · 关联：DAT-02、DAT-04 · SPEC §9
+> 状态：**已冻结 v1**（议程 D7，2026-12-05；2026-12-06 按 core-flow v2 修订绑定与订单支付埋点；S9a 实现采集、汇总与清理） · 更新：2026-12-06 · 关联：DAT-02、DAT-04 · SPEC §9
 > 业务事实以后端的领域事件为准（[events.md](../architecture/events.md)）。埋点只记录**前端行为**（看了什么、点了什么、在哪一步离开），不能用埋点去统计营收、人次等业务指标。
 
 ## 1. 采集方式
@@ -44,7 +44,7 @@
 | `report_share` | 生成个人报告分享图 |
 | `staff_action` | 店员端主要按钮（props：动作名、page_id）；用于统计操作步数 |
 
-新增事件时先改本表，并升级 DAT-04 指标字典中受影响的定义。
+新增事件时先改本表和后端 `app/dat/schemas.py` 的 `EVENT_NAMES`，并升级 DAT-04 指标字典中受影响的定义。S9a 已接入除 `coupon_select`、`report_share` 外的全部事件；`staff_action` 的动作：register、quick_add、checkout、claim_ticket、handover。
 
 ## 4. 关键漏斗
 

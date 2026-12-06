@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Principal
 from app.core.store import current_store_id, store_id_for_code
+from app.dat import service as dat
 from app.iam import service as iam
 from app.mbr import service as mbr
 from app.mbr.schemas import ProductIn
@@ -330,7 +331,27 @@ async def seed_ops(session: AsyncSession) -> list[str]:
     return created
 
 
-SEEDERS = [seed_plt, seed_str, seed_iam, _seed_gam, seed_txn, seed_mbr, seed_shop, seed_ops]
+async def seed_dat(session: AsyncSession) -> list[str]:
+    """数据设置默认值；指标字典只补缺失的 (code, version)。"""
+    created: list[str] = []
+    if await dat.ensure_default_settings(session):
+        created.append("config:dat.settings")
+    if n := await dat.ensure_definitions(session):
+        created.append(f"metric_definition:{n}")
+    return created
+
+
+SEEDERS = [
+    seed_plt,
+    seed_str,
+    seed_iam,
+    _seed_gam,
+    seed_txn,
+    seed_mbr,
+    seed_shop,
+    seed_ops,
+    seed_dat,
+]
 
 
 async def run_all(session: AsyncSession) -> list[str]:
