@@ -22,6 +22,7 @@ export default function C03Game() {
   const [error, setError] = useState('')
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [busy, setBusy] = useState(false)
+  const [warning, setWarning] = useState('')
 
   useEffect(() => {
     const run = async () => {
@@ -53,8 +54,12 @@ export default function C03Game() {
     try {
       const out = await placement.place(box.id, {})
       setBox({ ...box, status: out.item.status })
-      toast(out.warnings[0] ?? `已登记到 ${seat.table_code}`)
-      if (!out.warnings.length) nav.to(ROUTES.customer.C06Play)
+      // 扩展没有基础版：只提示、不拒绝（AC-09），留在本页显示提示
+      if (out.warnings.length) setWarning(out.warnings.join('；'))
+      else {
+        toast(`已登记到 ${seat.table_code}`)
+        nav.to(ROUTES.customer.C06Play)
+      }
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -77,10 +82,21 @@ export default function C03Game() {
           </Text>
         </View>
       )}
-      {box && seat && placeable && (
+      {box && seat && placeable && !warning && (
         <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={placeMine}>
           登记到我的桌（{seat.table_code}）
         </Button>
+      )}
+      {warning && (
+        <View className='card'>
+          <View>
+            <Text>已登记到 {seat?.table_code}。</Text>
+            <Text className='error'>{warning}</Text>
+          </View>
+          <Button size='mini' onClick={() => nav.to(ROUTES.customer.C06Play)}>
+            去游玩中心
+          </Button>
+        </View>
       )}
       {title && (
         <View>
