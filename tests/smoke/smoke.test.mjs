@@ -414,3 +414,60 @@ test('对账与账单：后台收入日报、对账分页；现金对账；顾�
   assert.deepEqual(cust.errors, [])
   await cust.close()
 })
+
+test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 → 桌位释放转待归位 → 店员 S-05 批量归位', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const custLogin = await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })
+  const cust = custLogin.data.token
+  const mine = (await api('/api/v1/ses/me/current', { token: cust })).data
+  if (mine) {
+    const r = await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [mine.seat_id], reason: '冒烟测试清理' } })
+    assert.equal(r.status, 200)
+  }
+  // 店长把演示顾客登记到一张空桌；准备一盒在架库存和它的盒子码
+  const t = await freeTable(mgr)
+  const code = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [code] } })
+  assert.equal(reg.status, 201)
+  const copy = (await api('/api/v1/gam/copies?status=ON_SHELF&limit=1', { token: mgr })).data[0]
+  const tag = await api(`/api/v1/gam/copies/${copy.id}/tags`, { method: 'POST', token: mgr, body: { kind: 'QR' } })
+  assert.equal(tag.status, 201)
+
+  // 顾客：打开盒子码 → 点"登记到我的桌" → 游玩中心看到这款
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(BASE + new URL(tag.data.url).pathname)
+  await c.page.getByText(/登记到我的桌/).first().click(TIMEOUT)
+  // H5 的页面栈里 C-03 仍在（隐藏），所以只在"本桌桌游"卡片里找
+  await c.page.locator('.card', { hasText: '本桌桌游' }).getByText(copy.title_name).first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  // 移走玩家 → 桌位释放 → 订阅者把桌游转为待归位
+  const seatId = (await api('/api/v1/ses/me/current', { token: cust })).data.seat_id
+  const rm = await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [seatId], reason: '冒烟测试释放' } })
+  assert.equal(rm.status, 200)
+  await waitReleased(mgr, t.table_id)
+  for (let i = 0; i < 30; i++) {
+    const s = (await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status
+    if (s === 'TO_RESHELVE') break
+    if (i === 29) assert.fail(`桌位释放后桌游没有转为待归位：${s}`)
+    await new Promise((r) => setTimeout(r, 500))
+  }
+
+  // 店员：S-05 待办 → 待归位页签 → 选中 → 归位
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S05Games/index`)
+  await staff.page.reload()
+  await staff.page.getByText(/盒桌游待归位/).first().click(TIMEOUT)
+  await staff.page.getByText(copy.code).first().click(TIMEOUT)
+  await staff.page.getByText(/^归位（\d+）$/).first().click(TIMEOUT)
+  await staff.page.getByText('确定').last().click(TIMEOUT)
+  await staff.page.getByText(/已归位/).first().waitFor(TIMEOUT)
+  assert.equal((await api(`/api/v1/gam/copies/${copy.id}`, { token: mgr })).data.status, 'ON_SHELF')
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+})

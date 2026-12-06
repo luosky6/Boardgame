@@ -99,9 +99,11 @@ stateDiagram-v2
 | ON_TABLE / TO_RESHELVE | ON_SHELF | 归位 | **只有店员** `gam.reshelve`（R30） | — | `GAME_RESHELVED` |
 | ON_TABLE | TO_RESHELVE | 桌位释放时仍在桌上（R20） | 系统（订阅 `TABLE_RELEASED`） | — | `GAME_TO_RESHELVE` |
 | ON_SHELF / TO_RESHELVE | INSPECTION | 送检（例如怀疑缺件） | 店员 `gam.copy.status` | — | `ASSET_STATE_CHANGED` |
-| ON_SHELF / ON_TABLE / INSPECTION | MAINTENANCE | 送修 | 店员 `gam.copy.status` | 从 ON_TABLE 送修时结束在桌记录 | `ASSET_STATE_CHANGED` |
-| INSPECTION / MAINTENANCE | ON_SHELF | 检查通过或修复后上架 | 店员 `gam.copy.status` | — | `ASSET_STATE_CHANGED` |
+| ON_SHELF / ON_TABLE / INSPECTION | MAINTENANCE | 送修 | 店员 `gam.copy.status` | 从 ON_TABLE 送修时结束在桌记录（`MAINTENANCE`）和桌上位置；自动开一条维修记录（S6） | `ASSET_STATE_CHANGED` |
+| INSPECTION / MAINTENANCE | ON_SHELF | 检查通过或修复后上架 | 店员 `gam.copy.status` | 离开 MAINTENANCE 时自动结束维修记录；没有当前位置时回到归属货架层（S6） | `ASSET_STATE_CHANGED` |
 | ON_SHELF / MAINTENANCE | RETIRED | 退役 | 店长 `gam.catalog.manage` | — | `ASSET_STATE_CHANGED` |
+
+整桌换桌（来源会话因换桌移空而释放）时，ON_TABLE 不转 TO_RESHELVE，而是随桌移到目标桌（结束 `MOVED`、新记录挂到目标会话，发 `GAME_MOVED`）；部分玩家换桌时桌游不动（S6 默认值，见 open-questions）。
 
 租借相关的状态（RENTED，以及归还后的 INSPECTION）在 S12 补充。
 

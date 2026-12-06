@@ -19,7 +19,7 @@ PLT ◄── 所有模块（审计、通知、配置、幂等、outbox）
 IAM ◄── STR
 SES ──► STR、IAM、TXN
 TXN ──► STR（只读桌型）、MBR
-GAM ──► STR、SES（只读：在桌登记时查询桌位会话）
+GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客所在的桌；释放经 `TABLE_RELEASED` 事件通知 GAM，S6）
 RSV ──► STR、IAM
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
 IOT ──► GAM（在桌登记接口）
@@ -62,7 +62,9 @@ IOT ──► GAM（在桌登记接口）
 | `get_open_session(table_id)` | 桌位当前未关闭的会话（无则返回空） |
 | `get_session(session_id)` | 会话及玩家摘要 |
 | `get_active_seat(user_id)` | 用户当前计费中的玩家 |
-| `is_user_at_table(user_id, table_id)` | 用户是否在这张桌绑定了计费中的玩家（GAM 用来校验顾客登记在桌） |
+| `is_user_at_table(user_id, table_id)` | 用户是否在这张桌绑定了计费中的玩家 |
+| `get_active_seat(user_id)` | 用户绑定的计费中玩家（含所在桌）；GAM 用它确定顾客登记到哪张桌（S6） |
+| `lock_open_session(table_id)` | 锁住某桌的 OPEN 会话（FOR UPDATE）并返回 ID；GAM 登记在桌时调用，与释放互斥（S6） |
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
 | `register_bind_check(fn)` | 绑定前的检查钩子，返回错误时 409 `SES_BIND_BLOCKED` |
@@ -76,9 +78,11 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | 方法 | 用途 |
 |---|---|
 | `get_copy(copy_id)` / `resolve_asset_tag(token)` | 库存信息；标签 → 库存公开信息（S3 已实现） |
-| `list_placements(table_session_id)` | 某桌位会话上的在桌桌游 |
-| `place(copy_id, table_id, actor)` | 登记在桌（IOT 也调用此接口） |
-| `move_placements(copy_ids, to_table_id, actor)` | 随换桌一起移动 |
+| `list_placements(table_id=None)` / `my_placements(principal)` | 当前在桌记录（店员）；顾客所在桌的在桌桌游（不含登记人）（S6） |
+| `place(copy_id, PlaceIn, actor)` | 登记在桌 / 改桌；返回扩展兼容提示（S6；IOT 以后也调用，登记人类型 RFID） |
+| `reshelve(ReshelveIn, actor)` / `to_reshelve_count()` | 批量归位；待归位数量（S6） |
+| `set_manifest` / `add_record` / `update_record` | 配件清单、维修记录（S6） |
+| — | 随换桌移动不提供接口：GAM 订阅 `TABLE_RELEASED`（带 `moved_to_table_id`）自己处理（S6） |
 | `get_title(title_id)` / `search_titles(...)` | 作品目录（S3 已实现；顾客只看到上架作品） |
 | `list_copies(...)` / `change_status(copy_id, ...)` | 库存列表与状态（S3 已实现） |
 | `issue_tag` / `revoke_tag` | 盒子标签发放与撤销（S3 已实现，后台调用） |
