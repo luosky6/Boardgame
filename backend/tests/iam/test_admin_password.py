@@ -132,3 +132,151 @@ async def test_http_password_login():
             json={"username": "admin", "password": INITIAL, "new_password": NEW},
         )
         assert r.status_code == 200 and r.json()["login"]["staff"] is not None
+
+
+async def _manager():
+    from tests.iam.helpers import make_staff
+
+    return await make_staff("boss", role="manager")
+
+
+async def _roles():
+    from app.iam import service
+
+    async with UnitOfWork() as s:
+        return await service.ensure_preset_roles(s)
+
+
+async def test_manager_creates_account():
+    """S11-AC-11：店长添加账号；按角色有权限；首次登录必须改密码；重复、格式、太短被拒。"""
+    from app.iam.schemas import StaffAccountIn
+    from tests.iam.helpers import make_staff
+
+    _, boss = await _manager()
+    roles = await _roles()
+    data = StaffAccountIn(
+        username=" Clerk.Wang ", display_name="小王", role_id=roles["staff"], password="temp-pass-1"
+    )
+    assert data.username == "clerk.wang"
+    async with UnitOfWork() as s:
+        out = await admin_password.create_account(s, data, actor=boss)
+    assert out.username == "clerk.wang" and out.role_name == "店员"
+
+    first = await admin_password.login("clerk.wang", "temp-pass-1")
+    assert first.must_change and first.login is None
+    done = await admin_password.change("clerk.wang", "temp-pass-1", "clerk-own-pass")
+    assert done.login is not None and done.login.staff is not None
+    assert done.login.staff.role_code == "staff"
+
+    async with UnitOfWork() as s:
+        with pytest.raises(AppError) as e:
+            await admin_password.create_account(s, data, actor=boss)
+    assert e.value.code == "IAM_USERNAME_TAKEN"
+    await _ensure()  # 内置 admin 已存在时也不能占用 admin
+    async with UnitOfWork() as s:
+        with pytest.raises(AppError) as e:
+            await admin_password.create_account(
+                s, data.model_copy(update={"username": "admin"}), actor=boss
+            )
+    assert e.value.code == "IAM_USERNAME_TAKEN"
+    async with UnitOfWork() as s:
+        with pytest.raises(AppError) as e:
+            await admin_password.create_account(
+                s,
+                data.model_copy(update={"username": "abcdefgh", "password": "abcdefgh"}),
+                actor=boss,
+            )
+    assert e.value.code == "IAM_PASSWORD_WEAK"
+
+    # 接口：格式不对 422；店员没有员工管理权限 403
+    async with client(boss) as c:
+        r = await c.post(
+            "/api/v1/iam/staff-accounts",
+            json={
+                "username": "9bad",
+                "display_name": "x",
+                "role_id": str(roles["staff"]),
+                "password": "long-enough",
+            },
+            headers={"Idempotency-Key": "k1"},
+        )
+        assert r.status_code == 422
+        r = await c.post(
+            "/api/v1/iam/staff-accounts",
+            json={
+                "username": "short",
+                "display_name": "x",
+                "role_id": str(roles["staff"]),
+                "password": "1234567",
+            },
+            headers={"Idempotency-Key": "k2"},
+        )
+        assert r.status_code == 422
+    _, clerk = await make_staff("clerk2")
+    async with client(clerk) as c:
+        r = await c.post(
+            "/api/v1/iam/staff-accounts",
+            json={
+                "username": "other",
+                "display_name": "x",
+                "role_id": str(roles["staff"]),
+                "password": "long-enough",
+            },
+            headers={"Idempotency-Key": "k3"},
+        )
+        assert r.status_code == 403
+
+    async with UnitOfWork() as s:
+        actions = set(await s.scalars(select(AuditLog.action)))
+    assert "iam.admin.account_create" in actions
+
+
+async def test_manager_resets_password():
+    """S11-AC-12：重置后旧密码失效、临时密码只能进改密码、解除锁定；只能用于有账号密码的员工。"""
+    from app.iam.schemas import StaffAccountIn
+    from tests.iam.helpers import make_staff
+
+    _, boss = await _manager()
+    roles = await _roles()
+    async with UnitOfWork() as s:
+        out = await admin_password.create_account(
+            s,
+            StaffAccountIn(
+                username="cashier",
+                display_name="收银",
+                role_id=roles["staff"],
+                password="temp-pass-1",
+            ),
+            actor=boss,
+        )
+    logged_in = await admin_password.change("cashier", "temp-pass-1", "cashier-pass-1")
+    assert logged_in.login is not None
+    for _ in range(5):
+        with pytest.raises(AppError):
+            await admin_password.login("cashier", "nope-nope")
+
+    async with client(boss) as c:
+        r = await c.post(f"/api/v1/iam/staff/{out.id}/password", json={"password": "reset-pass-1"})
+        assert r.status_code == 204
+    assert await principal(logged_in.login.token) is None  # 重置后旧的后台登录失效
+    with pytest.raises(AppError) as e:
+        await admin_password.login("cashier", "cashier-pass-1")
+    assert e.value.code == "IAM_PASSWORD_INVALID"
+    again = await admin_password.login("cashier", "reset-pass-1")  # 已解除锁定
+    assert again.must_change and again.login is None
+
+    # 只扫码登录的员工没有账号密码
+    _, wx = await make_staff("wx-clerk")
+    async with client(boss) as c:
+        r = await c.get("/api/v1/iam/staff")
+        by_name = {x["display_name"]: x for x in r.json()}
+        assert by_name["收银"]["username"] == "cashier"
+        wx_staff = next(x for x in r.json() if x["username"] is None and x["role_name"] == "店员")
+        r = await c.post(
+            f"/api/v1/iam/staff/{wx_staff['id']}/password", json={"password": "reset-pass-1"}
+        )
+        assert r.status_code == 404 and r.json()["code"] == "IAM_ACCOUNT_NOT_FOUND"
+
+    async with UnitOfWork() as s:
+        actions = list(await s.scalars(select(AuditLog.action)))
+    assert "iam.admin.password_reset" in actions

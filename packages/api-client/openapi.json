@@ -10799,6 +10799,40 @@
         "title": "SlotCount",
         "type": "object"
       },
+      "StaffAccountIn": {
+        "description": "店长添加账号密码账号（S11 spec §9.4）。",
+        "properties": {
+          "display_name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          },
+          "role_id": {
+            "format": "uuid",
+            "title": "Role Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "role_id",
+          "password"
+        ],
+        "title": "StaffAccountIn",
+        "type": "object"
+      },
       "StaffAddIn": {
         "properties": {
           "display_name": {
@@ -10906,6 +10940,17 @@
           "user": {
             "$ref": "#/components/schemas/UserBrief"
           },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -10921,6 +10966,22 @@
           "version"
         ],
         "title": "StaffOut",
+        "type": "object"
+      },
+      "StaffPasswordIn": {
+        "description": "店长重置员工密码：临时密码，对方下次登录必须修改。",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "StaffPasswordIn",
         "type": "object"
       },
       "StaffReservationIn": {
@@ -17437,6 +17498,67 @@
         ]
       }
     },
+    "/api/v1/iam/staff-accounts": {
+      "post": {
+        "description": "添加账号密码登录的员工（S11 spec §9.4）：首次登录必须改密码。",
+        "operationId": "add_staff_account_api_v1_iam_staff_accounts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Staff Account",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
     "/api/v1/iam/staff-invites": {
       "post": {
         "description": "生成一次性邀请码（店员用小程序扫码绑定）。",
@@ -17606,6 +17728,53 @@
           }
         },
         "summary": "Update Staff",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/staff/{staff_id}/password": {
+      "post": {
+        "description": "店长重置员工密码：临时密码，对方下次登录必须修改。",
+        "operationId": "reset_staff_password_api_v1_iam_staff__staff_id__password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Staff Password",
         "tags": [
           "iam"
         ]

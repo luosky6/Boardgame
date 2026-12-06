@@ -5,7 +5,7 @@
 
 2026-12-06 用户复核了第 1~66 条：第 59 条改为扫码与碰 NFC 分开记录（NFC 做占位），第 65 条去掉上午时段，其余照默认值确认；结论已写进 billing-rules、membership-rules、assets、core-flow、operations-rules、metrics、tracking 各文档末尾的"已确认的实现细则"。之后新增的项从第 67 条编号。
 
-2026-12-07 用户决定第 84、85 条：内置管理员 `admin`（初始密码 `123456`）、验收环境用站点密码；结论写进 [permissions.md](../domain/permissions.md) §5 和 [S11 spec](../slices/S11/spec.md) §9，已从本表删除。
+2026-12-07 用户决定第 84、85 条：内置管理员 `admin`（初始密码 `123456`）、验收环境用站点密码；结论写进 [permissions.md](../domain/permissions.md) §5 和 [S11 spec](../slices/S11/spec.md) §9，已从本表删除。同日第 86 条改为"店长也可以添加账号密码账号"（[S11 spec](../slices/S11/spec.md) §9.4），第 87 条照默认值确认，结论分别写进 permissions.md §5 和 S11 spec §9.2，已从本表删除。
 
 | # | 切片 | 问题 | 采用的默认值 | 在哪里改 |
 |---|---|---|---|---|
@@ -26,5 +26,3 @@
 | 81 | S10b | 想玩提醒的通道 | 经 PLT 通知端口发模板 `WISHLIST_AVAILABLE`（作品 ID、名称）；模拟实现只记日志，真实订阅消息由接手方接入（需要顾客先授权订阅） | `plt/service/notify.py` |
 | 82 | S10b | 审计导出的内容 | 最多 5000 行（按时间倒序，筛选后取最新的），列：时间（上海）、动作、操作人类型、操作人 ID、对象类型、对象 ID、原因、请求 ID；不含变更前后内容、不换成员工姓名 | `plt/service/audit.py` `export_csv` |
 | 83 | S10b | 失败事件的重新投递 | M-13 只提供"全部重新投递"（需填原因、记审计），不提供单条；已经成功的订阅者不会重复执行 | `plt/service/system.py` |
-| 86 | S11 | 内置管理员的密码规则 | 首次登录（或重置后）必须改密码；新密码至少 8 个字符，不能是账号名或初始密码；连续输错 5 次锁定 15 分钟；只有内置管理员有账号密码，其他员工仍只能扫码登录 | `iam/service/admin_password.py` |
-| 87 | S11 | 站点密码的范围 | 页面用 HTTP Basic，接口改认页面认证后下发的 Cookie（前端的 Authorization 头放的是后台令牌）；`/health`、`/ready`、支付回调豁免；标签链接 `/t/`、`/g/`、`/p/` 的跳转本身不拦，跳到的页面要密码 | `infra/nginx/40-site-auth.sh` |

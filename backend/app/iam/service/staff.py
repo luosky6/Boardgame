@@ -18,6 +18,7 @@ from app.iam.models import (
     DISABLED,
     ROLE_MANAGER,
     ROLE_STAFF,
+    AdminPassword,
     AppUser,
     Role,
     RolePermission,
@@ -173,6 +174,11 @@ async def _staff_out(session: AsyncSession, staff: Staff) -> StaffOut:
     user = await session.get(AppUser, staff.user_id)
     role = await session.get(Role, staff.role_id)
     assert user is not None and role is not None
+    username = (
+        await session.execute(
+            select(AdminPassword.username).where(AdminPassword.user_id == staff.user_id)
+        )
+    ).scalar_one_or_none()
     return StaffOut(
         id=staff.id,
         user=UserBrief.model_validate(user),
@@ -181,6 +187,7 @@ async def _staff_out(session: AsyncSession, staff: Staff) -> StaffOut:
         role_name=role.name,
         status=staff.status,  # type: ignore[arg-type]
         version=staff.version,
+        username=username,
     )
 
 
@@ -418,3 +425,23 @@ async def bind_bootstrap_manager(session: AsyncSession, user: AppUser, display_n
     role = await _load_role(session, roles[ROLE_MANAGER])
     system = Principal(actor_type="SYSTEM", actor_id="bootstrap")
     await _bind(session, user, role, display_name, actor=system, action="iam.staff.bootstrap")
+
+
+async def bind_account_staff(
+    session: AsyncSession,
+    user: AppUser,
+    role_id: uuid.UUID,
+    display_name: str,
+    *,
+    actor: Principal,
+) -> StaffOut:
+    """店长添加的账号密码账号（S11 spec §9.4）：把新建的用户设为指定角色的员工。"""
+    role = await _load_role(session, role_id)
+    return await _bind(session, user, role, display_name, actor=actor, action="iam.staff.add")
+
+
+async def staff_user_id(session: AsyncSession, staff_id: uuid.UUID) -> uuid.UUID:
+    staff = await session.get(Staff, staff_id)
+    if staff is None or staff.store_id != current_store_id():
+        raise NotFound("IAM_STAFF_NOT_FOUND", "员工不存在")
+    return staff.user_id

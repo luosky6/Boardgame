@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 DisplayName = Nickname
@@ -130,12 +130,41 @@ class StaffOut(BaseModel):
     role_name: str
     status: Literal["ACTIVE", "DISABLED"]
     version: int
+    # 账号密码登录的账号名；只用微信登录的员工为空（S11 spec §9.4）
+    username: str | None = None
 
 
 class StaffAddIn(BaseModel):
     user_code: Annotated[str, StringConstraints(pattern=r"^U\d{6,}$")]
     role_id: uuid.UUID
     display_name: DisplayName | None = None
+
+
+def _normalize_username(v: object) -> object:
+    return v.strip().lower() if isinstance(v, str) else v
+
+
+# 账号名：先去空格、转小写，再校验格式（S11 spec §9.4）
+Username = Annotated[
+    str,
+    BeforeValidator(_normalize_username),
+    StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{2,31}$"),
+]
+
+
+class StaffAccountIn(BaseModel):
+    """店长添加账号密码账号（S11 spec §9.4）。"""
+
+    username: Username
+    display_name: DisplayName
+    role_id: uuid.UUID
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class StaffPasswordIn(BaseModel):
+    """店长重置员工密码：临时密码，对方下次登录必须修改。"""
+
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
 
 class StaffUpdate(BaseModel):

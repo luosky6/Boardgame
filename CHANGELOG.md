@@ -4,7 +4,7 @@
 
 ## MVP 1.0 — S11 交接包（2026-12-07）
 
-- 内置管理员 `admin`：后端首次启动自动创建（店长），后台可账号密码登录，首次登录必须改密码，连续输错锁定，`python -m app.dbtools reset-admin-password` 重置。
+- 内置管理员 `admin`：后端首次启动自动创建（店长），后台可账号密码登录，首次登录必须改密码，连续输错锁定，`python -m app.dbtools reset-admin-password` 重置；店长可在 M-09 添加账号密码登录的员工、重置其密码。
 - 站点密码：设置 `SITE_PASSWORD` 后整个站点要先输密码（验收环境必须设置），CI 的完整环境冒烟全程带站点密码。
 - 服务器部署：叠加配置 `infra/docker-compose.server.yml`（数据库不对外、自动重启、HTTPS 与 80 跳转），`.env` 的 `COMPOSE_FILES` 选择叠加文件；Nginx 路由拆成一处共用。
 - 后端补传支付、通知、群机器人的适配器配置；`make seed-up` 向容器环境导入种子。

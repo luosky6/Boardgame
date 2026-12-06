@@ -33,8 +33,10 @@ from app.iam.schemas import (
     RoleOut,
     RoleUpdate,
     SessionInfo,
+    StaffAccountIn,
     StaffAddIn,
     StaffOut,
+    StaffPasswordIn,
     StaffUpdate,
     TicketOut,
     TicketPollIn,
@@ -308,6 +310,32 @@ async def update_staff(
         body={"id": str(staff_id), **body.model_dump(mode="json")},
         fn=do,
     )
+
+
+@router.post("/staff-accounts", status_code=201, response_model=StaffOut)
+async def add_staff_account(
+    body: StaffAccountIn, session: DbSession, principal: StaffManager, key: IdemKey
+) -> JSONResponse:
+    """添加账号密码登录的员工（S11 spec §9.4）：首次登录必须改密码。"""
+
+    async def do() -> idempotency.Result:
+        out = await admin_password.create_account(session, body, actor=principal)
+        return 201, out.model_dump(mode="json")
+
+    # 幂等摘要不含密码明文
+    digest = {**body.model_dump(mode="json", exclude={"password"})}
+    return await idempotency.respond(
+        session, scope=_scope("staff.account", principal), key=key, body=digest, fn=do
+    )
+
+
+@router.post("/staff/{staff_id}/password", status_code=204)
+async def reset_staff_password(
+    staff_id: uuid.UUID, body: StaffPasswordIn, session: DbSession, principal: StaffManager
+) -> Response:
+    """店长重置员工密码：临时密码，对方下次登录必须修改。"""
+    await admin_password.set_temporary_password(session, staff_id, body.password, actor=principal)
+    return Response(status_code=204)
 
 
 @router.post("/staff-invites", status_code=201)
