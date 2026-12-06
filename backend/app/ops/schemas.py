@@ -14,7 +14,13 @@ TicketType = Literal[
 CustomerTicketType = Literal["CALL", "TEACH", "RULES", "CLEAN"]
 TicketStatus = Literal["OPEN", "IN_PROGRESS", "DONE", "CANCELLED"]
 ExceptionType = Literal[
-    "DEBT", "BAD_DEBT", "OVERTIME_SEAT", "PAYMENT_MISMATCH", "PAID_ON_VOID", "RENTAL_OVERDUE"
+    "DEBT",
+    "BAD_DEBT",
+    "OVERTIME_SEAT",
+    "PAYMENT_MISMATCH",
+    "PAID_ON_VOID",
+    "RENTAL_OVERDUE",
+    "DEVICE_OFFLINE",  # IoT I0
 ]
 ExceptionStatus = Literal["OPEN", "RESOLVED", "DISMISSED"]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]

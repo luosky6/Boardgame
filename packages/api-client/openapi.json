@@ -4551,7 +4551,8 @@
               "OVERTIME_SEAT",
               "PAYMENT_MISMATCH",
               "PAID_ON_VOID",
-              "RENTAL_OVERDUE"
+              "RENTAL_OVERDUE",
+              "DEVICE_OFFLINE"
             ],
             "title": "Type",
             "type": "string"
@@ -5098,7 +5099,8 @@
               "OVERTIME_SEAT",
               "PAYMENT_MISMATCH",
               "PAID_ON_VOID",
-              "RENTAL_OVERDUE"
+              "RENTAL_OVERDUE",
+              "DEVICE_OFFLINE"
             ],
             "title": "Type",
             "type": "string"

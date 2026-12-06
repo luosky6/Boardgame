@@ -18,4 +18,4 @@
 
 - 三个配置键合为一个 `iot.settings`（一次保存、一条审计），spec §5~§7 已同步。
 - IoT 的标签推断模型命名 `TagStateOut`，避免与 GAM 的 `TagOut` 在 OpenAPI 里重名。
-- OPS 异常类型 `DEVICE_OFFLINE` 加中文名（后台运营报表、小程序消息中心）；种子数据写入 `iot.settings` 默认值。
+- OPS 异常类型 `DEVICE_OFFLINE` 加进接口类型 `ExceptionType` 并加中文名（后台运营报表、小程序消息中心）；种子数据写入 `iot.settings` 默认值。
