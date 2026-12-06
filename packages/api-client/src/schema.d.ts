@@ -1208,6 +1208,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rsv/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Arrivals
+         * @description 今天待到店的预约（S-02 关联用）。
+         */
+        get: operations["arrivals_api_v1_rsv_arrivals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/me/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_v1_rsv_me_reservations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * By Day
+         * @description 某营业日（默认今天）的全部预约。
+         */
+        get: operations["by_day_api_v1_rsv_reservations_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_rsv_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/reservations/{reservation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_v1_rsv_reservations__reservation_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rsv/reservations/{reservation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_rsv_reservations__reservation_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_rsv_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_rsv_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/staff/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Staff Create */
+        post: operations["staff_create_api_v1_rsv_staff_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ses/board": {
         parameters: {
             query?: never;
@@ -2749,6 +2876,24 @@ export interface components {
             /** Identity Code */
             identity_code: string;
         };
+        /**
+         * BoardHeld
+         * @description 空闲桌上生效的预约预留（S7a）。
+         */
+        BoardHeld: {
+            /** Party Size */
+            party_size: number;
+            /**
+             * Reservation Id
+             * Format: uuid
+             */
+            reservation_id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** BoardOut */
         BoardOut: {
             /**
@@ -2796,6 +2941,7 @@ export interface components {
             capacity: number;
             /** Code */
             code: string;
+            held?: components["schemas"]["BoardHeld"] | null;
             /** Locked At */
             locked_at: string | null;
             /** Name */
@@ -2824,6 +2970,11 @@ export interface components {
             version: number;
             /** Zone */
             zone: string | null;
+        };
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /** CartItem */
         CartItem: {
@@ -3413,6 +3564,11 @@ export interface components {
              * @default 0
              */
             debt_repaid_fen: number;
+            /**
+             * Deposit Forfeited Fen
+             * @default 0
+             */
+            deposit_forfeited_fen: number;
             /**
              * Member Discount Fen
              * @default 0
@@ -4910,10 +5066,17 @@ export interface components {
          *     identity_codes 依次绑定到新玩家（可选，个数不超过 count）。
          */
         RegisterIn: {
+            /**
+             * Confirm Held
+             * @default false
+             */
+            confirm_held: boolean;
             /** Count */
             count: number;
             /** Identity Codes */
             identity_codes?: string[];
+            /** Reservation Id */
+            reservation_id?: string | null;
         };
         /** RelationIn */
         RelationIn: {
@@ -4966,6 +5129,122 @@ export interface components {
             reason: string;
             /** Seat Ids */
             seat_ids: string[];
+        };
+        /**
+         * ReservationIn
+         * @description 顾客创建预约。
+         */
+        ReservationIn: {
+            /** Minutes */
+            minutes: number;
+            /** Party Size */
+            party_size: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * Wish Title Ids
+             * @default []
+             */
+            wish_title_ids: string[];
+        };
+        /** ReservationOut */
+        ReservationOut: {
+            /** By Staff */
+            by_staff: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deposit Fen */
+            deposit_fen: number;
+            /** Deposit Forfeited */
+            deposit_forfeited: boolean;
+            /** Deposit Order Id */
+            deposit_order_id: string | null;
+            /** Deposit Pay Code */
+            deposit_pay_code: string | null;
+            /** Deposit Refunded Fen */
+            deposit_refunded_fen: number;
+            /** Deposit Status */
+            deposit_status: string | null;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Held Table Code */
+            held_table_code: string | null;
+            /** Held Table Id */
+            held_table_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string | null;
+            /** Party Size */
+            party_size: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "CONFIRMED" | "CANCELLED" | "ARRIVED" | "NO_SHOW";
+            /**
+             * Status At
+             * Format: date-time
+             */
+            status_at: string;
+            /** User Code */
+            user_code: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** User Nickname */
+            user_nickname: string | null;
+            /** Version */
+            version: number;
+            /** Wish Titles */
+            wish_titles: components["schemas"]["app__rsv__schemas__TitleRef"][];
+        };
+        /**
+         * ReservationUpdate
+         * @description 修改。不传的字段不变；held_table_id、note 只有店员能改（传 clear_table 取消指定桌位）。
+         */
+        ReservationUpdate: {
+            /**
+             * Clear Table
+             * @default false
+             */
+            clear_table: boolean;
+            /** Held Table Id */
+            held_table_id?: string | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Party Size */
+            party_size?: number | null;
+            /** Start At */
+            start_at?: string | null;
+            /** Version */
+            version: number;
+            /** Wish Title Ids */
+            wish_title_ids?: string[] | null;
         };
         /** ReshelveIn */
         ReshelveIn: {
@@ -5034,6 +5313,68 @@ export interface components {
              * @enum {string}
              */
             mode: "MINUTE" | "BLOCK";
+        };
+        /**
+         * RsvSettings
+         * @description 预约设置（plt 配置 key = rsv.settings，S7a spec §4.6）。
+         */
+        RsvSettings: {
+            /**
+             * Default Minutes
+             * @default 180
+             */
+            default_minutes: number;
+            /**
+             * Deposit Fen
+             * @default 0
+             */
+            deposit_fen: number;
+            /**
+             * Deposit Refund Hours
+             * @default 2
+             */
+            deposit_refund_hours: number;
+            /**
+             * Hold Before Minutes
+             * @default 60
+             */
+            hold_before_minutes: number;
+            /**
+             * Max Active Per User
+             * @default 3
+             */
+            max_active_per_user: number;
+            /**
+             * Max Days Ahead
+             * @default 14
+             */
+            max_days_ahead: number;
+            /**
+             * Max Minutes
+             * @default 480
+             */
+            max_minutes: number;
+            /**
+             * Max Party Size
+             * @default 20
+             */
+            max_party_size: number;
+            /**
+             * Min Minutes
+             * @default 60
+             */
+            min_minutes: number;
+            /**
+             * No Show Minutes
+             * @default 30
+             */
+            no_show_minutes: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
         };
         /** SeatEventOut */
         SeatEventOut: {
@@ -5236,6 +5577,32 @@ export interface components {
             user: components["schemas"]["UserBrief"];
             /** Version */
             version: number;
+        };
+        /**
+         * StaffReservationIn
+         * @description 店员代建：可指定桌位、关联顾客（扫身份码）、写简短备注。
+         */
+        StaffReservationIn: {
+            /** Held Table Id */
+            held_table_id?: string | null;
+            /** Identity Code */
+            identity_code?: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+            /** Party Size */
+            party_size: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * Wish Title Ids
+             * @default []
+             */
+            wish_title_ids: string[];
         };
         /** StaffUpdate */
         StaffUpdate: {
@@ -5727,7 +6094,7 @@ export interface components {
              * @default 0
              */
             available_count: number;
-            base: components["schemas"]["TitleRef"] | null;
+            base: components["schemas"]["app__gam__schemas__TitleRef"] | null;
             /** Base Title Id */
             base_title_id: string | null;
             /** Code */
@@ -5741,7 +6108,7 @@ export interface components {
             /** Editions */
             editions: components["schemas"]["EditionOut"][];
             /** Expansions */
-            expansions: components["schemas"]["TitleRef"][];
+            expansions: components["schemas"]["app__gam__schemas__TitleRef"][];
             /**
              * Id
              * Format: uuid
@@ -5818,18 +6185,6 @@ export interface components {
             term_ids?: string[];
             /** Tutorial Links */
             tutorial_links?: components["schemas"]["TutorialLink"][];
-        };
-        /** TitleRef */
-        TitleRef: {
-            /** Code */
-            code: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
         };
         /** TitleUpdate */
         TitleUpdate: {
@@ -6146,6 +6501,28 @@ export interface components {
         _CancelIn: {
             /** Reason */
             reason: string;
+        };
+        /** TitleRef */
+        app__gam__schemas__TitleRef: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TitleRef */
+        app__rsv__schemas__TitleRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
     };
     responses: never;
@@ -8509,6 +8886,276 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    arrivals_api_v1_rsv_arrivals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"][];
+                };
+            };
+        };
+    };
+    mine_api_v1_rsv_me_reservations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"][];
+                };
+            };
+        };
+    };
+    by_day_api_v1_rsv_reservations_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_rsv_reservations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_rsv_reservations__reservation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                reservation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_rsv_reservations__reservation_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                reservation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_rsv_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RsvSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_rsv_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RsvSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RsvSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_create_api_v1_rsv_staff_reservations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReservationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

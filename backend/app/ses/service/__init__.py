@@ -31,8 +31,11 @@ from app.ses.service.queries import (
     my_current,
     table_entry,
 )
+from app.ses.service.reservation_links import HeldInfo, register_reservation_links
 
 __all__ = [
+    "HeldInfo",
+    "register_reservation_links",
     "my_charges",
     "place_order",
     "seat_charges",

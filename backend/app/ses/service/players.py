@@ -5,6 +5,7 @@
 """
 
 import uuid
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +36,7 @@ from app.ses.schemas import (
     SwapIn,
     UnbindIn,
 )
+from app.ses.service import reservation_links
 from app.ses.service.common import (
     add_seat_event,
     check_in_service,
@@ -85,6 +87,8 @@ async def register_players(
         await ensure_not_seated(session, user_id)
         await run_bind_checks(session, user_id)
         users.append(user_id)
+    if data.reservation_id:
+        await reservation_links.check_arrivable(session, data.reservation_id)
 
     now = clock.now()
     ts = await open_session_of_table(session, table.id, lock=True)
@@ -92,6 +96,7 @@ async def register_players(
     if ts is None:
         if not actor.has("ses.table.lock"):
             raise Forbidden("CORE_PERMISSION_DENIED", "没有锁桌权限（ses.table.lock）")
+        await _check_held(session, table.id, data)
         ts = TableSession(
             id=new_id(),
             store_id=current_store_id(),
@@ -138,7 +143,11 @@ async def register_players(
                 "table_session_id": str(ts.id),
                 "table_id": str(ts.table_id),
                 "seat_ids": ids(seats),
-                "links": [],
+                "links": (
+                    [{"type": "RESERVATION", "id": str(data.reservation_id)}]
+                    if data.reservation_id
+                    else []
+                ),
             },
             actor=actor,
         )
@@ -157,8 +166,28 @@ async def register_players(
     for seat in seats:
         if seat.user_id is not None:
             await _bound(session, ts, seat, actor)
+    if data.reservation_id:
+        await reservation_links.mark_arrived(session, data.reservation_id, ts.id, actor)
     await session.flush()
     return await session_out(session, ts)
+
+
+async def _check_held(session: AsyncSession, table_id: uuid.UUID, data: RegisterIn) -> None:
+    """登记到被别的预约预留的空闲桌要二次确认（S7a spec §4.2）。"""
+    held = (await reservation_links.held_tables(session)).get(table_id)
+    if held is None or held.reservation_id == data.reservation_id or data.confirm_held:
+        return
+    tz = ZoneInfo((await str_service.get_store(session)).timezone)
+    at = held.start_at.astimezone(tz).strftime("%H:%M")
+    raise Conflict(
+        "SES_TABLE_HELD",
+        f"此桌 {at} 已预定（{held.party_size} 人），确定继续登记？",
+        details={
+            "reservation_id": str(held.reservation_id),
+            "start_at": held.start_at.isoformat(),
+            "party_size": held.party_size,
+        },
+    )
 
 
 # ---------- 绑定 ----------

@@ -33,6 +33,8 @@ class RegisterIn(BaseModel):
 
     count: int = Field(ge=1, le=30)
     identity_codes: list[CodeText] = Field(default_factory=list, max_length=30)
+    reservation_id: uuid.UUID | None = None  # 关联今天待到店的预约（S7a）
+    confirm_held: bool = False  # 桌位已被别的预约预留时，确认仍要登记
 
 
 class BindIn(BaseModel):
@@ -200,6 +202,14 @@ class BoardSeat(BaseModel):
     started_at: datetime
 
 
+class BoardHeld(BaseModel):
+    """空闲桌上生效的预约预留（S7a）。"""
+
+    reservation_id: uuid.UUID
+    start_at: datetime
+    party_size: int
+
+
 class BoardTable(BaseModel):
     """可视化桌况的一张桌卡。"""
 
@@ -216,6 +226,7 @@ class BoardTable(BaseModel):
     locked_at: datetime | None
     seats: list[BoardSeat]
     over_capacity: bool
+    held: BoardHeld | None = None  # 空闲且在预留窗口内时显示"已预定"
 
 
 class BoardOut(BaseModel):

@@ -40,7 +40,16 @@ SRC_WRITE_OFF = "WRITE_OFF"
 SRC_MEMBERSHIP = "MEMBERSHIP"  # 购买会员卡（S5b）
 SRC_TOPUP = "TOPUP"  # 储值充值（S5b）
 SRC_PRODUCT = "PRODUCT"  # 下单即付的商品（S5c）
-ORDER_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT, SRC_WRITE_OFF, SRC_MEMBERSHIP, SRC_TOPUP, SRC_PRODUCT)
+SRC_DEPOSIT = "RSV_DEPOSIT"  # 预约押金（S7a），source_id = 预约 ID
+ORDER_SOURCES = (
+    SRC_CHECKOUT,
+    SRC_SEAT_DEBT,
+    SRC_WRITE_OFF,
+    SRC_MEMBERSHIP,
+    SRC_TOPUP,
+    SRC_PRODUCT,
+    SRC_DEPOSIT,
+)
 TIME_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT)  # 时长费订单：享受会员权益、储值支付折扣
 
 # 订单行
@@ -52,6 +61,7 @@ LINE_REDEMPTION = "REDEMPTION"  # 会员权益优惠（负数）
 LINE_WALLET_DISCOUNT = "WALLET_DISCOUNT"  # 储值支付折扣（负数）
 LINE_PRODUCT = "PRODUCT"  # 商品（S5c）
 LINE_MEMBER_DISCOUNT = "MEMBER_DISCOUNT"  # 会员商品折扣（负数，S5c）
+LINE_DEPOSIT = "DEPOSIT"  # 预约押金（S7a）
 LINE_KINDS = (
     LINE_SEAT_TIME,
     LINE_ADJUSTMENT,
@@ -61,8 +71,9 @@ LINE_KINDS = (
     LINE_WALLET_DISCOUNT,
     LINE_PRODUCT,
     LINE_MEMBER_DISCOUNT,
+    LINE_DEPOSIT,
 )
-POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP, LINE_PRODUCT)
+POSITIVE_LINES = (LINE_SEAT_TIME, LINE_MEMBERSHIP, LINE_TOPUP, LINE_PRODUCT, LINE_DEPOSIT)
 NEGATIVE_LINES = (LINE_ADJUSTMENT, LINE_REDEMPTION, LINE_WALLET_DISCOUNT, LINE_MEMBER_DISCOUNT)
 
 # 支付
@@ -191,6 +202,7 @@ class SalesOrder(Base):
     created_by: Mapped[uuid.UUID | None]
     voided_at: Mapped[datetime | None]
     paid_at: Mapped[datetime | None]
+    forfeited_at: Mapped[datetime | None]  # 押金没收（S7a）：之后"已付 − 已退"计入收入
     version: Mapped[int] = mapped_column(server_default="1")
 
 

@@ -332,6 +332,20 @@ async def search_titles(
     return await _briefs(session, rows)
 
 
+async def title_names(
+    session: AsyncSession, title_ids: list[uuid.UUID], *, listed_only: bool = False
+) -> dict[uuid.UUID, str]:
+    """作品 ID → 名称（给 RSV 显示"想玩的桌游"）。不存在或（listed_only 时）未上架的不返回。"""
+    if not title_ids:
+        return {}
+    stmt = select(GameTitle.id, GameTitle.name).where(
+        GameTitle.id.in_(title_ids), GameTitle.store_id == current_store_id()
+    )
+    if listed_only:
+        stmt = stmt.where(GameTitle.listed.is_(True))
+    return {tid: name for tid, name in (await session.execute(stmt)).all()}
+
+
 async def get_title(
     session: AsyncSession, title_id: uuid.UUID, *, include_unlisted: bool = True
 ) -> TitleDetail:

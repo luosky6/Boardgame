@@ -14,6 +14,7 @@ from app.core.store import current_store_id
 from app.iam import service as iam_service
 from app.ses.models import BILLING_STATUSES, OPEN, CheckoutSeat, Seat, TableSession
 from app.ses.schemas import (
+    BoardHeld,
     BoardOut,
     BoardSeat,
     BoardTable,
@@ -22,6 +23,7 @@ from app.ses.schemas import (
     TableEntryOut,
     VisitorOut,
 )
+from app.ses.service import reservation_links
 from app.ses.service.common import open_session_of_table, session_out
 from app.str import service as str_service
 
@@ -66,9 +68,11 @@ async def board(session: AsyncSession) -> BoardOut:
             if seat.user_id is not None and seat.user_id not in nicknames:
                 brief = await iam_service.get_user_brief(session, seat.user_id)
                 nicknames[seat.user_id] = (brief.nickname or brief.code) if brief else None
+    held = await reservation_links.held_tables(session)
     out = []
     for t in tables:
         ts = sessions.get(t.id)
+        h = held.get(t.id) if ts is None else None
         seats = seats_by_session.get(ts.id, []) if ts else []
         out.append(
             BoardTable(
@@ -97,6 +101,11 @@ async def board(session: AsyncSession) -> BoardOut:
                     for s in seats
                 ],
                 over_capacity=len(seats) > t.capacity,
+                held=BoardHeld(
+                    reservation_id=h.reservation_id, start_at=h.start_at, party_size=h.party_size
+                )
+                if h
+                else None,
             )
         )
     return BoardOut(tables=out, server_time=clock.now())

@@ -39,6 +39,7 @@ from app.txn.models import (
     PAYABLE,
     QUOTED,
     SRC_CHECKOUT,
+    SRC_DEPOSIT,
     SRC_PRODUCT,
     SRC_SEAT_DEBT,
     SRC_TOPUP,
@@ -167,7 +168,8 @@ async def wallet_cap(
 ) -> int:
     """储值最多能付多少（S5c spec §4.4）：未付金额 − 不允许储值的商品净额。"""
     due = max(order.total_fen - order.paid_fen, 0) if order.status in PAYABLE else 0
-    if order.source_type == SRC_TOPUP or due == 0:
+    # 充值、押金不能用储值付（押金没收要计入收入，不能混入赠送金额）
+    if order.source_type in (SRC_TOPUP, SRC_DEPOSIT) or due == 0:
         return 0
     lines = lines if lines is not None else await _lines(session, order.id)
     return max(due - _product_net(lines, "wallet_allowed", False), 0)

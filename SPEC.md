@@ -357,7 +357,8 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S5c 点单、团购券与退款 | TXN-04、TXN-06（团购券）、TXN-08（退款）；会员卡与储值退款 | ✓ | 已完成（[spec](docs/slices/S5c/spec.md) · [tasks](docs/slices/S5c/tasks.md)） | AC-16（收款、退款） |
 | S5d 对账与收入 | TXN-09、TXN-10；顾客账单 C-13；M-08 支付与退款列表 | ✓ | 已完成（[spec](docs/slices/S5d/spec.md) · [tasks](docs/slices/S5d/tasks.md)） | AC-16（对账） |
 | S6 在桌、归位与游玩中心 | GAM-05/06/08、SES-11/12 | ✓ | **已完成**（[spec](docs/slices/S6/spec.md) · [tasks](docs/slices/S6/tasks.md)） | AC-09/10/12 |
-| S7 预约与拼团 | RSV-01~09（不含候补、拼团审核） | ✓ | 未开始 | AC-14 |
+| S7a 预约 | RSV-01~04（押金只有全店一个金额） | ✓ | 进行中（[spec](docs/slices/S7a/spec.md) · [tasks](docs/slices/S7a/tasks.md)） | AC-14（预约）、AC-27 |
+| S7b 拼团 | RSV-05~09（不含拼团审核） | ✓ | 未开始 | AC-14（拼团） |
 | S8 门店运营 | OPS-01~07、OPS-09、PLT-02 | ✓ | 未开始 | AC-15 |
 | S9 数据基础 | DAT-02、DAT-04~07、DAT-11 | ✓ | 未开始 | AC-17/18 |
 | S10 后台完善 | STR-05 门店地图、PLT-06 规则配置中心（含限时折扣、优惠券、时长套餐、新客首单这几类自动优惠）、GAM-12、审计查询 | ✓ | 未开始 | 后台页面全部可用 |
