@@ -1,6 +1,6 @@
 # 权限矩阵
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 SES 部分按 core-flow v2 修订） · 更新：2026-12-06 · 关联：IAM-06、SES-04/05/08、PLT-01 · SPEC §6
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 SES 部分按 core-flow v2 修订；S8a 工单、异常权限点落地） · 更新：2026-12-06 · 关联：IAM-06、SES-04/05/08、PLT-01 · SPEC §6
 > ✅ 表示默认值由用户确认；◐ 表示未单独讨论的默认值，店长可以在后台调整。
 
 ## 1. 模型
@@ -57,11 +57,11 @@
 | **RSV 预约** | | | |
 | `rsv.manage` | 预约、拼团的代建、修改、指定桌位、取消；按日期查看（S7a）。预约设置走 `plt.config.manage` | ✓ ◐ | 店员取消预约填原因 |
 | **OPS 运营** | | | |
-| `ops.ticket.handle` | 领取、处理工单 | ✓ ◐ | |
-| `ops.ticket.assign` | 指派工单 | ✗ ◐ | |
+| `ops.ticket.handle` | 新建、领取、放弃、完成、取消工单（S8a；放弃、完成、取消别人负责的工单要 `ops.ticket.assign`） | ✓ ◐ | |
+| `ops.ticket.assign` | 指派工单、代处理别人负责的工单（S8a） | ✗ ◐ | 指派时是 |
 | `ops.checklist.run` | 执行待办、交接班 | ✓ ◐ | |
 | `ops.checklist.template` | 待办和工单模板 | ✗ ◐ | |
-| `ops.exception.handle` | 处理、关闭异常 | ✓ ◐ | 关闭时是 |
+| `ops.exception.handle` | 查看异常、手工关闭（S8a，必填原因） | ✓ ◐ | 关闭时是 |
 | `ops.register` | 未满足需求、流失原因等登记 | ✓ ◐ | |
 | **IAM / PLT / DAT** | | | |
 | `iam.user.view` | 查看顾客资料（不含手机号原文） | ✓ ◐ | |

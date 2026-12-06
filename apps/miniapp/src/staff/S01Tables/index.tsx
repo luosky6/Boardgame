@@ -6,6 +6,7 @@ import Elapsed from '@/components/Elapsed'
 import SeatOps, { type OpSeat } from '@/components/SeatOps'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
+import { useRealtime } from '@/services/notices'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { moveText, toggle, type PickedSeat } from '@/services/board'
@@ -14,7 +15,7 @@ import { isNewSeat, seatName, ses, type Board, type BoardSeat, type BoardTable }
 import { clockOffset, clockText, elapsed, hitTest, shadeLevels } from '@/services/timer'
 import './index.scss'
 
-const POLL_MS = 10000
+const POLL_MS = 30000
 const CARD_PREFIX = 'tb-'
 
 interface Drag {
@@ -26,7 +27,7 @@ interface Drag {
 /**
  * S-01 可视化桌况（S4 spec §4.1）：桌卡网格，玩家标记（昵称或访客编号 + 备注，越早越深，"新"标记）。
  * 点选玩家后可批量操作；长按玩家拖到另一张桌卡换桌，或选中后点"换桌"再点目标桌。
- * 每 10 秒刷新；计时只显示时长，费用由后端结账时计算。
+ * S8a：桌况变化通过实时信号即时刷新，另每 30 秒兜底刷新；计时只显示时长，费用由后端结账时计算。
  * S7a：空闲桌在预留窗口内显示"已预定 HH:MM · N 人"。
  */
 export default function S01Tables() {
@@ -63,6 +64,7 @@ export default function S01Tables() {
     timer.current = setInterval(load, POLL_MS)
   })
   useDidHide(stop)
+  useRealtime(['board'], load)
   useEffect(() => stop, [])
 
   const tables = board?.tables ?? []
@@ -74,9 +76,7 @@ export default function S01Tables() {
     const target = tableOf(targetId)
     if (!target) return
     const moving = seats.filter((s) => s.tableId !== targetId)
-    const emptied = tables
-      .filter((t) => t.seats.length && t.seats.every((s) => moving.some((m) => m.id === s.id)))
-      .map((t) => t.code)
+    const emptied = tables.filter((t) => t.seats.length && t.seats.every((s) => moving.some((m) => m.id === s.id))).map((t) => t.code)
     const text = moveText(
       seats,
       targetId,
@@ -258,10 +258,7 @@ export default function S01Tables() {
                 </Button>
               )}
               {can('str.table.maintain') && !t.session_id && editing !== t.table_id && (
-                <Text
-                  className='muted board-table__link'
-                  onClick={(e) => (e.stopPropagation(), setEditing(t.table_id), setReason(''))}
-                >
+                <Text className='muted board-table__link' onClick={(e) => (e.stopPropagation(), setEditing(t.table_id), setReason(''))}>
                   {maintenance ? '恢复' : '停用'}
                 </Text>
               )}

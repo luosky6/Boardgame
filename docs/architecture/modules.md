@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -33,7 +33,9 @@ IOT ──► GAM（在桌登记接口）
 |---|---|
 | `audit.record(actor, action, target, reason, before, after)` | 写审计日志 |
 | `events.publish(event)` | 在当前事务内写 outbox |
-| `notify.send(user_ids, template, data)` | S7b：通知端口（订阅消息，经适配器 `NOTIFY_PROVIDER`；mock 只在日志记模板和人数、内存里留给测试）。尽力而为，失败只记日志；在事件订阅者里调用，不在业务事务里。站内、平板通道在 S8 |
+| `notify.send(user_ids, template, data)` | S7b：通知端口（订阅消息，经适配器 `NOTIFY_PROVIDER`；mock 只在日志记模板和人数、内存里留给测试）。尽力而为，失败只记日志；在事件订阅者里调用，不在业务事务里。站内、平板通道见下两行 |
+| `notify.notify_staff(template, title, payload, staff_id=None, bot=False)` | S8a：店员站内通知（全体或某人），`bot=True` 同时发群机器人（适配器 `GROUP_BOT_PROVIDER`，mock / wecom 占位，ADR 0008）；提交后广播 `notifications` 信号 |
+| `realtime.broadcast_after_commit(session, kind)` | S8a：进程内广播"某类数据变了"（board / tickets / exceptions / notifications），`GET /plt/stream` 以 SSE 推给店员端；多进程部署需换成 PG LISTEN/NOTIFY，见 open-questions |
 | `config.get(store_id, key, at)` | 读取某时刻生效的配置版本 |
 | `idempotency.run(scope, key, fn)` | 接口幂等包装 |
 
@@ -45,6 +47,7 @@ IOT ──► GAM（在桌登记接口）
 | `resolve_credential(token)` | 凭证 → user_id |
 | `get_staff(user_id, store_id)` | 当前用户的员工身份和权限点 |
 | `has_permission(staff_id, permission_code)` | 权限判断 |
+| `staff_names(ids)` | S8a：员工显示名（工单负责人、异常关闭人），没有显示名时为"店员" |
 
 ### STR 门店
 
@@ -63,7 +66,8 @@ IOT ──► GAM（在桌登记接口）
 | `get_session(session_id)` | 会话及玩家摘要 |
 | `get_active_seat(user_id)` | 用户当前计费中的玩家 |
 | `is_user_at_table(user_id, table_id)` | 用户是否在这张桌绑定了计费中的玩家 |
-| `get_active_seat(user_id)` | 用户绑定的计费中玩家（含所在桌）；GAM 用它确定顾客登记到哪张桌（S6） |
+| `get_active_seat(user_id)` | 用户绑定的计费中玩家（含所在桌）；GAM 用它确定顾客登记到哪张桌（S6）；OPS 用它判断顾客能否呼叫（S8a） |
+| `billing_sessions()` / `billing_count(table_session_id)` | S8a：仍有人计时的桌会话（含最早开始时间）；某桌会话还在计时的人数。OPS 超时检查用 |
 | `lock_open_session(table_id)` | 锁住某桌的 OPEN 会话（FOR UPDATE）并返回 ID；GAM 登记在桌时调用，与释放互斥（S6） |
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
@@ -82,6 +86,7 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `list_placements(table_id=None)` / `my_placements(principal)` | 当前在桌记录（店员）；顾客所在桌的在桌桌游（不含登记人）（S6） |
 | `place(copy_id, PlaceIn, actor)` | 登记在桌 / 改桌；返回扩展兼容提示（S6；IOT 以后也调用，登记人类型 RFID） |
 | `reshelve(ReshelveIn, actor)` / `to_reshelve_count()` | 批量归位；待归位数量（S6） |
+| `copy_labels(copy_ids)` | S8a：库存的"编号 · 作品名"，归位工单显示用 |
 | `set_manifest` / `add_record` / `update_record` | 配件清单、维修记录（S6） |
 | — | 随换桌移动不提供接口：GAM 订阅 `TABLE_RELEASED`（带 `moved_to_table_id`）自己处理（S6） |
 | `get_title(title_id)` / `search_titles(...)` | 作品目录（S3 已实现；顾客只看到上架作品） |
@@ -135,8 +140,15 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `get_settings()` | 预约设置 |
 | `parties.*`（模块内） | S7b 拼团：发起、加入、退出、取消、大厅、截止任务；到店关联经 SES 注册口（kind = PARTY），只限今天已成团的，否则 409 `RSV_NOT_ARRIVABLE`。HTTP `/rsv/parties*`、`/rsv/me/parties`、`/rsv/staff/parties`；`/rsv/arrivals` 返回 `{reservations, parties}` |
 
-### OPS 运营 / DAT 数据
+### OPS 运营（S8a）
 
-只订阅事件，对其他模块不提供写接口。
-- OPS 提供 `create_ticket(...)`，供顾客端呼叫服务的路由调用。
-- DAT 提供报表查询接口，只给后台路由使用。
+| 方法 | 用途 |
+|---|---|
+| `get_settings()` / `ensure_default_settings()` | 运营设置 `ops.settings`（工单优先级、超时小时数） |
+| — | 工单、异常只由自己的路由和事件订阅驱动，对其他模块不提供写接口 |
+
+OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` / `billing_count`（超时检查）；STR 桌位列表（取桌号）；IAM `staff_names`；GAM `copy_labels`（"编号 · 作品名"）。
+
+### DAT 数据
+
+只订阅事件，对其他模块不提供写接口；提供报表查询接口，只给后台路由使用。

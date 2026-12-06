@@ -6114,6 +6114,62 @@ export interface components {
             /** User Id */
             user_id: string | null;
         };
+        /** ServiceTicketOut */
+        ServiceTicketOut: {
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Assignee Staff Id */
+            assignee_staff_id: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Claimed At */
+            claimed_at: string | null;
+            /** Copy Id */
+            copy_id: string | null;
+            /** Copy Label */
+            copy_label: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Done At */
+            done_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mine */
+            mine: boolean;
+            /** Note */
+            note: string | null;
+            /** Priority */
+            priority: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "USER" | "STAFF" | "EVENT";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+            /** Table Code */
+            table_code: string | null;
+            /** Table Id */
+            table_id: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "CALL" | "CHECKOUT_HELP" | "ORDER" | "TEACH" | "RULES" | "CLEAN" | "RESHELVE" | "REPAIR" | "OTHER";
+            /** Version */
+            version: number;
+        };
         /** SessionInfo */
         SessionInfo: {
             staff: components["schemas"]["StaffInfo"] | null;
@@ -6662,6 +6718,23 @@ export interface components {
              */
             sort: number;
         };
+        /** TicketOut */
+        TicketOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Poll Secret */
+            poll_secret: string;
+            /** Qr Text */
+            qr_text: string;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+        };
         /** TicketPollIn */
         TicketPollIn: {
             /** Poll Secret */
@@ -7184,79 +7257,6 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-        };
-        /** TicketOut */
-        app__iam__schemas__TicketOut: {
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Poll Secret */
-            poll_secret: string;
-            /** Qr Text */
-            qr_text: string;
-            /**
-             * Ticket Id
-             * Format: uuid
-             */
-            ticket_id: string;
-        };
-        /** TicketOut */
-        app__ops__schemas__TicketOut: {
-            /** Assignee Name */
-            assignee_name: string | null;
-            /** Assignee Staff Id */
-            assignee_staff_id: string | null;
-            /** Cancel Reason */
-            cancel_reason: string | null;
-            /** Cancelled At */
-            cancelled_at: string | null;
-            /** Claimed At */
-            claimed_at: string | null;
-            /** Copy Id */
-            copy_id: string | null;
-            /** Copy Label */
-            copy_label: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Done At */
-            done_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Mine */
-            mine: boolean;
-            /** Note */
-            note: string | null;
-            /** Priority */
-            priority: number;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "USER" | "STAFF" | "EVENT";
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
-            /** Table Code */
-            table_code: string | null;
-            /** Table Id */
-            table_id: string | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "CALL" | "CHECKOUT_HELP" | "ORDER" | "TEACH" | "RULES" | "CLEAN" | "RESHELVE" | "REPAIR" | "OTHER";
-            /** Version */
-            version: number;
         };
         /** TitleRef */
         app__rsv__schemas__TitleRef: {
@@ -8389,7 +8389,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__iam__schemas__TicketOut"];
+                    "application/json": components["schemas"]["TicketOut"];
                 };
             };
         };
@@ -9802,7 +9802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"][];
+                    "application/json": components["schemas"]["ServiceTicketOut"][];
                 };
             };
             /** @description Validation Error */
@@ -9837,7 +9837,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */
@@ -9874,7 +9874,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */
@@ -9911,7 +9911,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */
@@ -9944,7 +9944,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */
@@ -9977,7 +9977,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */
@@ -10010,7 +10010,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__ops__schemas__TicketOut"];
+                    "application/json": components["schemas"]["ServiceTicketOut"];
                 };
             };
             /** @description Validation Error */

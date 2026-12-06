@@ -1,6 +1,309 @@
-import PlaceholderPage from '@/components/PlaceholderPage'
+import { Button, Input, Picker, Text, View } from '@tarojs/components'
+import { useDidShow } from '@tarojs/taro'
+import { useCallback, useState } from 'react'
+import { nav, toast } from '@/adapters'
+import '@/components/GameBlocks/index.scss'
+import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
+import { call, errorText } from '@/services/api'
+import { yuan } from '@/services/money'
+import { notices, useRealtime } from '@/services/notices'
+import { EXCEPTION_TEXT, STAFF_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type ExceptionCase, type Ticket, type TicketType } from '@/services/ops'
+import { ses } from '@/services/ses'
+import { clockText } from '@/services/timer'
 
+type Tab = 'tickets' | 'exceptions'
+type View_ = 'open' | 'mine' | 'all'
+type ExcView = 'open' | 'recent'
+
+interface StaffChoice {
+  id: string
+  name: string
+}
+
+const VIEW_TEXT: Record<View_, string> = { open: '待领取', mine: '我的', all: '今天全部' }
+
+/**
+ * S-08 消息中心（S8a spec §8）：工单分页（待领取 / 我的 / 今天全部；新建；领取、放弃、完成、取消、店长指派），
+ * 异常分页（打开中 / 最近关闭；关闭填原因）。打开即把站内通知标为已读；收到实时信号自动刷新。
+ */
 export default function S08Messages() {
-  return <PlaceholderPage mode='staff' pageId='S-08' title='消息中心' url={ROUTES.staff.S08Messages} />
+  const { can } = useSession({ staff: true })
+  const [tab, setTab] = useState<Tab>('tickets')
+  const [view, setView] = useState<View_>('open')
+  const [excView, setExcView] = useState<ExcView>('open')
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [cases, setCases] = useState<ExceptionCase[]>([])
+  const [busy, setBusy] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [newType, setNewType] = useState<TicketType>('OTHER')
+  const [tables, setTables] = useState<{ id: string; code: string }[]>([])
+  const [newTable, setNewTable] = useState('')
+  const [newNote, setNewNote] = useState('')
+  const [reasonFor, setReasonFor] = useState<string>()
+  const [reason, setReason] = useState('')
+  const [staff, setStaff] = useState<StaffChoice[]>([])
+
+  const loadTickets = useCallback(async (v: View_) => {
+    try {
+      setTickets(await ops.tickets(v))
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }, [])
+  const loadCases = useCallback(async (v: ExcView) => {
+    try {
+      setCases(await ops.exceptions(v))
+    } catch {
+      setCases([])
+    }
+  }, [])
+
+  useDidShow(() => {
+    loadTickets(view)
+    loadCases(excView)
+    notices.read().catch(() => undefined)
+    ses
+      .board()
+      .then((b) => setTables(b.tables.map((t) => ({ id: t.table_id, code: t.code }))))
+      .catch(() => undefined)
+    call<{ id: string; display_name: string; status: string }[]>('/api/v1/iam/staff')
+      .then((rows) => setStaff(rows.filter((s) => s.status === 'ACTIVE').map((s) => ({ id: s.id, name: s.display_name }))))
+      .catch(() => setStaff([]))
+  })
+  useRealtime(['tickets', 'exceptions', 'notifications'], () => {
+    loadTickets(view)
+    loadCases(excView)
+    notices.read().catch(() => undefined)
+  })
+
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setBusy(true)
+    try {
+      await fn()
+      toast(done)
+      setReasonFor(undefined)
+      setReason('')
+      await Promise.all([loadTickets(view), loadCases(excView)])
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const create = () =>
+    run(async () => {
+      await ops.create({ type: newType, table_id: newTable || null, note: newNote.trim() || null })
+      setCreating(false)
+      setNewNote('')
+    }, '已新建')
+
+  const tableOptions = [{ id: '', code: '不指定桌' }, ...tables]
+
+  const ticketCard = (t: Ticket) => (
+    <View key={t.id} className='card'>
+      <View className='row'>
+        <Text>
+          {t.table_code ? `${t.table_code} · ` : ''}
+          {TICKET_TEXT[t.type]}
+        </Text>
+        <Text className={t.status === 'OPEN' && t.priority <= 1 ? 'error' : 'muted'}>{TICKET_STATUS[t.status]}</Text>
+      </View>
+      <View className='muted'>
+        {clockText(t.created_at)} · {t.source === 'USER' ? '顾客呼叫' : t.source === 'EVENT' ? '系统生成' : '店员新建'}
+        {t.assignee_name ? ` · 负责人 ${t.assignee_name}${t.mine ? '（我）' : ''}` : ''}
+      </View>
+      {t.copy_label && <View className='muted'>{t.copy_label}</View>}
+      {t.note && <View className='muted'>备注：{t.note}</View>}
+      {t.cancel_reason && t.status === 'CANCELLED' && <View className='muted'>取消原因：{t.cancel_reason}</View>}
+      {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && reasonFor !== t.id && (
+        <View className='row'>
+          {t.status === 'OPEN' && (
+            <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => run(() => ops.claim(t.id), '已领取')}>
+              领取
+            </Button>
+          )}
+          {t.status === 'IN_PROGRESS' && (t.mine || can('ops.ticket.assign')) && t.type !== 'RESHELVE' && (
+            <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => run(() => ops.complete(t.id), '已完成')}>
+              完成
+            </Button>
+          )}
+          {t.type === 'RESHELVE' && (
+            <Button size='mini' onClick={() => nav.to(ROUTES.staff.S05Games)}>
+              去归位
+            </Button>
+          )}
+          {t.status === 'IN_PROGRESS' && (t.mine || can('ops.ticket.assign')) && (
+            <Button size='mini' disabled={busy || undefined} onClick={() => run(() => ops.release(t.id), '已放弃')}>
+              放弃
+            </Button>
+          )}
+          {can('ops.ticket.assign') && staff.length > 0 && (
+            <Picker mode='selector' range={staff.map((s) => s.name)} onChange={(e) => run(() => ops.assign(t.id, staff[Number(e.detail.value)].id), '已指派')}>
+              <Button size='mini'>指派</Button>
+            </Picker>
+          )}
+          {t.type !== 'RESHELVE' && (t.status === 'OPEN' || t.mine || can('ops.ticket.assign')) && (
+            <Button size='mini' onClick={() => (setReasonFor(t.id), setReason(''))}>
+              取消
+            </Button>
+          )}
+        </View>
+      )}
+      {reasonFor === t.id && (
+        <View>
+          <Input className='field' placeholder='取消原因（必填）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
+          <View className='row'>
+            <Button size='mini' type='warn' disabled={busy || !reason.trim() || undefined} onClick={() => run(() => ops.cancel(t.id, reason.trim()), '已取消')}>
+              确认取消
+            </Button>
+            <Button size='mini' onClick={() => setReasonFor(undefined)}>
+              返回
+            </Button>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+
+  const caseCard = (c: ExceptionCase) => (
+    <View key={c.id} className='card'>
+      <View className='row'>
+        <Text>
+          {c.table_code ? `${c.table_code} · ` : ''}
+          {EXCEPTION_TEXT[c.type]}
+        </Text>
+        <Text className={c.status === 'OPEN' ? 'error' : 'muted'}>
+          {c.status === 'OPEN' ? '待处理' : c.status === 'RESOLVED' ? '已自动关闭' : '已手工关闭'}
+        </Text>
+      </View>
+      <View className='muted'>
+        {clockText(c.opened_at)} 打开
+        {c.amount_fen != null ? ` · ${yuan(c.amount_fen)}` : ''}
+        {c.closed_by_name ? ` · ${c.closed_by_name} 关闭` : ''}
+      </View>
+      {c.close_reason && <View className='muted'>原因：{c.close_reason}</View>}
+      {c.status === 'OPEN' && reasonFor !== c.id && (
+        <Button size='mini' onClick={() => (setReasonFor(c.id), setReason(''))}>
+          手工关闭
+        </Button>
+      )}
+      {reasonFor === c.id && (
+        <View>
+          <Input className='field' placeholder='关闭原因（必填）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
+          <View className='row'>
+            <Button
+              size='mini'
+              type='warn'
+              disabled={busy || !reason.trim() || undefined}
+              onClick={() => run(() => ops.dismiss(c.id, reason.trim()), '已关闭')}
+            >
+              确认关闭
+            </Button>
+            <Button size='mini' onClick={() => setReasonFor(undefined)}>
+              返回
+            </Button>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+
+  return (
+    <View className='page'>
+      <Text className='page__title'>消息中心</Text>
+      <View className='chips'>
+        <Text className={`chip ${tab === 'tickets' ? 'chip--on' : ''}`} onClick={() => setTab('tickets')}>
+          工单
+        </Text>
+        <Text className={`chip ${tab === 'exceptions' ? 'chip--on' : ''}`} onClick={() => setTab('exceptions')}>
+          异常{excView === 'open' && cases.length ? `（${cases.length}）` : ''}
+        </Text>
+      </View>
+      {tab === 'tickets' && (
+        <>
+          <View className='chips'>
+            {(Object.keys(VIEW_TEXT) as View_[]).map((v) => (
+              <Text key={v} className={`chip ${view === v ? 'chip--on' : ''}`} onClick={() => (setView(v), loadTickets(v))}>
+                {VIEW_TEXT[v]}
+              </Text>
+            ))}
+            {!creating && (
+              <Text className='chip' onClick={() => setCreating(true)}>
+                + 新建
+              </Text>
+            )}
+          </View>
+          {creating && (
+            <View className='card'>
+              <View className='chips'>
+                {STAFF_TYPES.map((k) => (
+                  <Text key={k} className={`chip ${newType === k ? 'chip--on' : ''}`} onClick={() => setNewType(k)}>
+                    {TICKET_TEXT[k]}
+                  </Text>
+                ))}
+              </View>
+              <Picker
+                mode='selector'
+                range={tableOptions.map((t) => t.code)}
+                value={Math.max(
+                  0,
+                  tableOptions.findIndex((t) => t.id === newTable)
+                )}
+                onChange={(e) => setNewTable(tableOptions[Number(e.detail.value)].id)}
+              >
+                <View className='row'>
+                  <Text>桌位</Text>
+                  <Text>{tableOptions.find((t) => t.id === newTable)?.code ?? '不指定桌'} ›</Text>
+                </View>
+              </Picker>
+              <Input
+                className='field'
+                placeholder='备注（最多 100 字，不要写个人资料）'
+                maxlength={100}
+                value={newNote}
+                onInput={(e) => setNewNote(e.detail.value)}
+              />
+              <View className='row'>
+                <Button size='mini' type='primary' disabled={busy || undefined} onClick={create}>
+                  新建工单
+                </Button>
+                <Button size='mini' onClick={() => setCreating(false)}>
+                  取消
+                </Button>
+              </View>
+            </View>
+          )}
+          {tickets.length === 0 && (
+            <View className='card center muted'>
+              <Text>{view === 'open' ? '没有待领取的工单' : view === 'mine' ? '你手上没有工单' : '今天还没有工单'}</Text>
+            </View>
+          )}
+          {tickets.map(ticketCard)}
+        </>
+      )}
+      {tab === 'exceptions' && (
+        <>
+          <View className='chips'>
+            <Text className={`chip ${excView === 'open' ? 'chip--on' : ''}`} onClick={() => (setExcView('open'), loadCases('open'))}>
+              待处理
+            </Text>
+            <Text className={`chip ${excView === 'recent' ? 'chip--on' : ''}`} onClick={() => (setExcView('recent'), loadCases('recent'))}>
+              最近 7 天已关闭
+            </Text>
+          </View>
+          {cases.length === 0 && (
+            <View className='card center muted'>
+              <Text>{excView === 'open' ? '没有待处理的异常' : '最近没有关闭的异常'}</Text>
+            </View>
+          )}
+          {cases.map(caseCard)}
+        </>
+      )}
+      <View className='actions'>
+        <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
+      </View>
+    </View>
+  )
 }

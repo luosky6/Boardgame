@@ -77,7 +77,7 @@ class OptionalReasonIn(BaseModel):
     reason: Reason | None = None
 
 
-class TicketOut(BaseModel):
+class ServiceTicketOut(BaseModel):
     id: uuid.UUID
     type: TicketType
     status: TicketStatus
