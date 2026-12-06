@@ -1415,6 +1415,24 @@
             "title": "Locations",
             "type": "array"
           },
+          "maintenance": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceOut"
+            },
+            "title": "Maintenance",
+            "type": "array"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManifestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "anyOf": [
               {
@@ -1426,15 +1444,48 @@
             ],
             "title": "Note"
           },
+          "placements": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlacementOut"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
           "status": {
             "enum": [
               "ON_SHELF",
+              "ON_TABLE",
+              "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
               "RETIRED"
             ],
             "title": "Status",
             "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
           },
           "tags": {
             "items": {
@@ -1605,12 +1656,37 @@
           "status": {
             "enum": [
               "ON_SHELF",
+              "ON_TABLE",
+              "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
               "RETIRED"
             ],
             "title": "Status",
             "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
           },
           "title_code": {
             "title": "Title Code",
@@ -1672,6 +1748,8 @@
           "status": {
             "enum": [
               "ON_SHELF",
+              "ON_TABLE",
+              "TO_RESHELVE",
               "INSPECTION",
               "MAINTENANCE",
               "RETIRED"
@@ -1804,6 +1882,19 @@
           "reason"
         ],
         "title": "CorrectStartIn",
+        "type": "object"
+      },
+      "CountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "CountOut",
         "type": "object"
       },
       "CustomerBindIn": {
@@ -2737,6 +2828,227 @@
         "title": "LookupIn",
         "type": "object"
       },
+      "MaintenanceIn": {
+        "properties": {
+          "cost_fen": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Fen"
+          },
+          "description": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REPAIR",
+              "PARTS",
+              "CLEAN",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description"
+        ],
+        "title": "MaintenanceIn",
+        "type": "object"
+      },
+      "MaintenanceOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "cost_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Fen"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REPAIR",
+              "PARTS",
+              "CLEAN",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "copy_id",
+          "kind",
+          "description",
+          "cost_fen",
+          "opened_at",
+          "closed_at"
+        ],
+        "title": "MaintenanceOut",
+        "type": "object"
+      },
+      "MaintenanceUpdate": {
+        "properties": {
+          "close": {
+            "default": false,
+            "title": "Close",
+            "type": "boolean"
+          },
+          "cost_fen": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Fen"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "title": "MaintenanceUpdate",
+        "type": "object"
+      },
+      "ManifestIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestItem"
+            },
+            "maxItems": 100,
+            "title": "Items",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "version"
+        ],
+        "title": "ManifestIn",
+        "type": "object"
+      },
+      "ManifestItem": {
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "qty"
+        ],
+        "title": "ManifestItem",
+        "type": "object"
+      },
+      "ManifestOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "version",
+          "updated_at"
+        ],
+        "title": "ManifestOut",
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "avatar_url": {
@@ -3061,6 +3373,48 @@
         "title": "MoveOut",
         "type": "object"
       },
+      "MyPlacementOut": {
+        "description": "顾客看本桌在桌桌游：不含登记人（S6 spec §9）。",
+        "properties": {
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "edition_name": {
+            "title": "Edition Name",
+            "type": "string"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copy_id",
+          "copy_code",
+          "title_id",
+          "title_name",
+          "edition_name",
+          "placed_at"
+        ],
+        "title": "MyPlacementOut",
+        "type": "object"
+      },
       "MySeatOut": {
         "description": "顾客自己的计时（C-06 / C-01）。不含同桌其他人（R31）。",
         "properties": {
@@ -3111,6 +3465,47 @@
           "server_time"
         ],
         "title": "MySeatOut",
+        "type": "object"
+      },
+      "MyTableGames": {
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MyPlacementOut"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          }
+        },
+        "required": [
+          "table_id",
+          "table_code",
+          "games"
+        ],
+        "title": "MyTableGames",
         "type": "object"
       },
       "NoteIn": {
@@ -3811,6 +4206,161 @@
           "code"
         ],
         "title": "PhoneIn",
+        "type": "object"
+      },
+      "PlaceIn": {
+        "properties": {
+          "correct": {
+            "default": false,
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          }
+        },
+        "title": "PlaceIn",
+        "type": "object"
+      },
+      "PlaceOut": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "item": {
+            "$ref": "#/components/schemas/CopyOut"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "warnings",
+          "changed"
+        ],
+        "title": "PlaceOut",
+        "type": "object"
+      },
+      "PlacementOut": {
+        "description": "在桌记录（店员看；含登记人类型）。",
+        "properties": {
+          "copy_code": {
+            "title": "Copy Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "edition_name": {
+            "title": "Edition Name",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "placed_by_type": {
+            "enum": [
+              "USER",
+              "STAFF",
+              "RFID"
+            ],
+            "title": "Placed By Type",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          },
+          "table_session_id": {
+            "format": "uuid",
+            "title": "Table Session Id",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "copy_id",
+          "copy_code",
+          "title_id",
+          "title_name",
+          "edition_name",
+          "table_id",
+          "table_code",
+          "table_session_id",
+          "placed_at",
+          "placed_by_type",
+          "ended_at",
+          "end_reason"
+        ],
+        "title": "PlacementOut",
         "type": "object"
       },
       "PricingConfig": {
@@ -5011,6 +5561,38 @@
           "reason"
         ],
         "title": "RemoveIn",
+        "type": "object"
+      },
+      "ReshelveIn": {
+        "properties": {
+          "copy_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Copy Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "copy_ids"
+        ],
+        "title": "ReshelveIn",
+        "type": "object"
+      },
+      "ReshelveOut": {
+        "properties": {
+          "reshelved": {
+            "title": "Reshelved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reshelved"
+        ],
+        "title": "ReshelveOut",
         "type": "object"
       },
       "RoleIn": {
@@ -8066,6 +8648,8 @@
                 {
                   "enum": [
                     "ON_SHELF",
+                    "ON_TABLE",
+                    "TO_RESHELVE",
                     "INSPECTION",
                     "MAINTENANCE",
                     "RETIRED"
@@ -8238,6 +8822,89 @@
         ]
       }
     },
+    "/api/v1/gam/copies/reshelve": {
+      "post": {
+        "description": "归位（只有店员，R30）：在桌、待归位 → 在架；可批量。",
+        "operationId": "reshelve_api_v1_gam_copies_reshelve_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReshelveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReshelveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reshelve",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/to-reshelve/count": {
+      "get": {
+        "description": "待归位数量（S-05 待办提示）。",
+        "operationId": "to_reshelve_count_api_v1_gam_copies_to_reshelve_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "To Reshelve Count",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/copies/{copy_id}": {
       "get": {
         "operationId": "get_copy_api_v1_gam_copies__copy_id__get",
@@ -8345,6 +9012,200 @@
           }
         },
         "summary": "Update Copy",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/maintenance": {
+      "post": {
+        "operationId": "add_maintenance_api_v1_gam_copies__copy_id__maintenance_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Maintenance",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/manifest": {
+      "put": {
+        "operationId": "set_manifest_api_v1_gam_copies__copy_id__manifest_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Manifest",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/place": {
+      "post": {
+        "description": "登记在桌或改桌。店员（gam.placement.manage）可选任何开台的桌；顾客只能登记到自己所在的桌。",
+        "operationId": "place_api_v1_gam_copies__copy_id__place_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Place",
         "tags": [
           "gam"
         ]
@@ -8838,6 +9699,136 @@
           }
         },
         "summary": "Import Template",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/maintenance/{record_id}": {
+      "patch": {
+        "operationId": "update_maintenance_api_v1_gam_maintenance__record_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Maintenance",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/placements": {
+      "get": {
+        "description": "我所在桌的在桌桌游（C-06）；不在计时返回空。",
+        "operationId": "my_placements_api_v1_gam_me_placements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTableGames"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/placements": {
+      "get": {
+        "description": "当前在桌记录（店员）。",
+        "operationId": "list_placements_api_v1_gam_placements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Table Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlacementOut"
+                  },
+                  "title": "Response List Placements Api V1 Gam Placements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Placements",
         "tags": [
           "gam"
         ]

@@ -136,6 +136,8 @@ async def move_seats(session: AsyncSession, data: MoveIn, *, actor: Principal) -
             actor=actor,
             extra_refs={"to_session_id": str(target.id)},
         )
-        if await release_if_empty(session, source, reason=MOVED_OUT, actor=actor):
+        if await release_if_empty(
+            session, source, reason=MOVED_OUT, actor=actor, moved_to_table_id=target.table_id
+        ):
             released.append(source_id)
     return MoveOut(target=await session_out(session, target), released_session_ids=released)

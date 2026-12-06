@@ -182,6 +182,12 @@ async def get_open_session(session: AsyncSession, table_id: uuid.UUID) -> Sessio
     return await session_out(session, ts) if ts else None
 
 
+async def lock_open_session(session: AsyncSession, table_id: uuid.UUID) -> uuid.UUID | None:
+    """锁住某桌的 OPEN 会话（FOR UPDATE）并返回其 ID；与释放互斥（GAM 登记在桌用，S6 §4.1）。"""
+    ts = await open_session_of_table(session, table_id, lock=True)
+    return ts.id if ts else None
+
+
 async def get_active_seat(session: AsyncSession, user_id: uuid.UUID) -> MySeatOut | None:
     seat = await _my_seat(session, user_id)
     return await _my_seat_out(session, seat) if seat else None

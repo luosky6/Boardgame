@@ -18,6 +18,7 @@ from app.core.logging import (
     set_request_id,
 )
 from app.gam import api as gam_api
+from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅桌位释放
 from app.iam import api as iam_api
 from app.iam import jobs as _iam_jobs  # noqa: F401 — 登记定时任务
 from app.iam import service as iam_service

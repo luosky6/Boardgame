@@ -39,7 +39,24 @@ ON_SHELF = "ON_SHELF"
 INSPECTION = "INSPECTION"
 MAINTENANCE = "MAINTENANCE"
 RETIRED = "RETIRED"
-COPY_STATUSES = (ON_SHELF, INSPECTION, MAINTENANCE, RETIRED)
+ON_TABLE = "ON_TABLE"
+TO_RESHELVE = "TO_RESHELVE"
+COPY_STATUSES = (ON_SHELF, ON_TABLE, TO_RESHELVE, INSPECTION, MAINTENANCE, RETIRED)
+
+# 在桌记录（S6）
+BY_USER = "USER"
+BY_STAFF = "STAFF"
+BY_RFID = "RFID"
+PLACED_BY_TYPES = (BY_USER, BY_STAFF, BY_RFID)
+END_MOVED = "MOVED"
+END_RESHELVED = "RESHELVED"
+END_TABLE_RELEASED = "TABLE_RELEASED"
+END_CORRECTED = "CORRECTED"
+END_MAINTENANCE = "MAINTENANCE"
+END_REASONS = (END_MOVED, END_RESHELVED, END_TABLE_RELEASED, END_CORRECTED, END_MAINTENANCE)
+
+# 维修记录类型（S6，GAM-08）
+MAINT_KINDS = ("REPAIR", "PARTS", "CLEAN", "OTHER")
 
 # 凭证
 NFC = "NFC"
@@ -50,6 +67,7 @@ TAG_REVOKED = "REVOKED"
 
 GAME_COPY = "GAME_COPY"
 SHELF = "SHELF"
+TABLE = "TABLE"
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -258,6 +276,81 @@ class AssetLocationHistory(Base):
     location_id: Mapped[uuid.UUID]
     from_at: Mapped[datetime]
     to_at: Mapped[datetime | None]
+
+
+class TablePlacement(Base):
+    """在桌记录（S6，GAM-05）：一盒同时只有一条未结束的记录。桌与会话只存 ID，不建跨模块外键。"""
+
+    __tablename__ = "table_placement"
+    __table_args__ = (
+        CheckConstraint(_in("placed_by_type", PLACED_BY_TYPES), name="placed_by_type"),
+        CheckConstraint(
+            f"end_reason IS NULL OR {_in('end_reason', END_REASONS)}", name="end_reason"
+        ),
+        CheckConstraint("(ended_at IS NULL) = (end_reason IS NULL)", name="ended"),
+        Index(
+            "uq_table_placement_open",
+            "copy_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        Index(
+            "ix_table_placement_session_open",
+            "table_session_id",
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        Index("ix_table_placement_copy", "copy_id", "placed_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    copy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_copy.asset_id"))
+    table_session_id: Mapped[uuid.UUID]
+    table_id: Mapped[uuid.UUID]
+    placed_at: Mapped[datetime]
+    placed_by_type: Mapped[str] = mapped_column(String(8))
+    placed_by_id: Mapped[str | None] = mapped_column(String(64))
+    ended_at: Mapped[datetime | None]
+    end_reason: Mapped[str | None] = mapped_column(String(16))
+
+
+class ComponentManifest(Base):
+    """配件清单（S6，GAM-08）：items = [{name, qty}]。"""
+
+    __tablename__ = "component_manifest"
+    __table_args__ = {"schema": SCHEMA}
+
+    copy_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.game_copy.asset_id"), primary_key=True
+    )
+    items: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    version: Mapped[int] = mapped_column(server_default="1")
+    updated_at: Mapped[datetime]
+
+
+class MaintenanceRecord(Base):
+    """维修档案（S6，GAM-08）：只追加和编辑，不删除。"""
+
+    __tablename__ = "maintenance_record"
+    __table_args__ = (
+        CheckConstraint(_in("kind", MAINT_KINDS), name="kind"),
+        CheckConstraint("cost_fen IS NULL OR cost_fen >= 0", name="cost"),
+        Index("ix_maintenance_record_copy", "copy_id", "opened_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    copy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_copy.asset_id"))
+    kind: Mapped[str] = mapped_column(String(16))
+    description: Mapped[str] = mapped_column(String(500))
+    cost_fen: Mapped[int | None]
+    opened_at: Mapped[datetime]
+    opened_by: Mapped[str | None] = mapped_column(String(64))
+    closed_at: Mapped[datetime | None]
+    closed_by: Mapped[str | None] = mapped_column(String(64))
 
 
 class ImportBatch(Base):

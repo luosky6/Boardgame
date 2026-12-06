@@ -6,7 +6,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from app.core.auth import OptionalPrincipal, Principal, require_permission, require_staff
+from app.core.auth import (
+    CurrentPrincipal,
+    OptionalPrincipal,
+    Principal,
+    require_permission,
+    require_staff,
+)
 from app.core.db import DbSession
 from app.gam import service
 from app.gam.schemas import (
@@ -19,14 +25,26 @@ from app.gam.schemas import (
     CopyStatus,
     CopyStatusIn,
     CopyUpdate,
+    CountOut,
     EditionIn,
     EditionOut,
     EditionUpdate,
     ImportIn,
     ImportReport,
     ImportResult,
+    MaintenanceIn,
+    MaintenanceOut,
+    MaintenanceUpdate,
+    ManifestIn,
+    ManifestOut,
+    MyTableGames,
+    PlaceIn,
+    PlacementOut,
+    PlaceOut,
     RelationIn,
     RelationOut,
+    ReshelveIn,
+    ReshelveOut,
     TermIn,
     TermKind,
     TermOut,
@@ -44,6 +62,8 @@ router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
 IdemKey = Annotated[str, Depends(idempotency.require_key)]
 Catalog = Annotated[Principal, require_permission("gam.catalog.manage")]
 CopyStatusPerm = Annotated[Principal, require_permission("gam.copy.status")]
+Placer = Annotated[Principal, require_permission("gam.placement.manage")]
+Reshelver = Annotated[Principal, require_permission("gam.reshelve")]
 
 
 def _scope(name: str, p: Principal) -> str:
@@ -152,6 +172,109 @@ async def change_status(
         body={"id": str(copy_id), **body.model_dump()},
         fn=do,
     )
+
+
+# ---------- 在桌、归位（S6） ----------
+
+
+@router.post("/copies/{copy_id}/place", response_model=PlaceOut)
+async def place(
+    copy_id: uuid.UUID,
+    body: PlaceIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    key: IdemKey,
+) -> JSONResponse:
+    """登记在桌或改桌。店员（gam.placement.manage）可选任何开台的桌；顾客只能登记到自己所在的桌。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.place(session, copy_id, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("copy.place", principal),
+        key=key,
+        body={"id": str(copy_id), **body.model_dump(mode="json")},
+        fn=do,
+    )
+
+
+@router.post("/copies/reshelve", response_model=ReshelveOut)
+async def reshelve(
+    body: ReshelveIn, session: DbSession, principal: Reshelver, key: IdemKey
+) -> JSONResponse:
+    """归位（只有店员，R30）：在桌、待归位 → 在架；可批量。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.reshelve(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("copy.reshelve", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+
+
+@router.get("/copies/to-reshelve/count", response_model=CountOut)
+async def to_reshelve_count(session: DbSession, _: Reshelver) -> CountOut:
+    """待归位数量（S-05 待办提示）。"""
+    return CountOut(count=await service.to_reshelve_count(session))
+
+
+@router.get("/placements", response_model=list[PlacementOut])
+async def list_placements(
+    session: DbSession, _: Placer, table_id: uuid.UUID | None = None
+) -> list[PlacementOut]:
+    """当前在桌记录（店员）。"""
+    return await service.list_placements(session, table_id=table_id)
+
+
+@router.get("/me/placements", response_model=MyTableGames)
+async def my_placements(session: DbSession, principal: CurrentPrincipal) -> MyTableGames:
+    """我所在桌的在桌桌游（C-06）；不在计时返回空。"""
+    return await service.my_placements(session, principal=principal)
+
+
+# ---------- 配件清单、维修档案（S6，GAM-08） ----------
+
+
+@router.put("/copies/{copy_id}/manifest", response_model=ManifestOut)
+async def set_manifest(
+    copy_id: uuid.UUID, body: ManifestIn, session: DbSession, principal: Catalog
+) -> ManifestOut:
+    return await service.set_manifest(session, copy_id, body, actor=principal)
+
+
+@router.post("/copies/{copy_id}/maintenance", response_model=MaintenanceOut, status_code=201)
+async def add_maintenance(
+    copy_id: uuid.UUID,
+    body: MaintenanceIn,
+    session: DbSession,
+    principal: CopyStatusPerm,
+    key: IdemKey,
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await service.add_record(session, copy_id, body, actor=principal)
+        return 201, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("maintenance.add", principal),
+        key=key,
+        body={"id": str(copy_id), **body.model_dump(mode="json")},
+        fn=do,
+    )
+
+
+@router.patch("/maintenance/{record_id}", response_model=MaintenanceOut)
+async def update_maintenance(
+    record_id: uuid.UUID, body: MaintenanceUpdate, session: DbSession, principal: CopyStatusPerm
+) -> MaintenanceOut:
+    return await service.update_record(session, record_id, body, actor=principal)
 
 
 # ---------- 后台：目录维护 ----------

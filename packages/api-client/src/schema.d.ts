@@ -28,6 +28,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/copies/reshelve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reshelve
+         * @description 归位（只有店员，R30）：在桌、待归位 → 在架；可批量。
+         */
+        post: operations["reshelve_api_v1_gam_copies_reshelve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/to-reshelve/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To Reshelve Count
+         * @description 待归位数量（S-05 待办提示）。
+         */
+        get: operations["to_reshelve_count_api_v1_gam_copies_to_reshelve_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/copies/{copy_id}": {
         parameters: {
             query?: never;
@@ -43,6 +83,60 @@ export interface paths {
          */
         put: operations["update_copy_api_v1_gam_copies__copy_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Maintenance */
+        post: operations["add_maintenance_api_v1_gam_copies__copy_id__maintenance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Manifest */
+        put: operations["set_manifest_api_v1_gam_copies__copy_id__manifest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place
+         * @description 登记在桌或改桌。店员（gam.placement.manage）可选任何开台的桌；顾客只能登记到自己所在的桌。
+         */
+        post: operations["place_api_v1_gam_copies__copy_id__place_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -209,6 +303,63 @@ export interface paths {
          * @description CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。
          */
         get: operations["import_template_api_v1_gam_imports_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/maintenance/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Maintenance */
+        patch: operations["update_maintenance_api_v1_gam_maintenance__record_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/gam/me/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Placements
+         * @description 我所在桌的在桌桌游（C-06）；不在计时返回空。
+         */
+        get: operations["my_placements_api_v1_gam_me_placements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Placements
+         * @description 当前在桌记录（店员）。
+         */
+        get: operations["list_placements_api_v1_gam_placements_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3053,13 +3204,28 @@ export interface components {
             language: string;
             /** Locations */
             locations: components["schemas"]["LocationOut"][];
+            /**
+             * Maintenance
+             * @default []
+             */
+            maintenance: components["schemas"]["MaintenanceOut"][];
+            manifest?: components["schemas"]["ManifestOut"] | null;
             /** Note */
             note: string | null;
+            /**
+             * Placements
+             * @default []
+             */
+            placements: components["schemas"]["PlacementOut"][];
             /**
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /** Table Code */
+            table_code?: string | null;
+            /** Table Id */
+            table_id?: string | null;
             /** Tags */
             tags: components["schemas"]["TagOut"][];
             /** Title Code */
@@ -3123,7 +3289,11 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            /** Table Code */
+            table_code?: string | null;
+            /** Table Id */
+            table_id?: string | null;
             /** Title Code */
             title_code: string;
             /**
@@ -3156,7 +3326,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
+            status: "ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED";
             /**
              * Title Id
              * Format: uuid
@@ -3197,6 +3367,11 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
         };
         /**
          * CustomerBindIn
@@ -3631,6 +3806,82 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** MaintenanceIn */
+        MaintenanceIn: {
+            /** Cost Fen */
+            cost_fen?: number | null;
+            /** Description */
+            description: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "REPAIR" | "PARTS" | "CLEAN" | "OTHER";
+        };
+        /** MaintenanceOut */
+        MaintenanceOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Cost Fen */
+            cost_fen: number | null;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "REPAIR" | "PARTS" | "CLEAN" | "OTHER";
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+        };
+        /** MaintenanceUpdate */
+        MaintenanceUpdate: {
+            /**
+             * Close
+             * @default false
+             */
+            close: boolean;
+            /** Cost Fen */
+            cost_fen?: number | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** ManifestIn */
+        ManifestIn: {
+            /** Items */
+            items: components["schemas"]["ManifestItem"][];
+            /** Version */
+            version: number;
+        };
+        /** ManifestItem */
+        ManifestItem: {
+            /** Name */
+            name: string;
+            /** Qty */
+            qty: number;
+        };
+        /** ManifestOut */
+        ManifestOut: {
+            /** Items */
+            items: components["schemas"]["ManifestItem"][];
+            /** Updated At */
+            updated_at: string | null;
+            /** Version */
+            version: number;
+        };
         /** MeOut */
         MeOut: {
             /** Avatar Url */
@@ -3761,6 +4012,33 @@ export interface components {
             target: components["schemas"]["SessionOut"];
         };
         /**
+         * MyPlacementOut
+         * @description 顾客看本桌在桌桌游：不含登记人（S6 spec §9）。
+         */
+        MyPlacementOut: {
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Edition Name */
+            edition_name: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
+        };
+        /**
          * MySeatOut
          * @description 顾客自己的计时（C-06 / C-01）。不含同桌其他人（R31）。
          */
@@ -3795,6 +4073,15 @@ export interface components {
              * Format: uuid
              */
             table_id: string;
+        };
+        /** MyTableGames */
+        MyTableGames: {
+            /** Games */
+            games: components["schemas"]["MyPlacementOut"][];
+            /** Table Code */
+            table_code: string | null;
+            /** Table Id */
+            table_id: string | null;
         };
         /** NoteIn */
         NoteIn: {
@@ -4119,6 +4406,77 @@ export interface components {
         PhoneIn: {
             /** Code */
             code: string;
+        };
+        /** PlaceIn */
+        PlaceIn: {
+            /**
+             * Correct
+             * @default false
+             */
+            correct: boolean;
+            /** Table Id */
+            table_id?: string | null;
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /** Changed */
+            changed: boolean;
+            item: components["schemas"]["CopyOut"];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * PlacementOut
+         * @description 在桌记录（店员看；含登记人类型）。
+         */
+        PlacementOut: {
+            /** Copy Code */
+            copy_code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Edition Name */
+            edition_name: string;
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /**
+             * Placed By Type
+             * @enum {string}
+             */
+            placed_by_type: "USER" | "STAFF" | "RFID";
+            /** Table Code */
+            table_code: string | null;
+            /**
+             * Table Id
+             * Format: uuid
+             */
+            table_id: string;
+            /**
+             * Table Session Id
+             * Format: uuid
+             */
+            table_session_id: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Title Name */
+            title_name: string;
         };
         /**
          * PricingConfig
@@ -4608,6 +4966,16 @@ export interface components {
             reason: string;
             /** Seat Ids */
             seat_ids: string[];
+        };
+        /** ReshelveIn */
+        ReshelveIn: {
+            /** Copy Ids */
+            copy_ids: string[];
+        };
+        /** ReshelveOut */
+        ReshelveOut: {
+            /** Reshelved */
+            reshelved: number;
         };
         /** RoleIn */
         RoleIn: {
@@ -5792,7 +6160,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
-                status?: ("ON_SHELF" | "INSPECTION" | "MAINTENANCE" | "RETIRED") | null;
+                status?: ("ON_SHELF" | "ON_TABLE" | "TO_RESHELVE" | "INSPECTION" | "MAINTENANCE" | "RETIRED") | null;
                 title_id?: string | null;
                 shelf_zone_id?: string | null;
                 after_code?: string | null;
@@ -5859,6 +6227,61 @@ export interface operations {
             };
         };
     };
+    reshelve_api_v1_gam_copies_reshelve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReshelveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReshelveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    to_reshelve_count_api_v1_gam_copies_to_reshelve_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+        };
+    };
     get_copy_api_v1_gam_copies__copy_id__get: {
         parameters: {
             query?: never;
@@ -5914,6 +6337,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CopyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_maintenance_api_v1_gam_copies__copy_id__maintenance_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_manifest_api_v1_gam_copies__copy_id__manifest_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManifestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_api_v1_gam_copies__copy_id__place_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOut"];
                 };
             };
             /** @description Validation Error */
@@ -6221,6 +6753,92 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    update_maintenance_api_v1_gam_maintenance__record_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_placements_api_v1_gam_me_placements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTableGames"];
+                };
+            };
+        };
+    };
+    list_placements_api_v1_gam_placements_get: {
+        parameters: {
+            query?: {
+                table_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -291,9 +291,17 @@ async def next_labels(
 
 
 async def release_if_empty(
-    session: AsyncSession, ts: TableSession, *, reason: str = ALL_CLOSED, actor: Principal
+    session: AsyncSession,
+    ts: TableSession,
+    *,
+    reason: str = ALL_CLOSED,
+    actor: Principal,
+    moved_to_table_id: uuid.UUID | None = None,
 ) -> bool:
-    """会话里没有计费中的玩家了就自动释放。调用方已锁住 ts。S5 结账关闭玩家时复用。"""
+    """会话里没有计费中的玩家了就自动释放。调用方已锁住 ts。S5 结账关闭玩家时复用。
+
+    整桌换桌移空时带上目标桌 `moved_to_table_id`，GAM 据此让在桌桌游随桌移动（S6 §4.2）。
+    """
     if ts.status != OPEN or await active_count(session, ts.id) > 0:
         return False
     now = clock.now()
@@ -302,13 +310,10 @@ async def release_if_empty(
     ts.release_reason = reason
     ts.version += 1
     await session.flush()
-    await publish(
-        session,
-        ts,
-        "TABLE_RELEASED",
-        {"table_session_id": str(ts.id), "table_id": str(ts.table_id), "reason": reason},
-        actor=actor,
-    )
+    payload = {"table_session_id": str(ts.id), "table_id": str(ts.table_id), "reason": reason}
+    if moved_to_table_id is not None:
+        payload["moved_to_table_id"] = str(moved_to_table_id)
+    await publish(session, ts, "TABLE_RELEASED", payload, actor=actor)
     return True
 
 
