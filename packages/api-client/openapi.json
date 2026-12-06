@@ -10124,6 +10124,18 @@
             "default": 1,
             "title": "Schema Version",
             "type": "integer"
+          },
+          "waitlist_call_minutes": {
+            "default": 10,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Waitlist Call Minutes",
+            "type": "integer"
+          },
+          "waitlist_enabled": {
+            "default": true,
+            "title": "Waitlist Enabled",
+            "type": "boolean"
           }
         },
         "title": "RsvSettings",
@@ -11154,6 +11166,35 @@
           "version"
         ],
         "title": "StaffUpdate",
+        "type": "object"
+      },
+      "StaffWaitlistIn": {
+        "additionalProperties": false,
+        "description": "店员代客取号：不关联顾客，只写简短备注（不要写手机号、姓名）。",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "party_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Party Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_size"
+        ],
+        "title": "StaffWaitlistIn",
         "type": "object"
       },
       "StoreOut": {
@@ -13554,6 +13595,174 @@
           "version"
         ],
         "title": "VoucherTypeUpdate",
+        "type": "object"
+      },
+      "WaitlistIn": {
+        "additionalProperties": false,
+        "description": "顾客取号。",
+        "properties": {
+          "party_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Party Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_size"
+        ],
+        "title": "WaitlistIn",
+        "type": "object"
+      },
+      "WaitlistOut": {
+        "properties": {
+          "ahead": {
+            "title": "Ahead",
+            "type": "integer"
+          },
+          "by_staff": {
+            "title": "By Staff",
+            "type": "boolean"
+          },
+          "call_deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Deadline At"
+          },
+          "called_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Called At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "party_size": {
+            "title": "Party Size",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "WAITING",
+              "CALLED",
+              "SEATED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "party_size",
+          "status",
+          "ahead",
+          "note",
+          "user_code",
+          "by_staff",
+          "called_at",
+          "call_deadline_at",
+          "ended_at",
+          "end_reason",
+          "created_at",
+          "version"
+        ],
+        "title": "WaitlistOut",
+        "type": "object"
+      },
+      "WaitlistSummary": {
+        "description": "首页用：只有数量，不含个人信息。",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "waiting"
+        ],
+        "title": "WaitlistSummary",
         "type": "object"
       },
       "WalletAdjustIn": {
@@ -20993,6 +21202,35 @@
         ]
       }
     },
+    "/api/v1/rsv/me/waitlist": {
+      "get": {
+        "operationId": "my_waitlist_api_v1_rsv_me_waitlist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WaitlistOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response My Waitlist Api V1 Rsv Me Waitlist Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Waitlist",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
     "/api/v1/rsv/parties": {
       "get": {
         "description": "组局大厅：未来的、未结束的拼团。",
@@ -21824,6 +22062,422 @@
           }
         },
         "summary": "Staff Create",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/staff/waitlist": {
+      "get": {
+        "description": "今天的队列：等待中、已叫号在前，之后是最近结束的。",
+        "operationId": "waitlist_queue_api_v1_rsv_staff_waitlist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WaitlistOut"
+                  },
+                  "title": "Response Waitlist Queue Api V1 Rsv Staff Waitlist Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Waitlist Queue",
+        "tags": [
+          "rsv"
+        ]
+      },
+      "post": {
+        "operationId": "waitlist_staff_take_api_v1_rsv_staff_waitlist_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffWaitlistIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Waitlist Staff Take",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist": {
+      "post": {
+        "operationId": "waitlist_take_api_v1_rsv_waitlist_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Waitlist Take",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist/summary": {
+      "get": {
+        "description": "首页用：只有组数，不需要登录。",
+        "operationId": "waitlist_summary_api_v1_rsv_waitlist_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Waitlist Summary",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist/{ticket_id}/call": {
+      "post": {
+        "operationId": "waitlist_call_api_v1_rsv_waitlist__ticket_id__call_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "叫号 / 再次叫号",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist/{ticket_id}/cancel": {
+      "post": {
+        "operationId": "waitlist_cancel_api_v1_rsv_waitlist__ticket_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Waitlist Cancel",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist/{ticket_id}/seat": {
+      "post": {
+        "operationId": "waitlist_seat_api_v1_rsv_waitlist__ticket_id__seat_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "入座",
+        "tags": [
+          "rsv"
+        ]
+      }
+    },
+    "/api/v1/rsv/waitlist/{ticket_id}/skip": {
+      "post": {
+        "operationId": "waitlist_skip_api_v1_rsv_waitlist__ticket_id__skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "过号（只限已叫号）",
         "tags": [
           "rsv"
         ]

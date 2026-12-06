@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口；S9c 质量与导出接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口；S9c 质量与导出接口；S12a RSV 等位） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -145,6 +145,7 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | `arrivals()` | S7a：今天待到店的预约（S-02 列表；HTTP 由 RSV 自己的路由提供） |
 | `get_settings()` | 预约设置 |
 | `parties.*`（模块内） | S7b 拼团：发起、加入、退出、取消、大厅、截止任务；到店关联经 SES 注册口（kind = PARTY），只限今天已成团的，否则 409 `RSV_NOT_ARRIVABLE`。HTTP `/rsv/parties*`、`/rsv/me/parties`、`/rsv/staff/parties`；`/rsv/arrivals` 返回 `{reservations, parties}` |
+| `waitlist.*`（模块内） | S12a 等位：取号（顾客 / 店员代取）、叫号、入座、过号、取消、过号任务；订阅 `TABLE_RELEASED` 提醒店员、`USER_DELETED` 取消当前号。HTTP `/rsv/waitlist*`、`/rsv/me/waitlist`、`/rsv/staff/waitlist`；首页摘要 `/rsv/waitlist/summary` 不需要登录 |
 
 ### OPS 运营（S8a、S8b）
 

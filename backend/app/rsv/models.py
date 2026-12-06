@@ -4,10 +4,10 @@
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -159,3 +159,55 @@ class PartyMember(Base):
     status: Mapped[str] = mapped_column(String(8))
     joined_at: Mapped[datetime]
     left_at: Mapped[datetime | None]
+
+
+# ---------- 等位（S12a） ----------
+
+WL_WAITING = "WAITING"
+WL_CALLED = "CALLED"
+WL_SEATED = "SEATED"
+WL_EXPIRED = "EXPIRED"
+WL_CANCELLED = "CANCELLED"
+WL_STATUSES = (WL_WAITING, WL_CALLED, WL_SEATED, WL_EXPIRED, WL_CANCELLED)
+WL_ACTIVE = (WL_WAITING, WL_CALLED)
+# 结束原因（S12a spec §3）
+WL_END_REASONS = ("TIMEOUT", "SKIPPED", "DAY_END", "USER", "STAFF", "USER_DELETED", "SEATED")
+
+
+class WaitlistTicket(Base):
+    """等位号。号码按门店 + 营业日从 1 递增；店员代取的号不关联顾客（user_id 为空）。"""
+
+    __tablename__ = "waitlist_ticket"
+    __table_args__ = (
+        CheckConstraint(_in("status", WL_STATUSES), name="status"),
+        CheckConstraint(
+            f"end_reason IS NULL OR {_in('end_reason', WL_END_REASONS)}", name="end_reason"
+        ),
+        CheckConstraint("party_size >= 1", name="party_size_positive"),
+        CheckConstraint("number >= 1", name="number_positive"),
+        UniqueConstraint("store_id", "business_day", "number", name="uq_waitlist_ticket_number"),
+        Index(
+            "uq_waitlist_ticket_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text(_in("status", WL_ACTIVE)),
+        ),
+        Index("ix_waitlist_ticket_day", "store_id", "business_day", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    business_day: Mapped[date]
+    number: Mapped[int]
+    user_id: Mapped[uuid.UUID | None]
+    party_size: Mapped[int]
+    note: Mapped[str | None] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16))
+    called_at: Mapped[datetime | None]
+    call_deadline_at: Mapped[datetime | None]
+    ended_at: Mapped[datetime | None]
+    end_reason: Mapped[str | None] = mapped_column(String(16))
+    created_by: Mapped[uuid.UUID | None]  # 店员代取时的员工 ID
+    created_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")

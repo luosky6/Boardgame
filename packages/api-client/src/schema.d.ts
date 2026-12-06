@@ -2217,6 +2217,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rsv/me/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Waitlist */
+        get: operations["my_waitlist_api_v1_rsv_me_waitlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rsv/parties": {
         parameters: {
             query?: never;
@@ -2410,6 +2427,132 @@ export interface paths {
         put?: never;
         /** Staff Create */
         post: operations["staff_create_api_v1_rsv_staff_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/staff/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waitlist Queue
+         * @description 今天的队列：等待中、已叫号在前，之后是最近结束的。
+         */
+        get: operations["waitlist_queue_api_v1_rsv_staff_waitlist_get"];
+        put?: never;
+        /** Waitlist Staff Take */
+        post: operations["waitlist_staff_take_api_v1_rsv_staff_waitlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waitlist Take */
+        post: operations["waitlist_take_api_v1_rsv_waitlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waitlist Summary
+         * @description 首页用：只有组数，不需要登录。
+         */
+        get: operations["waitlist_summary_api_v1_rsv_waitlist_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist/{ticket_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 叫号 / 再次叫号 */
+        post: operations["waitlist_call_api_v1_rsv_waitlist__ticket_id__call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist/{ticket_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waitlist Cancel */
+        post: operations["waitlist_cancel_api_v1_rsv_waitlist__ticket_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist/{ticket_id}/seat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 入座 */
+        post: operations["waitlist_seat_api_v1_rsv_waitlist__ticket_id__seat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rsv/waitlist/{ticket_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 过号（只限已叫号） */
+        post: operations["waitlist_skip_api_v1_rsv_waitlist__ticket_id__skip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8172,6 +8315,16 @@ export interface components {
              * @constant
              */
             schema_version: 1;
+            /**
+             * Waitlist Call Minutes
+             * @default 10
+             */
+            waitlist_call_minutes: number;
+            /**
+             * Waitlist Enabled
+             * @default true
+             */
+            waitlist_enabled: boolean;
         };
         /** SeatEventOut */
         SeatEventOut: {
@@ -8530,6 +8683,16 @@ export interface components {
             status: "ACTIVE" | "DISABLED";
             /** Version */
             version: number;
+        };
+        /**
+         * StaffWaitlistIn
+         * @description 店员代客取号：不关联顾客，只写简短备注（不要写手机号、姓名）。
+         */
+        StaffWaitlistIn: {
+            /** Note */
+            note?: string | null;
+            /** Party Size */
+            party_size: number;
         };
         /** StoreOut */
         StoreOut: {
@@ -9422,6 +9585,64 @@ export interface components {
             settle_price_fen: number;
             /** Version */
             version: number;
+        };
+        /**
+         * WaitlistIn
+         * @description 顾客取号。
+         */
+        WaitlistIn: {
+            /** Party Size */
+            party_size: number;
+        };
+        /** WaitlistOut */
+        WaitlistOut: {
+            /** Ahead */
+            ahead: number;
+            /** By Staff */
+            by_staff: boolean;
+            /** Call Deadline At */
+            call_deadline_at: string | null;
+            /** Called At */
+            called_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Number */
+            number: number;
+            /** Party Size */
+            party_size: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "WAITING" | "CALLED" | "SEATED" | "EXPIRED" | "CANCELLED";
+            /** User Code */
+            user_code: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * WaitlistSummary
+         * @description 首页用：只有数量，不含个人信息。
+         */
+        WaitlistSummary: {
+            /** Enabled */
+            enabled: boolean;
+            /** Waiting */
+            waiting: number;
         };
         /** WalletAdjustIn */
         WalletAdjustIn: {
@@ -13829,6 +14050,26 @@ export interface operations {
             };
         };
     };
+    my_waitlist_api_v1_rsv_me_waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"] | null;
+                };
+            };
+        };
+    };
     party_lobby_api_v1_rsv_parties_get: {
         parameters: {
             query?: {
@@ -14280,6 +14521,252 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_queue_api_v1_rsv_staff_waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"][];
+                };
+            };
+        };
+    };
+    waitlist_staff_take_api_v1_rsv_staff_waitlist_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffWaitlistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_take_api_v1_rsv_waitlist_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_summary_api_v1_rsv_waitlist_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistSummary"];
+                };
+            };
+        };
+    };
+    waitlist_call_api_v1_rsv_waitlist__ticket_id__call_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_cancel_api_v1_rsv_waitlist__ticket_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_seat_api_v1_rsv_waitlist__ticket_id__seat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waitlist_skip_api_v1_rsv_waitlist__ticket_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
                 };
             };
             /** @description Validation Error */

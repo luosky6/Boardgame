@@ -10,7 +10,7 @@
 
 技术选型和理由见 `docs/architecture/adr/`
 
-当前阶段：S11 交接包已完成，MVP（S1~S11）交付，交接入口见 `docs/handover/README.md`；下一个切片是 S12 等位与租借（进度见 SPEC 路线表）。
+当前阶段：S11 交接包已完成，MVP（S1~S11）交付，交接入口见 `docs/handover/README.md`；S12a 等位已完成；下一个切片是 S12b 租借（进度见 SPEC 路线表）。
 
 ## 开工前必读（按顺序）
 

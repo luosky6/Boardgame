@@ -6,6 +6,7 @@ import Elapsed from '@/components/Elapsed'
 import FloorMap from '@/components/FloorMap'
 import HealthBadge from '@/components/HealthBadge'
 import TabBar from '@/components/TabBar'
+import WaitlistCard from '@/components/WaitlistCard'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
@@ -19,7 +20,7 @@ const REFRESH_MS = 30_000
 
 /**
  * C-01 首页（S10b）：在桌时的游玩中心卡片 → 门店卡片（营业状态、营业时间、空桌数）→ 实时地图 → 不在地图上的桌位。
- * 不需要登录；地图只有桌位状态和桌上的桌游，不显示人（privacy.md）。显示时刷新，之后每 30 秒刷新。
+ * 营业中时显示等位卡片（S12a）。不需要登录；地图只有桌位状态和桌上的桌游，不显示人（privacy.md）。显示时刷新，之后每 30 秒刷新。
  */
 export default function C01Home() {
   usePageView('C-01')
@@ -96,6 +97,7 @@ export default function C01Home() {
           </View>
         </View>
       )}
+      {store?.open_now && <WaitlistCard loggedIn={!!session} />}
       {floor && floor.elements.length > 0 && (
         <View className='card'>
           <FloorMap floor={floor} onTable={showTable} />
