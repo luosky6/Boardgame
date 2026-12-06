@@ -4,6 +4,7 @@
 // S13a：渠道链接 /c/<编号>、渠道报表、M-02 运营与渠道分页。
 // S13b：自动化规则、手动刷新分群、M-07 分群与自动化分页。
 // S13c：顾客 C-18 我的对局；店员 S-16 配件检查完成；后台 M-06 配件检查设置。
+// S13d：天气导入、校历、M-02 外部因素与 M-06 校历分页。
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
@@ -1000,6 +1001,31 @@ test('对局记录与配件检查：顾客记一局 → C-18；手动发起检�
   await admin.page.goto(`${BASE}/admin/rules`)
   await admin.page.getByText('配件检查', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText('每使用多少次检查').first().waitFor(TIMEOUT)
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})
+
+test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06 校历', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const day = new Date(Date.now() + 8 * 3600_000 - 86400_000).toISOString().slice(0, 10)
+  const imp = await api('/api/v1/dat/weather/import', { method: 'POST', token: mgr, body: { csv: `日期,天气,最高,最低,降水\n${day},雨,9,4,是\n` } })
+  assert.equal(imp.status, 200, JSON.stringify(imp.data))
+  const sp = await api('/api/v1/dat/school-periods', { method: 'POST', token: mgr, body: { name: '冒烟学期', kind: 'TERM', start_day: day, end_day: day } })
+  assert.ok([201, 409].includes(sp.status), JSON.stringify(sp.data))
+  const staff = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-staff' } })).data.token
+  assert.equal((await api(`/api/v1/dat/external-report?start=${day}&end=${day}`, { token: staff })).status, 403)
+
+  const admin = await newPage()
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/analytics`)
+  await admin.page.getByText('外部因素', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText(/天气覆盖/).first().waitFor(TIMEOUT)
+  await admin.page.getByText(/雨 4~9℃/).first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/rules`)
+  await admin.page.getByText('校历', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText('冒烟学期').first().waitFor(TIMEOUT)
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })

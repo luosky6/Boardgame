@@ -73,6 +73,7 @@
 | `plt.audit.view` | 审计日志查询与导出 CSV（S10b，导出也记审计） | ✗ ◐ | |
 | `dat.report.view` | 店铺状况（M-01）、运营分析（M-02：运营报表、渠道报表、登记、埋点、指标字典），S9a / S13a | ✗ ◐ | |
 | `dat.channel.manage` | 新建、修改获客渠道和营销活动（S13a） | ✗ ◐ | 店长默认有 |
+| `dat.external.manage` | 录入、导入天气，维护校历（S13d）；查看外部因素报表要 `dat.report.view` | ✗ ◐ | 店长默认有 |
 | `dat.export` | 数据导出 | ✗ ◐ | S9c：M-13 导出 CSV、查看备份列表；每次导出写审计 |
 
 ## 4. 注意

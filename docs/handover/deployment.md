@@ -60,6 +60,7 @@ cp .env.example .env && chmod 600 .env
 | `PAY_TIMEOUT_MINUTES` | `5` | 按商户配置 | 线上支付多少分钟没回调就关闭 |
 | `NOTIFY_PROVIDER` | `mock` | `weapp` | 订阅消息 |
 | `GROUP_BOT_PROVIDER` / `GROUP_BOT_WEBHOOK` | `mock` / 空 | `wecom` / webhook 地址 | 店员群机器人；webhook 等同密钥 |
+| `WEATHER_PROVIDER` | `none` | `none`，或接入的天气服务 | 天气适配器（S13d）：`none` 时天气在后台手工录入或导入；接真实服务要在 `backend/app/dat/adapters/weather.py` 加实现，密钥只放环境变量；`mock` 只用于开发演示 |
 | `APP_SESSION_DAYS` / `ADMIN_SESSION_HOURS` | 默认 | 默认 | 小程序、后台登录有效期 |
 | `PUBLIC_BASE_URL` | `https://<验收域名>` | `https://<正式域名>` | 桌位、桌游盒、订单码链接的前缀。**换域名后要重新发放标签** |
 | `DEFAULT_STORE_CODE` | `S001` | `S001` | 单店固定 |

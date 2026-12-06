@@ -22,6 +22,7 @@ from app.dat.schemas import (
     ChannelUpdate,
     DatSettings,
     ExportKind,
+    ExternalReport,
     IgnoreIn,
     IssueStatus,
     Live,
@@ -34,14 +35,22 @@ from app.dat.schemas import (
     QualityKind,
     ReportBrief,
     ReportOut,
+    SchoolPeriodIn,
+    SchoolPeriodOut,
+    SchoolPeriodUpdate,
     TrackIn,
     TrackOut,
+    WeatherImportIn,
+    WeatherImportResult,
+    WeatherIn,
+    WeatherOut,
 )
 from app.dat.service import (
     backups,
     channels,
     definitions,
     exports,
+    external,
     ops_report,
     overview,
     personal,
@@ -56,6 +65,7 @@ Reporter = Annotated[Principal, require_permission("dat.report.view")]
 Exporter = Annotated[Principal, require_permission("dat.export")]
 Configurer = Annotated[Principal, require_permission("plt.config.manage")]
 ChannelAdmin = Annotated[Principal, require_permission("dat.channel.manage")]
+ExternalAdmin = Annotated[Principal, require_permission("dat.external.manage")]
 IdemKey = Annotated[str, Depends(idempotency.require_key)]
 
 
@@ -293,3 +303,94 @@ async def channel_report(
 ) -> ChannelReport:
     """渠道报表：按渠道的打开次数、新用户、其中到过店；另给没有来源的新用户数。"""
     return await channels.report(session, start, end, campaign_id)
+
+
+# ---------- 外部数据（S13d，DAT-09） ----------
+
+
+@router.get("/external-report")
+async def external_report(
+    session: DbSession, _: Reporter, start: date, end: date
+) -> ExternalReport:
+    """外部因素报表：每天的日子类型、校历、天气与人次、收入，按因素分组的日均。"""
+    return await external.report(session, start, end)
+
+
+@router.get("/weather")
+async def list_weather(session: DbSession, _: Reporter, start: date, end: date) -> list[WeatherOut]:
+    return await external.list_weather(session, start, end)
+
+
+@router.put("/weather/{day}")
+async def put_weather(
+    day: date, body: WeatherIn, session: DbSession, principal: ExternalAdmin
+) -> WeatherOut:
+    """录入或修改一天的天气（按天覆盖，自然幂等）。"""
+    return await external.put_weather(session, day, body, actor=principal)
+
+
+@router.delete("/weather/{day}", status_code=204)
+async def delete_weather(day: date, session: DbSession, principal: ExternalAdmin) -> Response:
+    await external.delete_weather(session, day, actor=principal)
+    return Response(status_code=204)
+
+
+@router.post("/weather/import", response_model=WeatherImportResult)
+async def import_weather(
+    body: WeatherImportIn, session: DbSession, principal: ExternalAdmin, key: IdemKey
+) -> JSONResponse:
+    """CSV 导入（日期, 天气, 最高, 最低, 降水）；有错行时整批不导入。"""
+    return await _idem(
+        session,
+        "weather.import",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: external.import_weather(session, body.csv, actor=principal),
+    )
+
+
+@router.get("/school-periods")
+async def list_school_periods(session: DbSession, _: Reporter) -> list[SchoolPeriodOut]:
+    return await external.list_periods(session)
+
+
+@router.post("/school-periods", response_model=SchoolPeriodOut, status_code=201)
+async def create_school_period(
+    body: SchoolPeriodIn, session: DbSession, principal: ExternalAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "school.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: external.create_period(session, body, actor=principal),
+        201,
+    )
+
+
+@router.put("/school-periods/{period_id}", response_model=SchoolPeriodOut)
+async def update_school_period(
+    period_id: uuid.UUID,
+    body: SchoolPeriodUpdate,
+    session: DbSession,
+    principal: ExternalAdmin,
+    key: IdemKey,
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "school.update",
+        principal,
+        key,
+        {"id": str(period_id), **body.model_dump(mode="json")},
+        lambda: external.update_period(session, period_id, body, actor=principal),
+    )
+
+
+@router.delete("/school-periods/{period_id}", status_code=204)
+async def delete_school_period(
+    period_id: uuid.UUID, session: DbSession, principal: ExternalAdmin
+) -> Response:
+    await external.delete_period(session, period_id, actor=principal)
+    return Response(status_code=204)

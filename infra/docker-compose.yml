@@ -42,6 +42,7 @@ services:
       NOTIFY_PROVIDER: ${NOTIFY_PROVIDER:-mock}
       GROUP_BOT_PROVIDER: ${GROUP_BOT_PROVIDER:-mock}
       GROUP_BOT_WEBHOOK: ${GROUP_BOT_WEBHOOK:-}
+      WEATHER_PROVIDER: ${WEATHER_PROVIDER:-none}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-123456}
       BACKUP_DIR: /backups
     # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组

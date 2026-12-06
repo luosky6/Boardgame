@@ -145,6 +145,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/external-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * External Report
+         * @description 外部因素报表：每天的日子类型、校历、天气与人次、收入，按因素分组的日均。
+         */
+        get: operations["external_report_api_v1_dat_external_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/me/reports": {
         parameters: {
             query?: never;
@@ -318,6 +338,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/school-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List School Periods */
+        get: operations["list_school_periods_api_v1_dat_school_periods_get"];
+        put?: never;
+        /** Create School Period */
+        post: operations["create_school_period_api_v1_dat_school_periods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/school-periods/{period_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update School Period */
+        put: operations["update_school_period_api_v1_dat_school_periods__period_id__put"];
+        post?: never;
+        /** Delete School Period */
+        delete: operations["delete_school_period_api_v1_dat_school_periods__period_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/settings": {
         parameters: {
             query?: never;
@@ -348,6 +404,64 @@ export interface paths {
         /** Track */
         post: operations["track_api_v1_dat_track_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Weather */
+        get: operations["list_weather_api_v1_dat_weather_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/weather/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Weather
+         * @description CSV 导入（日期, 天气, 最高, 最低, 降水）；有错行时整批不导入。
+         */
+        post: operations["import_weather_api_v1_dat_weather_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/weather/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Weather
+         * @description 录入或修改一天的天气（按天覆盖，自然幂等）。
+         */
+        put: operations["put_weather_api_v1_dat_weather__day__put"];
+        post?: never;
+        /** Delete Weather */
+        delete: operations["delete_weather_api_v1_dat_weather__day__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6427,6 +6541,70 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** ExternalDay */
+        ExternalDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Day Type
+             * @enum {string}
+             */
+            day_type: "WORKDAY" | "WEEKEND" | "HOLIDAY";
+            /** Open */
+            open: boolean;
+            /** Revenue Fen */
+            revenue_fen: number;
+            /** School Kind */
+            school_kind: ("TERM" | "EXAM" | "VACATION") | null;
+            /** School Name */
+            school_name: string | null;
+            /** Visits */
+            visits: number;
+            weather: components["schemas"]["WeatherOut"] | null;
+        };
+        /** ExternalReport */
+        ExternalReport: {
+            /** By Day Type */
+            by_day_type: components["schemas"]["FactorGroup"][];
+            /** By Precipitation */
+            by_precipitation: components["schemas"]["FactorGroup"][];
+            /** By School */
+            by_school: components["schemas"]["FactorGroup"][];
+            /** By Weather */
+            by_weather: components["schemas"]["FactorGroup"][];
+            /** Days */
+            days: components["schemas"]["ExternalDay"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Open Days */
+            open_days: number;
+            /** School Days */
+            school_days: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Weather Days */
+            weather_days: number;
+        };
+        /** FactorGroup */
+        FactorGroup: {
+            /** Avg Revenue Fen */
+            avg_revenue_fen: number | null;
+            /** Avg Visits */
+            avg_visits: number | null;
+            /** Days */
+            days: number;
+            /** Key */
+            key: string;
+        };
         /** FloorOut */
         FloorOut: {
             /** Cols */
@@ -9611,6 +9789,75 @@ export interface components {
              */
             schema_version: 1;
         };
+        /** SchoolPeriodIn */
+        SchoolPeriodIn: {
+            /**
+             * End Day
+             * Format: date
+             */
+            end_day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TERM" | "EXAM" | "VACATION";
+            /** Name */
+            name: string;
+            /**
+             * Start Day
+             * Format: date
+             */
+            start_day: string;
+        };
+        /** SchoolPeriodOut */
+        SchoolPeriodOut: {
+            /**
+             * End Day
+             * Format: date
+             */
+            end_day: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TERM" | "EXAM" | "VACATION";
+            /** Name */
+            name: string;
+            /**
+             * Start Day
+             * Format: date
+             */
+            start_day: string;
+            /** Version */
+            version: number;
+        };
+        /** SchoolPeriodUpdate */
+        SchoolPeriodUpdate: {
+            /**
+             * End Day
+             * Format: date
+             */
+            end_day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TERM" | "EXAM" | "VACATION";
+            /** Name */
+            name: string;
+            /**
+             * Start Day
+             * Format: date
+             */
+            start_day: string;
+            /** Version */
+            version: number;
+        };
         /** SeatEventOut */
         SeatEventOut: {
             /** Actor Type */
@@ -11082,6 +11329,65 @@ export interface components {
             /** Existing */
             existing: boolean;
         };
+        /** WeatherImportIn */
+        WeatherImportIn: {
+            /** Csv */
+            csv: string;
+        };
+        /** WeatherImportResult */
+        WeatherImportResult: {
+            /** Rows */
+            rows: number;
+        };
+        /** WeatherIn */
+        WeatherIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "SUNNY" | "CLOUDY" | "RAIN" | "SNOW" | "OTHER";
+            /**
+             * Precipitation
+             * @default false
+             */
+            precipitation: boolean;
+            /** Temp High */
+            temp_high?: number | null;
+            /** Temp Low */
+            temp_low?: number | null;
+        };
+        /** WeatherOut */
+        WeatherOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "SUNNY" | "CLOUDY" | "RAIN" | "SNOW" | "OTHER";
+            /**
+             * Precipitation
+             * @default false
+             */
+            precipitation: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "IMPORT" | "ADAPTER";
+            /** Temp High */
+            temp_high?: number | null;
+            /** Temp Low */
+            temp_low?: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * WeeklyHours
          * @description 按星期几设置；null 表示当天不营业。特殊日期暂不支持（S2 spec §4.6）。
@@ -11505,6 +11811,38 @@ export interface operations {
             };
         };
     };
+    external_report_api_v1_dat_external_report_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_reports_api_v1_dat_me_reports_get: {
         parameters: {
             query?: never;
@@ -11782,6 +12120,127 @@ export interface operations {
             };
         };
     };
+    list_school_periods_api_v1_dat_school_periods_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolPeriodOut"][];
+                };
+            };
+        };
+    };
+    create_school_period_api_v1_dat_school_periods_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolPeriodIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolPeriodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_school_period_api_v1_dat_school_periods__period_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolPeriodUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolPeriodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_school_period_api_v1_dat_school_periods__period_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_settings_api_v1_dat_settings_get: {
         parameters: {
             query?: never;
@@ -11856,6 +12315,137 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TrackOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_weather_api_v1_dat_weather_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_weather_api_v1_dat_weather_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeatherImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_weather_api_v1_dat_weather__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeatherIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_weather_api_v1_dat_weather__day__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

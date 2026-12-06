@@ -189,7 +189,8 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `campaign` | store_id, name, starts_on, ends_on, note, created_at, version | S13a（迁移 0035）。只停用不删除（没有删除接口） |
 | `channel` | store_id, code, name, campaign_id（可空）, active, created_at, version | S13a。唯一 (store_id, code)，编号建后不能改 |
 | `acquisition` | user_id（主键）, store_id, channel_id（可空 = 没有来源）, attributed_at | S13a。每个新用户一条（订阅 USER_REGISTERED），注销时删除 |
-| `external_context` | — | 天气、节假日、校历（S13d） |
+| `weather_day` | store_id, day, kind（SUNNY/CLOUDY/RAIN/SNOW/OTHER）, temp_high, temp_low（整数 ℃，可空）, precipitation, source（MANUAL/IMPORT/ADAPTER）, updated_by, updated_at | S13d（迁移 0038）。唯一 (store_id, day)；适配器不覆盖手工和导入的记录。节假日不另存，读 TXN 的 `holiday` |
+| `school_period` | store_id, name, kind（TERM/EXAM/VACATION）, start_day, end_day（含）, created_at, version | S13d。同类型不重叠、假期不与上课考试周重叠（服务层在门店咨询锁内检查）；允许删除 |
 
 ## 11. IOT（独立轨道，届时补充）
 

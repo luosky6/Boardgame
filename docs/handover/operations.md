@@ -75,6 +75,7 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 | `mbr.segments` | 每小时 | 当前营业日还没刷新过就刷新顾客画像，并执行自动化运营规则 |
 | `iam.purge_expired` | 每小时 | 清理过期的身份码和后台登录票据 |
 | `dat.analytics.rollup` / `dat.reports.generate` / `dat.quality.scan` | 每小时 | 埋点汇总、个人报告、数据质量扫描 |
+| `dat.weather.fetch` | 每小时 | `WEATHER_PROVIDER` 不是 `none` 时，给昨天、今天还没有手工或导入记录的补天气（S13d） |
 | `dat.analytics.purge` | 每天 | 清理超过保留期的原始埋点 |
 
 - M-13 显示每个任务最近一次运行的时间和结果。任务失败会在下一个周期自动重试；连续失败时看日志里该任务名的错误。

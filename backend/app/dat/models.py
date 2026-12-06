@@ -193,3 +193,49 @@ class Acquisition(Base):
     store_id: Mapped[uuid.UUID]
     channel_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.channel.id"))
     attributed_at: Mapped[datetime]
+
+
+# ---------- 外部数据（S13d，DAT-09） ----------
+
+WEATHER_KINDS = ("SUNNY", "CLOUDY", "RAIN", "SNOW", "OTHER")
+SCHOOL_KINDS = ("TERM", "EXAM", "VACATION")
+
+
+class WeatherDay(Base):
+    """一个营业日的天气（来源 EXTERNAL）：手工、导入或适配器写入；适配器不覆盖手工和导入的。"""
+
+    __tablename__ = "weather_day"
+    __table_args__ = (
+        UniqueConstraint("store_id", "day", name="uq_weather_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    day: Mapped[date]
+    kind: Mapped[str] = mapped_column(String(8))
+    temp_high: Mapped[int | None]
+    temp_low: Mapped[int | None]
+    precipitation: Mapped[bool] = mapped_column(Boolean)
+    source: Mapped[str] = mapped_column(String(8))  # MANUAL / IMPORT / ADAPTER
+    updated_by: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime]
+
+
+class SchoolPeriod(Base):
+    """校历时段（含首尾两天）：同类型不重叠；假期不与上课、考试周重叠。"""
+
+    __tablename__ = "school_period"
+    __table_args__ = (
+        Index("ix_school_period_store", "store_id", "start_day"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(8))
+    start_day: Mapped[date]
+    end_day: Mapped[date]
+    created_at: Mapped[datetime]
+    version: Mapped[int] = mapped_column(server_default="1")

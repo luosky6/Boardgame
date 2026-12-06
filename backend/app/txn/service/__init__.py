@@ -38,7 +38,12 @@ from app.txn.service.orders import (
     quote,
     void_order,
 )
-from app.txn.service.pricing import create_version, list_versions, publish_version
+from app.txn.service.pricing import (
+    create_version,
+    holidays_between,
+    list_versions,
+    publish_version,
+)
 from app.txn.service.promotions import coupon_template_exists
 from app.txn.service.promotions import issue_system as issue_coupon_system
 from app.txn.service.reports import MAX_DAYS as REPORT_MAX_DAYS
@@ -59,6 +64,7 @@ __all__ = [
     "DailyReportOut",
     "REPORT_MAX_DAYS",
     "daily_report",
+    "holidays_between",
     "DepositState",
     "FeeOrder",
     "create_deposit_order",

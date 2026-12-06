@@ -8,6 +8,7 @@ import { Products } from './Products'
 import { Promotions } from './Promotions'
 import { InspectionRules } from './Inspections'
 import { RentalRules } from './Rentals'
+import { SchoolRules } from './School'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
@@ -40,6 +41,9 @@ export function RulesPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='vouchers' label='团购券'>
           <Vouchers />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='school' label='校历'>
+          <SchoolRules />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='reservations' label='预约与拼团'>
           <ReservationRules />

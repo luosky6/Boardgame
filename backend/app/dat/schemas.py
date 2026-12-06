@@ -487,3 +487,96 @@ class ChannelReport(BaseModel):
     rows: list[ChannelRow]
     total_new_users: int  # 区间内所有新注册用户（含没有来源的）
     unattributed_new_users: int
+
+
+# ---------- 外部数据（S13d，DAT-09） ----------
+
+WeatherKind = Literal["SUNNY", "CLOUDY", "RAIN", "SNOW", "OTHER"]
+SchoolKind = Literal["TERM", "EXAM", "VACATION"]
+Temp = Annotated[int, Field(strict=True, ge=-50, le=60)]
+
+
+class WeatherIn(BaseModel):
+    kind: WeatherKind
+    temp_high: Temp | None = None
+    temp_low: Temp | None = None
+    precipitation: bool = False
+
+    @model_validator(mode="after")
+    def _order(self) -> WeatherIn:
+        if self.temp_high is not None and self.temp_low is not None:
+            if self.temp_low > self.temp_high:
+                raise ValueError("最低气温不能高于最高气温")
+        return self
+
+
+class WeatherOut(WeatherIn):
+    day: date
+    source: Literal["MANUAL", "IMPORT", "ADAPTER"]
+    updated_at: datetime
+
+
+class WeatherImportIn(BaseModel):
+    csv: Annotated[str, StringConstraints(max_length=40_000)]
+
+
+class WeatherImportResult(BaseModel):
+    rows: int
+
+
+class SchoolPeriodIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    kind: SchoolKind
+    start_day: date
+    end_day: date
+
+    @model_validator(mode="after")
+    def _order(self) -> SchoolPeriodIn:
+        if self.end_day < self.start_day:
+            raise ValueError("结束日不能早于开始日")
+        if (self.end_day - self.start_day).days > 366:
+            raise ValueError("一个时段最长 367 天")
+        return self
+
+
+class SchoolPeriodUpdate(SchoolPeriodIn):
+    version: int
+
+
+class SchoolPeriodOut(SchoolPeriodIn):
+    id: uuid.UUID
+    version: int
+
+
+DayType = Literal["WORKDAY", "WEEKEND", "HOLIDAY"]
+
+
+class ExternalDay(BaseModel):
+    day: date
+    open: bool  # 当天有营业时段
+    day_type: DayType
+    school_kind: SchoolKind | None
+    school_name: str | None
+    weather: WeatherOut | None
+    visits: int
+    revenue_fen: int
+
+
+class FactorGroup(BaseModel):
+    key: str  # 日子类型 / 校历类型 / 天气类型 / 降水；缺失为 "NONE"
+    days: int
+    avg_visits: float | None
+    avg_revenue_fen: int | None
+
+
+class ExternalReport(BaseModel):
+    start: date
+    end: date
+    open_days: int
+    weather_days: int  # 营业日里有天气的天数
+    school_days: int  # 营业日里有校历的天数
+    by_day_type: list[FactorGroup]
+    by_school: list[FactorGroup]
+    by_weather: list[FactorGroup]
+    by_precipitation: list[FactorGroup]
+    days: list[ExternalDay]

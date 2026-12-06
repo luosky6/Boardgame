@@ -70,6 +70,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("dat.report.view", "店铺状况、运营分析", "系统", False),
     _P("dat.export", "数据导出", "系统", False),
     _P("dat.channel.manage", "获客渠道与营销活动", "系统", False),
+    _P("dat.external.manage", "外部数据：天气、校历", "系统", False),
 )
 
 BY_CODE: dict[str, Permission] = {p.code: p for p in PERMISSIONS}

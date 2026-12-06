@@ -4416,6 +4416,202 @@
         "title": "ExceptionRow",
         "type": "object"
       },
+      "ExternalDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "day_type": {
+            "enum": [
+              "WORKDAY",
+              "WEEKEND",
+              "HOLIDAY"
+            ],
+            "title": "Day Type",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "revenue_fen": {
+            "title": "Revenue Fen",
+            "type": "integer"
+          },
+          "school_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TERM",
+                  "EXAM",
+                  "VACATION"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Kind"
+          },
+          "school_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Name"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeatherOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "day",
+          "open",
+          "day_type",
+          "school_kind",
+          "school_name",
+          "weather",
+          "visits",
+          "revenue_fen"
+        ],
+        "title": "ExternalDay",
+        "type": "object"
+      },
+      "ExternalReport": {
+        "properties": {
+          "by_day_type": {
+            "items": {
+              "$ref": "#/components/schemas/FactorGroup"
+            },
+            "title": "By Day Type",
+            "type": "array"
+          },
+          "by_precipitation": {
+            "items": {
+              "$ref": "#/components/schemas/FactorGroup"
+            },
+            "title": "By Precipitation",
+            "type": "array"
+          },
+          "by_school": {
+            "items": {
+              "$ref": "#/components/schemas/FactorGroup"
+            },
+            "title": "By School",
+            "type": "array"
+          },
+          "by_weather": {
+            "items": {
+              "$ref": "#/components/schemas/FactorGroup"
+            },
+            "title": "By Weather",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "open_days": {
+            "title": "Open Days",
+            "type": "integer"
+          },
+          "school_days": {
+            "title": "School Days",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "weather_days": {
+            "title": "Weather Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "open_days",
+          "weather_days",
+          "school_days",
+          "by_day_type",
+          "by_school",
+          "by_weather",
+          "by_precipitation",
+          "days"
+        ],
+        "title": "ExternalReport",
+        "type": "object"
+      },
+      "FactorGroup": {
+        "properties": {
+          "avg_revenue_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Revenue Fen"
+          },
+          "avg_visits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Visits"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "days",
+          "avg_visits",
+          "avg_revenue_fen"
+        ],
+        "title": "FactorGroup",
+        "type": "object"
+      },
       "FloorOut": {
         "properties": {
           "cols": {
@@ -12459,6 +12655,133 @@
         "title": "RsvSettings",
         "type": "object"
       },
+      "SchoolPeriodIn": {
+        "properties": {
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TERM",
+              "EXAM",
+              "VACATION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "start_day",
+          "end_day"
+        ],
+        "title": "SchoolPeriodIn",
+        "type": "object"
+      },
+      "SchoolPeriodOut": {
+        "properties": {
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TERM",
+              "EXAM",
+              "VACATION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "id",
+          "version"
+        ],
+        "title": "SchoolPeriodOut",
+        "type": "object"
+      },
+      "SchoolPeriodUpdate": {
+        "properties": {
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TERM",
+              "EXAM",
+              "VACATION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "version"
+        ],
+        "title": "SchoolPeriodUpdate",
+        "type": "object"
+      },
       "SeatEventOut": {
         "properties": {
           "actor_type": {
@@ -16371,6 +16694,157 @@
         "title": "WantOut",
         "type": "object"
       },
+      "WeatherImportIn": {
+        "properties": {
+          "csv": {
+            "maxLength": 40000,
+            "title": "Csv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv"
+        ],
+        "title": "WeatherImportIn",
+        "type": "object"
+      },
+      "WeatherImportResult": {
+        "properties": {
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "WeatherImportResult",
+        "type": "object"
+      },
+      "WeatherIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "SUNNY",
+              "CLOUDY",
+              "RAIN",
+              "SNOW",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "precipitation": {
+            "default": false,
+            "title": "Precipitation",
+            "type": "boolean"
+          },
+          "temp_high": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": -50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp High"
+          },
+          "temp_low": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": -50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Low"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "WeatherIn",
+        "type": "object"
+      },
+      "WeatherOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SUNNY",
+              "CLOUDY",
+              "RAIN",
+              "SNOW",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "precipitation": {
+            "default": false,
+            "title": "Precipitation",
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "MANUAL",
+              "IMPORT",
+              "ADAPTER"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "temp_high": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": -50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp High"
+          },
+          "temp_low": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": -50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Low"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "day",
+          "source",
+          "updated_at"
+        ],
+        "title": "WeatherOut",
+        "type": "object"
+      },
       "WeeklyHours": {
         "additionalProperties": false,
         "description": "按星期几设置；null 表示当天不营业。特殊日期暂不支持（S2 spec §4.6）。",
@@ -17190,6 +17664,60 @@
         ]
       }
     },
+    "/api/v1/dat/external-report": {
+      "get": {
+        "description": "外部因素报表：每天的日子类型、校历、天气与人次、收入，按因素分组的日均。",
+        "operationId": "external_report_api_v1_dat_external_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "External Report",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/dat/me/reports": {
       "get": {
         "operationId": "my_reports_api_v1_dat_me_reports_get",
@@ -17658,6 +18186,193 @@
         ]
       }
     },
+    "/api/v1/dat/school-periods": {
+      "get": {
+        "operationId": "list_school_periods_api_v1_dat_school_periods_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolPeriodOut"
+                  },
+                  "title": "Response List School Periods Api V1 Dat School Periods Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List School Periods",
+        "tags": [
+          "dat"
+        ]
+      },
+      "post": {
+        "operationId": "create_school_period_api_v1_dat_school_periods_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolPeriodIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolPeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create School Period",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/school-periods/{period_id}": {
+      "delete": {
+        "operationId": "delete_school_period_api_v1_dat_school_periods__period_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete School Period",
+        "tags": [
+          "dat"
+        ]
+      },
+      "put": {
+        "operationId": "update_school_period_api_v1_dat_school_periods__period_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolPeriodUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolPeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update School Period",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/dat/settings": {
       "get": {
         "operationId": "get_settings_api_v1_dat_settings_get",
@@ -17754,6 +18469,212 @@
           }
         },
         "summary": "Track",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/weather": {
+      "get": {
+        "operationId": "list_weather_api_v1_dat_weather_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WeatherOut"
+                  },
+                  "title": "Response List Weather Api V1 Dat Weather Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Weather",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/weather/import": {
+      "post": {
+        "description": "CSV 导入（日期, 天气, 最高, 最低, 降水）；有错行时整批不导入。",
+        "operationId": "import_weather_api_v1_dat_weather_import_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeatherImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Weather",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/weather/{day}": {
+      "delete": {
+        "operationId": "delete_weather_api_v1_dat_weather__day__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Weather",
+        "tags": [
+          "dat"
+        ]
+      },
+      "put": {
+        "description": "录入或修改一天的天气（按天覆盖，自然幂等）。",
+        "operationId": "put_weather_api_v1_dat_weather__day__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeatherIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Weather",
         "tags": [
           "dat"
         ]
