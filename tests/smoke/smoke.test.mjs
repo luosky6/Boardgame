@@ -429,7 +429,14 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   const code = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
   const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [code] } })
   assert.equal(reg.status, 201)
-  const copy = (await api('/api/v1/gam/copies?status=ON_SHELF&limit=1', { token: mgr })).data[0]
+  // 选基础作品：扩展登记到没有基础版的桌会停在 C-03 显示兼容提示（AC-09），不跳 C-06
+  const bases = (await api('/api/v1/gam/titles?kind=BASE', { token: mgr })).data
+  let copy
+  for (const t of bases) {
+    copy = (await api(`/api/v1/gam/copies?status=ON_SHELF&title_id=${t.id}&limit=1`, { token: mgr })).data[0]
+    if (copy) break
+  }
+  assert.ok(copy, '需要一盒在架的基础作品')
   const tag = await api(`/api/v1/gam/copies/${copy.id}/tags`, { method: 'POST', token: mgr, body: { kind: 'QR' } })
   assert.equal(tag.status, 201)
 
