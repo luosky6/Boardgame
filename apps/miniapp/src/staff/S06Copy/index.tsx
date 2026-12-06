@@ -1,18 +1,29 @@
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { confirm, nav, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
-import { COPY_STATUS, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
+import { COPY_STATUS, MAINT_KIND, placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
+import { yuan } from '@/services/money'
+import { ses, type BoardTable } from '@/services/ses'
 
 const TAG_KIND = { NFC: 'NFC', QR: '二维码', UHF: 'UHF' } as const
 const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 
+const END_REASON: Record<string, string> = {
+  MOVED: '改桌',
+  CORRECTED: '修正桌号',
+  RESHELVED: '归位',
+  TABLE_RELEASED: '桌位释放',
+  MAINTENANCE: '送修'
+}
+
 /**
  * S-06 库存详情：编号、作品版本、状态、归属货架层、标签、位置历史；送检、送修、上架（可填备注）。
- * 参数 id，或 tag（扫盒子码 / 从 C-03 转来）。退役、改归属层、发标签在后台 M-05 做。
+ * S6：登记在桌 / 改桌（选开台的桌）、归位；配件清单、维修记录、在桌历史。
+ * 参数 id，或 tag（扫盒子码 / 从 C-03 转来）。退役、改归属层、发标签、编辑配件清单在后台 M-05 做。
  */
 export default function S06Copy() {
   const { params } = useRouter()
@@ -22,6 +33,8 @@ export default function S06Copy() {
   const [target, setTarget] = useState<CopyStatus>()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [tables, setTables] = useState<BoardTable[]>()
+  const [correct, setCorrect] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +71,42 @@ export default function S06Copy() {
     }
   }
 
+  const pickTable = async (fix: boolean) => {
+    try {
+      const board = await ses.board()
+      setTables(board.tables.filter((t) => t.session_id && t.table_id !== copy?.table_id))
+      setCorrect(fix)
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const placeTo = async (t: BoardTable) => {
+    if (!copy) return
+    try {
+      const out = await placement.place(copy.id, { table_id: t.table_id, correct })
+      setTables(undefined)
+      toast(out.warnings[0] ?? `已登记到 ${t.code}`)
+      load()
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const reshelve = async () => {
+    if (!copy || !(await confirm('归位', `${copy.code} 已放回货架？`))) return
+    try {
+      await placement.reshelve([copy.id])
+      toast('已归位')
+      load()
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const placeable = copy && ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE'].includes(copy.status)
+  const onTable = copy && (copy.status === 'ON_TABLE' || copy.status === 'TO_RESHELVE')
+
   return (
     <View className='page'>
       {error && (
@@ -85,6 +134,12 @@ export default function S06Copy() {
               <Text>状态</Text>
               <Text className={copy.status === 'ON_SHELF' ? '' : 'error'}>{COPY_STATUS[copy.status]}</Text>
             </View>
+            {copy.table_code && (
+              <View className='row'>
+                <Text>{copy.status === 'ON_TABLE' ? '所在桌' : '原在桌'}</Text>
+                <Text>{copy.table_code}</Text>
+              </View>
+            )}
             <View className='row'>
               <Text>归属货架层</Text>
               <Text>{copy.home_shelf_code ?? '未设置'}</Text>
@@ -95,6 +150,43 @@ export default function S06Copy() {
               </View>
             )}
           </View>
+
+          {placeable && (can('gam.placement.manage') || (onTable && can('gam.reshelve'))) && (
+            <View className='card'>
+              <View className='row'>
+                {can('gam.placement.manage') && (
+                  <Button size='mini' onClick={() => pickTable(false)}>
+                    {copy.status === 'ON_TABLE' ? '改桌' : '登记在桌'}
+                  </Button>
+                )}
+                {copy.status === 'ON_TABLE' && can('gam.placement.manage') && (
+                  <Button size='mini' onClick={() => pickTable(true)}>
+                    修正桌号
+                  </Button>
+                )}
+                {onTable && can('gam.reshelve') && (
+                  <Button size='mini' type='primary' onClick={reshelve}>
+                    归位
+                  </Button>
+                )}
+              </View>
+              {tables && (
+                <View>
+                  <Text className='muted'>{correct ? '选择正确的桌号' : '选择开台的桌'}</Text>
+                  {tables.length === 0 && <Text className='muted'>没有其他开台的桌</Text>}
+                  {tables.map((t) => (
+                    <View key={t.table_id} className='row' onClick={() => placeTo(t)}>
+                      <Text>{t.code}</Text>
+                      <Text className='muted'>{t.seats.length} 人 ›</Text>
+                    </View>
+                  ))}
+                  <Button size='mini' onClick={() => setTables(undefined)}>
+                    取消
+                  </Button>
+                </View>
+              )}
+            </View>
+          )}
 
           {can('gam.copy.status') && STAFF_TRANSITIONS[copy.status].length > 0 && (
             <View className='card'>
@@ -113,6 +205,59 @@ export default function S06Copy() {
                   </Button>
                 </View>
               )}
+            </View>
+          )}
+
+          <View className='card'>
+            <View className='card__title'>
+              <Text>配件清单</Text>
+            </View>
+            {!copy.manifest?.items.length && <Text className='muted'>还没有录入（后台 M-05 编辑）</Text>}
+            {copy.manifest?.items.map((i, n) => (
+              <View key={n} className='row'>
+                <Text>{i.name}</Text>
+                <Text className='muted'>×{i.qty}</Text>
+              </View>
+            ))}
+          </View>
+
+          {(copy.maintenance?.length ?? 0) > 0 && (
+            <View className='card'>
+              <View className='card__title'>
+                <Text>维修记录</Text>
+              </View>
+              {copy.maintenance?.map((m) => (
+                <View key={m.id}>
+                  <View className='row'>
+                    <Text>
+                      {MAINT_KIND[m.kind]} · {m.description}
+                    </Text>
+                    <Text className='muted'>{m.cost_fen != null ? yuan(m.cost_fen) : ''}</Text>
+                  </View>
+                  <Text className='muted'>
+                    {fmt(m.opened_at)} {m.closed_at ? `至 ${fmt(m.closed_at)}` : '（进行中）'}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {(copy.placements?.length ?? 0) > 0 && (
+            <View className='card'>
+              <View className='card__title'>
+                <Text>在桌记录</Text>
+              </View>
+              {copy.placements?.map((p) => (
+                <View key={p.id} className='row'>
+                  <Text>
+                    {p.table_code} · {p.placed_by_type === 'USER' ? '顾客登记' : p.placed_by_type === 'RFID' ? 'RFID' : '店员登记'}
+                  </Text>
+                  <Text className='muted'>
+                    {fmt(p.placed_at)}
+                    {p.end_reason ? ` · ${END_REASON[p.end_reason] ?? p.end_reason}` : '（当前）'}
+                  </Text>
+                </View>
+              ))}
             </View>
           )}
 

@@ -4,13 +4,14 @@ import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, 
 import { api, unwrap, type Schemas } from '../../api'
 import { Qr, qrDataUrl } from '../../components/Qr'
 import { fmtTime, useWrite } from '../common'
-import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus } from './shared'
+import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
+import { MaintenanceSection, ManifestSection, PlacementHistory } from './Upkeep'
 import { useQuery } from '@tanstack/react-query'
 
 const PAGE = 200
 type TagIssued = Schemas['AssetTagIssued']
 
-/** 库存：筛选、入库、详情抽屉（归属层、状态、退役、标签发放 / 撤销、位置历史） */
+/** 库存：筛选、入库、详情抽屉（归属层、状态、退役、标签发放 / 撤销、位置历史；S6 配件清单、维修记录、在桌记录） */
 export function Copies() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<CopyStatus | ''>('')
@@ -183,7 +184,7 @@ function CopyPanel({ id }: { id: string }) {
   })
   const { data: layers = [] } = useLayers()
   const [home, setHome] = useState<{ shelf?: string; note: string }>()
-  const [next, setNext] = useState<{ status: CopyStatus; reason: string }>()
+  const [next, setNext] = useState<{ status: ManualStatus; reason: string }>()
   const [epc, setEpc] = useState('')
   const [issued, setIssued] = useState<TagIssued>()
 
@@ -241,6 +242,7 @@ function CopyPanel({ id }: { id: string }) {
         <Tag theme={STATUS[c.status].theme}>{STATUS[c.status].label}</Tag>
         <Typography.Text>
           {c.edition_code} {c.edition_name}（{c.language}） · 归属层 {c.home_shelf_code ?? '未设置'}
+          {c.table_code ? ` · ${c.status === 'ON_TABLE' ? '在' : '原在'} ${c.table_code}` : ''}
         </Typography.Text>
       </Space>
       {c.note && <Typography.Text theme='secondary'>备注：{c.note}</Typography.Text>}
@@ -257,6 +259,9 @@ function CopyPanel({ id }: { id: string }) {
           ))}
         </Space>
       )}
+
+      <ManifestSection copy={c} />
+      <MaintenanceSection copy={c} />
 
       <Typography.Title level='h6'>标签</Typography.Title>
       {!retired && (
@@ -311,6 +316,8 @@ function CopyPanel({ id }: { id: string }) {
           { colKey: 'to_at', title: '结束', cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : '当前') }
         ]}
       />
+
+      <PlacementHistory copy={c} />
 
       <Dialog
         visible={!!home}

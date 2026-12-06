@@ -8,6 +8,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { moveText } from '@/services/board'
+import { placement, type Placement } from '@/services/games'
 import { markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 
@@ -39,6 +40,7 @@ export default function S03Session() {
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
   const [targets, setTargets] = useState<BoardTable[]>()
+  const [games, setGames] = useState<Placement[]>([])
   const timer = useRef<ReturnType<typeof setInterval>>()
 
   const load = useCallback(async () => {
@@ -50,10 +52,23 @@ export default function S03Session() {
       const active = s.seats.filter((x) => x.status === 'ACTIVE' || x.status === 'QUOTED')
       markSeen(s.id, active)
       setSelected((sel) => sel.filter((x) => active.some((a) => a.id === x)))
+      // 没有 gam.placement.manage 时接口 403，按空列表处理（卡片也不显示）
+      setGames(s.status === 'OPEN' ? await placement.ofTable(s.table_id).catch(() => []) : [])
     } catch (e) {
       toast(errorText(e))
     }
   }, [id])
+
+  const reshelve = async (g: Placement) => {
+    if (!(await confirm('归位', `${g.title_name}（${g.copy_code}）已放回货架？`))) return
+    try {
+      await placement.reshelve([g.copy_id])
+      toast('已归位')
+      load()
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
 
   const stop = () => {
     if (timer.current) clearInterval(timer.current)
@@ -196,6 +211,27 @@ export default function S03Session() {
         </View>
       )}
       <SeatOps seats={opSeats} can={can} offset={offset} onDone={() => (setSelected([]), load())} />
+      {!released && can('gam.placement.manage') && (
+        <View className='card'>
+          <Text className='card__title'>在桌桌游</Text>
+          {games.length === 0 && <Text className='muted'>还没有登记桌游</Text>}
+          {games.map((g) => (
+            <View key={g.id} className='row'>
+              <Text onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${g.copy_id}`)}>
+                {g.title_name} <Text className='muted'>{g.copy_code}</Text>
+              </Text>
+              {can('gam.reshelve') && (
+                <Button size='mini' onClick={() => reshelve(g)}>
+                  归位
+                </Button>
+              )}
+            </View>
+          ))}
+          <Button size='mini' onClick={() => nav.to(`${ROUTES.staff.S05Games}?pick=${data.table_id}&code=${data.table_code}`)}>
+            登记桌游
+          </Button>
+        </View>
+      )}
       <View className='card'>
         <Text className='card__title'>时间线</Text>
         {(data.timeline ?? []).map((ev, i) => (

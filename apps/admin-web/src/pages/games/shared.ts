@@ -7,17 +7,23 @@ export type Term = Schemas['TermOut']
 export type Copy = Schemas['CopyOut']
 export type CopyDetail = Schemas['CopyDetail']
 export type CopyStatus = Copy['status']
+/** 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6） */
+export type ManualStatus = Schemas['CopyStatusIn']['status']
 
 export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'warning' | 'danger' | 'default' }> = {
   ON_SHELF: { label: '在架', theme: 'success' },
+  ON_TABLE: { label: '在桌', theme: 'default' },
+  TO_RESHELVE: { label: '待归位', theme: 'warning' },
   INSPECTION: { label: '检查中', theme: 'warning' },
   MAINTENANCE: { label: '维修中', theme: 'danger' },
   RETIRED: { label: '已退役', theme: 'default' }
 }
 
 /** 与后端状态机一致（最终以后端校验为准）；退役需要填原因 */
-export const TRANSITIONS: Record<CopyStatus, CopyStatus[]> = {
+export const TRANSITIONS: Record<CopyStatus, ManualStatus[]> = {
   ON_SHELF: ['INSPECTION', 'MAINTENANCE', 'RETIRED'],
+  ON_TABLE: ['MAINTENANCE'],
+  TO_RESHELVE: ['INSPECTION'],
   INSPECTION: ['ON_SHELF', 'MAINTENANCE'],
   MAINTENANCE: ['ON_SHELF', 'RETIRED'],
   RETIRED: []

@@ -1,4 +1,5 @@
 import type { components } from '@boardgame/api-client'
+import { call } from './api'
 
 export type TitleBrief = components['schemas']['TitleBrief']
 export type TitleDetail = components['schemas']['TitleDetail']
@@ -7,20 +8,31 @@ export type CopyOut = components['schemas']['CopyOut']
 export type CopyDetail = components['schemas']['CopyDetail']
 export type CopyPublic = components['schemas']['CopyPublic']
 export type CopyStatus = CopyOut['status']
+export type Placement = components['schemas']['PlacementOut']
+export type MyTableGames = components['schemas']['MyTableGames']
+export type PlaceOut = components['schemas']['PlaceOut']
+export type Maintenance = components['schemas']['MaintenanceOut']
 
 export const COPY_STATUS: Record<CopyStatus, string> = {
   ON_SHELF: '在架',
+  ON_TABLE: '在桌',
+  TO_RESHELVE: '待归位',
   INSPECTION: '检查中',
   MAINTENANCE: '维修中',
   RETIRED: '已退役'
 }
 
-/** 店员端可以做的状态变更（退役只在后台做，需要 gam.catalog.manage）——与后端状态机一致，最终以后端校验为准 */
+/**
+ * 店员端可以做的状态变更（退役只在后台做，需要 gam.catalog.manage）——与后端状态机一致，最终以后端校验为准。
+ * 登记在桌、归位走单独的接口（S6）。
+ */
 export const STAFF_TRANSITIONS: Record<CopyStatus, { to: CopyStatus; label: string }[]> = {
   ON_SHELF: [
     { to: 'INSPECTION', label: '送检' },
     { to: 'MAINTENANCE', label: '送修' }
   ],
+  ON_TABLE: [{ to: 'MAINTENANCE', label: '送修（游玩中损坏）' }],
+  TO_RESHELVE: [{ to: 'INSPECTION', label: '送检' }],
   INSPECTION: [
     { to: 'ON_SHELF', label: '上架' },
     { to: 'MAINTENANCE', label: '送修' }
@@ -42,4 +54,16 @@ export function query(params: Record<string, string | number | string[] | undefi
     for (const item of Array.isArray(v) ? v : [v]) parts.push(`${k}=${encodeURIComponent(String(item))}`)
   }
   return parts.length ? `?${parts.join('&')}` : ''
+}
+
+export const MAINT_KIND: Record<Maintenance['kind'], string> = { REPAIR: '修补', PARTS: '补配件', CLEAN: '清洁', OTHER: '其他' }
+
+/** 在桌、归位（S6）。登记、归位都要用户在页面里点按确认，扫码只打开页面（硬性规则 7）。 */
+export const placement = {
+  place: (copyId: string, body: { table_id?: string; correct?: boolean }) =>
+    call<PlaceOut>(`/api/v1/gam/copies/${copyId}/place`, { method: 'POST', body }),
+  reshelve: (ids: string[]) => call<{ reshelved: number }>('/api/v1/gam/copies/reshelve', { method: 'POST', body: { copy_ids: ids } }),
+  ofTable: (tableId: string) => call<Placement[]>(`/api/v1/gam/placements?table_id=${tableId}`),
+  mine: () => call<MyTableGames>('/api/v1/gam/me/placements'),
+  toReshelveCount: () => call<{ count: number }>('/api/v1/gam/copies/to-reshelve/count')
 }
