@@ -27,6 +27,7 @@ interface Drag {
  * S-01 可视化桌况（S4 spec §4.1）：桌卡网格，玩家标记（昵称或访客编号 + 备注，越早越深，"新"标记）。
  * 点选玩家后可批量操作；长按玩家拖到另一张桌卡换桌，或选中后点"换桌"再点目标桌。
  * 每 10 秒刷新；计时只显示时长，费用由后端结账时计算。
+ * S7a：空闲桌在预留窗口内显示"已预定 HH:MM · N 人"。
  */
 export default function S01Tables() {
   const { session, can } = useSession({ staff: true })
@@ -107,8 +108,9 @@ export default function S01Tables() {
   }
 
   const plusOne = async (t: BoardTable) => {
+    if (t.held && !t.session_id && !(await confirm('已预定', `此桌 ${clockText(t.held.start_at)} 已预定（${t.held.party_size} 人），确定继续登记？`))) return
     try {
-      const out = await ses.register(t.table_id, 1, [])
+      const out = await ses.register(t.table_id, 1, [], { confirmHeld: !!t.held })
       toast(out.over_capacity ? `已登记 1 位，超过建议人数 ${out.capacity}` : '已登记 1 位')
       await load()
     } catch (e) {
@@ -225,7 +227,12 @@ export default function S01Tables() {
                 </Text>
               </View>
               {maintenance && <Text className='error'>停用中</Text>}
-              {!maintenance && !t.session_id && <Text className='muted'>空闲</Text>}
+              {!maintenance && !t.session_id && !t.held && <Text className='muted'>空闲</Text>}
+              {!maintenance && !t.session_id && t.held && (
+                <Text className='error'>
+                  已预定 {clockText(t.held.start_at)} · {t.held.party_size} 人
+                </Text>
+              )}
               {t.locked_at && <Elapsed className='muted' startedAt={t.locked_at} offset={offset} />}
               <View className='board-seats'>
                 {t.seats.map((s, i) => {

@@ -20,6 +20,7 @@ export const SOURCE: Record<string, string> = {
   WRITE_OFF: '登记坏账',
   MEMBERSHIP: '会员卡',
   TOPUP: '储值充值',
-  PRODUCT: '商品（即付）'
+  PRODUCT: '商品（即付）',
+  RSV_DEPOSIT: '预约押金'
 }
 export const REFUND_STATUS: Record<string, string> = { PENDING: '处理中', SUCCEEDED: '成功', FAILED: '失败' }

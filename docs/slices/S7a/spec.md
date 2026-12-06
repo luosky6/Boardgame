@@ -1,6 +1,6 @@
 # S7a 预约 — 规格（spec）
 
-> 状态：**已冻结 v1（自审通过，待用户复核）** · 更新：2026-12-06
+> 状态：**已冻结 v1（自审通过，待用户复核；实现时校准 §4.1、§5、§6）** · 更新：2026-12-06
 > 需求 ID：RSV-01（创建 / 修改 / 取消、店员代建、指定桌位）、RSV-02（到店关联）、RSV-03（状态机与爽约）、RSV-04（预留桌位、超时自动取消、预约押金） · 覆盖 AC：AC-14（预约部分）、AC-27（预约部分）
 > 依赖切片：S4（入桌登记）、S5a~S5c（订单、支付、退款） · 规则来源：[state-machines.md](../../domain/state-machines.md) §1、§7，[billing-rules.md](../../domain/billing-rules.md) §6、§8，[permissions.md](../../domain/permissions.md) RSV，[information-architecture.md](../../ui/information-architecture.md) C-10、S-01、S-02、S-09、S-10
 > S7 拆成 S7a（预约）和 S7b（拼团：发起、加入、大厅、分享、成团提醒），各自完成后推送。
@@ -35,7 +35,7 @@
 
 - 顾客：开始时间在未来、不超过 `max_days_ahead` 天；开始和结束都在当天营业时间内；人数 1~`max_party_size`；时长 `min_minutes`~`max_minutes`；同时有效的预约不超过 `max_active_per_user` 条；有欠款拒绝 `RSV_DEBT_OUTSTANDING`。想玩的桌游最多 5 个（作品 ID，须存在且上架）。
   - 押金 `deposit_fen = 0`：直接 CONFIRMED，发 `RESERVATION_CREATED` + `RESERVATION_CONFIRMED`。
-  - 押金 > 0：PENDING，TXN 生成押金订单（来源 RESERVATION_DEPOSIT，付款人是预约人，报价保留时长同其他订单），返回支付码。
+  - 押金 > 0：PENDING，TXN 生成押金订单（来源 RSV_DEPOSIT，付款人是预约人，报价保留时长同其他订单，不能用储值付），返回支付码。
 - 店员（`rsv.manage`）代建：直接 CONFIRMED，不收押金；可以指定 `held_table_id`；可以用会员码关联顾客，否则不关联用户；备注最多 64 字（提示不要写电话等个人资料）。营业时间、提前天数同样校验；不受每人条数限制。
 
 ### 4.2 预留桌位
@@ -86,7 +86,7 @@
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
 | GET | `/rsv/settings` | 登录 | 预约设置（顾客端校验提示用） |
-| PUT | `/rsv/settings` | `rsv.manage` 且后台 | 修改设置 |
+| PUT | `/rsv/settings` | `plt.config.manage`（店长） | 修改设置 |
 | POST | `/rsv/reservations` | 登录 | 顾客创建 |
 | GET | `/rsv/me/reservations` | 登录 | 我的预约（有效的 + 最近 30 天） |
 | POST | `/rsv/reservations/{id}/cancel` | 本人或 `rsv.manage` | 取消 |
@@ -100,7 +100,7 @@
 ## 6. 数据
 
 - 新 schema `rsv`，表 `reservation`（见 erd §7）：store_id、user_id（可空：电话预定未关联顾客）、start_at、end_at、party_size、wish_title_ids、held_table_id、note、status、deposit_fen、deposit_order_id、cancel_reason、cancelled_by、arrived_table_session_id、status_at、created_by、created_at、version。索引 (store_id, start_at)、(held_table_id) WHERE 有效。
-- TXN：订单来源加 `RESERVATION_DEPOSIT`、订单行类型加 `DEPOSIT`；`sales_order` 加 `forfeited_at`（押金没收时刻）。
+- TXN：订单来源加 `RSV_DEPOSIT`、订单行类型加 `DEPOSIT`；`sales_order` 加 `forfeited_at`（押金没收时刻）。迁移 0016 `txn_deposit`、0017 `rsv_init`。
 
 ## 7. 事件
 

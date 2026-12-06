@@ -1,10 +1,12 @@
 import { Button, Text, View } from '@tarojs/components'
-import { useRouter } from '@tarojs/taro'
+import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
-import { nav, scan, toast } from '@/adapters'
+import { confirm, nav, scan, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
-import { errorText } from '@/services/api'
+import { ApiError, errorText } from '@/services/api'
+import { slotText } from '@/services/reserveTime'
+import { rsv, type Reservation } from '@/services/rsv'
 import { ses } from '@/services/ses'
 
 const MAX = 30
@@ -12,6 +14,7 @@ const MAX = 30
 /**
  * S-02 入桌登记（S4 spec §4.2）：选人数，可选扫会员码（只记录，提交时一起绑定），确认后计时开始。
  * 空桌登记即锁桌；人数超过建议容量只提示不拒绝。
+ * S7a：可关联今天待到店的预约（人数自动带入）；登记到被别的预约预留的桌要二次确认。
  */
 export default function S02Register() {
   const { params } = useRouter()
@@ -22,6 +25,22 @@ export default function S02Register() {
   const [count, setCount] = useState(Math.max(1, Math.min(capacity || 1, 4)))
   const [codes, setCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+  const [arrivals, setArrivals] = useState<Reservation[]>([])
+  const [linked, setLinked] = useState<Reservation>()
+
+  // 没有 ses.seat.add 时接口 403，按没有预约处理
+  useDidShow(() => {
+    rsv
+      .arrivals()
+      .then(setArrivals)
+      .catch(() => setArrivals([]))
+  })
+
+  const link = (r: Reservation) => {
+    if (linked?.id === r.id) return setLinked(undefined)
+    setLinked(r)
+    setCount(Math.min(MAX, r.party_size))
+  }
 
   const scanCode = async () => {
     if (codes.length >= count) return toast('会员码数量不能超过人数')
@@ -31,13 +50,18 @@ export default function S02Register() {
     setCodes([...codes, res.value])
   }
 
-  const submit = async () => {
+  const submit = async (confirmHeld = false) => {
     setBusy(true)
     try {
-      const out = await ses.register(tableId, count, codes)
+      const out = await ses.register(tableId, count, codes, { reservationId: linked?.id, confirmHeld })
       toast(out.over_capacity ? `已登记，超过建议人数 ${out.capacity}` : `已登记 ${count} 位`)
       nav.redirect(`${ROUTES.staff.S03Session}?id=${out.id}`)
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'SES_TABLE_HELD') {
+        setBusy(false)
+        if (await confirm('此桌已预定', e.message)) return submit(true)
+        return
+      }
       toast(errorText(e))
     } finally {
       setBusy(false)
@@ -63,6 +87,23 @@ export default function S02Register() {
         {capacity > 0 && count > capacity && <Text className='error'>超过建议人数 {capacity}，仍可登记</Text>}
         <Text className='muted'>计时从确认登记时开始；访客编号由系统生成。</Text>
       </View>
+      {arrivals.length > 0 && (
+        <View className='card'>
+          <Text>关联今天的预约（可选）</Text>
+          {arrivals.map((r) => (
+            <View key={r.id} className={`row card ${linked?.id === r.id ? 'card--on' : ''}`} onClick={() => link(r)}>
+              <Text>
+                {linked?.id === r.id ? '✓ ' : ''}
+                {slotText(r.start_at, r.end_at)} · {r.party_size} 人
+              </Text>
+              <Text className='muted'>
+                {r.user_id ? r.user_nickname || r.user_code : r.note || '电话预定'}
+                {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
       <View className='card'>
         <View className='row'>
           <Text>会员码（可选）已扫 {codes.length} 张</Text>
@@ -80,7 +121,7 @@ export default function S02Register() {
         <Text className='muted'>没有会员码的玩家以访客编号计时，之后可以扫码或由顾客自己绑定。</Text>
       </View>
       <View className='actions'>
-        <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={submit}>
+        <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={() => submit()}>
           确认登记 {count} 位
         </Button>
         <Button onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>返回</Button>

@@ -29,6 +29,8 @@ export const ROUTES = {
     S08Messages: '/staff/S08Messages/index',
     /** 店员代点单（IA 未编号，S5c 新增；从玩家操作进入） */
     S10Order: '/staff/S10Order/index',
+    /** S-10 预约与拼团管理（S7a 预约；S7b 加拼团） */
+    S10Reservations: '/staff/S10Reservations/index',
     /** 后台扫码登录确认（IA 未编号，S2 新增） */
     AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
     /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */

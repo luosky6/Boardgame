@@ -30,10 +30,11 @@ export const ses = {
   // 店员
   board: () => call<Board>(`${API}/board`),
   session: (id: string) => call<Session>(`${API}/sessions/${id}`),
-  register: (tableId: string, count: number, identityCodes: string[]) =>
+  /** reservationId：关联今天待到店的预约；confirmHeld：桌位被别的预约预留时确认仍登记（S7a） */
+  register: (tableId: string, count: number, identityCodes: string[], opts: { reservationId?: string; confirmHeld?: boolean } = {}) =>
     call<Session>(`${API}/tables/${tableId}/players`, {
       method: 'POST',
-      body: { count, identity_codes: identityCodes }
+      body: { count, identity_codes: identityCodes, reservation_id: opts.reservationId ?? null, confirm_held: !!opts.confirmHeld }
     }),
   bind: (seatId: string, identityCode: string) =>
     call<Session>(`${API}/seats/${seatId}/bind`, { method: 'POST', body: { identity_code: identityCode } }),

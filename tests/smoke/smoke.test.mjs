@@ -478,3 +478,52 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   assert.deepEqual(staff.errors, [])
   await staff.close()
 })
+
+/** 上海时区明天的 "YYYY-MM-DD" 和该日 19:00 的 ISO（测试门店每天 12:00~次日 02:00 营业） */
+function tomorrowAt19() {
+  const d = new Date(Date.now() + 8 * 3600e3 + 24 * 3600e3)
+  const day = d.toISOString().slice(0, 10)
+  return { day, iso: new Date(`${day}T19:00:00+08:00`).toISOString() }
+}
+
+test('预约：顾客建预约 → C-10 显示 → 取消；店员代建并预留桌位 → S-10 列表显示', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.token
+  const { day, iso } = tomorrowAt19()
+  const made = await api('/api/v1/rsv/reservations', { method: 'POST', token: cust, body: { start_at: iso, minutes: 120, party_size: 3 } })
+  assert.equal(made.status, 201, JSON.stringify(made.data))
+  assert.equal(made.data.status, 'CONFIRMED')
+
+  // 顾客：C-10 看到预约 → 取消
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.getByText('C-01 首页').first().waitFor(TIMEOUT)
+  await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
+  const card = c.page.locator('.card', { hasText: `${day.slice(5)} 19:00~21:00` })
+  await card.getByText('3 人 · 2 小时').first().waitFor(TIMEOUT)
+  await card.getByText('取消预约').first().click(TIMEOUT)
+  await c.page.getByText('确定').last().click(TIMEOUT)
+  await card.getByText('已取消').first().waitFor(TIMEOUT)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  // 店员：代建并预留一张桌（接口），S-10 按日期打开能看到
+  const t = await freeTable(mgr)
+  const held = await api('/api/v1/rsv/staff/reservations', {
+    method: 'POST',
+    token: mgr,
+    body: { start_at: iso, minutes: 180, party_size: 5, held_table_id: t.table_id, note: '冒烟测试' }
+  })
+  assert.equal(held.status, 201, JSON.stringify(held.data))
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.waitForURL(/S01Tables/, TIMEOUT)
+  await staff.page.goto(`${BASE}/m/#/staff/S10Reservations/index?day=${day}`)
+  await staff.page.reload()
+  const row = staff.page.locator('.card', { hasText: '备注：冒烟测试' })
+  await row.getByText(`预留 ${t.code}`, { exact: false }).first().waitFor(TIMEOUT)
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+  const out = await api(`/api/v1/rsv/reservations/${held.data.id}/cancel`, { method: 'POST', token: mgr, body: { reason: '冒烟测试清理' } })
+  assert.equal(out.status, 200)
+})

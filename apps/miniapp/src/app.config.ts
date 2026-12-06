@@ -35,6 +35,7 @@ export default defineAppConfig({
         'S09More/index',
         'S08Messages/index',
         'S10Order/index',
+        'S10Reservations/index',
         'AdminLoginConfirm/index',
         'IdentityResult/index'
       ]
