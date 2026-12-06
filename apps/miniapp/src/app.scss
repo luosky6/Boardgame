@@ -29,6 +29,10 @@ body {
   margin-bottom: var(--space-3);
 }
 
+.card--on {
+  outline: 2px solid var(--color-primary, #1677ff);
+}
+
 .card__title {
   display: block;
   font-weight: 600;

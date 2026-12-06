@@ -6,27 +6,32 @@ import Elapsed from '@/components/Elapsed'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
+import { placement, type MyTableGames } from '@/services/games'
 import { yuan } from '@/services/money'
+import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
 import { clockOffset, clockText } from '@/services/timer'
 
 /**
- * C-06 游玩中心（基础版，S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
- * 没有结账入口，结账请到前台。S5c 加我的点单和点单入口；在桌桌游、呼叫服务在 S6 / S8 加入。
+ * C-06 游玩中心（S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
+ * 没有结账入口，结账请到前台。S5c 加我的点单和点单入口；S6 加本桌在桌桌游（扫盒子码打开 C-03 再确认登记）。
+ * 呼叫服务在 S8 加入。
  */
 export default function C06Play() {
   const { session } = useSession()
   const [seat, setSeat] = useState<MySeat | null>()
   const [offset, setOffset] = useState(0)
   const [charges, setCharges] = useState<Charge[]>([])
+  const [games, setGames] = useState<MyTableGames>()
 
   const load = () =>
-    Promise.all([ses.myCurrent(), shop.myCharges()])
-      .then(([s, c]) => {
+    Promise.all([ses.myCurrent(), shop.myCharges(), placement.mine()])
+      .then(([s, c, g]) => {
         if (s) setOffset(clockOffset(s.server_time))
         setSeat(s)
         setCharges(c)
+        setGames(g)
       })
       .catch((e) => toast(errorText(e)))
   useDidShow(() => {
@@ -57,6 +62,24 @@ export default function C06Play() {
           <Elapsed startedAt={seat.started_at} offset={offset} withSeconds />
         </View>
         <Text className='muted'>{clockText(seat.started_at)} 开始计时</Text>
+      </View>
+      <View className='card'>
+        <Text className='card__title'>本桌桌游</Text>
+        {!games?.games.length && <Text className='muted'>还没有登记。扫一下盒子上的码就能登记到本桌</Text>}
+        {games?.games.map((g) => (
+          <View key={g.copy_id} className='row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${g.title_id}`)}>
+            <Text>{g.title_name}</Text>
+            <Text className='muted'>
+              {g.edition_name} · {clockText(g.placed_at)} ›
+            </Text>
+          </View>
+        ))}
+        <Button size='mini' onClick={() => scanAndOpen(false)}>
+          扫盒子登记
+        </Button>
+        <View className='muted'>
+          <Text>玩完放在桌上即可，店员会归位</Text>
+        </View>
       </View>
       <View className='card'>
         <Text className='card__title'>我的点单</Text>
