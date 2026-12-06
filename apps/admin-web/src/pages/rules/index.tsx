@@ -3,10 +3,11 @@ import { Holidays } from './Holidays'
 import { MembershipProducts } from './Members'
 import { PricingVersions } from './Pricing'
 import { Products } from './Products'
+import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
 
-/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）。 */
+/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约（S7a）。 */
 export function RulesPage() {
   return (
     <Card title='M-06 规则配置中心'>
@@ -28,6 +29,9 @@ export function RulesPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='vouchers' label='团购券'>
           <Vouchers />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='reservations' label='预约'>
+          <ReservationRules />
         </Tabs.TabPanel>
       </Tabs>
     </Card>

@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -96,8 +96,8 @@
 | `voucher_type` | store_id, platform, name, kind(FIXED_AMOUNT/HOURS), face_fen, hours, settle_price_fen(≥0), active, version | CHECK：FIXED_AMOUNT 必须有 face_fen，HOURS 必须有 hours（S5c） |
 | `voucher_redemption` | store_id, voucher_type_id, platform, code(规范化大写), order_id, payment_id(唯一), seat_id, amount_fen, settle_price_fen(快照), status(REDEEMED/REVERSED), created_at, created_by, reversed_at | **唯一 (store_id, platform, code) WHERE status='REDEEMED'**：同一券码只能核销一次，撤销后可再用 |
 | `pending_charge` | store_id, seat_id, user_id(点单顾客，可空), product_id, name, unit_price_fen, qty(1~99), rules(jsonb，分类规则快照), status(PENDING/BILLED/CANCELLED), order_id, created_at, created_by, cancelled_at, cancelled_by, cancel_reason | 挂到结账的点单；报价时 BILLED 并写入 order_id，订单作废回 PENDING；索引 (seat_id, status)。只存 seat_id，TXN 不读 SES 的表 |
-| `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP/PRODUCT；RESERVATION_DEPOSIT 后续), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(负数行合计：会员优惠、储值折扣、改价，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, refunded_fen(CHECK 0 ≤ refunded_fen ≤ paid_fen，S5c), version | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
-| `order_line` | order_id, seq, kind(正数行 SEAT_TIME/MEMBERSHIP/TOPUP；PRODUCT；负数行 ADJUSTMENT/REDEMPTION/WALLET_DISCOUNT/MEMBER_DISCOUNT), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
+| `sales_order` | store_id, code(O20261206-0001，按营业日流水), pay_code(订单码随机串), business_day, bill_to_user_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP/PRODUCT/RSV_DEPOSIT（预约押金，S7a）), source_id, **status**(QUOTED/OUTSTANDING/PAID/VOIDED/WRITTEN_OFF), subtotal_fen, adjust_fen(负数行合计：会员优惠、储值折扣、改价，≤0), total_fen, paid_fen, pricing_version_ids(jsonb), quote_expires_at, overpaid, created_at, created_by, voided_at, paid_at, refunded_fen(CHECK 0 ≤ refunded_fen ≤ paid_fen，S5c), forfeited_at(押金没收时刻，S7a), version | 状态见 state-machines §6。结账：**一张结账单一张订单，每个玩家一行**（R33）；`bill_to_user_id` 是付款的用户（店员结账、线下收款时可为空）；代结账转欠款时按玩家绑定的用户拆成各自的欠款订单 |
+| `order_line` | order_id, seq, kind(正数行 SEAT_TIME/MEMBERSHIP/TOPUP；PRODUCT；DEPOSIT（S7a）；负数行 ADJUSTMENT/REDEMPTION/WALLET_DISCOUNT/MEMBER_DISCOUNT), ref_type, ref_id(如 seat_id), description, minutes, amount_fen, snapshot(jsonb：价格版本、分段、计费分钟、加班、封顶), reason(改价原因), created_at, created_by | 创建后不改；统计时按 SEAT_TIME 行拆到玩家 |
 | `payment` | store_id, order_id, channel(WECHAT/CASH/OTHER_OFFLINE/WALLET/VOUCHER), amount_fen, status(INITIATED/CONFIRMED/FAILED/CLOSED), provider_txn_id, prepay(jsonb，给客户端的支付参数), payer_user_id, recorded_by(staff_id), created_at, expires_at, confirmed_at, closed_at, version | 唯一 (channel, provider_txn_id)；**唯一 (order_id) WHERE status=INITIATED**（一张订单同时只有一笔进行中的线上支付）；金额不可改 |
 | `payment_allocation` | payment_id, order_id, amount_fen | 一笔支付分摊到多张订单 |
 | `refund` | store_id, order_id, payment_id, channel, amount_fen(>0), status(PENDING/SUCCEEDED/FAILED), line_ids(jsonb), reason, provider_refund_id, created_at, created_by, completed_at | 只追加；按支付逐笔退，同一笔支付累计退款 ≤ 支付金额（S5c） |
@@ -128,10 +128,12 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `reservation` | store_id, user_id, start_at, end_at, party_size, wish_title_ids, held_table_id, status, deposit_order_id, version | 状态见 state-machines §7 |
+| `reservation` | store_id, user_id(可空：电话预定未关联顾客), start_at, end_at, party_size(≥1), wish_title_ids(jsonb，作品 ID，≤5), held_table_id(只有店员能指定), note(≤64 字，不写个人资料), status(PENDING/CONFIRMED/CANCELLED/ARRIVED/NO_SHOW), deposit_fen(≥0，创建时的押金快照), deposit_order_id, cancel_reason, cancelled_by(USER/STAFF/SYSTEM), arrived_table_session_id, status_at, created_by(店员代建时的员工), created_at, version | S7a 实现（迁移 0017）。状态见 state-machines §7。CHECK end_at > start_at；索引 (store_id, start_at)、(user_id, status)、(held_table_id, start_at) WHERE 有效。**同桌有效预约时段不重叠**由服务层在桌位咨询锁内检查（不用排除约束，便于以后放宽）；每人有效条数同样在用户咨询锁内检查 |
 | `party` | store_id, organizer_user_id, title_id(可空=开放式), start_at, min_size, max_size, experience_req, beginner_friendly, status, version | — |
 | `party_member` | party_id, user_id, status(JOINED/LEFT), joined_at | 唯一 (party_id, user_id) WHERE JOINED；满员用行锁检查 |
 | `waitlist_ticket` | — | ⏸ MVP 之后 |
+
+配置（`plt.config_version`）：`rsv.settings`（提前天数、时长、人数、每人条数、预留窗口、爽约时限、押金与退还时限，S7a spec §4.6）。
 
 ## 8. OPS 运营
 

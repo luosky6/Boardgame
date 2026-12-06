@@ -38,7 +38,7 @@ export function DailyReportPage() {
         {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
       </Space>
       <Typography.Text theme='secondary'>
-        经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 − 退款。储值充值、售卡收款不算经营收入；最长 62 天。
+        经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 − 退款 + 没收的预约押金。储值充值、售卡收款、预约押金收款不算经营收入；最长 62 天。
       </Typography.Text>
       <Typography.Title level='h6'>经营收入</Typography.Title>
       <Table
@@ -56,6 +56,7 @@ export function DailyReportPage() {
           { colKey: 'voucher_diff_fen', title: '团购差价', cell: money('voucher_diff_fen') },
           { colKey: 'membership_fen', title: '会员卡摊销', cell: money('membership_fen') },
           { colKey: 'refund_fen', title: '退款', cell: money('refund_fen') },
+          { colKey: 'deposit_forfeited_fen', title: '押金没收', cell: money('deposit_forfeited_fen') },
           { colKey: 'revenue_fen', title: '经营收入', cell: ({ row }) => <b>{yuan(row.revenue_fen)}</b> }
         ]}
       />

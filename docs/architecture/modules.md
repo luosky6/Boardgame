@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -20,7 +20,7 @@ IAM ◄── STR
 SES ──► STR、IAM、TXN
 TXN ──► STR（只读桌型）、MBR
 GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客所在的桌；释放经 `TABLE_RELEASED` 事件通知 GAM，S6）
-RSV ──► STR、IAM
+RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、SES（只在启动时注册预约查询与到店关联，S7a）
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
 IOT ──► GAM（在桌登记接口）
 ```
@@ -68,6 +68,7 @@ IOT ──► GAM（在桌登记接口）
 | `list_active_seats(store_id)` | 计费中的玩家（OPS 超时检查用） |
 | `release_if_empty(session, table_session)` | 会话里没有计费中的玩家时释放（S5 结账完成后由 SES 自己调用） |
 | `register_bind_check(fn)` | 绑定前的检查钩子，返回错误时 409 `SES_BIND_BLOCKED` |
+| `register_reservation_links(held, check, mark)` / `HeldInfo` | S7a：RSV 启动时注册。`held()` → 预留生效窗口内的桌位 → `HeldInfo`（桌况"已预定"、登记二次确认 409 `SES_TABLE_HELD`）；`check(reservation_id)` 登记前预检；`mark(reservation_id, table_session_id, actor)` 在登记的同一事务里标记到店。SES 不 import RSV（RSV 经 GAM 已依赖 SES，避免成环） |
 | `start_checkout` / `cancel_checkout` / `renew_quote` / `get_checkout` / `list_open_checkouts` | 结账单（S5a，店员接口调用） |
 | `close_with_debt` / `write_off` | 代结账转欠款、登记坏账（S5a） |
 
@@ -101,6 +102,8 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `list_versions` / `create_version` / `publish_version` | 价格版本（种子数据用；后台走 TXN 自己的接口） |
 | `catalog()` / `place_product_order(seat: SeatRef \| None, user_id, items, actor)` | S5c：商品目录；点单（SES 校验玩家后调用，传 `SeatRef`：玩家 ID、绑定的用户） |
 | `seat_charges(seat_ids)` / `has_pending_charges(seat_id)` | 玩家的待结账点单；移除玩家前检查 |
+| `create_deposit_order(reservation_id, amount_fen, user_id)` / `deposit_state(s)(order_id)` → `DepositState` | S7a：预约押金订单（来源 RSV_DEPOSIT，不能用储值付）；押金状态（待付 / 已付 / 作废、已退、是否没收、是否正在支付） |
+| `void_unpaid_deposit` / `refund_deposit` / `forfeit_deposit` | S7a：未付作废（正在支付时 409 `TXN_PAYMENT_IN_PROGRESS`）；已付全额原路退回（系统操作）；没收（记 `forfeited_at`，日报计入收入） |
 
 ### MBR 会员
 
@@ -126,8 +129,11 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 
 | 方法 | 用途 |
 |---|---|
-| `get_reservation(id)` / `get_party(id)` | 锁桌时关联前校验 |
-| `list_today_arrivals(store_id)` | 店员锁桌向导里展示待到店的预约和拼团 |
+| `held_tables()` / `held_reservation(table_id)` → `HeldReservation` | S7a：预留生效窗口（开始前 `hold_before_minutes` ~ 开始后 `no_show_minutes`）内的桌位预留（经 SES 注册口提供给桌况与登记） |
+| `check_arrivable(id)` / `mark_arrived(id, table_session_id, actor)` | S7a：入桌登记关联预约（只限今天的 CONFIRMED，否则 409 `RSV_NOT_ARRIVABLE`） |
+| `arrivals()` | S7a：今天待到店的预约（S-02 列表；HTTP 由 RSV 自己的路由提供） |
+| `get_settings()` | 预约设置 |
+| `get_party(id)` 等 | S7b 拼团 |
 
 ### OPS 运营 / DAT 数据
 

@@ -1,6 +1,6 @@
 # 领域事件
 
-> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4；S2 新增 IAM、STR 事件；S3 新增 GAM 标签与导入事件；2026-12-06 按 core-flow v2 修订 SES 事件；S5a 按实现校准结账与 TXN 事件；S7a 预约与押金事件） · 更新：2026-12-06 · 关联：DAT-01 · SPEC §7
 
 ## 1. 事件信封（所有事件必须包含的字段）
 
@@ -88,13 +88,13 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `QUOTE_CREATED` | order_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP), source_id, status, total_fen, seat_ids | — |
+| `QUOTE_CREATED` | order_id, source_type(CHECKOUT/SEAT_DEBT/WRITE_OFF/MEMBERSHIP/TOPUP/PRODUCT/RSV_DEPOSIT), source_id, status, total_fen, seat_ids | — |
 | `ORDER_VOIDED` | order_id, reason | — |
 | `ORDER_ADJUSTED` | order_id, kind(DISCOUNT/ROUND_OFF/WAIVE), amount_fen(负数), total_fen（原因记在审计和订单行） | —（S5a） |
 | `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen | — |
 | `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
 | `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV → 预约押金到账后确认；OPS → 关闭 DEBT 异常 |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV（`rsv.deposit`，source_type=RSV_DEPOSIT）→ 待付押金的预约确认；预约已取消时自动全额退还；OPS → 关闭 DEBT 异常 |
 | `PRODUCT_ORDERED` | seat_id, charge_ids, order_id(下单即付时), items[{product_id, name, qty}] | —（S5c） |
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
@@ -102,6 +102,7 @@
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
 | `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
 | `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | —（会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅） |
+| `DEPOSIT_FORFEITED` | order_id, reason, amount_fen（已付 − 已退） | —（S7a；押金没收，日报按没收时刻计入收入） |
 
 ### MBR 会员
 
@@ -121,7 +122,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `RESERVATION_CREATED` / `_CONFIRMED` / `_CANCELLED` / `_ARRIVED` / `_NO_SHOW` | reservation_id, user_id, start_at, party_size | PLT → 通知顾客和平板 |
+| `RESERVATION_CREATED` / `_CONFIRMED` / `_CANCELLED` / `_ARRIVED` / `_NO_SHOW` | reservation_id, start_at, party_size, held_table_id；CREATED 带 deposit_fen；CANCELLED 带 by(USER/STAFF/SYSTEM)、from_status；ARRIVED 带 table_session_id（不含用户资料，S7a） | RSV（`rsv.arrived`）→ ARRIVED 后押金原路退回；PLT → 通知顾客和平板（S7b 通知适配器） |
 | `PARTY_CREATED` / `PARTY_JOINED` / `PARTY_LEFT` / `PARTY_CONFIRMED` / `PARTY_CANCELLED` / `PARTY_ARRIVED` | party_id, user_id, member_count | PLT → 成团提醒（订阅消息） |
 
 ### OPS 运营
@@ -142,7 +143,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 | 任务 | 所属模块 | 动作 |
 |---|---|---|
 | 玩家超时检查 | OPS | 读取 SES 的计费中玩家，超过阈值打开 OVERTIME_SEAT 异常 |
-| 预约爽约检查 | RSV | 超过保留时间未到的预约 → NO_SHOW |
+| 预约爽约与押金过期（`rsv.sweep`，每分钟） | RSV | CONFIRMED 且超过开始时间 `no_show_minutes` → NO_SHOW、押金没收；PENDING 且押金订单过期（或已到开始时间）未付 → 作废订单、CANCELLED |
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
 | 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |

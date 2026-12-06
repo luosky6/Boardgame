@@ -1,6 +1,6 @@
 # 状态机与状态转换表
 
-> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
+> 状态：**已冻结 v2**（议程 D4，2026-12-05；2026-12-06 §2、§3 按 core-flow v2 改写；S5a 校准 §2 结账相关行、§5、§6 加 WRITTEN_OFF；S5b 加 §10a 会员卡；S7a 校准 §7 预约） · 更新：2026-12-06 · 关联：SES-02~14、GAM-02/05/06、TXN-03/05/12、RSV-03、OPS-01/09 · SPEC §6
 > 每张表只列**合法**转换，表里没有的转换一律拒绝。"事件"一列的定义见 [events.md](../architecture/events.md)，权限点见 [permissions.md](permissions.md)。
 > 业务规则编号（R1 等）指 [core-flow.md](core-flow.md)。
 
@@ -144,14 +144,18 @@ stateDiagram-v2
 
 | 从 | 到 | 触发 | 操作者 | 事件 |
 |---|---|---|---|---|
-| — | PENDING | 创建预约；需要押金时等待支付（押金默认不收） | 顾客 | `RESERVATION_CREATED` |
+| — | PENDING | 顾客创建预约且设置了押金（押金默认不收，不收时直接 CONFIRMED） | 顾客 | `RESERVATION_CREATED` |
+| — | CONFIRMED | 顾客创建预约，不收押金 | 顾客 | `RESERVATION_CREATED` + `RESERVATION_CONFIRMED` |
 | — | CONFIRMED | **店员代建预约**（电话预定）：填时间、人数、简短备注（不写电话号码等个人资料），可以指定桌位；不收押金 | 店员 `rsv.manage` | `RESERVATION_CREATED` + `RESERVATION_CONFIRMED` |
-| PENDING | CONFIRMED | 押金已付，或无需押金 / 店员确认 ◐ | 系统 / 店员 `rsv.manage` | `RESERVATION_CONFIRMED` |
-| PENDING / CONFIRMED | CANCELLED | 顾客或店员取消（押金退还规则 D5） | 顾客 / 店员 | `RESERVATION_CANCELLED` |
-| CONFIRMED | ARRIVED | 锁桌时关联了这条预约 | 系统（订阅 `TABLE_LOCKED`） | `RESERVATION_ARRIVED` |
-| CONFIRMED | NO_SHOW | 超过预约时间 N 分钟未到（N 可配置 ◐），自动取消并释放预留桌位，提醒店员 | 系统 | `RESERVATION_NO_SHOW` |
+| PENDING | CONFIRMED | 押金付清（订阅 `ORDER_PAID`） | 系统 | `RESERVATION_CONFIRMED` |
+| PENDING / CONFIRMED | CANCELLED | 顾客取消自己的；店员 `rsv.manage` 取消任何一条（填原因）。押金：未付作废；已付时顾客在开始前 `deposit_refund_hours` 以前取消全退、之后不退（没收），店员取消全退（S7a） | 顾客 / 店员 | `RESERVATION_CANCELLED` |
+| PENDING | CANCELLED | 押金订单过期（或已到开始时间）仍未付；取消后才付清的押金自动全退 | 系统（每分钟） | `RESERVATION_CANCELLED` |
+| CONFIRMED | ARRIVED | 入桌登记时关联了这条预约（只限今天的预约，可以是任何桌），与登记同一事务；之后押金原路退回 | 店员（S-02 登记） | `RESERVATION_ARRIVED` |
+| CONFIRMED | NO_SHOW | 超过开始时间 `no_show_minutes`（默认 30）未到，释放预留，押金不退 | 系统（每分钟） | `RESERVATION_NO_SHOW` |
 
-**预留桌位**（2026-12-06 决定，S7 实现）：指定了桌位的 CONFIRMED 预约，在桌况上把该桌显示为"已预定 19:00"（展示状态，由预约推导，桌位表不存）。店员**仍可以给别的客人登记到这张桌**，但要二次确认（"此桌 19:00 已预定，确定继续？"）；预约的客人到店时，店员登记时关联这条预约（RSV-02）。
+PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（本人或店员，乐观锁）；桌位和备注只有店员能改。
+
+**预留桌位**（2026-12-06 决定，S7a 实现）：指定了桌位的有效预约，在开始前 `hold_before_minutes`（默认 60）到开始后 `no_show_minutes` 之间，桌况上把空闲的该桌显示为"已预定 19:00"（展示状态，由预约推导，桌位表不存）；同一张桌上有效预约的时段不能重叠。店员**仍可以给别的客人登记到这张桌**，但要二次确认（"此桌 19:00 已预定，确定继续？"）；预约的客人到店时，店员登记时关联这条预约（RSV-02）。
 
 ## 8. 拼团 `party`
 

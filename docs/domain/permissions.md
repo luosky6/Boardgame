@@ -55,7 +55,7 @@
 | `mbr.product.manage` | 会员产品、权益版本 | ✗ ◐ | |
 | `mbr.wallet.adjust` | 储值调整（冲正） | ✗ ◐ | 是 |
 | **RSV 预约** | | | |
-| `rsv.manage` | 预约、拼团的确认、取消、管理 | ✓ ◐ | |
+| `rsv.manage` | 预约、拼团的代建、修改、指定桌位、取消；按日期查看（S7a）。预约设置走 `plt.config.manage` | ✓ ◐ | 店员取消预约填原因 |
 | **OPS 运营** | | | |
 | `ops.ticket.handle` | 领取、处理工单 | ✓ ◐ | |
 | `ops.ticket.assign` | 指派工单 | ✗ ◐ | |

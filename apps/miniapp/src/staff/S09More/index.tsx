@@ -7,9 +7,9 @@ import { ROUTES, STAFF_TABS } from '@/routes'
 import { homeOf, setMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 
-/** S-09 更多（S2 部分）：扫一扫（后台登录、顾客身份码等）、切换到顾客模式。其余入口在后续切片加入。 */
+/** S-09 更多：扫一扫（后台登录、顾客身份码等）、预约管理（S7a）、消息中心、切换到顾客模式。 */
 export default function S09More() {
-  const { session } = useSession({ staff: true })
+  const { session, can } = useSession({ staff: true })
   return (
     <View className='page'>
       <View className='page__title'>
@@ -29,6 +29,7 @@ export default function S09More() {
         <Button type='primary' onClick={() => scanAndOpen(true)}>
           扫一扫
         </Button>
+        {can('rsv.manage') && <Button onClick={() => nav.to(ROUTES.staff.S10Reservations)}>预约管理</Button>}
         <Button onClick={() => nav.to(ROUTES.staff.S08Messages)}>消息中心</Button>
         <Button
           onClick={() => {

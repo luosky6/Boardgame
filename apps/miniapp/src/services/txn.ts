@@ -55,5 +55,6 @@ export const SOURCE_TEXT: Record<string, string> = {
   WRITE_OFF: '坏账',
   MEMBERSHIP: '会员卡',
   TOPUP: '储值充值',
-  PRODUCT: '点单'
+  PRODUCT: '点单',
+  RSV_DEPOSIT: '预约押金'
 }
