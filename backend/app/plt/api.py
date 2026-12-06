@@ -1,22 +1,26 @@
 """PLT 的路由：健康检查，以及仅在开发 / 测试环境启用的接口。"""
 
+import asyncio
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated, Any
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from fastapi import APIRouter, Query
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.core import db
-from app.core.auth import CurrentPrincipal, require_permission
+from app.core.auth import CurrentPrincipal, Principal, require_permission, require_staff
 from app.core.db import DbSession
-from app.plt.service import audit
+from app.plt.service import audit, notify, realtime
 
 public_router = APIRouter(tags=["health"])
 api_router = APIRouter(prefix="/api/v1/plt", tags=["plt"])
+Staff = Annotated[Principal, require_staff()]
 
 
 def _head_revision() -> str | None:
@@ -78,4 +82,72 @@ async def audit_log(
         until=until,
         limit=limit,
         before_id=before_id,
+    )
+
+
+# ---------- 通知中心（S8a spec §5） ----------
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    template: str
+    title: str
+    payload: dict[str, Any]
+    created_at: datetime
+    read: bool
+
+
+class UnreadOut(BaseModel):
+    count: int
+
+
+@api_router.get("/notifications")
+async def notifications(session: DbSession, principal: Staff) -> list[NotificationOut]:
+    """店员站内通知（最近 7 天、最多 50 条），新的在前。"""
+    assert principal.staff_id is not None
+    rows = await notify.list_for_staff(session, principal.staff_id)
+    return [NotificationOut(**r) for r in rows]
+
+
+@api_router.get("/notifications/unread-count")
+async def unread(session: DbSession, principal: Staff) -> UnreadOut:
+    assert principal.staff_id is not None
+    return UnreadOut(count=await notify.unread_count(session, principal.staff_id))
+
+
+@api_router.post("/notifications/read", status_code=204)
+async def mark_read(session: DbSession, principal: Staff) -> None:
+    """全部标为已读（打开消息中心时调用；天然幂等，不要求幂等键）。"""
+    assert principal.staff_id is not None
+    await notify.mark_read(session, principal.staff_id)
+
+
+HEARTBEAT_SECONDS = 15.0
+
+
+async def signal_stream(
+    request: Request | None = None, heartbeat: float = HEARTBEAT_SECONDS
+) -> AsyncIterator[str]:
+    """SSE 内容：先给 retry，然后每个变化信号一条 `event: change`，空闲时发注释行保活。"""
+    yield "retry: 3000\n\n"
+    async with realtime.listen() as q:
+        while True:
+            if request is not None and await request.is_disconnected():
+                return
+            try:
+                kind = await asyncio.wait_for(q.get(), timeout=heartbeat)
+            except TimeoutError:
+                yield ": ping\n\n"
+                continue
+            yield f"event: change\ndata: {kind}\n\n"
+
+
+@api_router.get("/stream", response_class=StreamingResponse)
+async def stream(request: Request, _: Staff) -> StreamingResponse:
+    """实时变化信号（SSE，店员）：data 是 board / tickets / exceptions / notifications，
+    客户端收到后重新拉对应接口。"""
+    return StreamingResponse(
+        signal_stream(request),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

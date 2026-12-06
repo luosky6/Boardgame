@@ -4,8 +4,10 @@
 """
 
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -223,3 +225,42 @@ async def list_active_seats(session: AsyncSession) -> list[MySeatOut]:
         .order_by(Seat.started_at)
     )
     return [await _my_seat_out(session, s) for s in rows.scalars()]
+
+
+@dataclass(frozen=True)
+class BillingSession:
+    table_session_id: uuid.UUID
+    table_id: uuid.UUID
+    seats: int  # 计费中（含结账中）的玩家数
+    earliest_started_at: datetime
+
+
+async def billing_sessions(session: AsyncSession) -> list[BillingSession]:
+    """有计费中玩家的桌位会话（OPS 超时未结账异常用，S8a）。"""
+    rows = await session.execute(
+        select(
+            TableSession.id,
+            TableSession.table_id,
+            func.count(Seat.id),
+            func.min(Seat.started_at),
+        )
+        .join(Seat, Seat.table_session_id == TableSession.id)
+        .where(
+            TableSession.store_id == current_store_id(),
+            TableSession.status == OPEN,
+            Seat.status.in_(BILLING_STATUSES),
+        )
+        .group_by(TableSession.id, TableSession.table_id)
+    )
+    return [BillingSession(a, b, c, d) for a, b, c, d in rows.all()]
+
+
+async def billing_count(session: AsyncSession, table_session_id: uuid.UUID) -> int:
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(Seat)
+            .where(Seat.table_session_id == table_session_id, Seat.status.in_(BILLING_STATUSES))
+        )
+        or 0
+    )

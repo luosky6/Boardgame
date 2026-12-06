@@ -22,6 +22,9 @@ from app.ses.service.players import (
     unbind,
 )
 from app.ses.service.queries import (
+    BillingSession,
+    billing_count,
+    billing_sessions,
     board,
     get_active_seat,
     get_open_session,
@@ -53,6 +56,9 @@ __all__ = [
     "renew_quote",
     "start_checkout",
     "write_off",
+    "BillingSession",
+    "billing_count",
+    "billing_sessions",
     "board",
     "get_active_seat",
     "get_open_session",

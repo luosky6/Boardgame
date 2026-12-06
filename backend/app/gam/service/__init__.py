@@ -2,6 +2,7 @@
 
 from app.gam.service.catalog import (
     available_counts,
+    copy_labels,
     create_edition,
     create_relation,
     create_term,
@@ -45,6 +46,7 @@ __all__ = [
     "to_reshelve_count",
     "update_record",
     "available_counts",
+    "copy_labels",
     "change_status",
     "create_copies",
     "create_edition",

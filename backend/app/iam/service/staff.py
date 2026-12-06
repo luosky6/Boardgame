@@ -402,3 +402,11 @@ async def seed_demo_account(
     system = Principal(actor_type="SYSTEM", actor_id="seed")
     await _bind(session, user, role, nickname, actor=system, action="iam.staff.seed")
     return True
+
+
+async def staff_names(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """给其他模块用：员工显示名（没填用"店员"）。"""
+    if not ids:
+        return {}
+    rows = await session.scalars(select(Staff).where(Staff.id.in_(ids)))
+    return {s.id: s.display_name or "店员" for s in rows}

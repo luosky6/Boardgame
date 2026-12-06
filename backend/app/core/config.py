@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     pay_timeout_minutes: int = 5
     # 通知适配器（订阅消息）：mock 只记录模板和人数；weapp 由接手方实现
     notify_provider: str = "mock"
+    # 企业微信群机器人（店员通知，ADR 0008）：mock 只记日志；wecom 需要 webhook 地址（只放 .env）
+    group_bot_provider: str = "mock"
+    group_bot_webhook: str = ""
 
     @field_validator("app_secret", mode="before")
     @classmethod

@@ -170,6 +170,20 @@
         "title": "AssetTagIssued",
         "type": "object"
       },
+      "AssignIn": {
+        "properties": {
+          "staff_id": {
+            "format": "uuid",
+            "title": "Staff Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staff_id"
+        ],
+        "title": "AssignIn",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -1993,6 +2007,43 @@
         "title": "CustomerBindIn",
         "type": "object"
       },
+      "CustomerTicketIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "CALL",
+              "TEACH",
+              "RULES",
+              "CLEAN"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "CustomerTicketIn",
+        "type": "object"
+      },
+      "CustomerTicketResult": {
+        "properties": {
+          "existing": {
+            "title": "Existing",
+            "type": "boolean"
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/MyTicketOut"
+          }
+        },
+        "required": [
+          "ticket",
+          "existing"
+        ],
+        "title": "CustomerTicketResult",
+        "type": "object"
+      },
       "DailyReport": {
         "description": "一天（或合计）的收入与收款。负数项（优惠、退款）按负数给出。",
         "properties": {
@@ -2400,6 +2451,139 @@
           "reason"
         ],
         "title": "EndOverride",
+        "type": "object"
+      },
+      "ExceptionOut": {
+        "properties": {
+          "amount_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Fen"
+          },
+          "close_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Reason"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed By Name"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "ref_id": {
+            "format": "uuid",
+            "title": "Ref Id",
+            "type": "string"
+          },
+          "ref_type": {
+            "title": "Ref Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "DISMISSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "type": {
+            "enum": [
+              "DEBT",
+              "BAD_DEBT",
+              "OVERTIME_SEAT",
+              "PAYMENT_MISMATCH",
+              "PAID_ON_VOID"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "ref_type",
+          "ref_id",
+          "table_id",
+          "table_code",
+          "amount_fen",
+          "detail",
+          "opened_at",
+          "closed_at",
+          "close_reason",
+          "closed_by_name"
+        ],
+        "title": "ExceptionOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3594,6 +3778,61 @@
         "title": "MyTableGames",
         "type": "object"
       },
+      "MyTicketOut": {
+        "description": "顾客看到的自己发起的工单（不含负责人信息）。",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "DONE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "type": {
+            "enum": [
+              "CALL",
+              "TEACH",
+              "RULES",
+              "CLEAN"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "table_code",
+          "created_at"
+        ],
+        "title": "MyTicketOut",
+        "type": "object"
+      },
       "NoteIn": {
         "properties": {
           "note": {
@@ -3604,6 +3843,47 @@
           }
         },
         "title": "NoteIn",
+        "type": "object"
+      },
+      "NotificationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "template",
+          "title",
+          "payload",
+          "created_at",
+          "read"
+        ],
+        "title": "NotificationOut",
         "type": "object"
       },
       "OfflinePaymentIn": {
@@ -3626,6 +3906,49 @@
           "amount_fen"
         ],
         "title": "OfflinePaymentIn",
+        "type": "object"
+      },
+      "OpsSettings": {
+        "additionalProperties": false,
+        "description": "配置 ops.settings（S8a spec §7）。",
+        "properties": {
+          "overtime_hours": {
+            "default": 0,
+            "maximum": 48.0,
+            "minimum": 0.0,
+            "title": "Overtime Hours",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "ticket_priority": {
+            "additionalProperties": {
+              "maximum": 9.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "CALL",
+                "CHECKOUT_HELP",
+                "ORDER",
+                "TEACH",
+                "RULES",
+                "CLEAN",
+                "RESHELVE",
+                "REPAIR",
+                "OTHER"
+              ]
+            },
+            "title": "Ticket Priority",
+            "type": "object"
+          }
+        },
+        "title": "OpsSettings",
         "type": "object"
       },
       "OrderBrief": {
@@ -7189,6 +7512,67 @@
         "title": "StaffReservationIn",
         "type": "object"
       },
+      "StaffTicketIn": {
+        "additionalProperties": false,
+        "properties": {
+          "copy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "type": {
+            "enum": [
+              "CALL",
+              "CHECKOUT_HELP",
+              "ORDER",
+              "TEACH",
+              "RULES",
+              "CLEAN",
+              "RESHELVE",
+              "REPAIR",
+              "OTHER"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "StaffTicketIn",
+        "type": "object"
+      },
       "StaffUpdate": {
         "properties": {
           "display_name": {
@@ -8100,36 +8484,6 @@
         "title": "TermUpdate",
         "type": "object"
       },
-      "TicketOut": {
-        "properties": {
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "poll_secret": {
-            "title": "Poll Secret",
-            "type": "string"
-          },
-          "qr_text": {
-            "title": "Qr Text",
-            "type": "string"
-          },
-          "ticket_id": {
-            "format": "uuid",
-            "title": "Ticket Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "ticket_id",
-          "poll_secret",
-          "qr_text",
-          "expires_at"
-        ],
-        "title": "TicketOut",
-        "type": "object"
-      },
       "TicketPollIn": {
         "properties": {
           "poll_secret": {
@@ -8825,6 +9179,19 @@
           "reason"
         ],
         "title": "UnbindIn",
+        "type": "object"
+      },
+      "UnreadOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "UnreadOut",
         "type": "object"
       },
       "UserBrief": {
@@ -9538,6 +9905,246 @@
           "name"
         ],
         "title": "TitleRef",
+        "type": "object"
+      },
+      "app__iam__schemas__TicketOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "poll_secret": {
+            "title": "Poll Secret",
+            "type": "string"
+          },
+          "qr_text": {
+            "title": "Qr Text",
+            "type": "string"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "poll_secret",
+          "qr_text",
+          "expires_at"
+        ],
+        "title": "TicketOut",
+        "type": "object"
+      },
+      "app__ops__schemas__TicketOut": {
+        "properties": {
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "assignee_staff_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Staff Id"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "copy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Id"
+          },
+          "copy_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Label"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "USER",
+              "STAFF",
+              "EVENT"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "DONE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "table_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Code"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "type": {
+            "enum": [
+              "CALL",
+              "CHECKOUT_HELP",
+              "ORDER",
+              "TEACH",
+              "RULES",
+              "CLEAN",
+              "RESHELVE",
+              "REPAIR",
+              "OTHER"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "source",
+          "priority",
+          "table_id",
+          "table_code",
+          "copy_id",
+          "copy_label",
+          "note",
+          "assignee_staff_id",
+          "assignee_name",
+          "mine",
+          "created_at",
+          "claimed_at",
+          "done_at",
+          "cancelled_at",
+          "cancel_reason",
+          "version"
+        ],
+        "title": "TicketOut",
         "type": "object"
       },
       "app__rsv__schemas__TitleRef": {
@@ -11521,7 +12128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketOut"
+                  "$ref": "#/components/schemas/app__iam__schemas__TicketOut"
                 }
               }
             },
@@ -13394,6 +14001,779 @@
         ]
       }
     },
+    "/api/v1/ops/exceptions": {
+      "get": {
+        "operationId": "list_exceptions_api_v1_ops_exceptions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "recent"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExceptionOut"
+                  },
+                  "title": "Response List Exceptions Api V1 Ops Exceptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exceptions",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/exceptions/{case_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_api_v1_ops_exceptions__case_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/me/tickets": {
+      "get": {
+        "operationId": "my_tickets_api_v1_ops_me_tickets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyTicketOut"
+                  },
+                  "title": "Response My Tickets Api V1 Ops Me Tickets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Tickets",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "customer_call_api_v1_ops_me_tickets_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerTicketIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTicketResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Customer Call",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/me/tickets/{ticket_id}/cancel": {
+      "post": {
+        "operationId": "customer_cancel_api_v1_ops_me_tickets__ticket_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Customer Cancel",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_ops_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "ops"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_ops_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets": {
+      "get": {
+        "operationId": "list_tickets_api_v1_ops_tickets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "mine",
+                "all"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                  },
+                  "title": "Response List Tickets Api V1 Ops Tickets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tickets",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "staff_create_api_v1_ops_tickets_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffTicketIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Staff Create",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets/{ticket_id}/assign": {
+      "post": {
+        "operationId": "assign_api_v1_ops_tickets__ticket_id__assign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets/{ticket_id}/cancel": {
+      "post": {
+        "operationId": "cancel_api_v1_ops_tickets__ticket_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets/{ticket_id}/claim": {
+      "post": {
+        "operationId": "ticket_claim_api_v1_ops_tickets__ticket_id__claim_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ticket Claim",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets/{ticket_id}/complete": {
+      "post": {
+        "operationId": "ticket_complete_api_v1_ops_tickets__ticket_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ticket Complete",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/tickets/{ticket_id}/release": {
+      "post": {
+        "operationId": "ticket_release_api_v1_ops_tickets__ticket_id__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__ops__schemas__TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ticket Release",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/plt/audit": {
       "get": {
         "description": "审计日志查询（PLT-01）。",
@@ -13559,6 +14939,68 @@
         ]
       }
     },
+    "/api/v1/plt/notifications": {
+      "get": {
+        "description": "店员站内通知（最近 7 天、最多 50 条），新的在前。",
+        "operationId": "notifications_api_v1_plt_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOut"
+                  },
+                  "title": "Response Notifications Api V1 Plt Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notifications",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/notifications/read": {
+      "post": {
+        "description": "全部标为已读（打开消息中心时调用；天然幂等，不要求幂等键）。",
+        "operationId": "mark_read_api_v1_plt_notifications_read_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mark Read",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/notifications/unread-count": {
+      "get": {
+        "operationId": "unread_api_v1_plt_notifications_unread_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Unread",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
     "/api/v1/plt/ping": {
       "get": {
         "description": "需要鉴权的探活接口，用于验证鉴权占位依赖。",
@@ -13580,6 +15022,21 @@
           }
         },
         "summary": "Ping",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/stream": {
+      "get": {
+        "description": "实时变化信号（SSE，店员）：data 是 board / tickets / exceptions / notifications，\n客户端收到后重新拉对应接口。",
+        "operationId": "stream_api_v1_plt_stream_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stream",
         "tags": [
           "plt"
         ]

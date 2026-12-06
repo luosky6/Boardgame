@@ -30,6 +30,7 @@ from app.iam.service.staff import (
     list_roles,
     list_staff,
     seed_demo_account,
+    staff_names,
     update_role,
     update_staff,
 )
@@ -50,6 +51,7 @@ __all__ = [
     "issue_identity_code",
     "list_roles",
     "list_staff",
+    "staff_names",
     "login_wechat",
     "logout",
     "purge_expired_codes",
