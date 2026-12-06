@@ -12,5 +12,8 @@ RUN pnpm --filter miniapp build:h5 && pnpm --filter admin-web build
 
 FROM nginx:1.29-alpine
 COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY infra/nginx/app-locations.conf /etc/nginx/snippets/app-locations.conf
+# HTTPS 入口：服务器叠加文件把它挂成 conf.d/default.conf（S11）
+COPY infra/nginx/tls.conf /etc/nginx/tls.conf
 COPY --from=build /repo/apps/miniapp/dist/h5 /usr/share/nginx/html/m
 COPY --from=build /repo/apps/admin-web/dist /usr/share/nginx/html/admin

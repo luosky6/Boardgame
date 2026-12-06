@@ -51,6 +51,10 @@ jobs:
           uv run ruff format --check .
       - name: 模块边界（S1-AC-07 后端）
         run: uv run lint-imports
+      - name: 文档链接与验收追溯（S11-AC-02、03）
+        run: |
+          python3 ../scripts/check_links.py
+          python3 ../scripts/ac_trace.py
       - name: 测试（S1-AC-02~06、10、11、13）
         run: uv run pytest
 

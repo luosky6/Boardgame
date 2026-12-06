@@ -145,6 +145,7 @@ async def test_uhf_epc_unique_and_normalized():
 
 
 async def test_http_public_and_staff_views():
+    """公开视图与店员视图；店员不能改作品、不能退役（S3-AC-07）。"""
     w = await make_world()
     title, _, c = await make_copy(w)
     async with UnitOfWork() as s:
@@ -166,6 +167,12 @@ async def test_http_public_and_staff_views():
             "/api/v1/gam/titles",
             json=title_in("X").model_dump(mode="json"),
             headers={"Idempotency-Key": "k1"},
+        )
+        assert r.status_code == 403
+        r = await staff.post(
+            f"/api/v1/gam/copies/{c.id}/status",
+            json={"status": "RETIRED", "version": c.version},
+            headers={"Idempotency-Key": "k1b"},
         )
         assert r.status_code == 403
     async with client(principal=MANAGER) as m:

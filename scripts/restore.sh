@@ -26,8 +26,8 @@ fi
 
 DB_USER="${POSTGRES_USER:-boardgame}"
 DB_NAME="${POSTGRES_DB:-boardgame}"
-DOCKER="${DOCKER:-docker}"
-COMPOSE="$DOCKER compose -f infra/docker-compose.yml --env-file .env"
+# shellcheck source=scripts/compose.sh
+. "$ROOT/scripts/compose.sh"
 psql_db() { $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d postgres -q -c "$1"; }
 
 # 先确认文件是有效的备份

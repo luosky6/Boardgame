@@ -8,13 +8,17 @@
 // S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
 // S5d：后台 M-08 收入日报与对账分页可打开；API 现金对账得到比对结果；顾客 C-13 看到自己的账单。
 // S10a：后台 M-06 自动优惠、优惠券分页；店长发券 → 顾客 C-07 选券 → 付清 → C-16 已使用。
+// S10b：C-01 地图；C-03 加入想玩 → C-04；后台 M-04 地图编辑器、M-12 导出、M-13 系统状态。
 // 用法：BASE_URL=http://localhost:8080 pnpm --filter @boardgame/smoke smoke
+// 自签证书的 HTTPS 演练（S11）：再加 SMOKE_IGNORE_HTTPS_ERRORS=1（只在演练时用）
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080'
+const IGNORE_HTTPS_ERRORS = process.env.SMOKE_IGNORE_HTTPS_ERRORS === '1'
+if (IGNORE_HTTPS_ERRORS) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0' // 接口调用（fetch）也接受自签证书
 const TIMEOUT = { timeout: 15_000 }
 let browser
 
@@ -27,7 +31,7 @@ after(async () => {
 
 /** 每个用例用独立的浏览器上下文（独立的本地存储，即独立的登录状态），并收集页面错误 */
 async function newPage() {
-  const ctx = await browser.newContext()
+  const ctx = await browser.newContext({ ignoreHTTPSErrors: IGNORE_HTTPS_ERRORS })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
