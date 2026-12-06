@@ -181,6 +181,22 @@ class StaffInvite(Base):
     used_at: Mapped[datetime | None]
 
 
+class AdminPassword(Base):
+    """后台账号密码（S11 spec §9.1）：目前只有内置管理员 admin。只存加盐 scrypt 哈希。"""
+
+    __tablename__ = "admin_password"
+    __table_args__ = {"schema": SCHEMA}
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.app_user.id"), unique=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    must_change: Mapped[bool] = mapped_column(server_default=text("true"))
+    failed_count: Mapped[int] = mapped_column(server_default="0")
+    locked_until: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+
+
 class AdminLoginTicket(Base):
     """后台扫码登录票据。
 

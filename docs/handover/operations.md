@@ -87,6 +87,8 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 | 配置 | 能否更换 | 说明 |
 |---|---|---|
 | `APP_SECRET` | **不能随意更换** | 加密已保存的手机号。更换前需要写迁移脚本用旧密钥解密、新密钥重新加密；直接换会导致手机号无法解密 |
+| 内置管理员 `admin` 的密码 | 随时 | 忘记或泄露时重置：`docker compose ... exec backend python -m app.dbtools reset-admin-password`，恢复为 `ADMIN_INITIAL_PASSWORD` 并要求下次登录改密码（记审计） |
+| `SITE_PASSWORD`（验收环境） | 可以 | 改 `.env` 后 `make up`，所有人重新输入；不能含冒号 |
 | `POSTGRES_PASSWORD` | 可以，但要两处改 | 先在数据库里 `ALTER USER` 改密码，再改 `.env` 并 `make up` |
 | `PUBLIC_BASE_URL`（换域名） | 可以 | 改完 `make up`，然后在 M-04 **重新发放全部桌位标签**并重新打印；小程序后台的扫码规则、服务器域名一起改 |
 | 微信、支付、群机器人密钥 | 可以 | 改 `.env` 后 `make up`；旧密钥在对应平台作废 |
@@ -96,6 +98,8 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 
 | 现象 | 先查 | 处理 |
 |---|---|---|
+| 后台提示"密码错误次数过多" | M-12 审计 `iam.admin.password_locked` | 等 15 分钟，或执行重置命令（第 7 节） |
+| 验收环境所有接口都是 401 | 浏览器是否输过站点密码 | 刷新页面重新输入站点密码（改过 `SITE_PASSWORD` 后旧 Cookie 失效） |
 | 页面打不开 | `docker compose ... ps`；`/health` | 容器没起来看 `make logs`；证书过期见 deployment.md §4 |
 | 后端反复重启 | `make logs` 里最后的错误 | 迁移失败（数据与迁移不符，联系开发）；`prod` 启动检查失败（按提示补 `.env`） |
 | 店员端桌况不实时 | 浏览器网络面板 `/api/v1/plt/stream` | Nginx 不能缓冲 SSE（已配置）；外层再有代理时同样要关缓冲、加长超时 |

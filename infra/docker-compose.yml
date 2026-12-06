@@ -42,6 +42,7 @@ services:
       NOTIFY_PROVIDER: ${NOTIFY_PROVIDER:-mock}
       GROUP_BOT_PROVIDER: ${GROUP_BOT_PROVIDER:-mock}
       GROUP_BOT_WEBHOOK: ${GROUP_BOT_WEBHOOK:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-123456}
       BACKUP_DIR: /backups
     # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组
     volumes:
@@ -61,6 +62,10 @@ services:
     build:
       context: ..
       dockerfile: infra/web.Dockerfile
+    # 站点密码（S11 spec §9.2）：验收环境必须设置 SITE_PASSWORD；正式环境留空
+    environment:
+      SITE_USER: ${SITE_USER:-boardgame}
+      SITE_PASSWORD: ${SITE_PASSWORD:-}
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:

@@ -802,6 +802,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/admin-login/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Login
+         * @description 后台账号密码登录（内置管理员，S11 spec §9.1）。需要改密码时不发令牌。
+         */
+        post: operations["password_login_api_v1_iam_admin_login_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/admin-login/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Change
+         * @description 校验原密码后改密码，并发后台令牌。
+         */
+        post: operations["password_change_api_v1_iam_admin_login_password_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/admin-login/reject": {
         parameters: {
             query?: never;
@@ -6722,6 +6762,31 @@ export interface components {
             status_at: string;
             title: components["schemas"]["app__rsv__schemas__TitleRef"] | null;
         };
+        /** PasswordChangeIn */
+        PasswordChangeIn: {
+            /** New Password */
+            new_password: string;
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /** PasswordLoginIn */
+        PasswordLoginIn: {
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * PasswordLoginOut
+         * @description must_change 为真时没有令牌，需要先改密码（S11 spec §9.1）。
+         */
+        PasswordLoginOut: {
+            login: components["schemas"]["LoginOut"] | null;
+            /** Must Change */
+            must_change: boolean;
+        };
         /**
          * PayCouponOption
          * @description 支付页可选的券：在这张订单上能减多少（0 = 用不了）。
@@ -11026,6 +11091,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    password_login_api_v1_iam_admin_login_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLoginOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    password_change_api_v1_iam_admin_login_password_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLoginOut"];
                 };
             };
             /** @description Validation Error */

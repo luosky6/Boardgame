@@ -37,5 +37,6 @@ MVP（S1~S11）由一人借助编码 Agent 完成，之后由接手方部署、�
 - [ ] 明确正式环境的服务器、域名与备案、小程序 AppID、支付商户号由谁负责（[deployment.md](deployment.md) §7）。
 - [ ] 正式适配器的实现计划（[miniapp-migration.md](miniapp-migration.md) §3）。
 - [ ] 备份异地保存方案（[operations.md](operations.md) §4）。
-- [ ] 正式环境首位店长账号的创建方式（open-questions #84）。
+- [ ] 正式环境上线后立即用内置管理员 `admin` 登录并改密码，再绑定店长本人（[deployment.md](deployment.md) §7.3）。
+- [ ] 验收环境已设置站点密码（[deployment.md](deployment.md) §3.3）。
 - [ ] 能访问 CI（GitHub Actions），知道怎么看失败日志。

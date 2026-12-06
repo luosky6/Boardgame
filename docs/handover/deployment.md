@@ -1,6 +1,6 @@
 # 部署手册
 
-> 状态：生效 · 更新：2026-12-07 · 关联需求：M4、M6、PLT-04 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-07 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
 
 本手册说明怎样在一台 Linux 服务器上部署系统。先部署**验收环境**，按 [manual-tests.md](manual-tests.md) 验收；正式环境还要先完成第 7 节的前置条件。
 
@@ -8,7 +8,7 @@
 
 | 环境 | `APP_ENV` | 平台能力 | 用途 | 访问控制 |
 |---|---|---|---|---|
-| 验收环境 | `dev` | 全部模拟实现（mock） | 演示、验收、培训 | **必须**放在内网、VPN 或外层访问控制（如 Nginx basic auth、云厂商安全组白名单）之后：模拟登录可以直接选店长身份 |
+| 验收环境 | `dev` | 全部模拟实现（mock） | 演示、验收、培训 | **必须**设置站点密码 `SITE_PASSWORD`（第 3.3 节）：模拟登录可以直接选店长身份 |
 | 正式环境 | `prod` | 登录、支付必须是正式实现，否则后端拒绝启动 | 营业 | 公网 HTTPS |
 
 两种环境用同一套镜像和 Compose 文件，只有 `.env` 不同。
@@ -63,6 +63,8 @@ cp .env.example .env && chmod 600 .env
 | `APP_SESSION_DAYS` / `ADMIN_SESSION_HOURS` | 默认 | 默认 | 小程序、后台登录有效期 |
 | `PUBLIC_BASE_URL` | `https://<验收域名>` | `https://<正式域名>` | 桌位、桌游盒、订单码链接的前缀。**换域名后要重新发放标签** |
 | `DEFAULT_STORE_CODE` | `S001` | `S001` | 单店固定 |
+| `SITE_USER` / `SITE_PASSWORD` | `boardgame` / **必须设置** | 留空 | 站点密码（第 3.3 节）。不能含冒号 |
+| `ADMIN_INITIAL_PASSWORD` | `123456` | `123456`（首次登录必须改） | 内置管理员 `admin` 的初始密码（第 5 节第 5 步）；忘记密码时重置回这个值 |
 | `TARO_APP_ADAPTER` | `mock` | — | 只影响 H5 构建；正式小程序在本机构建时设为 `weapp` |
 | `COMPOSE_FILES` | `"infra/docker-compose.yml infra/docker-compose.server.yml"` | 同左 | 叠加服务器配置（第 3.2 节） |
 | `WEB_PORT` / `WEB_TLS_PORT` | `80` / `443` | `80` / `443` | Web 对外端口 |
@@ -88,6 +90,15 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 Nginx 的站点路由只写在 `infra/nginx/app-locations.conf` 一处；`default.conf`（只有 HTTP，本机 `make up` 用）和 `tls.conf`（HTTPS，服务器用）都引用它。
 
 `make` 的各个命令和 `scripts/` 里的备份、恢复脚本都按 `.env` 里的 `COMPOSE_FILES` 调用 Compose，所以设置一次即可。
+
+### 3.3 站点密码（验收环境）
+
+`.env` 里设置 `SITE_PASSWORD`（用户名 `SITE_USER`，默认 `boardgame`）后，打开任何页面都要先输入站点密码，没有密码的人连登录页都看不到：
+
+- 页面用浏览器自带的 HTTP Basic 认证弹窗；通过后页面下发一个 Cookie，接口靠这个 Cookie 放行（接口的 `Authorization` 头放的是登录令牌，不能再用 Basic）；
+- `/health`、`/ready`（监控）、`/api/v1/txn/callbacks/`（支付回调）不需要站点密码；
+- 密码文件在 Web 容器启动时生成，改密码后 `make up` 即可，所有人要重新输入；
+- 正式环境**不要**设置，顾客要能直接打开。
 
 ## 4. HTTPS 证书
 
@@ -117,7 +128,7 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
 
 ## 5. 部署验收环境
 
-1. 按第 3 节写好 `.env`：`APP_ENV=dev`，全部适配器 `mock`，`COMPOSE_FILES`、`TLS_CERT_DIR`、`WEB_PORT=80`、`WEB_TLS_PORT=443`、`PUBLIC_BASE_URL=https://<域名>`。
+1. 按第 3 节写好 `.env`：`APP_ENV=dev`，全部适配器 `mock`，`SITE_PASSWORD`，`COMPOSE_FILES`、`TLS_CERT_DIR`、`WEB_PORT=80`、`WEB_TLS_PORT=443`、`PUBLIC_BASE_URL=https://<域名>`。
 2. 启动（第一次构建需要几分钟）：
 
    ```bash
@@ -136,7 +147,7 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
    curl -fsS https://<域名>/health && curl -sI http://<域名>/m/ | head -3
    ```
 
-   第一条返回 `{"status":"ok"...}`；第二条返回 `301` 跳转到 `https://`。
+   第一条返回 `{"status":"ok"...}`；第二条返回 `301` 跳转到 `https://`。再确认没有站点密码时页面返回 `401`：`curl -so /dev/null -w '%{http_code}' https://<域名>/m/`。
 
 5. 浏览器打开：
 
@@ -144,11 +155,17 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
    |---|---|
    | `https://<域名>/m/` | 小程序 H5（顾客；首页可切换店员模式） |
    | `https://<域名>/staff` | 小程序 H5（店员） |
-   | `https://<域名>/admin/` | 店长后台（模拟扫码登录，选"演示店长"） |
+   | `https://<域名>/admin/` | 店长后台：扫码登录（验收环境可模拟扫码，选"演示店长"），或"账号密码"登录内置管理员 |
    | `https://<域名>/docs` | 后端接口文档 |
 
-6. 在后台 **系统状态（M-13）** 确认：环境 `dev`、各适配器是 `mock`、调度器运行中、最近有备份。
-7. 跑冒烟测试（在服务器或任一装了 Node.js 的电脑上，代码同一版本）：
+6. **内置管理员**：后台"账号密码"页签，账号 `admin`、密码 `ADMIN_INITIAL_PASSWORD`（默认 `123456`）登录，按提示改成新密码（至少 8 个字符）后进入后台。连续输错 5 次锁定 15 分钟。忘记密码：
+
+   ```bash
+   docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --env-file .env exec backend python -m app.dbtools reset-admin-password
+   ```
+
+7. 在后台 **系统状态（M-13）** 确认：环境 `dev`、各适配器是 `mock`、调度器运行中、最近有备份。
+8. 跑冒烟测试（在服务器或任一装了 Node.js 的电脑上，代码同一版本）：
 
    ```bash
    pnpm install --frozen-lockfile --filter @boardgame/smoke && pnpm --filter @boardgame/smoke install-browser
@@ -158,15 +175,15 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
    SMOKE_BASE_URL=https://<域名> make smoke
    ```
 
-   自签证书再加 `SMOKE_IGNORE_HTTPS_ERRORS=1`。冒烟会创建测试数据（开台、结账等），**不要对正式环境跑**。
+   自签证书再加 `SMOKE_IGNORE_HTTPS_ERRORS=1`；`.env` 里的站点密码会自动带上（在别的电脑上跑时设 `SMOKE_SITE_PASSWORD`）。冒烟会创建测试数据（开台、结账等），**不要对正式环境跑**。
 
-8. 恢复演练（不碰正在用的库）：
+9. 恢复演练（不碰正在用的库）：
 
    ```bash
    make restore-drill
    ```
 
-9. 按 [manual-tests.md](manual-tests.md) 逐条手工验收。
+10. 按 [manual-tests.md](manual-tests.md) 逐条手工验收。
 
 ## 6. 升级
 
@@ -196,7 +213,10 @@ git pull && make up
 
 ### 7.3 初始数据
 
-种子数据是**演示数据**（门店名、桌位、价格、会员产品都是虚构的）。正式环境的初始化方式待接手方与店长确认（[open-questions](../quality/open-questions.md) #84）：门店信息、桌型桌位、价格版本、会员产品可以在后台录入；第一位店长账号需要在其微信首次登录后授予店长角色。
+种子数据是**演示数据**（门店名、桌位、价格、会员产品都是虚构的），正式环境不导入。
+
+- **第一位店长**：后端首次启动时自动建内置管理员 `admin`（店长角色）。上线后**立即**用它登录后台并改密码，再在 M-09 用邀请码把店长本人的微信绑定为店长；之后可以继续保留 `admin` 作为备用账号，或在 M-09 停用。
+- 门店信息、桌型桌位、价格版本、会员产品、商品在后台录入。
 
 ### 7.4 启动检查
 
@@ -206,7 +226,7 @@ git pull && make up
 - `WECHAT_AUTH_ADAPTER=mock`；
 - `PAY_PROVIDER=mock`。
 
-后台的"模拟扫码"在 `prod` 下也会被后端拒绝。
+后台的"模拟扫码"在 `prod` 下也会被后端拒绝。内置管理员的默认密码不在启动检查里：它只能用来进入改密码步骤。
 
 ## 8. 卸载
 

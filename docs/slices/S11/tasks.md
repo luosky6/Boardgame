@@ -3,7 +3,7 @@
 > 更新：2026-12-07 · 规格：[spec.md](spec.md) · 方案：[plan.md](plan.md)
 
 ## 当前状态
-- 状态：已完成
+- 状态：已完成（含 v2 补充）
 - 阻塞：无
 
 ## 任务清单
@@ -14,6 +14,10 @@
 - [x] T04 根目录 CONTRIBUTING、CHANGELOG、README —— 完成标准：链接检查通过 · 关联 M6
 - [x] T05 按文档从干净克隆演练部署（HTTPS），冒烟、恢复演练 —— 完成标准：S11-AC-05 · 关联 M4、M5
 - [x] T06 SPEC、open-questions 登记；推送 —— 完成标准：CI 全绿
+- [x] T07 IAM 后台密码账号表与迁移、内置管理员创建、密码登录 / 改密码接口、锁定、重置命令 —— 完成标准：S11-AC-07~09；`make api` · 关联 IAM-06
+- [x] T08 后台登录页增加账号密码登录与首次改密码 —— 完成标准：lint、构建通过，页面手工走通
+- [x] T09 Nginx 站点密码（启动脚本生成密码文件、例外路径）；冒烟支持站点密码 —— 完成标准：S11-AC-10
+- [x] T10 文档（permissions、erd、deployment、operations、manual-tests、open-questions、SPEC）；冒烟；推送 —— 完成标准：CI 全绿
 
 ## 计划外改动
 
@@ -30,3 +34,10 @@
 - `make restore-drill`：84 张表核验通过。
 - 本机 `make verify`：全部通过（后端 318 个测试）。
 - 发现并补上：执行 `make` 的用户需要 docker 权限（deployment.md §2）。
+
+## v2 验证记录（2026-12-07）
+
+- 后端 322 个测试通过（新增 `tests/iam/test_admin_password.py`，S11-AC-07~09）。
+- 后台登录页"账号密码"手工走通：输错提示 → 初始密码 → 改密码 → 进入后台；`reset-admin-password` 恢复初始密码。
+- 完整环境（启用站点密码）冒烟 25 条全部通过（含 S11-AC-10）；不设站点密码时页面、接口照常。
+- 计划外：站点密码不能只用 HTTP Basic，因为前端接口的 `Authorization` 头放的是登录令牌，所以改为"页面 Basic + 接口 Cookie"；Nginx 密码文件以冒号分隔，站点密码不能含冒号；本机旧版 Docker 构建器不支持 `COPY --chmod`，改为 `RUN chmod`。

@@ -410,3 +410,11 @@ async def staff_names(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.
         return {}
     rows = await session.scalars(select(Staff).where(Staff.id.in_(ids)))
     return {s.id: s.display_name or "店员" for s in rows}
+
+
+async def bind_bootstrap_manager(session: AsyncSession, user: AppUser, display_name: str) -> None:
+    """内置管理员（S11 spec §9.1）：把系统建的用户设为店长。"""
+    roles = await ensure_preset_roles(session)
+    role = await _load_role(session, roles[ROLE_MANAGER])
+    system = Principal(actor_type="SYSTEM", actor_id="bootstrap")
+    await _bind(session, user, role, display_name, actor=system, action="iam.staff.bootstrap")

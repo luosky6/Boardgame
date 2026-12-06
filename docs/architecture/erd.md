@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码） · 更新：2026-12-07 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -32,6 +32,7 @@
 | `auth_session` | token_hash, user_id, kind(APP/ADMIN), created_at, expires_at, revoked_at | 唯一 (token_hash)；只存令牌哈希。APP 小程序会话（默认 30 天），ADMIN 后台会话（默认 12 小时，不是在职员工即失效）（S2） |
 | `identity_code` | token_hash, user_id, expires_at | 唯一 (token_hash)；顾客动态身份码，60 秒有效，过期记录每小时清理（S2） |
 | `staff_invite` | store_id, code_hash, role_id, created_by, created_at, expires_at, used_by_user_id, used_at | 唯一 (code_hash)；一次性，用过或过期即失效（S2） |
+| `admin_password` | user_id, username, password_hash（scrypt）, must_change, failed_count, locked_until, updated_at | 唯一 (user_id)、(username)；后台账号密码，目前只有内置管理员 admin（S11 §9.1） |
 | `admin_login_ticket` | qr_hash, poll_hash, status(PENDING/SCANNED/CONFIRMED/CLAIMED/REJECTED/EXPIRED), user_id, created_at, expires_at | 唯一 (qr_hash)；二维码密钥和轮询密钥分开，看到二维码的人拿不到后台令牌（S2） |
 
 ## 2. STR 门店
