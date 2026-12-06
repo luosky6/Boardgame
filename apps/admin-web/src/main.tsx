@@ -14,10 +14,11 @@ import { MENU } from './menu'
 import { Audit } from './pages/Audit'
 import { FinancePage } from './pages/finance'
 import { GamesPage } from './pages/games'
+import { AnalyticsPage } from './pages/analytics'
 import { Login } from './pages/Login'
 import { MembersPage } from './pages/members'
-import { RegistrationsPage } from './pages/ops/Registrations'
 import { TemplatesPage } from './pages/ops/Templates'
+import { OverviewPage } from './pages/overview'
 import { Placeholder } from './pages/Placeholder'
 import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
@@ -32,7 +33,8 @@ const PAGES: Record<string, ReactNode> = {
   members: <MembersPage />,
   audit: <Audit />,
   templates: <TemplatesPage />,
-  analytics: <RegistrationsPage />
+  analytics: <AnalyticsPage />,
+  overview: <OverviewPage />
 }
 
 const router = createBrowserRouter(

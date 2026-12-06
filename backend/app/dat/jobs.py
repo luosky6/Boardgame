@@ -1,0 +1,18 @@
+"""DAT 的定时任务：埋点按营业日汇总、过期原始记录清理（S9a spec §5.2）。"""
+
+from datetime import timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dat.service.tracking import purge, rollup
+from app.plt.service import scheduler
+
+
+@scheduler.job("dat.analytics.rollup", every=timedelta(hours=1))
+async def dat_rollup(session: AsyncSession) -> None:
+    await rollup(session)
+
+
+@scheduler.job("dat.analytics.purge", every=timedelta(days=1))
+async def dat_purge(session: AsyncSession) -> None:
+    await purge(session)

@@ -17,6 +17,7 @@ import { mbr, type Ledger, type MemberPanel } from '@/services/mbr'
 import { benefitText, ledgerTypeText, membershipStateText } from '@/services/memberText'
 import { clockText, dayText } from '@/services/timer'
 import { txn, type UserDebts } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
 
 type IdentityCode = components['schemas']['IdentityCodeOut']
 
@@ -24,6 +25,7 @@ const REFRESH_MS = 50_000 // 码 60 秒有效，提前刷新
 
 /** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、身份码、隐私设置、注销、退出登录。 */
 export default function C11Me() {
+  usePageView('C-11')
   const { session, setSession } = useSession()
   const [code, setCode] = useState<IdentityCode | null>(null)
   const [showCode, setShowCode] = useState(false)

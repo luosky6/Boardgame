@@ -22,14 +22,14 @@ function Counts({ title, rows }: { title: string; rows: Schemas['CountRow'][] })
 }
 
 /** M-02 运营分析 · 登记（S8b spec §5，`dat.report.view`）：未满足需求、流失原因的列表与计数；最长 92 天。 */
-export function RegistrationsPage() {
+export function RegistrationsPage({ embedded = false }: { embedded?: boolean }) {
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
   const { data, error } = useQuery({
     queryKey: ['ops-registrations', range],
     queryFn: () => unwrap(api.GET('/api/v1/ops/registrations/summary', { params: { query: { start: range[0], end: range[1] } } }))
   })
   return (
-    <Card title='M-02 运营分析 · 登记'>
+    <Card title={embedded ? undefined : 'M-02 运营分析 · 登记'} bordered={!embedded} style={embedded ? { paddingTop: 8 } : undefined}>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
           <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />

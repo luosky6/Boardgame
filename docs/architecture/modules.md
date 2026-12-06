@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -150,6 +150,17 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 
 OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` / `billing_count`（超时检查）；STR 桌位列表（取桌号）；IAM `staff_names`；GAM `copy_labels`（"编号 · 作品名"）；S8b 加 GAM `title_names`（教学作品、想玩）、`available_counts`（想玩只在没有在架库存时记），STR `business_day` / `day_bounds`（营业日区间）。
 
-### DAT 数据
+### DAT 数据（S9a）
 
-只订阅事件，对其他模块不提供写接口；提供报表查询接口，只给后台路由使用。
+对其他模块不提供写接口；报表只给本模块路由用。对外只有 `ensure_definitions()`（指标字典，种子调用）和 `ensure_default_settings()`（`dat.settings`）。
+
+DAT 不读别的模块的表，所有业务数字都调用对方的只读统计接口（S9a 新增，只返回统计需要的字段，不含个人资料）：
+
+| 模块 | 接口 | 用途 |
+|---|---|---|
+| SES | `stat_seats(first, last, window)`、`stat_table_sessions(t0, t1)`、`first_bound_days(user_ids)`；已有 `board()` | 人次、顾客、新客、停留、利用率、曲线；实时桌况 |
+| GAM | `stat_placements(t0, t1)`、`sessions_with_placements(ids)`、`available_copies()`、`last_placed_at(ids, before)`；已有 `title_names`、`to_reshelve_count` | 在桌次数、热门、未上桌、周转、在桌覆盖率、待归位 |
+| MBR | `redeemed_seat_ids(seat_ids)` | 会员占比 |
+| OPS | `live_counts()`、`reshelve_minutes(t0, t1)` | 实时工单和异常数、平均归位时长 |
+| TXN | `daily_report`（即 `reports.daily`）、`DailyReport`、`REPORT_MAX_DAYS` | 营收与收款块原样取用 |
+| STR | `list_tables`、`business_hours_on`、`day_bounds`、`business_day` | 可营业时长、时间窗 |

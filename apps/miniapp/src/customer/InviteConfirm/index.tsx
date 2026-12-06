@@ -6,12 +6,14 @@ import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { setMode } from '@/services/mode'
 import { clearSessionCache, displayName, hasToken, loadSession, type SessionInfo } from '@/services/session'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * 员工邀请确认（IAM-06）：扫店长生成的邀请码后打开，用户点"确认绑定"才绑定（硬性规则 7）。
  * 邀请码一次性、限时有效。
  */
 export default function InviteConfirm() {
+  usePageView('Invite')
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const [session, setSession] = useState<SessionInfo | null>()

@@ -8,12 +8,14 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
 import { clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * S-11 每日检查（S8b spec §3）：今天的开店、日常、闭店清单，逐项勾选、可写备注。
  * 第一次勾选时后端快照条目文字，当天改模板不影响已开始的清单。
  */
 export default function S11Checklist() {
+  usePageView('S-11')
   useSession({ staff: true })
   const [lists, setLists] = useState<ChecklistToday[]>([])
   const [loaded, setLoaded] = useState(false)

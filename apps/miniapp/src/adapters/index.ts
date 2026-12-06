@@ -14,7 +14,7 @@ import { weappPay } from './pay/weapp'
 import type { ScanAdapter } from './scan'
 import { mockScan } from './scan/mock'
 import { weappScan } from './scan/weapp'
-import type { TrackAdapter } from './track'
+import type { TrackAdapter, TrackContext, TrackEntry, TrackProps } from './track'
 import { mockTrack } from './track/mock'
 import { weappTrack } from './track/weapp'
 
@@ -29,4 +29,4 @@ export const track: TrackAdapter = isWeapp ? weappTrack : mockTrack
 
 export { clipboard, confirm, layout, nav, realtime, request, share, sound, storage, toast } from './platform'
 export type { HttpResponse, MeasuredRect } from './platform'
-export type { AuthAdapter, NotifyAdapter, PayAdapter, ScanAdapter, TrackAdapter }
+export type { AuthAdapter, NotifyAdapter, PayAdapter, ScanAdapter, TrackAdapter, TrackContext, TrackEntry, TrackProps }

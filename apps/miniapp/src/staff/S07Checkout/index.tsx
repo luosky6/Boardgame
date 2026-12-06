@@ -13,6 +13,7 @@ import { yuan } from '@/services/money'
 import { ses, type Checkout, type CheckoutBrief } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { ORDER_STATUS, txn, type Order, type UserDebts } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
 
 const POLL_MS = 5000
 
@@ -23,6 +24,7 @@ const POLL_MS = 5000
  * - ?order=<订单>：单张订单（欠款补缴）。
  */
 export default function S07Checkout() {
+  usePageView('S-07')
   const { params } = useRouter()
   const checkoutId = params.id ?? ''
   const orderId = params.order ?? ''

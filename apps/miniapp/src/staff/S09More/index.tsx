@@ -10,6 +10,7 @@ import { homeOf, setMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
 import { ops } from '@/services/ops'
 import { scanAndOpen } from '@/services/scanOpen'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * S-09 更多：扫一扫（后台登录、顾客身份码等）、预约与拼团管理（S7a、S7b）、消息中心（S8a：未读数）、
@@ -17,6 +18,7 @@ import { scanAndOpen } from '@/services/scanOpen'
  * 每日检查（进度）、交接班（待接班提示）、快速登记、我的工作记录（S8b）、切换到顾客模式。
  */
 export default function S09More() {
+  usePageView('S-09')
   const { session, can } = useSession({ staff: true })
   const unread = useUnread(!!session?.staff)
   const [isTablet, setTablet] = useState(tablet.on())

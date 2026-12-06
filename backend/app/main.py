@@ -17,6 +17,8 @@ from app.core.logging import (
     reset_request_id,
     set_request_id,
 )
+from app.dat import api as dat_api
+from app.dat import jobs as _dat_jobs  # noqa: F401 — 埋点汇总与清理
 from app.gam import api as gam_api
 from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅桌位释放
 from app.iam import api as iam_api
@@ -101,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(mbr_api.router)
     app.include_router(rsv_api.router)
     app.include_router(ops_api.router)
+    app.include_router(dat_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 

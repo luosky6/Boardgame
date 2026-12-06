@@ -11,6 +11,7 @@ import { yuan } from '@/services/money'
 import { dayOf, minutesText, slotText } from '@/services/reserveTime'
 import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
+import { usePageView } from '@/hooks/usePageView'
 
 const DAYS = 15
 
@@ -19,6 +20,7 @@ const DAYS = 15
  * 拼团分页（S7b）：某营业日的拼团（含已取消、已结束），可取消（填原因）。`?day=YYYY-MM-DD` 直接打开某个营业日。
  */
 export default function S10Reservations() {
+  usePageView('S-10')
   useSession({ staff: true })
   const { params } = useRouter()
   const [day, setDay] = useState(params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : dayOf(Date.now()))

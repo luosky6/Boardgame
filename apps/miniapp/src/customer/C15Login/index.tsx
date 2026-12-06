@@ -7,6 +7,7 @@ import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { homeOf, modeFor } from '@/services/mode'
 import { login, setCachedUser, type MeOut } from '@/services/session'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * C-15 登录与资料（IAM-01、IAM-02）。
@@ -15,6 +16,7 @@ import { login, setCachedUser, type MeOut } from '@/services/session'
  * 参数 next：登录后要回到的页面（扫码直达需要登录的确认页时使用）。
  */
 export default function C15Login() {
+  usePageView('C-15')
   const { params } = useRouter()
   const { session, setSession } = useSession({ required: false })
   const [busy, setBusy] = useState(false)

@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { confirm, nav, toast } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -9,12 +9,14 @@ import { mbr, type MemberPanel, type Product, type WalletSettings } from '@/serv
 import { benefitText, pctText } from '@/services/memberText'
 import { yuan } from '@/services/money'
 import { txn, type Order } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * C-12 会员中心（S5b spec §4.3）：会员产品与购买、储值充值档位、学生资格状态。
  * 下单后跳 C-07 支付；付清后由后端开通会员卡 / 储值入账。
  */
 export default function C12Member() {
+  usePageView('C-12')
   const { session } = useSession()
   const [products, setProducts] = useState<Product[]>()
   const [settings, setSettings] = useState<WalletSettings>()
@@ -27,6 +29,8 @@ export default function C12Member() {
       setProducts(p)
       setSettings(s)
       setMe(m)
+      track.track('membership_view', { products: p.length })
+      if (s.tiers?.length) track.track('topup_view', { tiers: s.tiers.length })
     } catch (e) {
       toast(errorText(e))
     }

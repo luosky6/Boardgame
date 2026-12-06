@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -165,16 +165,17 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 ## 10. DAT 数据
 
-| 表 | 说明 |
-|---|---|
-| `business_event` | 所有领域事件的副本，只追加 |
-| `analytics_event` | 前端埋点 |
-| `metric_definition` | 指标字典及版本 |
-| `daily_metric` | 按营业日汇总的结果 |
-| `personal_report` | 顾客月度 / 年度报告快照（user_id, period, content）；注销时删除 |
-| `data_quality_issue` | 数据质量问题 |
-| `acquisition_channel` / `marketing_campaign` | 渠道码、营销活动 |
-| `external_context` | 天气、节假日、校历 |
+| 表 | 关键字段 | 约束 / 说明 |
+|---|---|---|
+| `metric_definition` | code, version, name, category, unit, definition, sources[], effective_from | S9a 已实现（schema `dat`，迁移 0022）。唯一 (code, version)，只追加；当前版本 = 最大 version；内容来自 `app/dat/metrics.py` |
+| `analytics_event` | id（客户端 UUID，主键去重）, store_id, event_name, occurred_at, received_at, business_day, clock_skewed, user_id, client_id, app, page_id, entry, props(jsonb), app_version | S9a。不存个人资料；原始记录保留 `dat.settings.analytics_retention_months`（13）个月，只删已汇总的营业日 |
+| `analytics_daily` | store_id, business_day, app, event_name, page_id（空串 = 无页面）, events, clients, updated_at | S9a。唯一 (store_id, business_day, app, event_name, page_id) |
+| `business_event` | — | S9a 未建：领域事件长期保存在 PLT outbox，不复制 |
+| `daily_metric` | — | S9a 未建：店铺状况实时计算，变慢时再加预计算（不改接口） |
+| `personal_report` | user_id, period, content | 顾客月度 / 年度报告快照；注销时删除（S9b） |
+| `data_quality_issue` | — | 数据质量问题（S9b） |
+| `acquisition_channel` / `marketing_campaign` | — | 渠道码、营销活动（S13） |
+| `external_context` | — | 天气、节假日、校历（S13） |
 
 ## 11. IOT（独立轨道，届时补充）
 

@@ -1,7 +1,7 @@
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { confirm, layout, nav, toast } from '@/adapters'
+import { confirm, layout, nav, toast, track } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import SeatOps, { type OpSeat } from '@/components/SeatOps'
 import TabBar from '@/components/TabBar'
@@ -13,6 +13,7 @@ import { moveText, toggle, type PickedSeat } from '@/services/board'
 import { scanAndOpen } from '@/services/scanOpen'
 import { isNewSeat, seatName, ses, type Board, type BoardSeat, type BoardTable } from '@/services/ses'
 import { clockOffset, clockText, elapsed, hitTest, shadeLevels } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 const POLL_MS = 30000
@@ -31,6 +32,7 @@ interface Drag {
  * S7a：空闲桌在预留窗口内显示"已预定 HH:MM · N 人"。
  */
 export default function S01Tables() {
+  usePageView('S-01')
   const { session, can } = useSession({ staff: true })
   const [board, setBoard] = useState<Board>()
   const [offset, setOffset] = useState(0)
@@ -110,6 +112,7 @@ export default function S01Tables() {
   const plusOne = async (t: BoardTable) => {
     if (t.held && !t.session_id && !(await confirm('已预定', `此桌 ${clockText(t.held.start_at)} 已预定（${t.held.party_size} 人），确定继续登记？`))) return
     try {
+      track.track('staff_action', { action: 'quick_add' })
       const out = await ses.register(t.table_id, 1, [], { confirmHeld: !!t.held })
       toast(out.over_capacity ? `已登记 1 位，超过建议人数 ${out.capacity}` : '已登记 1 位')
       await load()

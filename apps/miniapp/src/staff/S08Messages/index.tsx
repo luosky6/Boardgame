@@ -1,7 +1,7 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
@@ -12,6 +12,7 @@ import { notices, useRealtime } from '@/services/notices'
 import { EXCEPTION_TEXT, STAFF_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type ExceptionCase, type Ticket, type TicketType } from '@/services/ops'
 import { ses } from '@/services/ses'
 import { clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 type Tab = 'tickets' | 'exceptions'
 type View_ = 'open' | 'mine' | 'all'
@@ -32,6 +33,7 @@ const VIEW_TEXT: Record<View_, string> = { open: '待领取', mine: '我的', al
  * 异常分页（打开中 / 最近关闭；关闭填原因）。打开即把站内通知标为已读；收到实时信号自动刷新。
  */
 export default function S08Messages() {
+  usePageView('S-08')
   const { can } = useSession({ staff: true })
   const [tab, setTab] = useState<Tab>('tickets')
   const [view, setView] = useState<View_>('open')
@@ -155,7 +157,7 @@ export default function S08Messages() {
       {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && reasonFor !== t.id && teachFor !== t.id && (
         <View className='row'>
           {t.status === 'OPEN' && (
-            <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => run(() => ops.claim(t.id), '已领取')}>
+            <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => (track.track('staff_action', { action: 'claim_ticket', type: t.type }), run(() => ops.claim(t.id), '已领取'))}>
               领取
             </Button>
           )}

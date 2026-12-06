@@ -1,13 +1,15 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { confirm, nav, pay, toast } from '@/adapters'
+import { confirm, nav, pay, toast, track } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { remainText, yuan } from '@/services/money'
 import { clockOffset } from '@/services/timer'
 import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
+import { usePageView } from '@/hooks/usePageView'
+import { useScanOpen } from '@/hooks/useScanOpen'
 
 const KIND_TITLE: Record<string, string> = {
   SEAT_DEBT: '补缴欠款',
@@ -23,6 +25,8 @@ const KIND_TITLE: Record<string, string> = {
 export default function C07Pay() {
   const { params } = useRouter()
   const code = params.code ?? ''
+  usePageView('C-07', undefined, code ? 'qr' : 'direct')
+  useScanOpen('C-07', 'pay', !!code)
   const { session } = useSession()
   const [order, setOrder] = useState<PayOrder>()
   const [error, setError] = useState('')
@@ -54,6 +58,7 @@ export default function C07Pay() {
 
   const payNow = async () => {
     if (!order) return
+    track.track('order_pay_click', { channel: 'WECHAT' })
     setBusy(true)
     try {
       const init = await txn.payWechat(code)
@@ -70,6 +75,7 @@ export default function C07Pay() {
   }
 
   const payWallet = async () => {
+    track.track('order_pay_click', { channel: 'WALLET' })
     if (!order) return
     const enough = order.my_wallet_fen >= order.wallet_price_fen
     const msg = enough

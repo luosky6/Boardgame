@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
+import { usePageView } from '@/hooks/usePageView'
 
 const SHANGHAI_MS = 8 * 3600 * 1000
 
@@ -17,6 +18,7 @@ function daysAgo(n: number): string {
 
 /** S-14 我的工作记录（S8b spec §6）：近 7 天 / 30 天的工单、教学、检查、交接班。只读汇总，没有手工工时。 */
 export default function S14Work() {
+  usePageView('S-14')
   const { session } = useSession({ staff: true })
   const [days, setDays] = useState(7)
   const [rep, setRep] = useState<WorkReport>()

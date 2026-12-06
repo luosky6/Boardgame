@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { confirm, nav, toast } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import PartyCard from '@/components/PartyCard'
 import PartyForm from '@/components/PartyForm'
@@ -24,6 +24,7 @@ import {
   type Reservation,
   type RsvSettings
 } from '@/services/rsv'
+import { usePageView } from '@/hooks/usePageView'
 
 type Tab = 'reserve' | 'party'
 
@@ -32,6 +33,7 @@ type Tab = 'reserve' | 'party'
  * 拼团分页（S7b）——组局大厅（按日期、新手友好、有空位筛选）、我的拼团、发起拼团。点卡片进详情。
  */
 export default function C10Party() {
+  usePageView('C-10')
   const { session } = useSession()
   const [tab, setTab] = useState<Tab>('reserve')
   const [settings, setSettings] = useState<RsvSettings>()
@@ -212,7 +214,13 @@ export default function C10Party() {
             <ReservationForm settings={settings} busy={busy} submitText='提交预约' onSubmit={create} onCancel={() => setCreating(false)} />
           ) : (
             !editing && (
-              <Button type='primary' onClick={() => setCreating(true)}>
+              <Button
+                type='primary'
+                onClick={() => {
+                  track.track('reservation_start')
+                  setCreating(true)
+                }}
+              >
                 新建预约
               </Button>
             )

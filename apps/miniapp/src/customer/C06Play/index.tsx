@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { confirm, nav, toast } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
@@ -14,6 +14,7 @@ import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
 import { clockOffset, clockText } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * C-06 游玩中心（S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
@@ -21,6 +22,7 @@ import { clockOffset, clockText } from '@/services/timer'
  * S8a 加呼叫服务（呼叫店员、教学、规则讲解、清理）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
  */
 export default function C06Play() {
+  usePageView('C-06')
   const { session } = useSession()
   const [seat, setSeat] = useState<MySeat | null>()
   const [offset, setOffset] = useState(0)
@@ -42,6 +44,7 @@ export default function C06Play() {
 
   const callFor = (type: CustomerTicketType) => calls.find((t) => t.type === type)
   const doCall = async (type: CustomerTicketType) => {
+    track.track('service_call_click', { type })
     setBusy(true)
     try {
       const r = await ops.call(type)

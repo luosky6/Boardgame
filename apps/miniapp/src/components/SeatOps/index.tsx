@@ -1,6 +1,6 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useState } from 'react'
-import { confirm, nav, scan, toast } from '@/adapters'
+import { confirm, nav, scan, toast, track } from '@/adapters'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { ses } from '@/services/ses'
@@ -100,6 +100,7 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     const payer = await payerText()
     setBusy(true)
     try {
+      track.track('staff_action', { action: 'checkout' })
       const co = await ses.startCheckout(
         seats.map((s) => s.id),
         overrides ? seats.map((s) => ({ seat_id: s.id, ended_at: overrides.at, reason: overrides.reason })) : [],

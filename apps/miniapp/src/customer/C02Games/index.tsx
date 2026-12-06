@@ -1,12 +1,13 @@
 import { Button, Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TabBar from '@/components/TabBar'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
+import { usePageView } from '@/hooks/usePageView'
 
 const PLAYERS = [2, 3, 4, 5, 6, 8]
 const DIFFICULTY = [1, 2, 3, 4]
@@ -31,6 +32,7 @@ function Chips<T extends number>(props: { label: string; values: T[]; value?: T;
  * 每款显示"几盒可用"（只算在架）。不需要登录。想玩清单在 S6。
  */
 export default function C02Games() {
+  usePageView('C-02')
   const [q, setQ] = useState('')
   const [playerCount, setPlayers] = useState<number>()
   const [maxDifficulty, setDifficulty] = useState<number>()
@@ -45,7 +47,17 @@ export default function C02Games() {
       const path =
         '/api/v1/gam/titles' +
         query({ q: q.trim() || undefined, players: playerCount, max_difficulty: maxDifficulty, max_duration: maxDuration, mechanic: mechanics })
-      setItems(await call<TitleBrief[]>(path))
+      const found = await call<TitleBrief[]>(path)
+      setItems(found)
+      // 只记筛选条件和结果数，不记搜索原文（tracking.md §3）
+      track.track('game_search', {
+        has_query: !!q.trim(),
+        players: playerCount ?? null,
+        max_difficulty: maxDifficulty ?? null,
+        max_duration: maxDuration ?? null,
+        mechanics: mechanics.length,
+        results: found.length
+      })
     } catch (e) {
       toast(errorText(e))
     }

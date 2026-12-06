@@ -51,6 +51,72 @@
         "title": "AdjustIn",
         "type": "object"
       },
+      "AnalyticsOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "rows",
+          "total_events"
+        ],
+        "title": "AnalyticsOut",
+        "type": "object"
+      },
+      "AnalyticsRow": {
+        "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "clients": {
+            "title": "Clients",
+            "type": "integer"
+          },
+          "event_name": {
+            "title": "Event Name",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "page_id": {
+            "title": "Page Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "event_name",
+          "page_id",
+          "events",
+          "clients"
+        ],
+        "title": "AnalyticsRow",
+        "type": "object"
+      },
       "Arrivals": {
         "description": "S-02 关联用：今天待到店的预约、今天已成团的拼团。",
         "properties": {
@@ -2361,6 +2427,25 @@
         "title": "CountRow",
         "type": "object"
       },
+      "CurvePoint": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "value"
+        ],
+        "title": "CurvePoint",
+        "type": "object"
+      },
       "CustomerBindIn": {
         "description": "顾客扫桌位码后按访客编号选一个玩家绑定（\"就是我\"）。",
         "properties": {
@@ -2576,6 +2661,25 @@
           "debt_outstanding_fen"
         ],
         "title": "DailyReportOut",
+        "type": "object"
+      },
+      "DayCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
+        ],
+        "title": "DayCount",
         "type": "object"
       },
       "DayHours": {
@@ -2953,6 +3057,74 @@
           "closed_by_name"
         ],
         "title": "ExceptionOut",
+        "type": "object"
+      },
+      "Games": {
+        "properties": {
+          "available_copies": {
+            "title": "Available Copies",
+            "type": "integer"
+          },
+          "idle_copies": {
+            "items": {
+              "$ref": "#/components/schemas/IdleCopy"
+            },
+            "title": "Idle Copies",
+            "type": "array"
+          },
+          "idle_count": {
+            "title": "Idle Count",
+            "type": "integer"
+          },
+          "idle_days": {
+            "title": "Idle Days",
+            "type": "integer"
+          },
+          "placements": {
+            "title": "Placements",
+            "type": "integer"
+          },
+          "reshelve_avg_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reshelve Avg Minutes"
+          },
+          "top_titles": {
+            "items": {
+              "$ref": "#/components/schemas/TitleRow"
+            },
+            "title": "Top Titles",
+            "type": "array"
+          },
+          "turnover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnover"
+          }
+        },
+        "required": [
+          "placements",
+          "available_copies",
+          "turnover",
+          "top_titles",
+          "idle_days",
+          "idle_count",
+          "idle_copies",
+          "reshelve_avg_minutes"
+        ],
+        "title": "Games",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3345,6 +3517,43 @@
         "title": "IdentityCodeResolveIn",
         "type": "object"
       },
+      "IdleCopy": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "last_placed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Placed At"
+          },
+          "title_name": {
+            "title": "Title Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copy_id",
+          "code",
+          "title_name",
+          "last_placed_at"
+        ],
+        "title": "IdleCopy",
+        "type": "object"
+      },
       "ImportIn": {
         "properties": {
           "content": {
@@ -3636,6 +3845,106 @@
           "created_at"
         ],
         "title": "LedgerOut",
+        "type": "object"
+      },
+      "Live": {
+        "properties": {
+          "by_state": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By State",
+            "type": "object"
+          },
+          "live_billing": {
+            "title": "Live Billing",
+            "type": "integer"
+          },
+          "live_exceptions": {
+            "title": "Live Exceptions",
+            "type": "integer"
+          },
+          "live_reshelve": {
+            "title": "Live Reshelve",
+            "type": "integer"
+          },
+          "live_tickets": {
+            "title": "Live Tickets",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/LiveTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "tickets_in_progress": {
+            "title": "Tickets In Progress",
+            "type": "integer"
+          },
+          "tickets_open": {
+            "title": "Tickets Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "server_time",
+          "tables",
+          "by_state",
+          "live_billing",
+          "live_tickets",
+          "tickets_open",
+          "tickets_in_progress",
+          "live_exceptions",
+          "live_reshelve"
+        ],
+        "title": "Live",
+        "type": "object"
+      },
+      "LiveTable": {
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "FREE",
+              "BUSY",
+              "CHECKOUT",
+              "MAINTENANCE"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "table_id": {
+            "format": "uuid",
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "code",
+          "capacity",
+          "state",
+          "players"
+        ],
+        "title": "LiveTable",
         "type": "object"
       },
       "LocationOut": {
@@ -4248,6 +4557,95 @@
           "suspended_reason"
         ],
         "title": "MembershipOut",
+        "type": "object"
+      },
+      "MetricDef": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "name",
+          "category",
+          "unit",
+          "definition",
+          "sources",
+          "effective_from",
+          "current"
+        ],
+        "title": "MetricDef",
+        "type": "object"
+      },
+      "Money": {
+        "properties": {
+          "debt_outstanding": {
+            "title": "Debt Outstanding",
+            "type": "integer"
+          },
+          "discounts": {
+            "title": "Discounts",
+            "type": "integer"
+          },
+          "report": {
+            "$ref": "#/components/schemas/DailyReport"
+          },
+          "topup": {
+            "title": "Topup",
+            "type": "integer"
+          },
+          "wallet_balance": {
+            "title": "Wallet Balance",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report",
+          "discounts",
+          "topup",
+          "debt_outstanding",
+          "wallet_balance"
+        ],
+        "title": "Money",
         "type": "object"
       },
       "MoveIn": {
@@ -4995,6 +5393,22 @@
         "title": "Overtime",
         "type": "object"
       },
+      "Overview": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/Period"
+          }
+        },
+        "required": [
+          "current",
+          "previous"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
       "PartyIn": {
         "additionalProperties": false,
         "properties": {
@@ -5533,6 +5947,42 @@
           "amount_fen"
         ],
         "title": "PaymentStatusOut",
+        "type": "object"
+      },
+      "Period": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Games"
+          },
+          "money": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "traffic": {
+            "$ref": "#/components/schemas/Traffic"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "money",
+          "traffic",
+          "games",
+          "quality"
+        ],
+        "title": "Period",
         "type": "object"
       },
       "PhoneIn": {
@@ -6105,6 +6555,48 @@
           "version"
         ],
         "title": "PublishIn",
+        "type": "object"
+      },
+      "Quality": {
+        "properties": {
+          "correction_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Rate"
+          },
+          "placement_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement Coverage"
+          },
+          "provisional_seats": {
+            "title": "Provisional Seats",
+            "type": "integer"
+          },
+          "table_sessions": {
+            "title": "Table Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "correction_rate",
+          "provisional_seats",
+          "placement_coverage",
+          "table_sessions"
+        ],
+        "title": "Quality",
         "type": "object"
       },
       "Rate": {
@@ -10141,6 +10633,35 @@
         "title": "TitleIn",
         "type": "object"
       },
+      "TitleRow": {
+        "properties": {
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placements": {
+            "title": "Placements",
+            "type": "integer"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "placements",
+          "hours"
+        ],
+        "title": "TitleRow",
+        "type": "object"
+      },
       "TitleUpdate": {
         "properties": {
           "aliases": {
@@ -10268,6 +10789,177 @@
           "amount_fen"
         ],
         "title": "TopupOrderIn",
+        "type": "object"
+      },
+      "TrackIn": {
+        "properties": {
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 50,
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "TrackIn",
+        "type": "object"
+      },
+      "TrackOut": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "dropped"
+        ],
+        "title": "TrackOut",
+        "type": "object"
+      },
+      "Traffic": {
+        "properties": {
+          "avg_concurrent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Concurrent"
+          },
+          "bind_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bind Rate"
+          },
+          "curve": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CurvePoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curve"
+          },
+          "customers": {
+            "title": "Customers",
+            "type": "integer"
+          },
+          "daily_visits": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "title": "Daily Visits",
+            "type": "array"
+          },
+          "member_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Share"
+          },
+          "new_customers": {
+            "title": "New Customers",
+            "type": "integer"
+          },
+          "open_hours": {
+            "title": "Open Hours",
+            "type": "number"
+          },
+          "seat_util": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Util"
+          },
+          "stay_avg_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stay Avg Minutes"
+          },
+          "stay_median_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stay Median Minutes"
+          },
+          "table_util": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Util"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "customers",
+          "bind_rate",
+          "new_customers",
+          "member_share",
+          "stay_avg_minutes",
+          "stay_median_minutes",
+          "open_hours",
+          "table_util",
+          "seat_util",
+          "avg_concurrent",
+          "curve",
+          "daily_visits"
+        ],
+        "title": "Traffic",
         "type": "object"
       },
       "TutorialLink": {
@@ -11254,6 +11946,209 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/dat/analytics": {
+      "get": {
+        "operationId": "analytics_api_v1_dat_analytics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analytics",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/metrics": {
+      "get": {
+        "operationId": "list_metrics_api_v1_dat_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetricDef"
+                  },
+                  "title": "Response List Metrics Api V1 Dat Metrics Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Metrics",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/overview": {
+      "get": {
+        "operationId": "overview_range_api_v1_dat_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "idle_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "title": "Idle Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overview Range",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/overview/live": {
+      "get": {
+        "operationId": "overview_live_api_v1_dat_overview_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview Live",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/track": {
+      "post": {
+        "operationId": "track_api_v1_dat_track_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Track",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/gam/copies": {
       "get": {
         "description": "库存列表：默认不含退役；按编号排序，用 after_code 翻页。",

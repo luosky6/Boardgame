@@ -1,19 +1,21 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
-import { confirm, nav, notify, share, toast } from '@/adapters'
+import { confirm, nav, notify, share, toast, track } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { isoToLocal, slotText } from '@/services/reserveTime'
 import { PARTY_ACTIVE, party as api, type Party } from '@/services/rsv'
+import { usePageView } from '@/hooks/usePageView'
 
 /**
  * 拼团详情（C-10 子页，S7b spec §4.3、§4.4）：介绍、成员昵称；加入 / 退出 / 取消 / 分享。
  * 分享链接只打开本页，不自动加入。
  */
 export default function PartyDetail() {
+  usePageView('PartyDetail')
   const { params } = useRouter()
   const id = params.id ?? ''
   const { session } = useSession()
@@ -54,6 +56,7 @@ export default function PartyDetail() {
   }
 
   const join = async () => {
+    track.track('party_join_click', { party_id: id })
     await notify.requestSubscribe(['PARTY_CONFIRMED', 'PARTY_CANCELLED']).catch(() => undefined)
     await run(() => api.join(id), '已加入')
   }

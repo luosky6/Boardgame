@@ -34,9 +34,23 @@ from app.gam.service.placements import (
     reshelve,
     to_reshelve_count,
 )
+from app.gam.service.stats import (
+    CopyStat,
+    PlacementStat,
+    available_copies,
+    last_placed_at,
+    sessions_with_placements,
+    stat_placements,
+)
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "CopyStat",
+    "PlacementStat",
+    "available_copies",
+    "last_placed_at",
+    "sessions_with_placements",
+    "stat_placements",
     "add_record",
     "list_placements",
     "my_placements",

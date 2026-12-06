@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
-import { confirm, nav, scan, toast } from '@/adapters'
+import { confirm, nav, scan, toast, track } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -9,6 +9,7 @@ import { ApiError, errorText } from '@/services/api'
 import { slotText } from '@/services/reserveTime'
 import { rsv, type Party, type Reservation } from '@/services/rsv'
 import { ses } from '@/services/ses'
+import { usePageView } from '@/hooks/usePageView'
 
 const MAX = 30
 
@@ -19,6 +20,7 @@ const MAX = 30
  * S7b：也可关联今天已成团的拼团（人数带入成员数）；预约和拼团只能选一个。
  */
 export default function S02Register() {
+  usePageView('S-02')
   const { params } = useRouter()
   const tableId = params.table_id ?? ''
   const code = params.code ?? ''
@@ -65,6 +67,7 @@ export default function S02Register() {
   const submit = async (confirmHeld = false) => {
     setBusy(true)
     try {
+      track.track('staff_action', { action: 'register', players: count, bound: codes.length })
       const out = await ses.register(tableId, count, codes, { reservationId: linked?.id, partyId: linkedParty?.id, confirmHeld })
       toast(out.over_capacity ? `已登记，超过建议人数 ${out.capacity}` : `已登记 ${count} 位`)
       nav.redirect(`${ROUTES.staff.S03Session}?id=${out.id}`)

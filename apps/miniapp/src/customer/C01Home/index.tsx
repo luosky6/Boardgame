@@ -7,9 +7,11 @@ import PlaceholderPage from '@/components/PlaceholderPage'
 import { ROUTES } from '@/routes'
 import { ses, type MySeat } from '@/services/ses'
 import { clockOffset } from '@/services/timer'
+import { usePageView } from '@/hooks/usePageView'
 
 /** C-01 首页：在桌时顶部常驻"游玩中心"卡片（S4）；门店信息与地图在 S10 加入。 */
 export default function C01Home() {
+  usePageView('C-01')
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [offset, setOffset] = useState(0)
   useDidShow(() => {
