@@ -1,182 +1,522 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { Button, Input, InputNumber, MessagePlugin, Select, Space, Typography } from 'tdesign-react'
-import { api, errorText, unwrap, ApiError } from '../../api'
-import { Cell, elementStyle, type LayoutElement } from '../../components/FloorMap'
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Input,
+  InputNumber,
+  MessagePlugin,
+  Popconfirm,
+  Select,
+  Space,
+  Typography,
+} from "tdesign-react";
+import { api, errorText, unwrap, ApiError } from "../../api";
+import {
+  byLayer,
+  Cell,
+  elementStyle,
+  FloorTabs,
+  type FloorLevel,
+  type LayoutElement,
+} from "../../components/FloorMap";
 
-type Kind = 'TABLE' | 'SHELF' | 'WALL' | 'DOOR' | 'LABEL'
-type El = LayoutElement & { key: number; kind: Kind }
+type Kind =
+  | "TABLE"
+  | "SHELF"
+  | "WALL"
+  | "DOOR"
+  | "LABEL"
+  | "ROOM"
+  | "STAIRS"
+  | "PLANT"
+  | "DESK"
+  | "WINDOW";
+type El = LayoutElement & {
+  key: number;
+  kind: Kind;
+  floor: string;
+  rotation: number;
+};
 
-const CELL = 22
-const KIND_TEXT: Record<Kind, string> = { TABLE: '桌位', SHELF: '货架', WALL: '墙', DOOR: '门', LABEL: '文字' }
-const DEFAULT_SIZE: Record<Kind, [number, number]> = { TABLE: [4, 3], SHELF: [6, 1], WALL: [8, 1], DOOR: [3, 1], LABEL: [4, 1] }
+const CELL = 22;
+const KIND_TEXT: Record<Kind, string> = {
+  TABLE: "桌位",
+  SHELF: "货架",
+  WALL: "墙",
+  DOOR: "门",
+  LABEL: "文字",
+  ROOM: "区域",
+  STAIRS: "楼梯",
+  PLANT: "绿植",
+  DESK: "前台",
+  WINDOW: "窗",
+};
+const DEFAULT_SIZE: Record<Kind, [number, number]> = {
+  TABLE: [4, 3],
+  SHELF: [6, 1],
+  WALL: [8, 1],
+  DOOR: [3, 1],
+  LABEL: [4, 1],
+  ROOM: [12, 8],
+  STAIRS: [4, 5],
+  PLANT: [2, 2],
+  DESK: [6, 2],
+  WINDOW: [8, 1],
+};
+const DEFAULT_LABEL: Partial<Record<Kind, string>> = {
+  DOOR: "门",
+  LABEL: "文字",
+  ROOM: "包厢",
+  STAIRS: "楼梯",
+  DESK: "前台",
+};
+/** 可以写文字的元素（桌位、货架显示自己的编号） */
+const LABELED: Kind[] = [
+  "WALL",
+  "DOOR",
+  "LABEL",
+  "ROOM",
+  "STAIRS",
+  "DESK",
+  "WINDOW",
+];
+const ROTATIONS = Array.from({ length: 24 }, (_, i) => i * 15);
+const MAX_FLOORS = 5;
 
-let seq = 0
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+let seq = 0;
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.max(lo, Math.min(hi, v));
 
 /**
- * M-04 地图编辑器（S10b，STR-05）：网格画布（40 × 24 格），拖动移动并吸附到格；右侧改位置、大小、文字。
- * 保存是整张图替换，版本不一致时提示刷新。顾客首页（C-01）和 M-01 都用这张图。
+ * M-04 地图编辑器（S10b，STR-05；S14b 楼层、区域、楼梯、绿植、前台、窗、桌形、旋转）：
+ * 每层一张网格画布（40 × 24 格），拖动移动并吸附到格；右侧改位置、大小、文字、形状、旋转。
+ * 保存是整张图替换（楼层和元素一起），版本不一致时提示刷新。顾客首页（C-01）和 M-01 都用这张图。
  */
 export function LayoutEditor() {
-  const qc = useQueryClient()
-  const layout = useQuery({ queryKey: ['layout'], queryFn: () => unwrap(api.GET('/api/v1/str/layout')) })
-  const { data: tables = [] } = useQuery({ queryKey: ['tables'], queryFn: () => unwrap(api.GET('/api/v1/str/tables')) })
-  const { data: shelves = [] } = useQuery({ queryKey: ['shelves'], queryFn: () => unwrap(api.GET('/api/v1/str/shelves')) })
-  const [els, setEls] = useState<El[]>([])
-  const [version, setVersion] = useState(0)
-  const [selected, setSelected] = useState<number>()
-  const [dirty, setDirty] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const drag = useRef<{ key: number; px: number; py: number; x: number; y: number } | undefined>(undefined)
+  const qc = useQueryClient();
+  const layout = useQuery({
+    queryKey: ["layout"],
+    queryFn: () => unwrap(api.GET("/api/v1/str/layout")),
+  });
+  const { data: tables = [] } = useQuery({
+    queryKey: ["tables"],
+    queryFn: () => unwrap(api.GET("/api/v1/str/tables")),
+  });
+  const { data: shelves = [] } = useQuery({
+    queryKey: ["shelves"],
+    queryFn: () => unwrap(api.GET("/api/v1/str/shelves")),
+  });
+  const [els, setEls] = useState<El[]>([]);
+  const [floors, setFloors] = useState<FloorLevel[]>([]);
+  const [level, setLevel] = useState("1F");
+  const [version, setVersion] = useState(0);
+  const [selected, setSelected] = useState<number>();
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const drag = useRef<
+    { key: number; px: number; py: number; x: number; y: number } | undefined
+  >(undefined);
 
+  const load = (data: NonNullable<typeof layout.data>) => {
+    setEls(
+      data.elements.map((e) => ({
+        ...e,
+        kind: e.kind as Kind,
+        floor: e.floor ?? "1F",
+        rotation: e.rotation ?? 0,
+        key: ++seq,
+      })),
+    );
+    setFloors(data.floors.map((f) => ({ code: f.code, name: f.name ?? null })));
+    setLevel((l) =>
+      data.floors.some((f) => f.code === l)
+        ? l
+        : (data.floors[0]?.code ?? "1F"),
+    );
+    setVersion(data.version);
+    setDirty(false);
+  };
   useEffect(() => {
-    if (!layout.data) return
-    setEls(layout.data.elements.map((e) => ({ ...e, kind: e.kind as Kind, key: ++seq })))
-    setVersion(layout.data.version)
-    setDirty(false)
-  }, [layout.data])
+    if (layout.data) load(layout.data);
+  }, [layout.data]);
 
-  const cols = layout.data?.cols ?? 40
-  const rows = layout.data?.rows ?? 24
-  const cur = els.find((e) => e.key === selected)
+  const cols = layout.data?.cols ?? 40;
+  const rows = layout.data?.rows ?? 24;
+  const cur = els.find((e) => e.key === selected);
   const update = (key: number, patch: Partial<El>) => {
     setEls((list) =>
       list.map((e) => {
-        if (e.key !== key) return e
-        const n = { ...e, ...patch }
-        n.w = clamp(n.w, 1, cols)
-        n.h = clamp(n.h, 1, rows)
-        n.x = clamp(n.x, 0, cols - n.w)
-        n.y = clamp(n.y, 0, rows - n.h)
-        return n
-      })
-    )
-    setDirty(true)
-  }
+        if (e.key !== key) return e;
+        const n = { ...e, ...patch };
+        n.w = clamp(n.w, 1, cols);
+        n.h = clamp(n.h, 1, rows);
+        n.x = clamp(n.x, 0, cols - n.w);
+        n.y = clamp(n.y, 0, rows - n.h);
+        return n;
+      }),
+    );
+    setDirty(true);
+  };
   const add = (kind: Kind, ref_id?: string) => {
-    const [w, h] = DEFAULT_SIZE[kind]
-    const el: El = { key: ++seq, kind, ref_id: ref_id ?? null, label: kind === 'DOOR' ? '门' : kind === 'LABEL' ? '文字' : null, x: 0, y: 0, w, h }
-    setEls((l) => [...l, el])
-    setSelected(el.key)
-    setDirty(true)
-  }
+    const [w, h] = DEFAULT_SIZE[kind];
+    const el: El = {
+      key: ++seq,
+      kind,
+      ref_id: ref_id ?? null,
+      label: DEFAULT_LABEL[kind] ?? null,
+      x: 0,
+      y: 0,
+      w,
+      h,
+      floor: level,
+      rotation: 0,
+      shape: kind === "TABLE" ? "RECT" : null,
+    };
+    setEls((l) => [...l, el]);
+    setSelected(el.key);
+    setDirty(true);
+  };
   const remove = (key: number) => {
-    setEls((l) => l.filter((e) => e.key !== key))
-    setSelected(undefined)
-    setDirty(true)
-  }
+    setEls((l) => l.filter((e) => e.key !== key));
+    setSelected(undefined);
+    setDirty(true);
+  };
 
-  const placed = new Set(els.map((e) => e.ref_id).filter(Boolean))
-  const tableName = new Map(tables.map((t) => [t.id, t.short_code]))
-  const shelfName = new Map(shelves.map((s) => [s.id, s.name || s.code]))
-  const text = (e: El) => (e.kind === 'TABLE' ? tableName.get(e.ref_id ?? '') : e.kind === 'SHELF' ? shelfName.get(e.ref_id ?? '') : e.label) ?? ''
+  // 楼层：加一层（编号自动取下一个 nF）、改名、左右调顺序、删空楼层
+  const addFloor = () => {
+    let n = floors.length + 1;
+    while (floors.some((f) => f.code === `${n}F`)) n++;
+    const code = `${n}F`;
+    setFloors((f) => [...f, { code, name: null }]);
+    setLevel(code);
+    setDirty(true);
+  };
+  const floorIndex = floors.findIndex((f) => f.code === level);
+  const moveFloor = (d: -1 | 1) => {
+    const j = floorIndex + d;
+    if (floorIndex < 0 || j < 0 || j >= floors.length) return;
+    const next = [...floors];
+    [next[floorIndex], next[j]] = [next[j], next[floorIndex]];
+    setFloors(next);
+    setDirty(true);
+  };
+  const renameFloor = (name: string) => {
+    setFloors((f) =>
+      f.map((x) => (x.code === level ? { ...x, name: name || null } : x)),
+    );
+    setDirty(true);
+  };
+  const removeFloor = () => {
+    setFloors((f) => f.filter((x) => x.code !== level));
+    setLevel(floors.find((f) => f.code !== level)?.code ?? "1F");
+    setDirty(true);
+  };
+  const onLevel = els.filter((e) => e.floor === level);
+
+  const placed = new Set(els.map((e) => e.ref_id).filter(Boolean));
+  const tableName = new Map(tables.map((t) => [t.id, t.short_code]));
+  const shelfName = new Map(shelves.map((s) => [s.id, s.name || s.code]));
+  const text = (e: El) =>
+    (e.kind === "TABLE"
+      ? tableName.get(e.ref_id ?? "")
+      : e.kind === "SHELF"
+        ? shelfName.get(e.ref_id ?? "")
+        : e.label) ?? "";
 
   const onDown = (e: React.PointerEvent, el: El) => {
-    e.preventDefault()
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    drag.current = { key: el.key, px: e.clientX, py: e.clientY, x: el.x, y: el.y }
-    setSelected(el.key)
-  }
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = {
+      key: el.key,
+      px: e.clientX,
+      py: e.clientY,
+      x: el.x,
+      y: el.y,
+    };
+    setSelected(el.key);
+  };
   const onMove = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    const x = d.x + Math.round((e.clientX - d.px) / CELL)
-    const y = d.y + Math.round((e.clientY - d.py) / CELL)
-    const el = els.find((i) => i.key === d.key)
-    if (el && (el.x !== x || el.y !== y)) update(d.key, { x, y })
-  }
+    const d = drag.current;
+    if (!d) return;
+    const x = d.x + Math.round((e.clientX - d.px) / CELL);
+    const y = d.y + Math.round((e.clientY - d.py) / CELL);
+    const el = els.find((i) => i.key === d.key);
+    if (el && (el.x !== x || el.y !== y)) update(d.key, { x, y });
+  };
   const onUp = () => {
-    drag.current = undefined
-  }
+    drag.current = undefined;
+  };
 
   const save = async () => {
-    setSaving(true)
+    setSaving(true);
     try {
       const out = await unwrap(
-        api.PUT('/api/v1/str/layout', {
-          body: { version, elements: els.map(({ kind, ref_id, label, x, y, w, h }) => ({ kind, ref_id: ref_id || null, label: label || null, x, y, w, h })) }
-        })
-      )
-      qc.setQueryData(['layout'], out)
-      qc.invalidateQueries({ queryKey: ['floor'] })
-      MessagePlugin.success('地图已保存')
+        api.PUT("/api/v1/str/layout", {
+          body: {
+            version,
+            floors: floors.map((f) => ({ code: f.code, name: f.name || null })),
+            elements: els.map(
+              ({
+                kind,
+                ref_id,
+                label,
+                x,
+                y,
+                w,
+                h,
+                floor,
+                shape,
+                rotation,
+              }) => ({
+                kind,
+                ref_id: ref_id || null,
+                label: label || null,
+                x,
+                y,
+                w,
+                h,
+                floor,
+                shape:
+                  kind === "TABLE"
+                    ? ((shape as "RECT" | "ROUND" | null) ?? "RECT")
+                    : null,
+                rotation,
+              }),
+            ),
+          },
+        }),
+      );
+      qc.setQueryData(["layout"], out);
+      qc.invalidateQueries({ queryKey: ["floor"] });
+      MessagePlugin.success("地图已保存");
     } catch (e) {
-      MessagePlugin.error(e instanceof ApiError && e.status === 409 ? '地图已被别人修改，请点「放弃修改」后重新编辑' : errorText(e))
+      MessagePlugin.error(
+        e instanceof ApiError && e.status === 409
+          ? "地图已被别人修改，请点「放弃修改」后重新编辑"
+          : errorText(e),
+      );
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   return (
-    <Space align='start' style={{ width: '100%' }}>
-      <Space direction='vertical' style={{ width: 180 }}>
+    <Space align="start" style={{ width: "100%" }}>
+      <Space direction="vertical" style={{ width: 180 }}>
         <Typography.Text strong>添加</Typography.Text>
         <Select
-          placeholder='桌位（未摆放的）'
+          placeholder="桌位（未摆放的）"
           value={undefined}
-          options={tables.filter((t) => !placed.has(t.id)).map((t) => ({ label: `${t.code}${t.name ? ` ${t.name}` : ''}`, value: t.id }))}
-          onChange={(v) => add('TABLE', String(v))}
+          options={tables
+            .filter((t) => !placed.has(t.id))
+            .map((t) => ({
+              label: `${t.code}${t.name ? ` ${t.name}` : ""}`,
+              value: t.id,
+            }))}
+          onChange={(v) => add("TABLE", String(v))}
         />
         <Select
-          placeholder='货架（未摆放的）'
+          placeholder="货架（未摆放的）"
           value={undefined}
-          options={shelves.filter((s) => !s.parent_id && !placed.has(s.id)).map((s) => ({ label: s.name || s.code, value: s.id }))}
-          onChange={(v) => add('SHELF', String(v))}
+          options={shelves
+            .filter((s) => !s.parent_id && !placed.has(s.id))
+            .map((s) => ({ label: s.name || s.code, value: s.id }))}
+          onChange={(v) => add("SHELF", String(v))}
         />
-        <Space>
-          {(['WALL', 'DOOR', 'LABEL'] as Kind[]).map((k) => (
-            <Button key={k} size='small' variant='outline' onClick={() => add(k)}>
+        <Space breakLine size={4}>
+          {(
+            [
+              "ROOM",
+              "WALL",
+              "WINDOW",
+              "DOOR",
+              "STAIRS",
+              "DESK",
+              "PLANT",
+              "LABEL",
+            ] as Kind[]
+          ).map((k) => (
+            <Button
+              key={k}
+              size="small"
+              variant="outline"
+              onClick={() => add(k)}
+            >
               {KIND_TEXT[k]}
             </Button>
           ))}
         </Space>
-        <Typography.Text theme='secondary'>拖动元素移动；选中后在右侧改大小。没摆到地图上的桌位，顾客首页会在地图下方按列表显示。</Typography.Text>
+        <Typography.Text theme="secondary">
+          拖动元素移动；选中后在右侧改大小。没摆到地图上的桌位，顾客首页会在地图下方按列表显示。
+        </Typography.Text>
       </Space>
 
-      <div
-        style={{
-          position: 'relative',
-          width: cols * CELL,
-          height: rows * CELL,
-          border: '1px solid #ddd',
-          backgroundColor: '#fafafa',
-          backgroundImage: 'linear-gradient(#eee 1px, transparent 1px), linear-gradient(90deg, #eee 1px, transparent 1px)',
-          backgroundSize: `${CELL}px ${CELL}px`,
-          touchAction: 'none'
-        }}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerDown={(e) => e.target === e.currentTarget && setSelected(undefined)}
-      >
-        {els.map((el) => (
-          <Cell
-            key={el.key}
-            el={el}
-            cell={CELL}
-            data-testid={`layout-el-${el.kind}`}
-            style={{ ...elementStyle(el.kind), cursor: 'move', outline: el.key === selected ? '2px solid #e37318' : undefined, opacity: 0.95 }}
-            onPointerDown={(e) => onDown(e, el)}
+      <Space direction="vertical" size={8}>
+        <Space align="center">
+          <FloorTabs
+            floors={floors.length > 1 ? floors : []}
+            value={level}
+            onChange={setLevel}
+          />
+          <Button
+            size="small"
+            variant="outline"
+            disabled={floors.length >= MAX_FLOORS}
+            onClick={addFloor}
           >
-            {text(el)}
-          </Cell>
-        ))}
-      </div>
+            加一层
+          </Button>
+          <Input
+            size="small"
+            style={{ width: 120 }}
+            maxlength={16}
+            placeholder={`${level} 的名称`}
+            value={floors[floorIndex]?.name ?? ""}
+            onChange={(v) => renameFloor(String(v))}
+          />
+          <Button
+            size="small"
+            variant="text"
+            disabled={floorIndex <= 0}
+            onClick={() => moveFloor(-1)}
+          >
+            ←
+          </Button>
+          <Button
+            size="small"
+            variant="text"
+            disabled={floorIndex < 0 || floorIndex >= floors.length - 1}
+            onClick={() => moveFloor(1)}
+          >
+            →
+          </Button>
+          <Popconfirm content={`删除 ${level}？`} onConfirm={removeFloor}>
+            <Button
+              size="small"
+              theme="danger"
+              variant="text"
+              disabled={floors.length < 2 || onLevel.length > 0}
+              title="楼层上还有元素时不能删"
+            >
+              删除本层
+            </Button>
+          </Popconfirm>
+        </Space>
+        <div
+          style={{
+            position: "relative",
+            width: cols * CELL,
+            height: rows * CELL,
+            border: "1px solid var(--color-border)",
+            backgroundColor: "var(--color-bg-page)",
+            backgroundImage:
+              "linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px)",
+            backgroundSize: `${CELL}px ${CELL}px`,
+            touchAction: "none",
+          }}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerDown={(e) =>
+            e.target === e.currentTarget && setSelected(undefined)
+          }
+        >
+          {byLayer(onLevel).map((el) => (
+            <Cell
+              key={el.key}
+              el={el}
+              cell={CELL}
+              data-testid={`layout-el-${el.kind}`}
+              style={{
+                ...elementStyle(el.kind),
+                cursor: "move",
+                outline:
+                  el.key === selected
+                    ? "2px solid var(--color-warning)"
+                    : undefined,
+                opacity: 0.95,
+              }}
+              onPointerDown={(e) => onDown(e, el)}
+            >
+              {text(el)}
+            </Cell>
+          ))}
+        </div>
+      </Space>
 
-      <Space direction='vertical' style={{ width: 200 }}>
-        <Typography.Text strong>{cur ? `${KIND_TEXT[cur.kind]} ${text(cur)}` : '未选中'}</Typography.Text>
+      <Space direction="vertical" style={{ width: 200 }}>
+        <Typography.Text strong>
+          {cur ? `${KIND_TEXT[cur.kind]} ${text(cur)}` : "未选中"}
+        </Typography.Text>
         {cur && (
           <>
-            {(['x', 'y', 'w', 'h'] as const).map((k) => (
-              <Space key={k} align='center'>
-                <span style={{ width: 40, display: 'inline-block' }}>{{ x: '左', y: '上', w: '宽', h: '高' }[k]}</span>
-                <InputNumber size='small' theme='normal' value={cur[k]} min={k === 'w' || k === 'h' ? 1 : 0} onChange={(v) => update(cur.key, { [k]: Number(v) })} />
+            {(["x", "y", "w", "h"] as const).map((k) => (
+              <Space key={k} align="center">
+                <span style={{ width: 40, display: "inline-block" }}>
+                  {{ x: "左", y: "上", w: "宽", h: "高" }[k]}
+                </span>
+                <InputNumber
+                  size="small"
+                  theme="normal"
+                  value={cur[k]}
+                  min={k === "w" || k === "h" ? 1 : 0}
+                  onChange={(v) => update(cur.key, { [k]: Number(v) })}
+                />
               </Space>
             ))}
-            {(cur.kind === 'WALL' || cur.kind === 'DOOR' || cur.kind === 'LABEL') && (
-              <Input size='small' maxlength={16} placeholder='文字（可空）' value={cur.label ?? ''} onChange={(v) => update(cur.key, { label: String(v) })} />
+            {LABELED.includes(cur.kind) && (
+              <Input
+                size="small"
+                maxlength={16}
+                placeholder={
+                  cur.kind === "ROOM"
+                    ? "区域名称（必填）"
+                    : cur.kind === "STAIRS"
+                      ? '去向，如"上二楼"'
+                      : "文字（可空）"
+                }
+                value={cur.label ?? ""}
+                onChange={(v) => update(cur.key, { label: String(v) })}
+              />
             )}
-            <Button size='small' theme='danger' variant='outline' onClick={() => remove(cur.key)}>
+            {cur.kind === "TABLE" && (
+              <Select
+                size="small"
+                value={cur.shape ?? "RECT"}
+                options={[
+                  { label: "方桌 / 长桌", value: "RECT" },
+                  { label: "圆桌", value: "ROUND" },
+                ]}
+                onChange={(v) => update(cur.key, { shape: String(v) })}
+              />
+            )}
+            <Select
+              size="small"
+              prefixIcon={<span style={{ paddingLeft: 4 }}>旋转</span>}
+              value={cur.rotation}
+              options={ROTATIONS.map((d) => ({ label: `${d}°`, value: d }))}
+              onChange={(v) => update(cur.key, { rotation: Number(v) })}
+            />
+            {floors.length > 1 && (
+              <Select
+                size="small"
+                prefixIcon={<span style={{ paddingLeft: 4 }}>楼层</span>}
+                value={cur.floor}
+                options={floors.map((f) => ({
+                  label: f.name ? `${f.code} ${f.name}` : f.code,
+                  value: f.code,
+                }))}
+                onChange={(v) => {
+                  update(cur.key, { floor: String(v) });
+                  setLevel(String(v));
+                }}
+              />
+            )}
+            <Button
+              size="small"
+              theme="danger"
+              variant="outline"
+              onClick={() => remove(cur.key)}
+            >
               删除
             </Button>
           </>
@@ -185,15 +525,19 @@ export function LayoutEditor() {
           <Button loading={saving} disabled={!dirty} onClick={save}>
             保存地图
           </Button>
-          <Button variant='outline' disabled={!dirty} onClick={() => layout.refetch().then((r) => r.data && (setEls(r.data.elements.map((e) => ({ ...e, kind: e.kind as Kind, key: ++seq }))), setVersion(r.data.version), setDirty(false)))}>
+          <Button
+            variant="outline"
+            disabled={!dirty}
+            onClick={() => layout.refetch().then((r) => r.data && load(r.data))}
+          >
             放弃修改
           </Button>
         </Space>
-        <Typography.Text theme='secondary'>
-          {els.length} 个元素 · 版本 {version}
-          {dirty ? ' · 未保存' : ''}
+        <Typography.Text theme="secondary">
+          {floors.length} 层 · {els.length} 个元素 · 版本 {version}
+          {dirty ? " · 未保存" : ""}
         </Typography.Text>
       </Space>
     </Space>
-  )
+  );
 }

@@ -25,7 +25,7 @@ from app.ops import service as ops
 from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
-from app.str.schemas import LayoutElementIn, LayoutIn, ShelfIn, TableIn, TableTypeIn
+from app.str.schemas import LayoutElementIn, LayoutFloorIn, LayoutIn, ShelfIn, TableIn, TableTypeIn
 from app.txn import service as txn
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import CatalogProductIn, CategoryIn, PricingVersionIn, PublishIn, VoucherTypeIn
@@ -112,46 +112,66 @@ async def seed_str(session: AsyncSession) -> list[str]:
                 )
                 created.append(f"shelf:{code}")
 
-    # 演示地图（S10b）：只在从没保存过地图时写入
+    # 演示地图（S10b；S14b 起两层）：只在从没保存过地图时写入
     if (await store.get_layout(session)).version == 0:
         ids = {t.code: t.id for t in await store.list_tables(session)}
+
+        def el(kind: str, x: int, y: int, w: int, h: int, **kw: object) -> LayoutElementIn:
+            return LayoutElementIn(kind=kind, x=x, y=y, w=w, h=h, **kw)  # type: ignore[arg-type]
+
+        def shell(floor: str) -> list[LayoutElementIn]:
+            return [
+                el("WALL", 0, 0, 40, 1, floor=floor),
+                el("WALL", 0, 23, 40, 1, floor=floor),
+                el("WALL", 0, 1, 1, 22, floor=floor),
+                el("WALL", 39, 1, 1, 22, floor=floor),
+                el("WINDOW", 4, 0, 10, 1, floor=floor),
+                el("WINDOW", 18, 0, 8, 1, floor=floor),
+            ]
+
+        # 一楼：大厅、前台、货架、楼梯口
         els = [
-            LayoutElementIn(kind="WALL", x=0, y=0, w=40, h=1),
-            LayoutElementIn(kind="WALL", x=0, y=23, w=40, h=1),
-            LayoutElementIn(kind="WALL", x=0, y=1, w=1, h=22),
-            LayoutElementIn(kind="WALL", x=39, y=1, w=1, h=22),
-            LayoutElementIn(kind="DOOR", label="入口", x=17, y=22, w=6, h=1),
-            LayoutElementIn(kind="LABEL", label="前台", x=26, y=19, w=6, h=2),
+            *shell("1F"),
+            el("DOOR", 17, 23, 6, 1, label="入口"),
+            el("DESK", 26, 19, 7, 2, label="前台"),
+            el("STAIRS", 34, 17, 4, 5, label="上二楼"),
+            el("PLANT", 2, 21, 2, 2),
+            el("PLANT", 23, 2, 2, 2),
         ]
-        for i in range(6):
+        for i in range(4):
             els.append(
-                LayoutElementIn(
-                    kind="TABLE",
-                    ref_id=ids[f"T{i + 1:03d}"],
-                    x=3 + 7 * (i % 3),
-                    y=3 + 6 * (i // 3),
-                    w=5,
-                    h=3,
-                )
+                el("TABLE", 3 + 8 * (i % 2), 3 + 7 * (i // 2), 5, 5, ref_id=ids[f"T{i + 1:03d}"])
             )
         for i in range(2):
-            els.append(
-                LayoutElementIn(
-                    kind="TABLE", ref_id=ids[f"T{i + 7:03d}"], x=3 + 10 * i, y=15, w=8, h=4
-                )
-            )
+            els.append(el("TABLE", 19, 4 + 7 * i, 3, 3, ref_id=ids[f"T{i + 5:03d}"], shape="ROUND"))
         for r in range(4):
             els.append(
-                LayoutElementIn(
-                    kind="SHELF",
+                el(
+                    "SHELF",
+                    27 + 5 * (r % 2),
+                    3 + 7 * (r // 2),
+                    2,
+                    6,
                     ref_id=shelves[f"R{r + 1:03d}"].id,
-                    x=26 + 5 * (r % 2),
-                    y=3 + 7 * (r // 2),
-                    w=2,
-                    h=6,
                 )
             )
-        await store.save_layout(session, LayoutIn(version=0, elements=els), actor=SEED_ACTOR)
+        # 二楼：包厢 A（隔断围出的区域，按桌计费）、开放区、楼梯口
+        els += [
+            *shell("2F"),
+            el("ROOM", 1, 1, 16, 11, floor="2F", label="包厢 A"),
+            el("WALL", 1, 12, 12, 1, floor="2F"),
+            el("WALL", 17, 1, 1, 12, floor="2F"),
+            el("DOOR", 13, 12, 4, 1, floor="2F", label="门"),
+            el("TABLE", 4, 4, 9, 4, floor="2F", ref_id=ids["T007"]),
+            el("TABLE", 24, 6, 4, 4, floor="2F", ref_id=ids["T008"], shape="ROUND"),
+            el("STAIRS", 34, 17, 4, 5, floor="2F", label="下一楼"),
+            el("PLANT", 20, 20, 2, 2, floor="2F"),
+            el("LABEL", 20, 14, 10, 1, floor="2F", label="开放区"),
+        ]
+        floors = [LayoutFloorIn(code="1F", name="一楼"), LayoutFloorIn(code="2F", name="二楼")]
+        await store.save_layout(
+            session, LayoutIn(version=0, floors=floors, elements=els), actor=SEED_ACTOR
+        )
         created.append("layout")
     return created
 

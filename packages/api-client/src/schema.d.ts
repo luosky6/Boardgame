@@ -6939,6 +6939,16 @@ export interface components {
             /** Key */
             key: string;
         };
+        /**
+         * FloorLevel
+         * @description 地图的一层楼（S14b），按顺序排列。
+         */
+        FloorLevel: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+        };
         /** FloorOut */
         FloorOut: {
             /** Cols */
@@ -6947,6 +6957,8 @@ export interface components {
             elements: {
                 [key: string]: unknown;
             }[];
+            /** Floors */
+            floors: components["schemas"]["FloorLevel"][];
             /** Free */
             free: number;
             /** Rows */
@@ -7449,17 +7461,29 @@ export interface components {
         };
         /** LayoutElementIn */
         LayoutElementIn: {
+            /**
+             * Floor
+             * @default 1F
+             */
+            floor: string;
             /** H */
             h: number;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL";
+            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL" | "ROOM" | "STAIRS" | "PLANT" | "DESK" | "WINDOW";
             /** Label */
             label?: string | null;
             /** Ref Id */
             ref_id?: string | null;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+            /** Shape */
+            shape?: ("RECT" | "ROUND") | null;
             /** W */
             w: number;
             /** X */
@@ -7469,6 +7493,11 @@ export interface components {
         };
         /** LayoutElementOut */
         LayoutElementOut: {
+            /**
+             * Floor
+             * @default 1F
+             */
+            floor: string;
             /** H */
             h: number;
             /**
@@ -7480,11 +7509,18 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL";
+            kind: "TABLE" | "SHELF" | "WALL" | "DOOR" | "LABEL" | "ROOM" | "STAIRS" | "PLANT" | "DESK" | "WINDOW";
             /** Label */
             label?: string | null;
             /** Ref Id */
             ref_id?: string | null;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+            /** Shape */
+            shape?: ("RECT" | "ROUND") | null;
             /** W */
             w: number;
             /** X */
@@ -7492,10 +7528,29 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * LayoutFloorIn
+         * @description 一层楼（S14b）：编号如 1F、2F，名称如"一楼"。
+         */
+        LayoutFloorIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
+        };
+        /** LayoutFloorOut */
+        LayoutFloorOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
+        };
         /** LayoutIn */
         LayoutIn: {
             /** Elements */
             elements: components["schemas"]["LayoutElementIn"][];
+            /** Floors */
+            floors?: components["schemas"]["LayoutFloorIn"][];
             /** Version */
             version: number;
         };
@@ -7511,6 +7566,8 @@ export interface components {
             cols: number;
             /** Elements */
             elements: components["schemas"]["LayoutElementOut"][];
+            /** Floors */
+            floors: components["schemas"]["LayoutFloorOut"][];
             /**
              * Rows
              * @default 24

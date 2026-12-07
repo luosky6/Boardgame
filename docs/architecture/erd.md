@@ -44,7 +44,8 @@
 | `store_table` | store_id, code(T001), name, short_name(简称，可空，如 T1；用作访客编号前缀，2026-12-06 加入), capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 唯一 (store_id, short_name) WHERE short_name 不为空；桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
 | `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
 | `shelf_zone` | store_id, code(R001 / R001-L02), parent_id, name | 层级：货架 → 层 |
-| `layout_element` | store_id, kind(TABLE/SHELF/WALL/DOOR/LABEL), ref_id(桌位或货架 ID，TABLE/SHELF 必填，其他必须为空), label(≤16), x, y, w, h（整数格） | 二维地图（S10b）：画布 40 × 24 格，元素必须在画布内；部分唯一 (store_id, ref_id) WHERE ref_id 不为空；整张图替换保存，`store.layout_version` 校验并发 |
+| `layout_floor` | store_id, code(1F / 2F，≤8 位大写字母数字和 -), name(≤16，可空), sort | 地图楼层（S14b）：唯一 (store_id, code)；每店 1~5 层；和元素一起整张替换保存 |
+| `layout_element` | store_id, floor(楼层编号，默认 1F), kind(TABLE/SHELF/WALL/DOOR/LABEL/ROOM/STAIRS/PLANT/DESK/WINDOW), ref_id(桌位或货架 ID，TABLE/SHELF 必填，其他必须为空), label(≤16；ROOM 必填), x, y, w, h（整数格）, shape(只有桌位：RECT/ROUND), rotation(0~345，15 的倍数) | 二维地图（S10b；S14b 分楼层）：每层画布 40 × 24 格，元素必须在画布内（按未旋转的矩形算）；部分唯一 (store_id, ref_id) WHERE ref_id 不为空（同一张桌整张图只摆一次）；整张图替换保存，`store.layout_version` 校验并发 |
 
 ## 3. SES 营业会话
 

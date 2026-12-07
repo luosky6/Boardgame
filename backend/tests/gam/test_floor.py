@@ -58,6 +58,13 @@ async def test_floor_states(monkeypatch):  # type: ignore[no-untyped-def]
     assert games["T001"] == ["卡坦岛"] and games["T004"] == []
     assert (body["free"], body["total"]) == (0, 3)
     assert len(body["elements"]) == 1 and body["cols"] == 40
+    # S14b-AC-04：带楼层；元素带楼层、形状、旋转
+    assert body["floors"] == [{"code": "1F", "name": "一楼"}]
+    assert {k: body["elements"][0][k] for k in ("floor", "rotation")} == {
+        "floor": "1F",
+        "rotation": 0,
+    }
+    assert "shape" in body["elements"][0]
     assert body["store"]["name"] == "测试店"
     # 不含人
     text = r.text

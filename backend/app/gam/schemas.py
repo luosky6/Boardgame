@@ -430,6 +430,13 @@ class FloorTable(BaseModel):
     games: list[str]
 
 
+class FloorLevel(BaseModel):
+    """地图的一层楼（S14b），按顺序排列。"""
+
+    code: str
+    name: str | None
+
+
 class FloorOut(BaseModel):
     store: FloorStore
     free: int
@@ -437,7 +444,8 @@ class FloorOut(BaseModel):
     tables: list[FloorTable]
     cols: int
     rows: int
-    elements: list[dict[str, object]]  # 同 STR 地图元素
+    floors: list[FloorLevel]
+    elements: list[dict[str, object]]  # 同 STR 地图元素（S14b 起带 floor、shape、rotation）
 
 
 # ---------- 想玩清单（S10b，GAM-12） ----------

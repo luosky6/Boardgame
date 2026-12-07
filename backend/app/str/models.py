@@ -130,17 +130,46 @@ class TableTag(Base):
     revoked_at: Mapped[datetime | None]
 
 
-LAYOUT_KINDS = ("TABLE", "SHELF", "WALL", "DOOR", "LABEL")
+LAYOUT_KINDS = (
+    "TABLE",
+    "SHELF",
+    "WALL",
+    "DOOR",
+    "LABEL",
+    "ROOM",
+    "STAIRS",
+    "PLANT",
+    "DESK",
+    "WINDOW",
+)
+TABLE_SHAPES = ("RECT", "ROUND")
+
+
+class LayoutFloor(Base):
+    """地图的一层楼（S14b）。和元素一起整张图替换保存。"""
+
+    __tablename__ = "layout_floor"
+    __table_args__ = (UniqueConstraint("store_id", "code"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.store.id"))
+    code: Mapped[str] = mapped_column(String(8))
+    name: Mapped[str | None] = mapped_column(String(16))
+    sort: Mapped[int] = mapped_column(server_default="0")
 
 
 class LayoutElement(Base):
-    """门店二维地图上的一个矩形（网格坐标，STR-05）。整张图替换保存。"""
+    """门店二维地图上的一个矩形（网格坐标，STR-05；S14b 起分楼层、桌形、旋转）。整张图替换保存。"""
 
     __tablename__ = "layout_element"
     __table_args__ = (
         CheckConstraint("kind IN (" + ", ".join(f"'{k}'" for k in LAYOUT_KINDS) + ")", name="kind"),
         CheckConstraint("x >= 0 AND y >= 0 AND w >= 1 AND h >= 1", name="geometry"),
         CheckConstraint("(kind IN ('TABLE', 'SHELF')) = (ref_id IS NOT NULL)", name="ref_by_kind"),
+        CheckConstraint(
+            "shape IS NULL OR (kind = 'TABLE' AND shape IN ('RECT', 'ROUND'))", name="shape"
+        ),
+        CheckConstraint("rotation >= 0 AND rotation < 360 AND rotation % 15 = 0", name="rotation"),
         Index(
             "uq_layout_element_ref",
             "store_id",
@@ -160,3 +189,6 @@ class LayoutElement(Base):
     y: Mapped[int]
     w: Mapped[int]
     h: Mapped[int]
+    floor: Mapped[str] = mapped_column(String(8), server_default="1F")  # 楼层编号（S14b）
+    shape: Mapped[str | None] = mapped_column(String(8))  # 只有桌位：RECT / ROUND
+    rotation: Mapped[int] = mapped_column(server_default="0")  # 0~345，15 的倍数

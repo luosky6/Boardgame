@@ -3,13 +3,14 @@
 import uuid
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict
 from app.plt.models import AuditLog
 from app.str import service
-from app.str.schemas import LayoutElementIn, LayoutIn, ShelfIn
+from app.str.schemas import LayoutElementIn, LayoutFloorIn, LayoutIn, ShelfIn
 from tests.iam.helpers import make_staff
 from tests.plt.helpers import client
 from tests.str.helpers import ACTOR, make_store_with_table
@@ -92,3 +93,99 @@ async def test_api_permissions():
         bad = {"version": 1, "elements": [{**body["elements"][0], "x": 40}]}  # type: ignore[dict-item]
         r = await c.put("/api/v1/str/layout", json=bad, headers={"Idempotency-Key": "k2"})
         assert r.status_code == 422
+
+
+async def test_floors_shapes_rotation_roundtrip():
+    """S14b-AC-02：两层、新元素、圆桌、旋转，读回一致；审计记楼层数。"""
+    _, table = await make_store_with_table()
+    floors = [LayoutFloorIn(code="1F", name="一楼"), LayoutFloorIn(code="2F", name="二楼")]
+    els = [
+        _el("ROOM", label="包厢 A", floor="2F", w=10, h=8),
+        _el("TABLE", ref_id=table.id, floor="2F", x=2, y=2, shape="ROUND", rotation=45),
+        _el("STAIRS", label="下一楼", floor="2F", x=20),
+        _el("STAIRS", label="上二楼", x=20),
+        _el("PLANT", x=30),
+        _el("DESK", label="前台", x=30, y=10, w=6, h=2, rotation=90),
+        _el("WINDOW", x=5, w=8, h=1),
+    ]
+    async with UnitOfWork() as s:
+        out = await service.save_layout(
+            s, LayoutIn(version=0, floors=floors, elements=els), actor=ACTOR
+        )
+    assert out.version == 1
+    assert [(f.code, f.name) for f in out.floors] == [("1F", "一楼"), ("2F", "二楼")]
+    async with UnitOfWork() as s:
+        got = await service.get_layout(s)
+    key = lambda e: (e.floor, e.kind, e.x, e.y)  # noqa: E731
+    want = sorted(
+        [
+            (
+                e.floor,
+                e.kind,
+                e.label,
+                e.x,
+                e.y,
+                e.w,
+                e.h,
+                e.shape if e.kind == "TABLE" else None,
+                e.rotation,
+            )
+            for e in els
+        ]
+    )
+    have = sorted(
+        [
+            (e.floor, e.kind, e.label, e.x, e.y, e.w, e.h, e.shape, e.rotation)
+            for e in sorted(got.elements, key=key)
+        ]
+    )
+    assert have == want
+    # 楼层顺序按提交顺序；改顺序再保存
+    async with UnitOfWork() as s:
+        out = await service.save_layout(
+            s, LayoutIn(version=1, floors=list(reversed(floors)), elements=els), actor=ACTOR
+        )
+    assert [f.code for f in out.floors] == ["2F", "1F"]
+    async with UnitOfWork() as s:
+        log = (
+            (await s.execute(select(AuditLog).where(AuditLog.action == "str.layout.save")))
+            .scalars()
+            .all()
+        )
+    assert log[-1].after["floors"] == 2  # type: ignore[index]
+
+
+async def test_table_defaults_to_rect():
+    _, table = await make_store_with_table()
+    out = await _save([_el("TABLE", ref_id=table.id)])
+    assert out.elements[0].shape == "RECT" and out.elements[0].floor == "1F"
+    assert [f.code for f in out.floors] == ["1F"]
+
+
+async def test_rejects_invalid_v2():
+    """S14b-AC-03"""
+    _, table = await make_store_with_table()
+    one = [LayoutFloorIn(code="1F")]
+    cases = [
+        ([LayoutFloorIn(code="1F"), LayoutFloorIn(code="1F")], [], "STR_LAYOUT_FLOOR_DUPLICATE"),
+        (one, [_el("WALL", floor="2F")], "STR_LAYOUT_FLOOR_NOT_FOUND"),
+        (one, [_el("WALL", shape="ROUND")], "STR_LAYOUT_SHAPE_UNEXPECTED"),
+        (one, [_el("TABLE", ref_id=table.id, rotation=20)], "STR_LAYOUT_ROTATION_INVALID"),
+        (one, [_el("ROOM")], "STR_LAYOUT_LABEL_REQUIRED"),
+    ]
+    for floors, els, code in cases:
+        with pytest.raises(AppError) as err:
+            async with UnitOfWork() as s:
+                await service.save_layout(
+                    s, LayoutIn(version=0, floors=floors, elements=els), actor=ACTOR
+                )
+        assert err.value.code == code
+    for n in (0, 6):
+        with pytest.raises(ValidationError):
+            LayoutIn(
+                version=0,
+                floors=[LayoutFloorIn(code=f"{i}F") for i in range(1, n + 1)],
+                elements=[],
+            )
+    with pytest.raises(ValidationError):
+        LayoutFloorIn(code="一楼")

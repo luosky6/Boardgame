@@ -133,16 +133,39 @@ class TablePublic(BaseModel):
 LAYOUT_COLS = 40
 LAYOUT_ROWS = 24
 LAYOUT_MAX_ELEMENTS = 200
+LAYOUT_MAX_FLOORS = 5
+
+FloorCode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Z0-9-]{1,8}$")]
+
+
+class LayoutFloorIn(BaseModel):
+    """一层楼（S14b）：编号如 1F、2F，名称如"一楼"。"""
+
+    code: FloorCode
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
+
+
+class LayoutFloorOut(LayoutFloorIn):
+    model_config = ConfigDict(from_attributes=True)
+
+
+def _default_floors() -> list[LayoutFloorIn]:
+    return [LayoutFloorIn(code="1F", name="一楼")]
 
 
 class LayoutElementIn(BaseModel):
-    kind: Literal["TABLE", "SHELF", "WALL", "DOOR", "LABEL"]
+    kind: Literal[
+        "TABLE", "SHELF", "WALL", "DOOR", "LABEL", "ROOM", "STAIRS", "PLANT", "DESK", "WINDOW"
+    ]
     ref_id: uuid.UUID | None = None
     label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
     x: Annotated[int, Field(ge=0, lt=LAYOUT_COLS)]
     y: Annotated[int, Field(ge=0, lt=LAYOUT_ROWS)]
     w: Annotated[int, Field(ge=1, le=LAYOUT_COLS)]
     h: Annotated[int, Field(ge=1, le=LAYOUT_ROWS)]
+    floor: FloorCode = "1F"
+    shape: Literal["RECT", "ROUND"] | None = None
+    rotation: Annotated[int, Field(ge=0, lt=360)] = 0
 
 
 class LayoutElementOut(LayoutElementIn):
@@ -153,6 +176,9 @@ class LayoutElementOut(LayoutElementIn):
 
 class LayoutIn(BaseModel):
     version: int
+    floors: Annotated[list[LayoutFloorIn], Field(min_length=1, max_length=LAYOUT_MAX_FLOORS)] = (
+        Field(default_factory=_default_floors)
+    )
     elements: Annotated[list[LayoutElementIn], Field(max_length=LAYOUT_MAX_ELEMENTS)]
 
 
@@ -162,4 +188,5 @@ class LayoutOut(BaseModel):
     cols: int = LAYOUT_COLS
     rows: int = LAYOUT_ROWS
     version: int
+    floors: list[LayoutFloorOut]
     elements: list[LayoutElementOut]

@@ -4805,6 +4805,32 @@
         "title": "FactorGroup",
         "type": "object"
       },
+      "FloorLevel": {
+        "description": "地图的一层楼（S14b），按顺序排列。",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "FloorLevel",
+        "type": "object"
+      },
       "FloorOut": {
         "properties": {
           "cols": {
@@ -4817,6 +4843,13 @@
               "type": "object"
             },
             "title": "Elements",
+            "type": "array"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorLevel"
+            },
+            "title": "Floors",
             "type": "array"
           },
           "free": {
@@ -4849,6 +4882,7 @@
           "tables",
           "cols",
           "rows",
+          "floors",
           "elements"
         ],
         "title": "FloorOut",
@@ -6128,6 +6162,12 @@
       },
       "LayoutElementIn": {
         "properties": {
+          "floor": {
+            "default": "1F",
+            "pattern": "^[A-Z0-9-]{1,8}$",
+            "title": "Floor",
+            "type": "string"
+          },
           "h": {
             "maximum": 24.0,
             "minimum": 1.0,
@@ -6140,7 +6180,12 @@
               "SHELF",
               "WALL",
               "DOOR",
-              "LABEL"
+              "LABEL",
+              "ROOM",
+              "STAIRS",
+              "PLANT",
+              "DESK",
+              "WINDOW"
             ],
             "title": "Kind",
             "type": "string"
@@ -6168,6 +6213,28 @@
               }
             ],
             "title": "Ref Id"
+          },
+          "rotation": {
+            "default": 0,
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Rotation",
+            "type": "integer"
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RECT",
+                  "ROUND"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
           },
           "w": {
             "maximum": 40.0,
@@ -6200,6 +6267,12 @@
       },
       "LayoutElementOut": {
         "properties": {
+          "floor": {
+            "default": "1F",
+            "pattern": "^[A-Z0-9-]{1,8}$",
+            "title": "Floor",
+            "type": "string"
+          },
           "h": {
             "maximum": 24.0,
             "minimum": 1.0,
@@ -6217,7 +6290,12 @@
               "SHELF",
               "WALL",
               "DOOR",
-              "LABEL"
+              "LABEL",
+              "ROOM",
+              "STAIRS",
+              "PLANT",
+              "DESK",
+              "WINDOW"
             ],
             "title": "Kind",
             "type": "string"
@@ -6245,6 +6323,28 @@
               }
             ],
             "title": "Ref Id"
+          },
+          "rotation": {
+            "default": 0,
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Rotation",
+            "type": "integer"
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RECT",
+                  "ROUND"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
           },
           "w": {
             "maximum": 40.0,
@@ -6276,6 +6376,59 @@
         "title": "LayoutElementOut",
         "type": "object"
       },
+      "LayoutFloorIn": {
+        "description": "一层楼（S14b）：编号如 1F、2F，名称如\"一楼\"。",
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z0-9-]{1,8}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "LayoutFloorIn",
+        "type": "object"
+      },
+      "LayoutFloorOut": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z0-9-]{1,8}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "LayoutFloorOut",
+        "type": "object"
+      },
       "LayoutIn": {
         "properties": {
           "elements": {
@@ -6284,6 +6437,15 @@
             },
             "maxItems": 200,
             "title": "Elements",
+            "type": "array"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutFloorIn"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Floors",
             "type": "array"
           },
           "version": {
@@ -6313,6 +6475,13 @@
             "title": "Elements",
             "type": "array"
           },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutFloorOut"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
           "rows": {
             "default": 24,
             "title": "Rows",
@@ -6325,6 +6494,7 @@
         },
         "required": [
           "version",
+          "floors",
           "elements"
         ],
         "title": "LayoutOut",

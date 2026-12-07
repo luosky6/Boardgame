@@ -581,6 +581,10 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
   const org = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:smoke-organizer' } })).data.token
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const { day, iso } = tomorrowAt19()
+  // 重复跑时先取消上次留下的、还没成团的拼团（每人同时最多发起 2 个）
+  for (const p of (await api('/api/v1/rsv/me/parties', { token: org })).data) {
+    if (p.status === 'OPEN') await api(`/api/v1/rsv/parties/${p.id}/cancel`, { method: 'POST', token: org, body: {} })
+  }
   const made = await api('/api/v1/rsv/parties', {
     method: 'POST',
     token: org,
@@ -598,6 +602,9 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
   const card = c.page.locator('.card', { hasText: `${day.slice(5)} 19:00~21:30` })
   await card.first().click(TIMEOUT)
   await c.page.getByText('冒烟拼团').first().waitFor(TIMEOUT)
+  // 重复跑时同一时段会有之前的拼团，直接打开这次发起的那个去加入
+  await c.page.goto(`${BASE}/m/#/customer/PartyDetail/index?id=${made.data.id}`)
+  await c.page.reload()
   await c.page.getByText('加入拼团').first().click(TIMEOUT)
   await c.page.getByText('已成团').first().waitFor(TIMEOUT)
   assert.deepEqual(c.errors, [])
@@ -854,6 +861,24 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   await admin.page.getByText('地图编辑器', { exact: true }).click(TIMEOUT)
   await admin.page.getByText('保存地图').first().waitFor(TIMEOUT)
   await admin.page.getByText(/个元素 · 版本 \d+/).first().waitFor(TIMEOUT)
+  // S14b-AC-05：加一层、保存、刷新后还在；再删掉这层恢复原样
+  const before = (await api('/api/v1/str/layout')).data.floors.map((f) => f.code)
+  let n = before.length + 1
+  while (before.includes(`${n}F`)) n++
+  const added = `${n}F`
+  await admin.page.getByText('加一层').click(TIMEOUT)
+  await admin.page.getByPlaceholder(`${added} 的名称`).fill('冒烟层')
+  await admin.page.getByText('保存地图').click(TIMEOUT)
+  await admin.page.getByText('地图已保存').first().waitFor(TIMEOUT)
+  assert.deepEqual((await api('/api/v1/gam/floor')).data.floors.map((f) => f.code), [...before, added])
+  await admin.page.reload()
+  await admin.page.getByText('地图编辑器', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText(`${added} 冒烟层`).click(TIMEOUT)
+  await admin.page.getByText('删除本层').click(TIMEOUT)
+  await admin.page.locator('.t-popconfirm').getByText('确定').click(TIMEOUT)
+  await admin.page.getByText('保存地图').click(TIMEOUT)
+  await admin.page.getByText('地图已保存').first().waitFor(TIMEOUT)
+  assert.deepEqual((await api('/api/v1/str/layout')).data.floors.map((f) => f.code), before)
   await admin.page.goto(`${BASE}/admin/audit`)
   await admin.page.getByText('M-12 审计').first().waitFor(TIMEOUT)
   const res = admin.page.waitForResponse((r) => r.url().includes('/api/v1/plt/audit/export'), TIMEOUT)

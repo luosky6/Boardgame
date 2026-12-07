@@ -1,9 +1,13 @@
+.floor-map__floors {
+  margin-bottom: var(--space-2);
+}
+
 .floor-map {
   position: relative;
   width: 100%;
-  background: #fafafa;
+  background: var(--color-bg-page);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -22,15 +26,48 @@
 }
 
 .floor-map__el--WALL {
-  background: #8c8c8c;
-  color: #fff;
+  background: var(--color-text-secondary);
+  color: var(--color-bg-card);
+  border-radius: 0;
+}
+
+.floor-map__el--WINDOW {
+  background: var(--color-brand-light);
+  border: 1px solid var(--color-brand);
   border-radius: 0;
 }
 
 .floor-map__el--DOOR {
-  background: #fff;
-  border: 1px dashed #8c8c8c;
+  background: var(--color-bg-card);
+  border: 1px dashed var(--color-text-secondary);
   color: var(--color-text-secondary);
+}
+
+/* 区域（包厢、开放区）：浅底虚线框，名字在左上 */
+.floor-map__el--ROOM {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 4px;
+  background: var(--color-neutral-light);
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.floor-map__el--DESK {
+  background: var(--color-text-primary);
+  color: var(--color-bg-card);
+}
+
+.floor-map__el--PLANT {
+  background: var(--color-success-light);
+  border: 1px solid var(--color-success);
+  border-radius: 50%;
+}
+
+.floor-map__el--STAIRS {
+  background: repeating-linear-gradient(0deg, var(--color-neutral-light) 0 6px, var(--color-border) 6px 8px);
+  border: 1px solid var(--color-text-placeholder);
+  color: var(--color-text-primary);
 }
 
 .floor-map__el--LABEL {
@@ -38,32 +75,36 @@
 }
 
 .floor-map__el--SHELF {
-  background: #f0e6d2;
-  border: 1px solid #d9c7a3;
-  color: #7a5c2e;
+  background: var(--color-warning-light);
+  border: 1px solid var(--color-table-reserved);
+  color: var(--color-warning);
 }
 
 .floor-map__el--FREE {
-  background: #fff;
+  background: var(--color-bg-card);
   border: 2px solid var(--color-table-available);
   color: var(--color-table-available);
 }
 
 .floor-map__el--BUSY {
   background: var(--color-table-occupied);
-  color: #fff;
+  color: var(--color-bg-card);
 }
 
 .floor-map__el--HELD {
-  background: #fff;
+  background: var(--color-bg-card);
   border: 2px dashed var(--color-warning);
   color: var(--color-warning);
 }
 
 .floor-map__el--OFF {
-  background: #f0f0f0;
+  background: var(--color-neutral-light);
   border: 1px solid var(--color-table-maintenance);
   color: var(--color-table-maintenance);
+}
+
+.floor-map__el--round {
+  border-radius: 50%;
 }
 
 .floor-map__code {

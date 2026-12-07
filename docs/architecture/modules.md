@@ -59,7 +59,7 @@ IOT ──► GAM（在桌登记接口）
 | `resolve_table_tag(token)` | 桌位二维码 / NFC → table_id |
 | `get_shelf_zone(zone_id)` | 货架信息 |
 | `business_day(at)` / `day_bounds(first, last)` / `day_resolver()` | 营业日换算；营业日范围的 UTC 时间窗；批量把时刻换成营业日（S5d 报表、对账） |
-| `get_layout()` / `save_layout(LayoutIn, actor)` | S10b：门店地图（公开读，只有几何和桌位 / 货架 ID）；整张图替换保存。GAM 在店状态读它 |
+| `get_layout()` / `save_layout(LayoutIn, actor)` | S10b：门店地图（公开读，只有几何和桌位 / 货架 ID）；整张图替换保存（S14b 起楼层和元素一起）。GAM 在店状态读它 |
 
 ### SES 营业会话
 

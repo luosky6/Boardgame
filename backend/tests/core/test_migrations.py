@@ -3,7 +3,7 @@
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from app.registry import SCHEMAS, metadata
 from tests.conftest import TEST_URL, alembic_config
@@ -67,3 +67,55 @@ def test_audit_log_is_append_only():
         with pytest.raises(DBAPIError, match="只追加"), engine.begin() as conn:
             conn.execute(text(sql))
     engine.dispose()
+
+
+STORE = "00000000-0000-0000-0000-00000000a001"
+ELEMENT = "00000000-0000-0000-0000-00000000a002"
+
+
+def test_layout_floors_upgrade_keeps_existing_map():
+    """S14b-AC-01：0042 把已有门店的元素放到 1F，桌位记为方形，图形和版本不变。"""
+    cfg = alembic_config()
+    command.downgrade(cfg, "0041")
+    engine = _sync_engine()
+    ids = {"s": STORE, "e": ELEMENT}
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO str.store (id, code, name, business_hours, layout_version)"
+                    " VALUES (:s, 'M42', '迁移店', '{}', 3)"
+                ),
+                ids,
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO str.layout_element (id, store_id, kind, label, x, y, w, h)"
+                    " VALUES (:e, :s, 'WALL', '外墙', 1, 2, 3, 4)"
+                ),
+                ids,
+            )
+        command.upgrade(cfg, "head")
+        with engine.begin() as conn:
+            floors = conn.execute(
+                text("SELECT code, name FROM str.layout_floor WHERE store_id = :s"), ids
+            ).all()
+            el = conn.execute(
+                text(
+                    "SELECT floor, shape, rotation, x, y, w, h"
+                    " FROM str.layout_element WHERE id = :e"
+                ),
+                ids,
+            ).one()
+            version = conn.execute(
+                text("SELECT layout_version FROM str.store WHERE id = :s"), ids
+            ).scalar_one()
+            for table in ("layout_element", "layout_floor"):
+                conn.execute(text(f"DELETE FROM str.{table} WHERE store_id = :s"), ids)  # noqa: S608
+            conn.execute(text("DELETE FROM str.store WHERE id = :s"), ids)
+    finally:
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    assert [tuple(f) for f in floors] == [("1F", "一楼")]
+    assert tuple(el) == ("1F", None, 0, 1, 2, 3, 4)
+    assert version == 3

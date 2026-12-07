@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.store import current_store_id
 from app.gam.models import GameCopy, GameEdition, GameTitle, TablePlacement
-from app.gam.schemas import FloorOut, FloorStore, FloorTable
+from app.gam.schemas import FloorLevel, FloorOut, FloorStore, FloorTable
 from app.ses import service as ses_service
 from app.str import service as str_service
 
@@ -70,5 +70,6 @@ async def floor(session: AsyncSession) -> FloorOut:
         tables=out_tables,
         cols=layout.cols,
         rows=layout.rows,
+        floors=[FloorLevel(code=f.code, name=f.name) for f in layout.floors],
         elements=[e.model_dump(mode="json") for e in layout.elements],
     )
