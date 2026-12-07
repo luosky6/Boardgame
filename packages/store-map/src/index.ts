@@ -116,21 +116,56 @@ const rnd = (i: number) => {
   return x - Math.floor(x)
 }
 
-/** 让浮动标签始终正对镜头 */
-export const billboard = (z: number, tilt: boolean) => (tilt ? `translateZ(${z}px) rotateZ(${-RZ}deg) rotateX(${-RX}deg)` : `translateZ(${z}px)`)
+/**
+ * 让浮动标签始终正对镜头。水平转角走 CSS 变量 --m3-bz（房间上设置，等于 −转角），
+ * 拖动旋转时只改房间的变量和变换，面片不用重算。
+ */
+export const billboard = (z: number, tilt: boolean) =>
+  tilt ? `translateZ(${z}px) rotateZ(var(--m3-bz, ${-RZ}deg)) rotateX(${-RX}deg)` : `translateZ(${z}px)`
+
+export type Side = 'N' | 'S' | 'W' | 'E'
+const NORMAL: Record<Side, [number, number]> = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }
+
+/** 一侧的外法线转过 rz 后在屏幕上的方向（y 朝下 = 朝镜头） */
+function sideDir(side: Side, rz: number): [number, number] {
+  const a = (rz * Math.PI) / 180
+  const [nx, ny] = NORMAL[side]
+  return [nx * Math.cos(a) - ny * Math.sin(a), nx * Math.sin(a) + ny * Math.cos(a)]
+}
+
+/** 矮墙所在的半边：以屏幕 13° 方向（默认视角下 S、E 两侧的正中）为中心的半圈 */
+const CUT = (13 * Math.PI) / 180
+
+/**
+ * 某个水平转角下，各侧的立面看不看得见（朝镜头）、外墙画不画矮。
+ * 默认转角时矮墙是 S、E，和定稿一致；转过去以后，转到前面的墙变矮，转到后面的变高，不会挡住屋里。
+ */
+export function sideView(rz: number): { faces: Record<Side, boolean>; low: Record<Side, boolean> } {
+  const faces = {} as Record<Side, boolean>
+  const low = {} as Record<Side, boolean>
+  for (const k of Object.keys(NORMAL) as Side[]) {
+    const [x, y] = sideDir(k, rz)
+    faces[k] = y > 1e-6
+    low[k] = x * Math.cos(CUT) + y * Math.sin(CUT) > 0
+  }
+  return { faces, low }
+}
 
 interface Ctx {
   pieces: Piece[]
   n: number
+  faces: Record<Side, boolean>
 }
 
 const add = (ctx: Ctx, p: Omit<Piece, 'key'>) => ctx.pieces.push({ key: `p${ctx.n++}`, ...p })
 
-/** 立方体：南面、东面（可选西面）和顶面；x、y、w、d 是地面占位，h 是高度 */
-function box(ctx: Ctx, x: number, y: number, w: number, d: number, h: number, top: string, south: string, east: string, west?: string) {
-  add(ctx, { style: { left: px(x), top: px(y + d - h), width: px(w), height: px(h), transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: south } })
-  add(ctx, { style: { left: px(x + w - h), top: px(y), width: px(h), height: px(d), transformOrigin: '100% 50%', transform: 'rotateY(90deg)', background: east } })
-  if (west) add(ctx, { style: { left: px(x), top: px(y), width: px(h), height: px(d), transformOrigin: '0 50%', transform: 'rotateY(-90deg)', background: west } })
+/** 立方体：朝镜头的立面（南北用 ns 色、东西用 ew 色）和顶面；x、y、w、d 是地面占位，h 是高度 */
+function box(ctx: Ctx, x: number, y: number, w: number, d: number, h: number, top: string, ns: string, ew: string) {
+  const f = ctx.faces
+  if (f.S) add(ctx, { style: { left: px(x), top: px(y + d - h), width: px(w), height: px(h), transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: ns } })
+  if (f.N) add(ctx, { style: { left: px(x), top: px(y - h), width: px(w), height: px(h), transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: ns } })
+  if (f.E) add(ctx, { style: { left: px(x + w - h), top: px(y), width: px(h), height: px(d), transformOrigin: '100% 50%', transform: 'rotateY(90deg)', background: ew } })
+  if (f.W) add(ctx, { style: { left: px(x), top: px(y), width: px(h), height: px(d), transformOrigin: '0 50%', transform: 'rotateY(-90deg)', background: ew } })
   add(ctx, { style: { left: px(x), top: px(y), width: px(w), height: px(d), transform: `translateZ(${h}px)`, background: top, borderRadius: '2px' } })
 }
 
@@ -261,7 +296,7 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
 }
 
 /** 外墙在哪一侧：横墙看上下边，竖墙看左右边；不贴边的是室内隔墙 */
-export function wallSide(e: MapElement, cols: number, rows: number): 'N' | 'S' | 'W' | 'E' | '' {
+export function wallSide(e: MapElement, cols: number, rows: number): Side | '' {
   if (e.w >= e.h) return e.y === 0 ? 'N' : e.y + e.h >= rows ? 'S' : ''
   return e.x === 0 ? 'W' : e.x + e.w >= cols ? 'E' : ''
 }
@@ -281,11 +316,14 @@ export interface SceneOptions {
   /** 这是不是最底层（楼梯在底层画台阶，楼上画楼梯口） */
   ground: boolean
   picked?: string
+  /** 水平转角（度），默认 RZ；只决定画哪些立面、哪面墙矮 */
+  rz?: number
 }
 
 /** 一层的面片；elements 是这一层按绘制顺序排好的元素（floorMap.floorElements） */
 export function floorScene(elements: MapElement[], tables: SceneTable[], o: SceneOptions): Piece[] {
-  const ctx: Ctx = { pieces: [], n: 0 }
+  const view = sideView(o.rz ?? RZ)
+  const ctx: Ctx = { pieces: [], n: 0, faces: view.faces }
   const { cell, cols, rows, tilt } = o
   const W = cols * cell
   const H = rows * cell
@@ -321,17 +359,22 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
         break
       case 'WALL': {
         const side = wallSide(e, cols, rows)
-        if (side === 'S' || side === 'E') box(ctx, x, y, w, d, CURB_H, C.wallTop, C.wallS, C.wallE)
+        if (side && view.low[side]) box(ctx, x, y, w, d, CURB_H, C.wallTop, C.wallS, C.wallE)
         else if (side) box(ctx, x, y, w, d, WALL_H, C.wallTop, C.wallS, C.wallE)
         else box(ctx, x, y, w, d, GLASS_H, C.wood, C.glassS, C.glassE)
         break
       }
       case 'WINDOW': {
-        // 只画在北墙、西墙（高墙）上：贴在墙的内侧面
+        // 只画在高墙上：贴在墙的内侧面
         const hw = 14
         const lift = 9
         const side = wallSide(e, cols, rows)
-        if (side === 'N')
+        if (!side || view.low[side]) break
+        if (side === 'S')
+          add(ctx, { style: { left: px(x), top: px(y - hw - lift), width: px(w), height: px(hw), transformOrigin: `50% ${hw + lift}px`, transform: 'rotateX(-90deg) translateZ(-0.6px)', background: 'linear-gradient(180deg,#BFD8F5,#E3EEFB)', border: '2px solid #FFFFFF', boxSizing: 'border-box', borderRadius: '2px' } })
+        else if (side === 'E')
+          add(ctx, { style: { left: px(x - hw - lift), top: px(y), width: px(hw), height: px(d), transformOrigin: `${hw + lift}px 50%`, transform: 'rotateY(90deg) translateZ(0.6px)', background: 'linear-gradient(90deg,#BFD8F5,#E3EEFB)', border: '2px solid #FFFFFF', boxSizing: 'border-box', borderRadius: '2px' } })
+        else if (side === 'N')
           add(ctx, { style: { left: px(x), top: px(y + d - hw - lift), width: px(w), height: px(hw), transformOrigin: `50% ${hw + lift}px`, transform: 'rotateX(-90deg) translateZ(0.6px)', background: 'linear-gradient(180deg,#BFD8F5,#E3EEFB)', border: '2px solid #FFFFFF', boxSizing: 'border-box', borderRadius: '2px' } })
         else if (side === 'W')
           add(ctx, { style: { left: px(x + w - hw - lift), top: px(y), width: px(hw), height: px(d), transformOrigin: `${hw + lift}px 50%`, transform: 'rotateY(90deg) translateZ(-0.6px)', background: 'linear-gradient(90deg,#BFD8F5,#E3EEFB)', border: '2px solid #FFFFFF', boxSizing: 'border-box', borderRadius: '2px' } })
@@ -347,11 +390,12 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
           add(ctx, { kids: shelfFace(d, SHELF_H, s + 50, 'y'), style: { left: px(x + w - SHELF_H), top: px(y), width: px(SHELF_H), height: px(d), transformOrigin: '100% 50%', transform: 'rotateY(90deg) translateZ(0.5px) scaleX(-1)', background: faceColor } })
         } else {
           add(ctx, { kids: shelfFace(w, SHELF_H, s, 'x'), style: { left: px(x), top: px(y + d - SHELF_H), width: px(w), height: px(SHELF_H), transformOrigin: '50% 100%', transform: 'rotateX(-90deg) translateZ(0.5px)', background: faceColor } })
+          add(ctx, { kids: shelfFace(w, SHELF_H, s + 50, 'x'), style: { left: px(x), top: px(y - SHELF_H), width: px(w), height: px(SHELF_H), transformOrigin: '50% 100%', transform: 'rotateX(-90deg) translateZ(-0.5px) scaleX(-1)', background: faceColor } })
         }
         break
       }
       case 'DESK':
-        box(ctx, x, y, w, d, DESK_H, '#3A4252', '#262C38', '#2E3542', '#2E3542')
+        box(ctx, x, y, w, d, DESK_H, '#3A4252', '#262C38', '#2E3542')
         if (e.label && o.chips) add(ctx, { chip: { code: '', text: e.label, bg: '#2A3140', size: 9 }, style: { left: px(x + w / 2 - 50), top: px(tilt ? y + d / 2 - 26 : y - 22), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(DESK_H + 10, tilt) } })
         break
       case 'STAIRS': {
@@ -363,13 +407,13 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
           for (let i = 0; i < steps; i++) {
             const top = '#EFE2CB'
             const side = i % 2 ? '#D9C2A0' : '#D2B996'
-            if (along) box(ctx, x, y + d - (i + 1) * sl, w, sl, 4 * (i + 1), top, side, '#C8AE88', '#C8AE88')
-            else box(ctx, x + w - (i + 1) * sl, y, sl, d, 4 * (i + 1), top, side, '#C8AE88', '#C8AE88')
+            if (along) box(ctx, x, y + d - (i + 1) * sl, w, sl, 4 * (i + 1), top, side, '#C8AE88')
+            else box(ctx, x + w - (i + 1) * sl, y, sl, d, 4 * (i + 1), top, side, '#C8AE88')
           }
         } else {
           add(ctx, { style: { left: px(x), top: px(y), width: px(w), height: px(d), transform: 'translateZ(0.3px)', background: `repeating-linear-gradient(${along ? '0deg' : '90deg'},#4A5160 0 5px,#3A404C 5px 8px)`, boxShadow: 'inset 0 5px 8px rgba(0,0,0,0.45)', borderRadius: '2px' } })
           box(ctx, x - 2, y - 2, w + 4, 2, 12, C.wood, C.glassS, C.glassE)
-          box(ctx, x - 2, y - 2, 2, d + 4, 12, C.wood, C.glassS, C.glassE, C.glassE)
+          box(ctx, x - 2, y - 2, 2, d + 4, 12, C.wood, C.glassS, C.glassE)
         }
         if (e.label && o.chips) {
           const z = o.ground ? 4 * steps + 8 : 16
@@ -381,7 +425,7 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
         const s = Math.min(w, d) * 0.7
         const px0 = x + (w - s) / 2
         const py0 = y + (d - s) / 2
-        box(ctx, px0, py0, s, s, 9, '#5B4332', '#D8C0A0', '#C5AB88', '#C5AB88')
+        box(ctx, px0, py0, s, s, 9, '#5B4332', '#D8C0A0', '#C5AB88')
         const cx = px0 + s / 2
         const cy = py0 + s / 2
         const leaf = (rot: number, left: number, lw: number, lh: number, col: string): Style => ({ left: px(left), bottom: '0', width: px(lw), height: px(lh), borderRadius: '50% 50% 50% 50% / 70% 70% 30% 30%', transformOrigin: '50% 100%', transform: `rotate(${rot}deg)`, background: `linear-gradient(180deg,${col},#2F7D52)` })
@@ -425,6 +469,8 @@ export interface FitIn {
   maxH: number
   maxScale: number
   pad?: number
+  /** 水平转角（度），默认 RZ */
+  rz?: number
 }
 
 export interface FitOut {
@@ -440,69 +486,120 @@ const GAP_MIN = 0.45
 const GAP_MAX = 1.3
 
 /**
- * 按真实的变换算一层地图投到屏幕上的外接框（含透视），反推缩放和居中位移。
- * 变换是 translate · rotateX · rotateZ · scale3d，以房间中心为基点，透视原点在容器中心。
- * 叠放时每层是独立的场景，上层在屏幕上抬高 gap · 缩放 · sin(俯角)：整叠高 = 一层高 + (层数 − 1) × 抬高。
+ * 按真实的变换算整张图投到屏幕上的外接框（含透视），反推缩放、层距和居中位移。
+ * 每层的变换是 translate(dx, dy − i·抬高) · rotateX · rotateZ · scale3d，以房间中心为基点；
+ * 透视原点在容器中心，平移也要过透视（离中心越远，前角放大得越多），所以位移和外接框一起迭代。
  * 缩放先按宽度定；剩下的高度平分给层间距（限 0.45~1.3 倍进深），让各层均匀撑满；放不下最小层距时再缩小。
  */
 export function fitScene(o: FitIn): FitOut {
   const pad = o.pad ?? 8
   const W = o.cols * o.cell
   const H = o.rows * o.cell
-  const a = (RZ * Math.PI) / 180
+  const a = ((o.rz ?? RZ) * Math.PI) / 180
   const b = (RX * Math.PI) / 180
-  const bbox = (s: number) => {
+  const stacked = o.levels > 1 && o.tilt
+  const innerW = o.width - pad * 2
+  const innerH = o.maxH - pad * 2
+  const zs = o.tilt ? [-6, o.levels > 1 ? 34 : 60] : [0]
+  /** 给定缩放、层距、位移，整叠在屏幕上的外接框 */
+  const frame = (s: number, gap: number, dx: number, dy: number) => {
     let l = Infinity
     let r = -Infinity
     let t = Infinity
     let btm = -Infinity
-    for (const x0 of [-W / 2, W / 2])
-      for (const y0 of [-H / 2, H / 2])
-        for (const z0 of o.tilt ? [-6, o.levels > 1 ? 34 : 60] : [0]) {
-          let x = x0 * s
-          let y = y0 * s
-          let z = z0 * s
-          if (o.tilt) {
-            ;[x, y] = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]
-            ;[y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]
+    const lift = stacked ? gap * s * Math.sin(b) : 0
+    for (let i = 0; i < (stacked ? o.levels : 1); i++)
+      for (const x0 of [-W / 2, W / 2])
+        for (const y0 of [-H / 2, H / 2])
+          for (const z0 of zs) {
+            let x = x0 * s
+            let y = y0 * s
+            let z = z0 * s
+            if (o.tilt) {
+              ;[x, y] = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]
+              ;[y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]
+            }
+            const k = PERSPECTIVE / (PERSPECTIVE - z)
+            const X = (x + dx) * k
+            const Y = (y + dy - i * lift) * k
+            l = Math.min(l, X)
+            r = Math.max(r, X)
+            t = Math.min(t, Y)
+            btm = Math.max(btm, Y)
           }
-          const k = PERSPECTIVE / (PERSPECTIVE - z)
-          l = Math.min(l, x * k)
-          r = Math.max(r, x * k)
-          t = Math.min(t, y * k)
-          btm = Math.max(btm, y * k)
-        }
     // 平面图的桌签浮在桌子上方 24px，最上一排会伸出房间
     return { l, r, t: o.tilt ? t : t - 26 * s, b: btm }
   }
-  const stacked = o.levels > 1 && o.tilt
-  const up = stacked ? (o.levels - 1) * Math.sin(b) : 0
-  const innerW = o.width - pad * 2
-  const innerH = o.maxH - pad * 2
-  // 给定层距，求放得进宽和高的最大缩放（透视让外接框不严格按比例，迭代几次）
+  /** 给定缩放和层距，把整叠挪到容器正中 */
+  const center = (s: number, gap: number) => {
+    let dx = 0
+    let dy = 0
+    for (let i = 0; i < 5; i++) {
+      const q = frame(s, gap, dx, dy)
+      dx -= (q.l + q.r) / 2
+      dy -= (q.t + q.b) / 2
+    }
+    return { dx, dy, q: frame(s, gap, dx, dy) }
+  }
+  /** 给定层距，放得进宽和高的最大缩放 */
   const fit = (gap: number) => {
     let s = 1
-    for (let i = 0; i < 6; i++) {
-      const q = bbox(s)
-      s = Math.min(o.maxScale, s * Math.min(innerW / (q.r - q.l), innerH / (q.b - q.t + up * gap * s)))
+    for (let i = 0; i < 8; i++) {
+      const { q } = center(s, gap)
+      s = Math.min(o.maxScale, s * Math.min(innerW / (q.r - q.l), innerH / (q.b - q.t)))
     }
     return s
   }
   let gap = levelGap(o.rows, o.cell)
-  let s = fit(stacked ? H * GAP_MIN : 0)
+  let s: number
   if (stacked) {
-    const q = bbox(s)
-    gap = Math.min(H * GAP_MAX, Math.max(H * GAP_MIN, (innerH - (q.b - q.t)) / (up * s)))
-  }
-  if (!stacked) s = fit(0)
-  const q = bbox(s)
-  const lift = stacked ? gap * s * Math.sin(b) : 0
-  // 整叠的中心：底层的框往上延伸 (层数 − 1) × 抬高
-  const top = q.t - (o.levels - 1) * lift
-  return { scale: s, dx: 0 - (q.l + q.r) / 2, dy: 0 - (top + q.b) / 2, gap: stacked ? gap : levelGap(o.rows, o.cell) }
+    s = fit(H * GAP_MIN)
+    const one = center(s, 0).q
+    const up = (o.levels - 1) * Math.sin(b)
+    gap = Math.min(H * GAP_MAX, Math.max(H * GAP_MIN, (innerH - (one.b - one.t)) / (up * s)))
+    // 透视让层距和高度不严格成比例：再按定下的层距收一次，保证放得进
+    s = Math.min(s, fit(gap))
+  } else s = fit(0)
+  const { dx, dy } = center(s, stacked ? gap : 0)
+  return { scale: s, dx, dy, gap }
 }
 
 // ---------- 整张图怎么摆（两端组件共用） ----------
+
+/**
+ * 楼层签挂在哪：转过 rz 后屏幕上最靠前（最下方）的那个房间角，往屋里收 20px，签尖指在离边 4px 处。
+ * 默认视角是西南角，和定稿一致；转图时签跟着换角，不会转到框外。
+ */
+export function frontCorner(W: number, H: number, rz: number): [number, number] {
+  const a = (rz * Math.PI) / 180
+  let best: [number, number] = [20, H - 4]
+  let far = -Infinity
+  for (const [cx, cy, ix, iy] of [
+    [0, 0, 1, 1],
+    [W, 0, -1, 1],
+    [0, H, 1, -1],
+    [W, H, -1, -1]
+  ]) {
+    // 只看旋转后的屏幕 y（俯仰不改前后次序）
+    const y = (cx - W / 2) * Math.sin(a) + (cy - H / 2) * Math.cos(a)
+    if (y > far + 1e-6) {
+      far = y
+      best = [cx + ix * 20, cy + iy * 4]
+    }
+  }
+  return best
+}
+
+/** 转角规整到 (−180, 180] */
+export const normSpin = (deg: number) => {
+  const d = ((deg % 360) + 360) % 360
+  return d > 180 ? d - 360 : d
+}
+
+/** 拖动旋转：每横向拖动 1 像素转多少度 */
+export const SPIN_PER_PX = 0.45
+/** 拖过多少像素才算拖动（以内算点按） */
+export const DRAG_SLOP = 6
 
 export interface MapInput {
   cols: number
@@ -523,6 +620,8 @@ export interface MapView {
   /** 一格多少像素，默认 8 */
   cell?: number
   maxScale?: number
+  /** 拖动转过的水平角度（度，只对立体和叠放生效），0 是定稿视角 */
+  spin?: number
 }
 
 export interface MapRoom {
@@ -532,6 +631,8 @@ export interface MapRoom {
   height: number
   transform: string
   pieces: Piece[]
+  /** 浮动标签要反转的角度（CSS 变量 --m3-bz 的值） */
+  bz: string
   /** 叠放时的楼层签 */
   tag?: { code: string; text: string; bg: string; style: Style }
 }
@@ -552,8 +653,10 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
   const view = stacked || v.tilt
   const W = cols * cell
   const H = rows * cell
-  const fit = fitScene({ cols, rows, cell, levels: levels.length, tilt: view, width: v.width, maxH: v.height, maxScale: v.maxScale ?? 1.9 })
+  const rz = RZ + (view ? normSpin(v.spin ?? 0) : 0)
+  const fit = fitScene({ cols, rows, cell, levels: levels.length, tilt: view, width: v.width, maxH: v.height, maxScale: v.maxScale ?? 1.9, rz })
   const lift = fit.gap * fit.scale * Math.sin((RX * Math.PI) / 180)
+  const tagAt = frontCorner(W, H, rz)
   return levels.map((code, i) => {
     const mine = floorElements(elements, code)
     const free = mine.filter((e) => e.kind === 'TABLE' && m.tables.find((t) => t.id === e.ref_id)?.status === 'FREE').length
@@ -563,14 +666,15 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
       code,
       width: W,
       height: H,
-      transform: `translate(${fit.dx}px, ${fit.dy - i * lift}px) ${view ? `rotateX(${RX}deg) rotateZ(${RZ}deg) ` : ''}scale3d(${fit.scale}, ${fit.scale}, ${fit.scale})`,
-      pieces: floorScene(mine, m.tables, { cell, cols, rows, tilt: view, chips: !stacked, ground: all.indexOf(code) === 0, picked: v.picked }),
+      transform: `translate(${fit.dx}px, ${fit.dy - i * lift}px) ${view ? `rotateX(${RX}deg) rotateZ(${rz}deg) ` : ''}scale3d(${fit.scale}, ${fit.scale}, ${fit.scale})`,
+      bz: `${-rz}deg`,
+      pieces: floorScene(mine, m.tables, { cell, cols, rows, tilt: view, chips: !stacked, ground: all.indexOf(code) === 0, picked: v.picked, rz }),
       tag: stacked
         ? {
             code,
             text: `${name ? `${name} · ` : ''}空 ${free}`,
             bg,
-            style: { left: '-30px', top: `${H - 34}px`, width: '100px', height: '30px', transformOrigin: '50% 100%', transform: billboard(36, true) }
+            style: { left: `${tagAt[0] - 50}px`, top: `${tagAt[1] - 30}px`, width: '100px', height: '30px', transformOrigin: '50% 100%', transform: billboard(36, true) }
           }
         : undefined
     }
@@ -584,3 +688,43 @@ export const LEGEND: { status: SceneTable['status']; text: string; ring: string;
   { status: 'HELD', text: '已预留', ring: RING.HELD[0] },
   { status: 'OFF', text: '停用', ring: RING.OFF[0], dashed: true }
 ]
+
+/**
+ * 拖动旋转的手势判断（两端共用，不碰平台接口）：先动的方向决定这次手势——
+ * 横向超过 DRAG_SLOP 就转图，竖向就让给页面滚动；松手时告诉调用方这次是不是拖动（是就别当点按）。
+ */
+export function spinGesture(get: () => number, set: (deg: number) => void) {
+  let x0 = 0
+  let y0 = 0
+  let base = 0
+  let mode: '' | 'spin' | 'scroll' = ''
+  return {
+    start(x: number, y: number) {
+      x0 = x
+      y0 = y
+      base = get()
+      mode = ''
+    },
+    /** 返回 true 表示这次移动用来转图了（调用方可以拦住默认行为） */
+    move(x: number, y: number): boolean {
+      const dx = x - x0
+      const dy = y - y0
+      if (!mode) {
+        if (Math.abs(dx) > DRAG_SLOP && Math.abs(dx) > Math.abs(dy)) mode = 'spin'
+        else if (Math.abs(dy) > DRAG_SLOP) mode = 'scroll'
+      }
+      if (mode !== 'spin') return false
+      set(normSpin(base + dx * SPIN_PER_PX))
+      return true
+    },
+    /** 返回 true 表示刚才是一次拖动转图 */
+    end(): boolean {
+      const was = mode === 'spin'
+      mode = ''
+      return was
+    },
+    get dragging() {
+      return mode === 'spin'
+    }
+  }
+}

@@ -1,7 +1,7 @@
-import { layoutMap, LEGEND, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
+import { layoutMap, LEGEND, spinGesture, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
 import '@boardgame/store-map/store-map.css'
-import { Text, View } from '@tarojs/components'
-import { useEffect, useState } from 'react'
+import { Text, View, type ITouchEvent } from '@tarojs/components'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { layout } from '@/adapters'
 import type { Floor, FloorTable } from '@/services/games'
 
@@ -29,6 +29,19 @@ export default function StoreMap3D({
   onTable?: (t: FloorTable) => void
 }) {
   const [box, setBox] = useState({ width: 0, height: 0 })
+  // 立体图横向拖动旋转（S14h-AC-12）；竖向仍滚动页面；拖动过后松手不当点桌
+  const [spin, setSpin] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const spinRef = useRef(0)
+  spinRef.current = spin
+  const gesture = useRef(spinGesture(() => spinRef.current, setSpin)).current
+  const dragged = useRef(false)
+  const canSpin = tilt || (level === 'all' && floor.floors.length > 1)
+  // Taro 把 onTouch* 的参数标成通用事件，实际带 touches
+  const touch = (e: unknown) => {
+    const t = e as ITouchEvent
+    return t.touches[0] ?? t.changedTouches[0]
+  }
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>
     const read = () => {
@@ -55,7 +68,7 @@ export default function StoreMap3D({
   const height = Math.max(MIN_H, Math.min(MAX_H, box.height || 420))
   const rooms = layoutMap(
     { cols: floor.cols, rows: floor.rows, floors: floor.floors, elements: floor.elements as unknown as MapElement[], tables: floor.tables as SceneTable[] },
-    { level, tilt, width: box.width || 330, height, picked }
+    { level, tilt, width: box.width || 330, height, picked, spin }
   )
 
   const draw = (p: Piece) => {
@@ -79,19 +92,65 @@ export default function StoreMap3D({
     }
     const t = p.table ? byId.get(p.table) : undefined
     return (
-      <View key={p.key} className={`m3__p ${t ? 'm3__p--table' : ''}`} style={p.style} onClick={t && onTable ? () => onTable(t) : undefined}>
+      <View
+        key={p.key}
+        className={`m3__p ${t ? 'm3__p--table' : ''}`}
+        style={p.style}
+        onClick={t && onTable ? () => !dragged.current && onTable(t) : undefined}
+      >
         {p.kids?.map((k, i) => <View key={i} className='m3__k' style={k} />)}
       </View>
     )
   }
 
   return (
-    <View className='m3' style={{ height: `${height}px` }}>
+    <View
+      className={`m3 ${canSpin ? 'm3--spin' : ''} ${dragging ? 'm3--drag' : ''}`}
+      style={{ height: `${height}px` }}
+      onTouchStart={
+        canSpin
+          ? (e) => {
+              dragged.current = false
+              gesture.start(touch(e).clientX, touch(e).clientY)
+            }
+          : undefined
+      }
+      onTouchMove={
+        canSpin
+          ? (e) => {
+              // 页面只会竖向滚动（样式 touch-action: pan-y），横向拖动不用拦默认行为
+              if (gesture.move(touch(e).clientX, touch(e).clientY) && !dragging) setDragging(true)
+            }
+          : undefined
+      }
+      onTouchEnd={
+        canSpin
+          ? () => {
+              dragged.current = gesture.end()
+              setDragging(false)
+            }
+          : undefined
+      }
+    >
+      {canSpin && Math.abs(spin) > 1 && (
+        <View className='m3__reset' onClick={() => setSpin(0)}>
+          <Text>回正</Text>
+        </View>
+      )}
       {rooms.map((r) => (
         <View
           key={r.code}
           className='m3__room'
-          style={{ width: `${r.width}px`, height: `${r.height}px`, marginLeft: `${-r.width / 2}px`, marginTop: `${-r.height / 2}px`, transform: r.transform }}
+          style={
+            {
+              width: `${r.width}px`,
+              height: `${r.height}px`,
+              marginLeft: `${-r.width / 2}px`,
+              marginTop: `${-r.height / 2}px`,
+              transform: r.transform,
+              '--m3-bz': r.bz
+            } as CSSProperties
+          }
         >
           {r.pieces.map(draw)}
           {r.tag && (

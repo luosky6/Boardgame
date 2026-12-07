@@ -1,4 +1,4 @@
-import { layoutMap, LEGEND, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
+import { layoutMap, LEGEND, spinGesture, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
 import '@boardgame/store-map/store-map.css'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { FLOOR_STATUS, type Floor, type FloorTable } from './FloorMap'
@@ -11,6 +11,14 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<FloorTable>()
+  // 立体图横向拖动旋转（S14h-AC-12）；拖动过后松手不当点桌
+  const [spin, setSpin] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const spinRef = useRef(0)
+  spinRef.current = spin
+  const gesture = useRef(spinGesture(() => spinRef.current, setSpin)).current
+  const dragged = useRef(false)
+  const canSpin = tilt || (level === 'all' && floor.floors.length > 1)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -22,7 +30,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
   const byId = new Map(floor.tables.map((t) => [t.id, t]))
   const rooms = layoutMap(
     { cols: floor.cols, rows: floor.rows, floors: floor.floors, elements: floor.elements as unknown as MapElement[], tables: floor.tables as SceneTable[] },
-    { level, tilt, width: width || 600, height, picked: picked?.id }
+    { level, tilt, width: width || 600, height, picked: picked?.id, spin }
   )
   const css = (s: Record<string, string>) => s as CSSProperties
 
@@ -51,7 +59,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
         key={p.key}
         className={`m3__p ${t ? 'm3__p--table' : ''}`}
         style={css(p.style)}
-        onClick={t ? () => setPicked(picked?.id === t.id ? undefined : t) : undefined}
+        onClick={t ? () => !dragged.current && setPicked(picked?.id === t.id ? undefined : t) : undefined}
       >
         {p.kids?.map((k, i) => <div key={i} className='m3__k' style={css(k)} />)}
       </div>
@@ -60,12 +68,41 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
 
   return (
     <div>
-      <div ref={ref} className='m3' style={{ height }}>
+      <div
+        ref={ref}
+        className={`m3 ${canSpin ? 'm3--spin' : ''} ${dragging ? 'm3--drag' : ''}`}
+        style={{ height }}
+        onPointerDown={(e) => {
+          if (!canSpin) return
+          dragged.current = false
+          gesture.start(e.clientX, e.clientY)
+        }}
+        onPointerMove={(e) => {
+          if (!canSpin || !e.buttons) return
+          if (gesture.move(e.clientX, e.clientY) && !dragging) {
+            setDragging(true)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }
+        }}
+        onPointerUp={() => {
+          dragged.current = gesture.end()
+          setDragging(false)
+        }}
+        onPointerCancel={() => {
+          gesture.end()
+          setDragging(false)
+        }}
+      >
+        {canSpin && Math.abs(spin) > 1 && (
+          <div className='m3__reset' onClick={() => setSpin(0)}>
+            回正
+          </div>
+        )}
         {rooms.map((r) => (
           <div
             key={r.code}
             className='m3__room'
-            style={{ width: r.width, height: r.height, marginLeft: -r.width / 2, marginTop: -r.height / 2, transform: r.transform }}
+            style={css({ width: `${r.width}px`, height: `${r.height}px`, marginLeft: `${-r.width / 2}px`, marginTop: `${-r.height / 2}px`, transform: r.transform, '--m3-bz': r.bz })}
           >
             {r.pieces.map(draw)}
             {r.tag && (

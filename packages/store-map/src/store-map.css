@@ -17,6 +17,36 @@
   transition: transform 0.5s ease;
 }
 
+/* 立体图可以横向拖动旋转：竖向仍然滚动页面；拖动时跟手，不要过渡 */
+.m3--spin {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.m3--drag {
+  cursor: grabbing;
+}
+
+.m3--drag .m3__room {
+  transition: none;
+}
+
+.m3__reset {
+  position: absolute;
+  right: 8PX;
+  top: 8PX;
+  z-index: 2;
+  padding: 4PX 10PX;
+  border-radius: 999PX;
+  background: rgba(17, 24, 39, 0.72);
+  color: #fff;
+  font-size: 11PX;
+  line-height: 16PX;
+  cursor: pointer;
+}
+
 .m3__p,
 .m3__pin,
 .m3__ground {

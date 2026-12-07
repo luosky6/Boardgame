@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chipText, fitScene, floorElements, floorScene, layoutMap, turnUpright, wallSide } from '../src/index.ts'
+import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PERSPECTIVE, sideView, turnUpright, wallSide } from '../src/index.ts'
 
 const els = [
   { id: 'wn', kind: 'WALL', x: 0, y: 0, w: 40, h: 1, floor: '1F' },
@@ -97,4 +97,100 @@ test('S14h-AC-08 整张图：全店叠放每层一个场景、上层更高、只
   assert.equal(one[0].tag, undefined)
   assert.deepEqual([one[0].width, one[0].height], [40 * 8, 24 * 8])
   assert.ok(one[0].pieces.some((p) => p.chip && p.chip.code === 'T1'))
+})
+
+/** 按 CSS 的算法（透视原点在容器中心，平移也过透视）把每层房间的角投到屏幕，返回整张图的上下左右 */
+function screenFrame(rooms, width, height) {
+  let l = Infinity
+  let r = -Infinity
+  let t = Infinity
+  let b = -Infinity
+  for (const room of rooms) {
+    const [, tx, ty] = room.transform.match(/translate\(([-\d.e]+)px, ([-\d.e]+)px\)/).map(Number)
+    const rx = Number(room.transform.match(/rotateX\(([-\d.]+)deg\)/)?.[1] ?? 0)
+    const rz = Number(room.transform.match(/rotateZ\(([-\d.]+)deg\)/)?.[1] ?? 0)
+    const s = Number(room.transform.match(/scale3d\(([-\d.e]+)/)[1])
+    const A = (rz * Math.PI) / 180
+    const B = (rx * Math.PI) / 180
+    for (const x0 of [-room.width / 2, room.width / 2])
+      for (const y0 of [-room.height / 2, room.height / 2])
+        for (const z0 of rx ? [-6, 34] : [0]) {
+          let [x, y, z] = [x0 * s, y0 * s, z0 * s]
+          ;[x, y] = [x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A)]
+          ;[y, z] = [y * Math.cos(B) - z * Math.sin(B), y * Math.sin(B) + z * Math.cos(B)]
+          const k = PERSPECTIVE / (PERSPECTIVE - z)
+          l = Math.min(l, (x + tx) * k + width / 2)
+          r = Math.max(r, (x + tx) * k + width / 2)
+          t = Math.min(t, (y + ty) * k + height / 2)
+          b = Math.max(b, (y + ty) * k + height / 2)
+        }
+  }
+  return { l, r, t, b }
+}
+
+test('S14h-AC-08 透视下下层房间的前角也不出框（地图不压到下面的图例）', () => {
+  const m = { cols: 40, rows: 24, floors: [{ code: '1F' }, { code: '2F' }], elements: els, tables }
+  for (const [width, height] of [
+    [358, 520],
+    [402, 520],
+    [1100, 520]
+  ])
+    for (const spin of [0, 45, 120, -90]) {
+      const f = screenFrame(layoutMap(m, { level: 'all', tilt: true, width, height, spin }), width, height)
+      assert.ok(f.t >= 0 && f.b <= height && f.l >= 0 && f.r <= width, `${width}×${height} 转 ${spin}°：${JSON.stringify(f)}`)
+      // 上下留白差不多（居中）
+      assert.ok(Math.abs(f.t - (height - f.b)) < 4, `${f.t} / ${height - f.b}`)
+    }
+})
+
+test('S14h-AC-12 拖动旋转：默认视角矮墙是 S、E；转半圈后换成 N、W；只画朝镜头的立面；标签跟着反转', () => {
+  const at = (spin) => sideView(-32 + spin)
+  assert.deepEqual(at(0).low, { N: false, S: true, W: false, E: true })
+  assert.deepEqual(at(180).low, { N: true, S: false, W: true, E: false })
+  // 朝镜头的立面总是两面（或正对时一面），且对边不会同时可见
+  for (const spin of [0, 30, 90, 150, 200, 300]) {
+    const f = at(spin).faces
+    assert.ok(!(f.N && f.S) && !(f.E && f.W))
+    // 正前方（屏幕下方）那侧一定是矮墙
+    const front = Object.keys(f).filter((k) => f[k])
+    assert.ok(front.some((k) => at(spin).low[k]), `转 ${spin}°`)
+  }
+  assert.equal(normSpin(270), -90)
+  assert.equal(normSpin(-190), 170)
+
+  const m = { cols: 40, rows: 24, floors: [{ code: '1F' }], elements: els, tables }
+  const [r] = layoutMap(m, { level: '1F', tilt: true, width: 1100, height: 560, spin: 90 })
+  assert.ok(r.transform.includes('rotateZ(58deg)'))
+  assert.equal(r.bz, '-58deg')
+  assert.ok(r.pieces.some((p) => p.chip && p.style.transform.includes('var(--m3-bz')))
+  // 平面图不转
+  const [flat] = layoutMap(m, { level: '1F', tilt: false, width: 1100, height: 560, spin: 90 })
+  assert.ok(!flat.transform.includes('rotateZ'))
+})
+
+test('S14h-AC-12 手势：横向拖动才转图，竖向让给滚动，轻点不算拖动', async () => {
+  const { spinGesture, SPIN_PER_PX } = await import('../src/index.ts')
+  let spin = 10
+  const g = spinGesture(
+    () => spin,
+    (d) => (spin = d)
+  )
+  g.start(100, 100)
+  assert.equal(g.move(103, 101), false)
+  assert.equal(g.end(), false)
+  assert.equal(spin, 10)
+  g.start(100, 100)
+  assert.equal(g.move(140, 105), true)
+  assert.ok(Math.abs(spin - (10 + 40 * SPIN_PER_PX)) < 1e-9)
+  assert.equal(g.end(), true)
+  g.start(100, 100)
+  assert.equal(g.move(102, 130), false)
+  assert.equal(g.move(160, 130), false)
+  assert.equal(g.end(), false)
+})
+
+test('S14h-AC-12 楼层签挂在最靠前的房间角：默认西南角，转半圈换到东北角', async () => {
+  const { frontCorner } = await import('../src/index.ts')
+  assert.deepEqual(frontCorner(192, 320, -32), [20, 316])
+  assert.deepEqual(frontCorner(192, 320, 148), [172, 4])
 })
