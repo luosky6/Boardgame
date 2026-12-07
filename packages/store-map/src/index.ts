@@ -74,8 +74,8 @@ const CHAIR = 10
 const CHAIR_GAP = 7
 /** 有人坐的椅子、小人的衣服和头 */
 const SEAT_ON = '#A9B4F2'
-const PERSON = '#3F51D8'
-const HEAD = '#FFD9B8'
+/** 棋子：主色、高光、暗部 */
+export const PAWN = ['#E4572E', '#F7A389', '#A8381A'] as const
 
 const C = {
   wallTop: '#2A3140',
@@ -226,23 +226,24 @@ function shelfFace(len: number, high: number, seed: number, along: 'x' | 'y'): S
 }
 
 /**
- * 椅子上的匿名小人（S14h，只表示人数）：立体图里是正对镜头的头 + 身子；平面图里是俯视的肩和头。
+ * 椅子上的匿名棋子（S14h，只表示人数）：定稿里的桌游棋子——圆锥身子 + 圆球头，上下同色（珊瑚红，和蓝色座位、
+ * 状态色都分得开）。立体图里正对镜头；平面图里从上往下看是圆底 + 中间的球头。
  */
 function person(ctx: Ctx, x: number, y: number, tilt: boolean) {
   if (tilt)
     add(ctx, {
-      style: { left: px(x - 6), top: px(y - 17), width: '12px', height: '17px', transformOrigin: '50% 100%', transform: billboard(6, true), pointerEvents: 'none' },
+      style: { left: px(x - 6), top: px(y - 18), width: '12px', height: '18px', transformOrigin: '50% 100%', transform: billboard(6, true), pointerEvents: 'none' },
       kids: [
-        { left: '1px', top: '6px', width: '10px', height: '11px', borderRadius: '5px 5px 2px 2px', background: PERSON },
-        { left: '3px', top: '0', width: '6px', height: '6px', borderRadius: '50%', background: HEAD, boxShadow: `0 0 0 1px ${PERSON}` }
+        { left: '0', top: '6px', width: '12px', height: '12px', clipPath: 'polygon(50% 0, 100% 100%, 0 100%)', background: `linear-gradient(90deg,${PAWN[2]},${PAWN[1]} 45%,${PAWN[0]} 70%,${PAWN[2]})`, borderRadius: '0' },
+        { left: '2.5px', top: '0', width: '7px', height: '7px', borderRadius: '50%', background: `radial-gradient(circle at 35% 35%,${PAWN[1]},${PAWN[0]} 55%,${PAWN[2]})` }
       ]
     })
   else
     add(ctx, {
-      style: { left: px(x - 6), top: px(y - 4), width: '12px', height: '8px', transform: 'translateZ(7px)', pointerEvents: 'none' },
+      style: { left: px(x - 5.5), top: px(y - 5.5), width: '11px', height: '11px', transform: 'translateZ(7px)', pointerEvents: 'none' },
       kids: [
-        { left: '0', top: '0', width: '12px', height: '8px', borderRadius: '50%', background: PERSON },
-        { left: '3px', top: '1px', width: '6px', height: '6px', borderRadius: '50%', background: HEAD }
+        { left: '0', top: '0', width: '11px', height: '11px', borderRadius: '50%', background: `radial-gradient(circle,${PAWN[0]} 55%,${PAWN[2]})` },
+        { left: '2.5px', top: '2.5px', width: '6px', height: '6px', borderRadius: '50%', background: `radial-gradient(circle at 35% 35%,${PAWN[1]},${PAWN[0]} 70%)`, boxShadow: '0 0.5px 1.5px rgba(0,0,0,0.35)' }
       ]
     })
 }

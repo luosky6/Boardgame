@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PERSPECTIVE, RING, sideView, turnUpright, wallSide } from '../src/index.ts'
+import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PAWN, PERSPECTIVE, RING, sideView, turnUpright, wallSide } from '../src/index.ts'
 
 const els = [
   { id: 'wn', kind: 'WALL', x: 0, y: 0, w: 40, h: 1, floor: '1F' },
@@ -217,10 +217,11 @@ test('S14h-AC-13 平面图：桌号直接写在桌面正中、颜色即状态、
   }
 })
 
-test('S14h-AC-14 在桌人数画成匿名小人：前 N 把椅子变蓝并有小人，超过座位数不多画；平面图也画', () => {
+test('S14h-AC-14 在桌人数画成匿名棋子：前 N 把椅子变蓝并有小人，超过座位数不多画；平面图也画', () => {
   const t = { id: 'x', short_code: 'T9', status: 'BUSY', capacity: 4, people: 3 }
   const el = [{ id: 'e', kind: 'TABLE', ref_id: 'x', x: 2, y: 2, w: 5, h: 3 }]
-  const count = (pieces) => pieces.filter((p) => p.kids?.some((k) => k.background === '#FFD9B8')).length
+  // 棋子：上下同色（每个小块都用棋子的珊瑚红），和座位颜色不同
+  const count = (pieces) => pieces.filter((p) => p.kids?.length === 2 && p.kids.every((k) => k.background.includes(PAWN[0]))).length
   for (const tilt of [true, false]) {
     assert.equal(count(floorScene(el, [t], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 3)
     assert.equal(count(floorScene(el, [{ ...t, people: 9 }], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 4)

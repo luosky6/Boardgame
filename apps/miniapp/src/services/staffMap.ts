@@ -24,21 +24,61 @@ export interface StaffMap {
 }
 
 export interface StaffMapOptions {
-  /** 每格最少多少单位（S14h 起是 750 设计稿单位，渲染时用 layout.px 换算，随屏幕缩放） */
+  /** 空白处每格多少单位（S14h 起是 750 设计稿单位，渲染时用 layout.px 换算，随屏幕缩放） */
   cell: number
   /** 桌子最小宽高，保证放得下桌号、一行玩家标记和 +1 */
   minW: number
   minH: number
   /** 画布四周留白 */
   pad: number
-  /** 每格最多放大到 cell 的几倍；个别特别小的桌超出时再单独按中心放大 */
-  maxScale: number
+  /** 画布最好不超过的宽度（放不下时先压空白，空白每格最少 freeMin，再不够才横向滚动） */
+  fitW: number
+  freeMin: number
 }
 
-export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 184, pad: 16, maxScale: 4 }
+/** 手机屏宽 750 减去页面左右边距 */
+export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 184, pad: 12, fitW: 686, freeMin: 2 }
 
 const FIXTURE_KINDS = new Set(['ROOM', 'WALL', 'WINDOW', 'DOOR', 'SHELF', 'DESK', 'PLANT', 'STAIRS', 'LABEL'])
 const ORDER: Record<string, number> = { ROOM: 0, WALL: 1, WINDOW: 2, DOOR: 2, SHELF: 3, DESK: 3, PLANT: 3, STAIRS: 3, LABEL: 5 }
+
+/**
+ * 一个方向的分段映射（S14h）：所有元素的边把这一轴切成小段；有桌子盖住的段放大到每张桌都够最小尺寸，
+ * 空白段（走道、墙、货架）按 cell 画，超出 fit 时只压空白段（每格不少于 freeMin）。映射单调，
+ * 原图不重叠的东西放大后也不重叠，大片空白不会把桌子挤出屏幕。
+ */
+function axisMap(spans: [number, number][], tables: [number, number][], cell: number, min: number, fit: number, freeMin: number) {
+  const bps = [...new Set(spans.flat())].sort((p, q) => p - q)
+  const segs = bps.slice(0, -1).map((a, i) => {
+    const b = bps[i + 1]
+    return { a, b, len: (b - a) * cell, table: tables.some(([ta, tb]) => ta <= a && tb >= b) }
+  })
+  // 每张桌盖住的段按比例放大到够最小尺寸；放大一张可能让共用段的另一张也够了，反复几遍直到都满足
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false
+    for (const [ta, tb] of tables) {
+      const mine = segs.filter((g) => g.a >= ta && g.b <= tb)
+      const sum = mine.reduce((n, g) => n + g.len, 0)
+      if (sum > 0 && sum < min - 1e-6) {
+        for (const g of mine) g.len *= min / sum
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+  const total = segs.reduce((n, g) => n + g.len, 0)
+  if (total > fit) {
+    const tableSum = segs.filter((g) => g.table).reduce((n, g) => n + g.len, 0)
+    const free = total - tableSum
+    const k = free > 0 ? Math.max(0, (fit - tableSum) / free) : 1
+    for (const g of segs) if (!g.table) g.len = Math.max((g.b - g.a) * Math.min(freeMin, cell), g.len * k)
+  }
+  const at = new Map<number, number>()
+  let pos = 0
+  at.set(bps[0], 0)
+  for (const g of segs) at.set(g.b, (pos += g.len))
+  return (v: number) => at.get(v) ?? 0
+}
 
 export function staffMapLayout(
   elements: MapElement[],
@@ -46,53 +86,34 @@ export function staffMapLayout(
   tableIds: string[],
   opts: StaffMapOptions = STAFF_MAP_DEFAULT
 ): StaffMap {
-  const { cell, minW, minH, pad, maxScale } = opts
+  const { cell, minW, minH, pad, fitW, freeMin } = opts
   const known = new Set(tableIds)
   const placedAnywhere = new Set(elements.filter((e) => e.kind === 'TABLE' && e.ref_id).map((e) => e.ref_id as string))
   const unplaced = tableIds.filter((id) => !placedAnywhere.has(id))
   const here = elements.filter((e) => (e.floor ?? '1F') === floor && (e.kind !== 'TABLE' || (e.ref_id && known.has(e.ref_id))))
   if (here.length === 0) return { width: 0, height: 0, tables: [], fixtures: [], unplaced }
 
-  // 横、纵两个方向分别整体放大到"最小的桌也够最小尺寸"（S14h）：整体缩放保持相对位置，原图不重叠这里就不重叠。
-  // 只有放大倍数到上限后仍不够的小桌，才按中心单独放大（可能碰到旁边，属于地图本身画得太挤）
   const tables = here.filter((e) => e.kind === 'TABLE' && e.w > 0 && e.h > 0)
-  const axis = (need: number) => Math.min(cell * maxScale, Math.max(cell, need))
-  const sx = tables.length ? axis(Math.max(...tables.map((e) => minW / e.w))) : cell
-  const sy = tables.length ? axis(Math.max(...tables.map((e) => minH / e.h))) : cell
-  const raw = here.map((e) => {
-    let w = e.w * sx
-    let h = e.h * sy
-    let x = e.x * sx
-    let y = e.y * sy
-    if (e.kind === 'TABLE') {
-      const nw = Math.max(w, minW)
-      const nh = Math.max(h, minH)
-      x -= (nw - w) / 2
-      y -= (nh - h) / 2
-      w = nw
-      h = nh
+  const fx = axisMap(here.map((e) => [e.x, e.x + e.w]), tables.map((e) => [e.x, e.x + e.w]), cell, minW, fitW - pad * 2, freeMin)
+  const fy = axisMap(here.map((e) => [e.y, e.y + e.h]), tables.map((e) => [e.y, e.y + e.h]), cell, minH, Infinity, freeMin)
+  const boxes = here.map((e) => {
+    const x = fx(e.x)
+    const y = fy(e.y)
+    return {
+      id: e.id,
+      kind: e.kind,
+      ref_id: e.ref_id,
+      label: e.label,
+      x: Math.round(x + pad),
+      y: Math.round(y + pad),
+      w: Math.round(fx(e.x + e.w) - x),
+      h: Math.round(fy(e.y + e.h) - y),
+      round: e.kind === 'TABLE' && e.shape === 'ROUND'
     }
-    return { e, x, y, w, h }
   })
-  // 裁到外接范围（含放大后的桌子），四周留白
-  const left = Math.min(...raw.map((r) => r.x)) - pad
-  const top = Math.min(...raw.map((r) => r.y)) - pad
-  const right = Math.max(...raw.map((r) => r.x + r.w)) + pad
-  const bottom = Math.max(...raw.map((r) => r.y + r.h)) + pad
-  const boxes = raw.map(({ e, x, y, w, h }) => ({
-    id: e.id,
-    kind: e.kind,
-    ref_id: e.ref_id,
-    label: e.label,
-    x: Math.round(x - left),
-    y: Math.round(y - top),
-    w: Math.round(w),
-    h: Math.round(h),
-    round: e.kind === 'TABLE' && e.shape === 'ROUND'
-  }))
   return {
-    width: Math.round(right - left),
-    height: Math.round(bottom - top),
+    width: Math.round(Math.max(...here.map((e) => fx(e.x + e.w))) + pad * 2),
+    height: Math.round(Math.max(...here.map((e) => fy(e.y + e.h))) + pad * 2),
     tables: boxes.filter((b) => b.kind === 'TABLE'),
     fixtures: boxes.filter((b) => FIXTURE_KINDS.has(b.kind)).sort((a, b) => (ORDER[a.kind] ?? 3) - (ORDER[b.kind] ?? 3)),
     unplaced

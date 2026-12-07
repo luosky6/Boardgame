@@ -42,6 +42,23 @@ export default function StoreMap3D({
     const t = e as ITouchEvent
     return t.touches[0] ?? t.changedTouches[0]
   }
+  // 电脑浏览器里用鼠标拖（H5 才有；小程序走上面的触摸）
+  useEffect(() => {
+    if (!canSpin) return
+    return layout.onMouseDrag('.m3', {
+      start: (x, y) => {
+        dragged.current = false
+        gesture.start(x, y)
+      },
+      move: (x, y) => {
+        if (gesture.move(x, y)) setDragging(true)
+      },
+      end: () => {
+        dragged.current = gesture.end()
+        setDragging(false)
+      }
+    })
+  }, [canSpin, gesture])
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>
     const read = () => {

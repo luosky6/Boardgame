@@ -10,28 +10,23 @@ const els = [
   { id: 's', kind: 'SHELF', x: 20, y: 0, w: 1, h: 10, floor: '1F', label: '桌游墙' },
   { id: 'x', kind: 'TABLE', ref_id: 'GONE', x: 0, y: 0, w: 2, h: 2, floor: '1F' }
 ]
-const opts = { cell: 10, minW: 60, minH: 50, pad: 0, maxScale: 4 }
+const opts = { cell: 10, minW: 60, minH: 50, pad: 0, fitW: Infinity, freeMin: 3 }
 
-test('S14d-AC-01 / S14h-AC-06 只画当前楼层；横纵分别整体放大到最小桌够尺寸，裁到外接范围', () => {
+test('S14d-AC-01 / S14h-AC-06 只画当前楼层；有桌的区段放大到够最小尺寸，空白按原比例；裁到外接范围', () => {
   const m = staffMapLayout(els, '1F', ['T1', 'T2', 'T3', 'T4'], opts)
   assert.deepEqual(m.tables.map((t) => t.ref_id), ['T1', 'T2'])
   assert.deepEqual(m.fixtures.map((f) => f.id), ['s'])
-  const a = m.tables[0]
-  const b = m.tables[1]
-  // 最窄的桌 3 格 → 横向每格 60/3 = 20；最矮 3 格 → 纵向每格 50/3
-  assert.equal(b.w, 60)
-  assert.equal(b.h, 50)
-  assert.equal(a.w, 100)
-  assert.equal(a.h, Math.round((5 * 50) / 3))
+  const [a, b] = m.tables
+  // 横向：T1 [2,7] 50→60，空 [7,10] 30，T2 [10,13] 30→60，空 [13,20] 70，货架 [20,21] 10
+  assert.deepEqual([a.x, a.w, b.x, b.w, m.width], [0, 60, 90, 60, 230])
+  // 纵向：货架 [0,2] 20，T1、T2 共用 [2,5] 30→50（T2 要够 50），T1 的 [5,7] 20，货架 [7,10] 30
+  assert.deepEqual([a.y, a.h, b.y, b.h, m.height], [20, 70, 20, 50, 120])
   assert.equal(b.round, true)
-  // 相对位置按比例：T1 左边 2×20，T2 左边 10×20；裁到外接范围后 T1 在 0
-  assert.equal(a.x, 0)
-  assert.equal(b.x - a.x, 200 - 40)
-  // 最右是货架 (20 + 1) × 20
-  assert.equal(m.width, 420 - 40)
   // 没摆在任何楼层的桌
   assert.deepEqual(m.unplaced, ['T4'])
 })
+
+const hit = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h
 
 test('S14h-AC-03 演示门店：桌子挨得近也不重叠，且都不小于最小尺寸', () => {
   const demo = [
@@ -40,15 +35,26 @@ test('S14h-AC-03 演示门店：桌子挨得近也不重叠，且都不小于最
   const m = staffMapLayout(demo, '1F', demo.map((e) => e.ref_id))
   assert.equal(m.tables.length, 8)
   for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 184, `${t.ref_id} ${t.w}×${t.h}`)
-  const hit = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h
   for (const p of m.tables) for (const q of m.tables) if (p !== q) assert.ok(!hit(p, q), `${p.ref_id} 压到 ${q.ref_id}`)
 })
 
-test('S14h 放大有上限：特别小的桌按中心单独放大', () => {
-  const m = staffMapLayout([{ id: 'a', kind: 'TABLE', ref_id: 'T1', x: 0, y: 0, w: 1, h: 1, floor: '1F' }], '1F', ['T1'], opts)
-  // 每格最多 40，1 格的桌还不够 60×50 → 单独放大到最小尺寸
-  assert.equal(m.tables[0].w, 60)
-  assert.equal(m.tables[0].h, 50)
+test('S14h-AC-15 两层演示地图的一楼：小圆桌不会把整张图撑大，6 张桌一屏放下（宽不超过 686），不重叠', () => {
+  const wall = (id, x, y, w, h) => ({ id, kind: 'WALL', x, y, w, h, floor: '1F' })
+  const one = [
+    wall('n', 0, 0, 40, 1), wall('s', 0, 23, 40, 1), wall('w', 0, 1, 1, 22), wall('e', 39, 1, 1, 22),
+    ...[0, 1, 2, 3].map((i) => ({ id: `t${i}`, kind: 'TABLE', ref_id: `T${i + 1}`, x: 3 + 8 * (i % 2), y: 3 + 7 * Math.floor(i / 2), w: 5, h: 5, floor: '1F' })),
+    ...[0, 1].map((i) => ({ id: `r${i}`, kind: 'TABLE', ref_id: `T${i + 5}`, x: 19, y: 4 + 7 * i, w: 3, h: 3, floor: '1F', shape: 'ROUND' })),
+    ...[0, 1, 2, 3].map((r) => ({ id: `s${r}`, kind: 'SHELF', x: 27 + 5 * (r % 2), y: 3 + 7 * Math.floor(r / 2), w: 2, h: 6, floor: '1F' })),
+    { id: 'd', kind: 'DESK', x: 26, y: 19, w: 7, h: 2, floor: '1F' }
+  ]
+  const m = staffMapLayout(one, '1F', ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'])
+  assert.equal(m.tables.length, 6)
+  assert.ok(m.width <= 686, `宽 ${m.width}`)
+  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 184, `${t.ref_id} ${t.w}×${t.h}`)
+  for (const p of m.tables) for (const q of m.tables) if (p !== q) assert.ok(!hit(p, q), `${p.ref_id} 压到 ${q.ref_id}`)
+  // 货架、前台仍在桌子右边，墙仍包住全图
+  const shelf = m.fixtures.find((f) => f.id === 's0')
+  assert.ok(shelf.x >= Math.max(...m.tables.map((t) => t.x + t.w)))
 })
 
 test('S14d-AC-01 空楼层和未知桌', () => {

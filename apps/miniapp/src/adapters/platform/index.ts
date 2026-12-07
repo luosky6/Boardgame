@@ -182,6 +182,41 @@ export const layout = {
     Taro.onWindowResize(h)
     return () => Taro.offWindowResize(h)
   },
+  /**
+   * 鼠标拖动（只在 H5：电脑浏览器里没有触摸事件；小程序只有触摸，返回空操作）。
+   * 在 selector 的元素上按下左键开始，之后在整个窗口里移动、松开。返回取消订阅。
+   */
+  onMouseDrag: (
+    selector: string,
+    h: { start: (x: number, y: number) => void; move: (x: number, y: number) => void; end: () => void }
+  ): (() => void) => {
+    if (process.env.TARO_ENV !== 'h5' || typeof document === 'undefined') return () => {}
+    const el = document.querySelector(selector)
+    if (!el) return () => {}
+    let down = false
+    const onDown = (e: Event) => {
+      const m = e as MouseEvent
+      if (m.button !== 0) return
+      down = true
+      h.start(m.clientX, m.clientY)
+    }
+    const onMove = (e: MouseEvent) => {
+      if (down) h.move(e.clientX, e.clientY)
+    }
+    const onUp = () => {
+      if (!down) return
+      down = false
+      h.end()
+    }
+    el.addEventListener('mousedown', onDown)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      el.removeEventListener('mousedown', onDown)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  },
   measure: (selector: string): Promise<MeasuredRect[]> =>
     new Promise((resolve) => {
       Taro.createSelectorQuery()
