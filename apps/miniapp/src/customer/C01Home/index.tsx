@@ -3,10 +3,9 @@ import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useRef, useState } from 'react'
 import { nav, storage } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
-import FloorMap, { FloorLegend } from '@/components/FloorMap'
 import Icon from '@/components/Icon'
 import Sheet from '@/components/Sheet'
-import StoreMap3D from '@/components/StoreMap3D'
+import StoreMap3D, { StoreMapLegend } from '@/components/StoreMap3D'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
@@ -14,7 +13,7 @@ import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
 import { FLOOR_STATUS, gam, type Floor, type FloorTable } from '@/services/games'
-import { homeOf, setMode } from '@/services/mode'
+import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
 import { ses, type MySeat } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import './index.scss'
@@ -81,9 +80,8 @@ export default function C01Home() {
   const store = floor?.store
   const floors = floor?.floors ?? []
   const multi = floors.length > 1
-  // 全店视图只在立体模式有；平面模式一次看一层
-  const shown = level === 'all' && view === '3d' && multi ? 'all' : currentFloor(floors, level === 'all' ? undefined : level)
-  const shownLevel = level ?? (view === '3d' && multi ? 'all' : shown)
+  // 多层时默认"全店"（各层分解叠放，总是立体）；点楼层看单层，单层可切立体 / 平面
+  const shownLevel = multi && (level ?? 'all') === 'all' ? 'all' : currentFloor(floors, level)
   const free = floor ? freeByFloor(elements, floor.tables) : {}
   const held = floor?.tables.filter((t) => t.status === 'HELD').length ?? 0
   const where = picked && floor ? roomOf(elements, picked.id) : undefined
@@ -145,14 +143,12 @@ export default function C01Home() {
       )}
 
       {floor && elements.length > 0 && (
-        <View className='card home__map'>
+        <View className='home__map'>
           {multi && (
             <View className='home__floors'>
-              {view === '3d' && (
-                <Text className={`home__floor ${shownLevel === 'all' ? 'home__floor--on' : ''}`} onClick={() => setLevel('all')}>
-                  全店
-                </Text>
-              )}
+              <Text className={`home__floor ${shownLevel === 'all' ? 'home__floor--on' : ''}`} onClick={() => setLevel('all')}>
+                全店
+              </Text>
               {floors.map((f) => (
                 <Text key={f.code} className={`home__floor ${shownLevel === f.code ? 'home__floor--on' : ''}`} onClick={() => setLevel(f.code)}>
                   {f.code}
@@ -162,12 +158,8 @@ export default function C01Home() {
               ))}
             </View>
           )}
-          {view === '3d' ? (
-            <StoreMap3D floor={floor} level={shownLevel === 'all' ? 'all' : shown} onTable={setPicked} />
-          ) : (
-            <FloorMap floor={floor} level={shown} onTable={setPicked} />
-          )}
-          <FloorLegend />
+          <StoreMap3D floor={floor} level={shownLevel} tilt={view === '3d'} picked={picked?.id} onTable={setPicked} />
+          <StoreMapLegend />
         </View>
       )}
 
@@ -198,6 +190,11 @@ export default function C01Home() {
           }}
         >
           <Text>切换到店员模式 ›</Text>
+        </View>
+      )}
+      {isManager(session?.staff) && (
+        <View className='home__staff muted' onClick={() => openAdmin()}>
+          <Text>打开店长后台 ›</Text>
         </View>
       )}
 

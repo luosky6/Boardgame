@@ -8,11 +8,12 @@ import type { IconName } from '@/components/Icon/paths'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
-import { homeOf, setMode } from '@/services/mode'
+import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
 import { ops } from '@/services/ops'
 import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 import './index.scss'
 
 /**
@@ -61,6 +62,7 @@ export default function S09More() {
   ]
   return (
     <View className='page s09'>
+      <MessageBell />
       <Text className='page__title'>更多</Text>
       {session?.staff && (
         <View className='s09__me'>
@@ -114,6 +116,11 @@ export default function S09More() {
       >
         切换到顾客模式
       </View>
+      {isManager(session?.staff) && (
+        <View className='btn btn--primary' onClick={() => openAdmin()}>
+          打开店长后台
+        </View>
+      )}
       <HealthBadge />
       <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S09More} />
     </View>

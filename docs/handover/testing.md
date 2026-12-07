@@ -46,6 +46,7 @@ make test-frontend
 
 - `apps/miniapp/test/`：适配层选择、埋点批量上报、平台接口违规样例（S1-AC-07）。
 - `apps/admin-web/test/`、`packages/design-tokens/test/`：工具函数与设计令牌。
+- `packages/store-map/test/`：门店立体地图的场景几何与缩放摆放（顾客首页、后台共用）。
 - 页面交互由冒烟测试覆盖。
 
 ## 4. 冒烟测试（完整环境，浏览器端到端）

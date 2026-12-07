@@ -1,4 +1,4 @@
-import { storage } from '@/adapters'
+import { nav, storage } from '@/adapters'
 import { ROUTES } from '@/routes'
 
 /**
@@ -17,3 +17,11 @@ export function modeFor(isStaff: boolean): Mode {
   if (!isStaff) return 'customer'
   return getSavedMode() ?? 'staff'
 }
+
+/**
+ * 店长后台（Web，SPEC §4）：店长在小程序里也能一键打开。地址由构建变量 TARO_APP_ADMIN_URL 决定：
+ * 部署时与 H5 同源（/admin/），本机开发时后台在 5173 端口。
+ */
+export const ADMIN_URL = process.env.TARO_APP_ADMIN_URL || '/admin/'
+export const isManager = (staff?: { role_code: string } | null) => staff?.role_code === 'manager'
+export const openAdmin = () => nav.web(ADMIN_URL)

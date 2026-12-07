@@ -18,6 +18,7 @@ import {
 } from "@/services/ops";
 import { clockText, dayText } from "@/services/timer";
 import { usePageView } from "@/hooks/usePageView";
+import MessageBell from '@/components/MessageBell'
 
 function Summary({
   s,
@@ -129,6 +130,7 @@ export default function S12Handover() {
 
   return (
     <View className={`page ${pending ? "" : "page--with-bar"}`}>
+      <MessageBell />
       <Text className='page__title'>交接班</Text>
       {pending ? (
         <>

@@ -1,85 +1,124 @@
+import { layoutMap, LEGEND, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
+import '@boardgame/store-map/store-map.css'
 import { Text, View } from '@tarojs/components'
+import { useEffect, useState } from 'react'
+import { layout } from '@/adapters'
 import type { Floor, FloorTable } from '@/services/games'
-import { boxesOf, type Box3D, type MapElement } from '@/services/floorMap'
-import './index.scss'
 
-/** 一格多少像素（行内样式直接用屏幕像素，不经设计稿换算） */
-const CELL = 8
-/** 全店视图里层与层之间的高度 */
-const LEVEL_GAP = 120
-
-const px = (n: number) => `${n}px`
+/** 地图高度范围（像素）：按屏幕剩余高度撑满，但不太矮也不太高 */
+const MIN_H = 300
+const MAX_H = 900
+/** 地图下面还要留给图例、模式入口和底部标签栏的高度 */
+const BELOW = 150
 
 /**
- * 立体门店地图（S14c，C-01）：CSS 3D 把每层平面图画成有厚度的楼板，墙、货架、前台、桌子立起来；
- * "全店"把各层按顺序叠起来。数据就是 S14b 的地图；只显示桌位状态和在玩的桌游，不画人（privacy.md）。
+ * 门店地图（S14c；S14h 按 C-01 定稿重画，和后台 M-01 共用 @boardgame/store-map）：立体是等距视角，平面是同一场景俯视；
+ * "全店"把各层分解叠放，只标楼层不标桌。这里只量容器、把面片画出来。只显示桌位状态，不画人（privacy.md）。
  */
-export default function StoreMap3D({ floor, level, onTable }: { floor: Floor; level: string; onTable?: (t: FloorTable) => void }) {
-  const tables = new Map(floor.tables.map((t) => [t.id, t]))
-  const elements = floor.elements as unknown as MapElement[]
-  const levels = level === 'all' ? floor.floors.map((f) => f.code) : [level]
-  const W = floor.cols * CELL
-  const H = floor.rows * CELL
-  const stacked = levels.length > 1
-  const lift = stacked ? (levels.length - 1) * LEVEL_GAP : 0
+export default function StoreMap3D({
+  floor,
+  level,
+  tilt = true,
+  picked,
+  onTable
+}: {
+  floor: Floor
+  level: string
+  tilt?: boolean
+  picked?: string
+  onTable?: (t: FloorTable) => void
+}) {
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>
+    const read = () => {
+      clearTimeout(t)
+      t = setTimeout(
+        () =>
+          layout.measure('.m3').then((r) => {
+            if (!r[0]?.width) return
+            // 地图高度 = 屏幕剩下的高度（扣掉下面的图例、入口和标签栏）
+            setBox({ width: Math.round(r[0].width), height: Math.round(layout.viewport().height - r[0].top - BELOW) })
+          }),
+        150
+      )
+    }
+    read()
+    const off = layout.onResize(read)
+    return () => {
+      clearTimeout(t)
+      off()
+    }
+  }, [])
 
-  const box = (b: Box3D) => {
-    const t = b.kind === 'TABLE' && b.ref_id ? tables.get(b.ref_id) : undefined
-    if (b.kind === 'TABLE' && !t) return null
-    const tone = t ? t.status : b.kind
-    return (
-      <View
-        key={b.id}
-        className={`m3__el m3--${tone} ${b.round ? 'm3__el--round' : ''}`}
-        style={{ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.d), transform: b.rotation ? `rotateZ(${b.rotation}deg)` : undefined }}
-        onClick={t && onTable ? () => onTable(t) : undefined}
-      >
-        {b.h > 0 && !b.round && (
-          <>
-            <View className='m3__side m3__side--s' style={{ top: px(b.d - b.h), height: px(b.h) }} />
-            <View className='m3__side m3__side--e' style={{ left: px(b.w - b.h), width: px(b.h) }} />
-          </>
-        )}
-        {b.round && <View className='m3__leg' style={{ height: px(b.h) }} />}
-        <View className='m3__top' style={{ transform: `translateZ(${b.h}px)` }}>
-          {t ? (
-            <>
-              <Text className='m3__code'>{t.short_code}</Text>
-              {t.status === 'BUSY' && t.games[0] && b.w >= 4 * CELL && <Text className='m3__game'>{t.games[0]}</Text>}
-            </>
-          ) : (
-            b.label && b.kind !== 'WALL' && b.kind !== 'WINDOW' && <Text className='m3__label'>{b.label}</Text>
-          )}
+  const byId = new Map(floor.tables.map((t) => [t.id, t]))
+  const height = Math.max(MIN_H, Math.min(MAX_H, box.height || 420))
+  const rooms = layoutMap(
+    { cols: floor.cols, rows: floor.rows, floors: floor.floors, elements: floor.elements as unknown as MapElement[], tables: floor.tables as SceneTable[] },
+    { level, tilt, width: box.width || 330, height, picked }
+  )
+
+  const draw = (p: Piece) => {
+    if (p.chip) {
+      const { code, text, bg, size } = p.chip
+      if (!bg)
+        return (
+          <View key={p.key} className='m3__ground' style={p.style}>
+            <Text>{text}</Text>
+          </View>
+        )
+      return (
+        <View key={p.key} className='m3__pin' style={p.style}>
+          <View className='m3__chip' style={{ background: bg, fontSize: `${size ?? 10}px` }}>
+            {code && <Text className='m3__chip-code'>{code}</Text>}
+            {text && <Text>{text}</Text>}
+          </View>
+          <View className='m3__tip' style={{ borderTopColor: bg }} />
         </View>
+      )
+    }
+    const t = p.table ? byId.get(p.table) : undefined
+    return (
+      <View key={p.key} className={`m3__p ${t ? 'm3__p--table' : ''}`} style={p.style} onClick={t && onTable ? () => onTable(t) : undefined}>
+        {p.kids?.map((k, i) => <View key={i} className='m3__k' style={k} />)}
       </View>
     )
   }
 
   return (
-    <View className='m3' style={{ height: px(stacked ? 300 + lift * 0.6 : 300) }}>
-      <View
-        className='m3__room'
-        style={{
-          width: px(W),
-          height: px(H),
-          transform: `translateY(${px(stacked ? lift * 0.32 : 10)}) rotateX(55deg) rotateZ(-30deg) scale(${stacked ? 0.78 : 0.95})`
-        }}
-      >
-        {levels.map((code, i) => {
-          const name = floor.floors.find((f) => f.code === code)?.name
-          return (
-            <View key={code} className='m3__level' style={{ width: px(W), height: px(H), transform: `translateZ(${i * LEVEL_GAP}px)` }}>
-              <View className='m3__slab' />
-              {boxesOf(elements, code, CELL).map(box)}
-              {stacked && (
-                <View className='m3__tag' style={{ transform: `translateZ(${CELL * 4}px)` }}>
-                  <Text>{name ? `${code} ${name}` : code}</Text>
-                </View>
-              )}
+    <View className='m3' style={{ height: `${height}px` }}>
+      {rooms.map((r) => (
+        <View
+          key={r.code}
+          className='m3__room'
+          style={{ width: `${r.width}px`, height: `${r.height}px`, marginLeft: `${-r.width / 2}px`, marginTop: `${-r.height / 2}px`, transform: r.transform }}
+        >
+          {r.pieces.map(draw)}
+          {r.tag && (
+            <View className='m3__pin' style={r.tag.style}>
+              <View className='m3__chip m3__chip--floor' style={{ background: r.tag.bg }}>
+                <Text className='m3__chip-code'>{r.tag.code}</Text>
+                <Text>{r.tag.text}</Text>
+              </View>
+              <View className='m3__tip' style={{ borderTopColor: r.tag.bg }} />
             </View>
-          )
-        })}
-      </View>
+          )}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** 图例（和光圈同样的圆环） */
+export function StoreMapLegend() {
+  return (
+    <View className='m3-legend'>
+      {LEGEND.map((l) => (
+        <Text key={l.status} className='m3-legend__item'>
+          <Text className='m3-legend__ring' style={{ borderColor: l.ring, borderStyle: l.dashed ? 'dashed' : 'solid' }} />
+          {l.text}
+        </Text>
+      ))}
     </View>
   )
 }

@@ -51,3 +51,41 @@ async def test_seed_is_idempotent():
         assert (await store.get_store(s)).code == "S001"  # 门店 ID 与 current_store_id() 一致
         roles = {r.code for r in await iam.list_roles(s)}
     assert roles == {"manager", "staff"}
+
+
+async def test_seed_upgrades_untouched_single_floor_demo_map():
+    """S14h-AC-10：还是 S10b 单层演示地图的环境，重新导入种子升级成两层；改过的地图不动"""
+    from app.str.schemas import LayoutIn
+    from seeds import SEED_ACTOR, _s10b_demo_shape
+
+    async with UnitOfWork() as session:
+        await run_all(session)
+        ids = {t.code: t.id for t in await store.list_tables(session)}
+        shelves = {z.code: z for z in await store.list_shelves(session)}
+        cur = await store.get_layout(session)
+        old = [
+            {"kind": k, "ref_id": ref, "label": label, "x": x, "y": y, "w": w, "h": h}
+            for k, ref, label, x, y, w, h in _s10b_demo_shape(ids, shelves)
+        ]
+        await store.save_layout(
+            session,
+            LayoutIn.model_validate({"version": cur.version, "elements": old}),
+            actor=SEED_ACTOR,
+        )
+    async with UnitOfWork() as session:
+        assert "layout:two-floors" in await run_all(session)
+        upgraded = await store.get_layout(session)
+    assert [f.code for f in upgraded.floors] == ["1F", "2F"]
+
+    # 改过一处（挪一张桌）就不再认作演示地图
+    old[6] = {**old[6], "x": old[6]["x"] + 1}
+    async with UnitOfWork() as session:
+        await store.save_layout(
+            session,
+            LayoutIn.model_validate({"version": upgraded.version, "elements": old}),
+            actor=SEED_ACTOR,
+        )
+    async with UnitOfWork() as session:
+        assert "layout:two-floors" not in await run_all(session)
+        kept = await store.get_layout(session)
+    assert [f.code for f in kept.floors] == ["1F"]

@@ -174,6 +174,9 @@ importers:
       '@boardgame/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@boardgame/store-map':
+        specifier: workspace:*
+        version: link:../../packages/store-map
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -223,6 +226,9 @@ importers:
       '@boardgame/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@boardgame/store-map':
+        specifier: workspace:*
+        version: link:../../packages/store-map
       '@tarojs/components':
         specifier: 4.3.3
         version: 4.3.3(@tarojs/helper@4.3.3(supports-color@10.2.2))(@types/react@18.3.32)(html-webpack-plugin@5.6.8(webpack@5.91.0(@swc/core@1.3.96)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.21.5)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(postcss@8.5.34)(rollup@3.30.0)(webpack-chain@6.5.1)(webpack-dev-server@4.15.2(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(webpack@5.91.0(@swc/core@1.3.96)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.21.5)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(webpack@5.91.0(@swc/core@1.3.96)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.21.5)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3))
@@ -350,6 +356,8 @@ importers:
         version: 6.0.3
 
   packages/design-tokens: {}
+
+  packages/store-map: {}
 
   tests/smoke:
     devDependencies:

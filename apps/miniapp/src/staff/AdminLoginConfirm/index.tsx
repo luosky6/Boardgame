@@ -6,6 +6,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 type Status = 'loading' | 'ready' | 'done' | 'error'
 
@@ -53,7 +54,8 @@ export default function AdminLoginConfirm() {
 
   return (
     <View className='page'>
-      <View className='card center'>
+      <MessageBell />
+      <View className='card center bell-clear'>
         {status === 'loading' && <Text>正在读取登录请求…</Text>}
         {status === 'ready' && (
           <View>

@@ -1,9 +1,13 @@
 import { defineConfig, type UserConfigExport } from '@tarojs/cli'
 import TsconfigPathsPlugin from 'tsconfig-paths-webpack-plugin'
+import path from 'node:path'
 import devConfig from './dev'
 import prodConfig from './prod'
 
 // Taro 配置说明：https://docs.taro.zone/docs/config
+/** 两端共用的门店地图（S14h），直接引用源码 */
+const SHARED = path.resolve(__dirname, '../../../packages/store-map')
+
 export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig: UserConfigExport<'webpack5'> = {
     projectName: 'miniapp',
@@ -17,13 +21,16 @@ export default defineConfig<'webpack5'>(async (merge) => {
     // 前端可见的环境变量。给默认值，避免缺少 .env 文件时页面运行报错
     env: {
       TARO_APP_ADAPTER: JSON.stringify(process.env.TARO_APP_ADAPTER || 'mock'),
-      TARO_APP_API_ORIGIN: JSON.stringify(process.env.TARO_APP_API_ORIGIN || '')
+      TARO_APP_API_ORIGIN: JSON.stringify(process.env.TARO_APP_API_ORIGIN || ''),
+      TARO_APP_ADMIN_URL: JSON.stringify(process.env.TARO_APP_ADMIN_URL || '/admin/')
     },
     copy: { patterns: [], options: {} },
     framework: 'react',
     compiler: 'webpack5',
     cache: { enable: false },
     mini: {
+      // 工作区里的源码包（TypeScript）也要编译
+      compile: { include: [SHARED] },
       postcss: {
         pxtransform: { enable: true, config: {} },
         cssModules: { enable: false, config: { namingPattern: 'module', generateScopedName: '[name]__[local]___[hash:base64:5]' } }
@@ -33,6 +40,7 @@ export default defineConfig<'webpack5'>(async (merge) => {
       }
     },
     h5: {
+      compile: { include: [SHARED] },
       // H5 由 Nginx 挂在 /m/ 下（见 infra/nginx），开发时也用同一路径
       publicPath: '/m/',
       staticDirectory: 'static',

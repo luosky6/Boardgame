@@ -8,7 +8,8 @@
     "./tokens.json": "./tokens.json",
     "./nutui.css": "./dist/nutui.css",
     "./tdesign.css": "./dist/tdesign.css",
-    "./app.css": "./dist/app.css"
+    "./app.css": "./dist/app.css",
+    "./miniapp.css": "./dist/miniapp.css"
   },
   "scripts": {
     "build": "node src/build.mjs",

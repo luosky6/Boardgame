@@ -12,6 +12,7 @@ import { placement, type Placement } from '@/services/games'
 import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 const POLL_MS = 10000
 
@@ -147,6 +148,7 @@ if (!data) return <View className='page muted'>加载中…</View>
   const allOn = active.length > 0 && selected.length === active.length
   return (
     <View className='page'>
+      <MessageBell />
       <View className='head'>
         <Text className='page__title'>{data.table_code}</Text>
         {released ? (

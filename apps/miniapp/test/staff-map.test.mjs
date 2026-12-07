@@ -10,24 +10,45 @@ const els = [
   { id: 's', kind: 'SHELF', x: 20, y: 0, w: 1, h: 10, floor: '1F', label: '桌游墙' },
   { id: 'x', kind: 'TABLE', ref_id: 'GONE', x: 0, y: 0, w: 2, h: 2, floor: '1F' }
 ]
-const opts = { cell: 10, minW: 60, minH: 50, pad: 0 }
+const opts = { cell: 10, minW: 60, minH: 50, pad: 0, maxScale: 4 }
 
-test('S14d-AC-01 只画当前楼层，桌子放大保持中心，裁到外接范围', () => {
+test('S14d-AC-01 / S14h-AC-06 只画当前楼层；横纵分别整体放大到最小桌够尺寸，裁到外接范围', () => {
   const m = staffMapLayout(els, '1F', ['T1', 'T2', 'T3', 'T4'], opts)
   assert.deepEqual(m.tables.map((t) => t.ref_id), ['T1', 'T2'])
   assert.deepEqual(m.fixtures.map((f) => f.id), ['s'])
   const a = m.tables[0]
   const b = m.tables[1]
-  // T1 50×50 → 60×50，中心不变；T2 圆桌 30×30 → 60×50
-  assert.equal(a.w, 60)
-  assert.equal(a.h, 50)
+  // 最窄的桌 3 格 → 横向每格 60/3 = 20；最矮 3 格 → 纵向每格 50/3
+  assert.equal(b.w, 60)
+  assert.equal(b.h, 50)
+  assert.equal(a.w, 100)
+  assert.equal(a.h, Math.round((5 * 50) / 3))
   assert.equal(b.round, true)
-  assert.equal(b.x - a.x, 100 - 15 - (20 - 5))
-  // 外接范围：最左是 T1 的 15，最右是货架 210
+  // 相对位置按比例：T1 左边 2×20，T2 左边 10×20；裁到外接范围后 T1 在 0
   assert.equal(a.x, 0)
-  assert.equal(m.width, 210 - 15)
+  assert.equal(b.x - a.x, 200 - 40)
+  // 最右是货架 (20 + 1) × 20
+  assert.equal(m.width, 420 - 40)
   // 没摆在任何楼层的桌
   assert.deepEqual(m.unplaced, ['T4'])
+})
+
+test('S14h-AC-03 演示门店：桌子挨得近也不重叠，且都不小于最小尺寸', () => {
+  const demo = [
+    [3, 3, 5, 3], [10, 3, 5, 3], [17, 3, 5, 3], [3, 9, 5, 3], [10, 9, 5, 3], [17, 9, 5, 3], [3, 15, 8, 4], [13, 15, 8, 4]
+  ].map(([x, y, w, h], i) => ({ id: `t${i}`, kind: 'TABLE', ref_id: `T${i}`, x, y, w, h, floor: '1F' }))
+  const m = staffMapLayout(demo, '1F', demo.map((e) => e.ref_id))
+  assert.equal(m.tables.length, 8)
+  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 184, `${t.ref_id} ${t.w}×${t.h}`)
+  const hit = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h
+  for (const p of m.tables) for (const q of m.tables) if (p !== q) assert.ok(!hit(p, q), `${p.ref_id} 压到 ${q.ref_id}`)
+})
+
+test('S14h 放大有上限：特别小的桌按中心单独放大', () => {
+  const m = staffMapLayout([{ id: 'a', kind: 'TABLE', ref_id: 'T1', x: 0, y: 0, w: 1, h: 1, floor: '1F' }], '1F', ['T1'], opts)
+  // 每格最多 40，1 格的桌还不够 60×50 → 单独放大到最小尺寸
+  assert.equal(m.tables[0].w, 60)
+  assert.equal(m.tables[0].h, 50)
 })
 
 test('S14d-AC-01 空楼层和未知桌', () => {

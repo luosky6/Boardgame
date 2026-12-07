@@ -4,7 +4,6 @@ import { Button, Card, DateRangePicker, Radio, Select, Space, Table, Tag, Toolti
 import { api, unwrap, type Schemas } from '../../api'
 import { yuan } from '../../money'
 import { shift, today } from '../ops/dates'
-import { FloorMap } from '../../components/FloorMap'
 import { StoreMap3D } from '../../components/StoreMap3D'
 import './overview.css'
 import { MiniChart } from './Chart'
@@ -101,13 +100,14 @@ const ago = (iso: string) => {
 }
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' })
 
-/** 实时桌况（S10b；S14e 改为与顾客首页同一套立体图，可切全店 / 各层、立体 / 平面）：与顾客首页同一个接口，只有桌位状态和在桌桌游。 */
+/** 实时桌况（S10b；S14e 可切全店 / 各层、立体 / 平面；S14h 起和顾客首页共用 @boardgame/store-map 的定稿画法）：与顾客首页同一个接口，只有桌位状态和在桌桌游。 */
 function FloorCard() {
   const { data } = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), refetchInterval: 30_000 })
   const [level, setLevel] = useState('all')
   const [flat, setFlat] = useState(false)
   if (!data || data.elements.length === 0) return null
-  const lv = level === 'all' || data.floors.some((f) => f.code === level) ? level : 'all'
+  // 单层的店没有"全店"；"全店"总是立体叠放（S14h，同顾客首页）
+  const lv = level !== 'all' && data.floors.some((f) => f.code === level) ? level : data.floors.length > 1 ? 'all' : data.floors[0]?.code ?? '1F'
   return (
     <Card
       className='m01-card'
@@ -118,7 +118,7 @@ function FloorCard() {
       actions={
         <Space size='small'>
           <Radio.Group variant='default-filled' size='small' value={lv} onChange={(v) => setLevel(String(v))}>
-            {!flat && <Radio.Button value='all'>全店</Radio.Button>}
+            {data.floors.length > 1 && <Radio.Button value='all'>全店</Radio.Button>}
             {data.floors.map((f) => (
               <Radio.Button key={f.code} value={f.code}>
                 {f.code}
@@ -132,13 +132,7 @@ function FloorCard() {
         </Space>
       }
     >
-      {flat ? (
-        <div style={{ overflowX: 'auto' }}>
-          <FloorMap floor={data} />
-        </div>
-      ) : (
-        <StoreMap3D floor={data} level={lv} />
-      )}
+      <StoreMap3D floor={data} level={lv} tilt={!flat} />
     </Card>
   )
 }

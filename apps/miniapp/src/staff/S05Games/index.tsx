@@ -10,8 +10,8 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { COPY_STATUS, placement, query, type CopyOut, type CopyStatus } from '@/services/games'
-import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 const TABS: CopyStatus[] = ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE', 'INSPECTION', 'MAINTENANCE']
 const PAGE = 100
@@ -92,13 +92,9 @@ export default function S05Games() {
   const picking = !pick && reshelvable && can('gam.reshelve')
   return (
     <View className='page'>
+      <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>{pick ? `登记到 ${pick.code}` : '桌游'}</Text>
-        {!pick && (
-          <View className='icon-btn' onClick={() => scanAndOpen(true)}>
-            <Icon name='scan' size={18} />
-          </View>
-        )}
       </View>
       <View className='search'>
         <Icon name='search' size={16} />

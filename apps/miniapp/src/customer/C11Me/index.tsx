@@ -9,7 +9,7 @@ import { useSession } from '@/hooks/useSession'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { homeOf, setMode } from '@/services/mode'
+import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
 import { dat } from '@/services/dat'
@@ -236,6 +236,12 @@ export default function C11Me() {
           >
             <Text>切换到店员模式</Text>
             <Text className='muted'>›</Text>
+          </View>
+        )}
+        {isManager(session.staff) && (
+          <View className='c11__item' onClick={() => openAdmin()}>
+            <Text>打开店长后台</Text>
+            <Text className='muted'>经营、价格、员工 ›</Text>
           </View>
         )}
       </View>

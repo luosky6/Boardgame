@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 type UserBrief = components['schemas']['UserBrief']
 
@@ -28,7 +29,8 @@ export default function IdentityResult() {
 
   return (
     <View className='page'>
-      <View className='card'>
+      <MessageBell />
+      <View className='card bell-clear'>
         {error && <Text className='error'>{error}</Text>}
         {user && (
           <View>

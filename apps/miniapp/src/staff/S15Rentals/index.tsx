@@ -9,6 +9,7 @@ import { ApiError, call, errorText } from '@/services/api'
 import type { CopyDetail } from '@/services/games'
 import { yuan, yuanToFen } from '@/services/money'
 import { CONDITION, depositText, isOpen, RENTAL_STATUS, rentals, type Condition, type Rental, type RentalQuote, type RentalSettings } from '@/services/rentals'
+import MessageBell from '@/components/MessageBell'
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 
@@ -171,6 +172,7 @@ export default function S15Rentals() {
 
   return (
     <View className='page'>
+      <MessageBell />
       <Text className='page__title'>租借管理</Text>
 
       {copy && copy.status === 'ON_SHELF' && can('gam.rental') && (

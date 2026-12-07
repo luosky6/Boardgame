@@ -1,0 +1,46 @@
+.msg-bell {
+  position: fixed;
+  top: 24px;
+  right: calc(var(--app-x, 0px) + 24px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+}
+
+.msg-bell__badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 3px solid var(--color-bg-card);
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+
+/* 页头右侧给铃铛让位 */
+.msg-bell ~ .head,
+.msg-bell ~ .s01__head,
+.msg-bell ~ .page__title {
+  padding-right: 104px;
+}
+
+/* 没有页头的页面，首张卡片右侧让位 */
+.bell-clear {
+  padding-right: 104px;
+}

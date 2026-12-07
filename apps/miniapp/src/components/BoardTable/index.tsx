@@ -1,4 +1,5 @@
 import { Text, View } from '@tarojs/components'
+import { layout } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import { isNewSeat, seatName, type BoardSeat, type BoardTable as Table } from '@/services/ses'
 import { tableTone } from '@/services/staffMap'
@@ -9,7 +10,7 @@ interface Props {
   table: Table
   offset: number
   selectedIds: string[]
-  /** 平面图里按地图位置绝对定位（像素）；不给就是列表里的卡片 */
+  /** 平面图里按地图位置绝对定位（设计稿单位，固定高度）；不给就是列表里的卡片 */
   box?: { x: number; y: number; w: number; h: number; round: boolean }
   focus?: boolean
   canPlus: boolean
@@ -31,7 +32,7 @@ export default function BoardTable({ table: t, offset, selectedIds, box, focus, 
   const tone = tableTone(t)
   const shades = shadeLevels(t.seats.map((s) => s.started_at))
   const style = box
-    ? { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, minHeight: `${box.h}px`, position: 'absolute' as const }
+    ? { left: layout.px(box.x), top: layout.px(box.y), width: layout.px(box.w), height: layout.px(box.h), position: 'absolute' as const }
     : undefined
   return (
     <View

@@ -9,6 +9,7 @@ import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { shop, type Charge, type ProductOrderResult } from '@/services/shop'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 /**
  * 店员代点单（S-03 / 桌况玩家操作进入，S5c spec §4.2）：这位玩家还没结账的点单（可取消，填原因）+ 点单。
@@ -64,6 +65,7 @@ export default function S10Order() {
 
   return (
     <View className='page page--with-bar'>
+      <MessageBell />
       <Text className='page__title'>代点单 · {label}</Text>
       <View className='list'>
         <View className='list__head'>

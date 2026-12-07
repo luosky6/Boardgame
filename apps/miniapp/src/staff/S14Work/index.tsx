@@ -8,6 +8,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 const SHANGHAI_MS = 8 * 3600 * 1000
 
@@ -36,6 +37,7 @@ export default function S14Work() {
   const row = rep?.rows[0]
   return (
     <View className='page'>
+      <MessageBell />
       <Text className='page__title'>我的工作记录</Text>
       <View className='seg seg--dark'>
         {[7, 30].map((n) => (

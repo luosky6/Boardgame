@@ -15,6 +15,7 @@ import { ses, type Checkout, type CheckoutBrief } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { ORDER_STATUS, txn, type Order, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 const POLL_MS = 5000
 
@@ -107,6 +108,7 @@ export default function S07Checkout() {
     const showBar = open && can('ses.checkout.assist') && unpaid
     return (
       <View className={`page ${showBar ? 'page--with-bar' : ''}`}>
+        <MessageBell />
         <Text className='page__title'>{checkout ? '收款核销' : '订单'}</Text>
         {checkout && (
           <View className='steps'>
@@ -184,6 +186,7 @@ export default function S07Checkout() {
   // ---------- 列表 ----------
   return (
     <View className='page'>
+      <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>收款核销</Text>
         <View className='icon-btn' onClick={lookup}>

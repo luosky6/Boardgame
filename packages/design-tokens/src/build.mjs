@@ -1,5 +1,6 @@
 // 由 tokens.json 生成三份 CSS 变量文件：
-//   dist/app.css     —— 本项目自己的语义变量（--bg-color-brand 等），自定义组件只用它
+//   dist/app.css     —— 本项目自己的语义变量（--bg-color-brand 等），后台用（真实像素）
+//   dist/miniapp.css —— 同一套语义变量给小程序：px 数值按 750 设计稿 × 2，由 Taro 统一换算（S14h）
 //   dist/nutui.css   —— 映射到 NutUI React Taro 的主题变量（小程序端）
 //   dist/tdesign.css —— 映射到 TDesign 的主题变量（后台）
 // 用 --check 运行时只校验映射是否完整，不写文件。
@@ -85,10 +86,20 @@ export function renderApp(flat) {
   return `/* 自动生成，禁止手改。来源：packages/design-tokens/tokens.json */\n:root, page {\n${lines.join('\n')}\n}\n`
 }
 
+/** 小程序样式按 750 宽设计稿写，令牌按 375 宽写：带 px 的数值翻倍，交给 pxtransform 换算 */
+export function toDesignUnits(value) {
+  return String(value).replace(/(-?\d*\.?\d+)px/g, (_, n) => `${Number(n) * 2}px`)
+}
+
+export function renderMiniapp(flat) {
+  return renderApp(Object.fromEntries(Object.entries(flat).map(([k, v]) => [k, toDesignUnits(v)])))
+}
+
 export function build({ write = true } = {}) {
   const flat = flatten(loadTokens())
   const files = {
     'app.css': renderApp(flat),
+    'miniapp.css': renderMiniapp(flat),
     'nutui.css': render(flat, NUTUI_MAP),
     'tdesign.css': render(flat, TDESIGN_MAP, ':root'),
   }

@@ -25,21 +25,7 @@ test('只取当前楼层，区域在底、文字在顶，同类保持原顺序�
   )
 })
 
-import { boxesOf, freeByFloor, parseView, HEIGHT } from '../src/services/floorMap.ts'
-
-test('S14c-AC-03 立体盒子：按格子换像素，墙比桌高，圆桌标记，只取当前层', () => {
-  const els = [
-    { id: 'w', kind: 'WALL', x: 0, y: 0, w: 40, h: 1, floor: '1F' },
-    { id: 't', kind: 'TABLE', ref_id: 'T1', x: 2, y: 3, w: 4, h: 4, floor: '1F', shape: 'ROUND', rotation: 45 },
-    { id: 'u', kind: 'TABLE', ref_id: 'T2', x: 2, y: 3, w: 4, h: 4, floor: '2F' }
-  ]
-  const boxes = boxesOf(els, '1F', 10)
-  assert.deepEqual(boxes.map((b) => b.id), ['w', 't'])
-  const t = boxes[1]
-  assert.deepEqual([t.x, t.y, t.w, t.d, t.rotation, t.round], [20, 30, 40, 40, 45, true])
-  assert.ok(boxes[0].h > t.h && t.h > 0)
-  assert.equal(HEIGHT.ROOM, 0)
-})
+import { freeByFloor, parseView } from '../src/services/floorMap.ts'
 
 test('每层空桌数；视图选择只认 3d / flat', () => {
   const els = [

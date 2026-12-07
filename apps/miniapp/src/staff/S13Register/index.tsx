@@ -10,6 +10,7 @@ import { errorText } from '@/services/api'
 import { UNMET_TEXT, ops, type Registration, type RegistrationIn } from '@/services/ops'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
 const KIND_TEXT: Record<Kind, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', CHURN: '流失原因', OTHER: '其他' }
@@ -83,6 +84,7 @@ export default function S13Register() {
 
   return (
     <View className='page'>
+      <MessageBell />
       <Text className='page__title'>快速登记</Text>
       <View className='seg seg--dark'>
         {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (

@@ -136,6 +136,12 @@ test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表�
   await page.locator('.board-table').first().waitFor(TIMEOUT)
   await page.getByText('演示店员 · 店员').first().waitFor(TIMEOUT)
   assert.match(page.url(), /staff\/S01Tables/)
+  // S14h-AC-04、05：底部中间扫码按钮；右上角消息铃铛点进消息中心
+  await page.locator('.tab-bar__code').filter({ hasText: '扫码' }).waitFor(TIMEOUT)
+  await page.locator('.msg-bell').click(TIMEOUT)
+  await page.waitForURL(/staff\/S08Messages/, TIMEOUT)
+  await page.goBack()
+  await page.locator('.board-table').first().waitFor(TIMEOUT)
   // 后端健康状态只在店员端"更多"里显示（S14a 起顾客页面不再显示）
   await page.locator('.tab-bar__item').filter({ hasText: '更多' }).click(TIMEOUT)
   await page.getByText('后端状态：正常').first().waitFor(TIMEOUT)
@@ -879,7 +885,9 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
   await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
-  await c.page.locator('.m3, .floor-map').first().waitFor(TIMEOUT)
+  // S14h-AC-07：定稿画法的立体图（可点的桌面、圆环图例）
+  await c.page.locator('.m3__p--table').first().waitFor(TIMEOUT)
+  await c.page.locator('.m3-legend').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C03Game/index?id=${title.id}`)
   await c.page.reload()
   await c.page.getByText(title.name).first().waitFor(TIMEOUT)
@@ -897,6 +905,8 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
   await admin.page.getByText('M-01 店铺状况').first().waitFor(TIMEOUT)
   await admin.page.getByText(/门店地图 · 空桌/).first().waitFor(TIMEOUT)
+  // S14h：后台和顾客首页同一套地图
+  await admin.page.locator('.m3__p--table').first().waitFor(TIMEOUT)
   await admin.page.goto(`${BASE}/admin/store`)
   await admin.page.getByText('地图编辑器', { exact: true }).click(TIMEOUT)
   await admin.page.getByText('保存地图').first().waitFor(TIMEOUT)

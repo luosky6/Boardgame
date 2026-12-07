@@ -14,19 +14,22 @@
        auto 按屏宽选；phone 手机比例，屏宽大于手机时居中成窗口；wide 平板 / 电脑，字号不放大。
        样式按设计稿 750 宽写，1 设计单位 = 根字号 / 40 px。 */
     !function (w) {
+      // 宽屏按 1280 宽为基准：根字号 24px、内容列最宽 1100px、竖栏 96px，随屏宽等比缩放（根字号限 22~28px，S14h）
       var KEY = 'bg.layout', PHONE_MAX = 430, WIDE_MIN = 768, WIDE_MAX = 1100, RAIL = 96, WIDE_ROOT = 24
       function mode() { try { var m = w.localStorage.getItem(KEY); return m === 'phone' || m === 'wide' ? m : 'auto' } catch (e) { return 'auto' } }
       function apply() {
         var e = w.document.documentElement, vw = e.clientWidth || w.innerWidth, m = mode()
         var wide = m === 'wide' || (m === 'auto' && vw >= WIDE_MIN)
-        var appW, appX, root
+        var appW, appX, root, rail = RAIL
         if (wide) {
+          root = Math.max(22, Math.min(28, WIDE_ROOT * vw / 1280))
+          var k = root / WIDE_ROOT
+          rail = Math.round(RAIL * k)
           // 内容列居中，左右至少让出竖栏宽度；屏幕太窄（手动选了宽屏）时紧贴竖栏右侧
-          appW = Math.min(vw - 2 * RAIL, WIDE_MAX)
-          if (appW < 480) appW = Math.max(vw - RAIL, 240)
-          appX = Math.max(RAIL, (vw - appW) / 2)
-          if (appX + appW > vw) appX = RAIL
-          root = WIDE_ROOT
+          appW = Math.min(vw - 2 * rail, Math.round(WIDE_MAX * k))
+          if (appW < 480) appW = Math.max(vw - rail, 240)
+          appX = Math.max(rail, (vw - appW) / 2)
+          if (appX + appW > vw) appX = rail
         } else {
           appW = Math.min(vw, PHONE_MAX)
           appX = (vw - appW) / 2
@@ -39,7 +42,7 @@
         e.style.fontSize = root + 'px'
         e.style.setProperty('--app-w', appW + 'px')
         e.style.setProperty('--app-x', Math.max(0, appX) + 'px')
-        e.style.setProperty('--rail-w', RAIL + 'px')
+        e.style.setProperty('--rail-w', rail + 'px')
         e.setAttribute('data-layout-mode', m)
       }
       w.__bgLayout = {

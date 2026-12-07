@@ -25,7 +25,15 @@ from app.ops import service as ops
 from app.plt.service import config
 from app.str import service as store
 from app.str.domain import WEEKDAYS, DayHours, WeeklyHours
-from app.str.schemas import LayoutElementIn, LayoutFloorIn, LayoutIn, ShelfIn, TableIn, TableTypeIn
+from app.str.schemas import (
+    LayoutElementIn,
+    LayoutFloorIn,
+    LayoutIn,
+    LayoutOut,
+    ShelfIn,
+    TableIn,
+    TableTypeIn,
+)
 from app.txn import service as txn
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import CatalogProductIn, CategoryIn, PricingVersionIn, PublishIn, VoucherTypeIn
@@ -55,6 +63,35 @@ async def seed_plt(session: AsyncSession) -> list[str]:
         if await config.ensure_default(session, key, value, effective_from=SEED_EFFECTIVE_FROM):
             created.append(f"config:{key}")
     return created
+
+
+def _s10b_demo_shape(ids: dict, shelves: dict) -> list[tuple]:
+    """S10b 的单层演示地图（S14b 前写入的样子），用来认出没被改过的老地图"""
+    rows: list[tuple] = [
+        ("WALL", None, None, 0, 0, 40, 1),
+        ("WALL", None, None, 0, 23, 40, 1),
+        ("WALL", None, None, 0, 1, 1, 22),
+        ("WALL", None, None, 39, 1, 1, 22),
+        ("DOOR", None, "入口", 17, 22, 6, 1),
+        ("LABEL", None, "前台", 26, 19, 6, 2),
+    ]
+    rows += [
+        ("TABLE", ids.get(f"T{i + 1:03d}"), None, 3 + 7 * (i % 3), 3 + 6 * (i // 3), 5, 3)
+        for i in range(6)
+    ]
+    rows += [("TABLE", ids.get(f"T{i + 7:03d}"), None, 3 + 10 * i, 15, 8, 4) for i in range(2)]
+    rows += [
+        ("SHELF", shelves[f"R{r + 1:03d}"].id, None, 26 + 5 * (r % 2), 3 + 7 * (r // 2), 2, 6)
+        for r in range(4)
+    ]
+    return sorted(rows, key=str)
+
+
+def _is_s10b_demo(layout: LayoutOut, ids: dict, shelves: dict) -> bool:
+    if [f.code for f in layout.floors] != ["1F"]:
+        return False
+    shape = [(e.kind, e.ref_id, e.label, e.x, e.y, e.w, e.h) for e in layout.elements]
+    return sorted(shape, key=str) == _s10b_demo_shape(ids, shelves)
 
 
 async def seed_str(session: AsyncSession) -> list[str]:
@@ -112,9 +149,11 @@ async def seed_str(session: AsyncSession) -> list[str]:
                 )
                 created.append(f"shelf:{code}")
 
-    # 演示地图（S10b；S14b 起两层）：只在从没保存过地图时写入
-    if (await store.get_layout(session)).version == 0:
-        ids = {t.code: t.id for t in await store.list_tables(session)}
+    # 演示地图（S10b；S14b 起两层）：从没保存过地图时写入；还是 S10b 原样的单层演示地图时升级成两层
+    # （S14b 之前建的环境，地图已保存过，原来不会再写；店长改过的地图不动）
+    current = await store.get_layout(session)
+    ids = {t.code: t.id for t in await store.list_tables(session)}
+    if current.version == 0 or _is_s10b_demo(current, ids, shelves):
 
         def el(kind: str, x: int, y: int, w: int, h: int, **kw: object) -> LayoutElementIn:
             return LayoutElementIn(kind=kind, x=x, y=y, w=w, h=h, **kw)  # type: ignore[arg-type]
@@ -170,9 +209,11 @@ async def seed_str(session: AsyncSession) -> list[str]:
         ]
         floors = [LayoutFloorIn(code="1F", name="一楼"), LayoutFloorIn(code="2F", name="二楼")]
         await store.save_layout(
-            session, LayoutIn(version=0, floors=floors, elements=els), actor=SEED_ACTOR
+            session,
+            LayoutIn(version=current.version, floors=floors, elements=els),
+            actor=SEED_ACTOR,
         )
-        created.append("layout")
+        created.append("layout" if current.version == 0 else "layout:two-floors")
     return created
 
 

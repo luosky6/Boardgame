@@ -61,23 +61,32 @@
 }
 
 .home__map {
-  padding: var(--space-3);
+  position: relative;
+  margin: 0 -8px var(--space-2);
 }
 
+/* 楼层切换（定稿：白底胶囊，浮在地图左上） */
 .home__floors {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: var(--space-2);
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-page);
+  gap: 8px;
   width: fit-content;
+  margin: 0 8px 0;
+  padding: 6px;
+  border: 2px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-bg-card);
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
 }
 
 .home__floor {
-  padding: 4px var(--space-2);
-  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 18px;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
   font-weight: 600;
@@ -89,9 +98,17 @@
 }
 
 .home__free {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--color-success-light);
+  color: var(--color-success);
   font-size: var(--font-size-xs);
-  font-weight: 400;
-  opacity: 0.8;
+  font-weight: 600;
+}
+
+.home__floor--on .home__free {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--color-bg-card);
 }
 
 .home__staff {

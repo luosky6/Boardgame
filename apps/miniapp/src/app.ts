@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react'
 import { adapterMode, layoutMode, storage, track } from '@/adapters'
 import { TOKEN_KEY } from '@/services/api'
 
-import '@boardgame/design-tokens/app.css'
+import '@boardgame/design-tokens/miniapp.css'
 import '@boardgame/design-tokens/nutui.css'
 import './app.scss'
 

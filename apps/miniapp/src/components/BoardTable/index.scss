@@ -108,17 +108,25 @@
   gap: 6px;
 }
 
-/* 平面图里桌子至少按地图尺寸；玩家标记最多显示两行，再多在标记区内部滚动，少把桌子撑大压到旁边 */
+/* 平面图里桌子固定为地图尺寸（S14h）：玩家标记在标记区内部滚动，不把桌子撑大压到旁边 */
 .board-table--placed {
   gap: 4px;
   padding: 8px 10px;
+  overflow: hidden;
+}
+
+.board-table--placed .board-table__head,
+.board-table--placed .board-table__foot {
+  flex: none;
 }
 
 .board-table--placed .board-seats {
-  flex: none;
-  max-height: 92px;
+  flex: 1;
+  min-height: 0;
   align-content: flex-start;
   overflow-y: auto;
+  /* 新绑定红点在标记右上角外侧，留出位置不被裁掉 */
+  padding: 6px 6px 0 0;
 }
 
 .board-table--placed .board-table__code {

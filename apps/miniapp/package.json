@@ -26,6 +26,7 @@
     "@babel/runtime": "^7.24.4",
     "@boardgame/api-client": "workspace:*",
     "@boardgame/design-tokens": "workspace:*",
+    "@boardgame/store-map": "workspace:*",
     "@tarojs/components": "4.3.3",
     "@tarojs/helper": "4.3.3",
     "@tarojs/plugin-framework-react": "4.3.3",

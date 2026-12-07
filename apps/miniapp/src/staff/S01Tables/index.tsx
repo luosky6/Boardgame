@@ -9,18 +9,18 @@ import SeatOps, { type OpSeat } from '@/components/SeatOps'
 import Sheet from '@/components/Sheet'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
-import { useRealtime, useUnread } from '@/services/notices'
+import { useRealtime } from '@/services/notices'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { moveText, toggle, type PickedSeat } from '@/services/board'
 import { currentFloor, type MapElement } from '@/services/floorMap'
 import { gam, placement, type Floor } from '@/services/games'
 import { rsv } from '@/services/rsv'
-import { scanAndOpen } from '@/services/scanOpen'
 import { seatName, ses, type Board, type BoardSeat, type BoardTable } from '@/services/ses'
 import { boardStats, parseBoardView, pickedText, staffMapLayout, type BoardView } from '@/services/staffMap'
 import { clockOffset, clockText, elapsed, hitTest } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 import './index.scss'
 
 const POLL_MS = 30000
@@ -53,7 +53,6 @@ export default function S01Tables() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const timer = useRef<ReturnType<typeof setInterval>>()
-  const unread = useUnread(!!session?.staff)
   const [view, setViewState] = useState<BoardView>(() => parseBoardView(storage.get(VIEW_KEY)))
   const [floorPick, setFloorPick] = useState<string | undefined>(() => (storage.get(FLOOR_KEY) as string) || undefined)
   const [map, setMap] = useState<Floor>()
@@ -275,6 +274,7 @@ export default function S01Tables() {
 
   return (
     <View className='page s01' onTouchMove={(e) => moveDrag(e as never)} onTouchEnd={endDrag}>
+      <MessageBell />
       <View className='s01__head'>
         <Text className='page__title s01__title'>桌况</Text>
         {floors.length > 1 && view === 'map' && (
@@ -293,13 +293,6 @@ export default function S01Tables() {
           <View className={`s01__view ${view === 'list' ? 's01__view--on' : ''}`} onClick={() => setView('list')}>
             <Icon name='list' size={16} />
           </View>
-        </View>
-        <View className='s01__icon' onClick={() => scanAndOpen(true)}>
-          <Icon name='scan' size={20} />
-        </View>
-        <View className='s01__icon' onClick={() => nav.to(ROUTES.staff.S08Messages)}>
-          <Icon name='bell' size={20} />
-          {unread > 0 && <Text className='s01__badge'>{unread > 99 ? '99+' : unread}</Text>}
         </View>
       </View>
       {session?.staff && (
@@ -337,12 +330,12 @@ export default function S01Tables() {
       )}
       {showMap && layoutMap && layoutMap.tables.length > 0 && (
         <ScrollView scrollX className='s01-map__scroll'>
-          <View className='s01-map' style={{ width: `${layoutMap.width}px`, height: `${layoutMap.height}px` }}>
+          <View className='s01-map' style={{ width: layout.px(layoutMap.width), height: layout.px(layoutMap.height) }}>
             {layoutMap.fixtures.map((f) => (
               <View
                 key={f.id}
                 className={`s01-fix s01-fix--${f.kind}`}
-                style={{ left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px` }}
+                style={{ left: layout.px(f.x), top: layout.px(f.y), width: layout.px(f.w), height: layout.px(f.h) }}
               >
                 {f.label && <Text className='s01-fix__label'>{f.label}</Text>}
               </View>

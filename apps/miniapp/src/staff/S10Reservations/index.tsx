@@ -12,6 +12,7 @@ import { dayOf, minutesText, slotText } from '@/services/reserveTime'
 import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 const DAYS = 15
 
@@ -113,6 +114,7 @@ export default function S10Reservations() {
 
   return (
     <View className='page'>
+      <MessageBell />
       <Text className='page__title'>预约与拼团</Text>
       {creating && settings && (
         <ReservationForm settings={settings} staff tables={tables} busy={busy} submitText='确认代建' onSubmit={create} onCancel={() => setCreating(false)} />

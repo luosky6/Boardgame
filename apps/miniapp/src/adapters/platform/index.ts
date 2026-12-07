@@ -13,7 +13,17 @@ export const nav = {
   reLaunch: (url: string) => Taro.reLaunch({ url }),
   back: () => Taro.navigateBack(),
   /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */
-  backOr: (fallback: string) => (Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback }))
+  backOr: (fallback: string) => (Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback })),
+  /** 离开小程序去一个网页（店长后台）。H5 直接跳转；小程序里打不开外部网页，复制网址让用户去电脑浏览器打开 */
+  async web(url: string): Promise<'opened' | 'copied'> {
+    if (process.env.TARO_ENV === 'h5' && typeof window !== 'undefined') {
+      window.location.assign(new URL(url, window.location.href).href)
+      return 'opened'
+    }
+    await Taro.setClipboardData({ data: url })
+    await Taro.showToast({ title: '已复制网址，请在电脑浏览器打开', icon: 'none' })
+    return 'copied'
+  }
 }
 
 export const storage = {
@@ -161,6 +171,17 @@ export interface MeasuredRect {
 export const layout = {
   /** 设计稿尺寸（750 宽）换成当前端的单位，给行内样式用（行内样式不会被构建自动换算） */
   px: (n: number): string => Taro.pxTransform(n),
+  /** 可用窗口尺寸（真实像素） */
+  viewport: (): { width: number; height: number } => {
+    const w = Taro.getWindowInfo()
+    return { width: w.windowWidth, height: w.windowHeight }
+  },
+  /** 窗口尺寸变化（旋转、拉宽浏览器）；返回取消订阅 */
+  onResize: (cb: () => void): (() => void) => {
+    const h = () => cb()
+    Taro.onWindowResize(h)
+    return () => Taro.offWindowResize(h)
+  },
   measure: (selector: string): Promise<MeasuredRect[]> =>
     new Promise((resolve) => {
       Taro.createSelectorQuery()

@@ -9,6 +9,7 @@ import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 
 /**
  * S-11 每日检查（S8b spec §3）：今天的开店、日常、闭店清单，逐项勾选、可写备注。
@@ -52,6 +53,7 @@ export default function S11Checklist() {
   const today = new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric' })
   return (
     <View className='page'>
+      <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>每日检查</Text>
         <Text className='muted'>{today}</Text>
