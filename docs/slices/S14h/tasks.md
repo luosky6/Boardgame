@@ -27,7 +27,7 @@
 
 ## 计划外改动
 
-- 部署到只有 IP、80/443 已被占用的服务器：新增无证书叠加文件 `infra/docker-compose.http.yml`，部署手册加 §5.1；Dockerfile 加可选的国内镜像站构建参数（UV_IMAGE、PYPI_FILES_MIRROR、NPM_REGISTRY），不设时构建不变。
+- 部署到只有 IP、80/443 已被占用的服务器：新增无证书叠加文件 `infra/docker-compose.http.yml`，部署手册加 §5.1；Dockerfile 加可选的国内镜像站构建参数（UV_IMAGE、PYPI_FILES_MIRROR、NPM_REGISTRY），不设时构建不变。 HTTP 下浏览器没有 `crypto.randomUUID`（只在安全上下文提供），后台登录报错；api-client 加 `uuid4()`，没有时退回 `getRandomValues`。
 - 平面图桌子最小尺寸定为 200 × 184 设计单位（初稿 200 × 200 在演示门店横向放不下）。 后又把最小高度提到 228，184 时 4 人圆桌第二行座位号被截断。
 - S-06、S-16、后台登录确认、身份结果页的第一张卡片加 `bell-clear`（右侧留出铃铛位置），否则卡片右上角被铃铛压住。
 - S-07 收款核销页保留自己的"扫会员码"图标（是页面内的操作，不是通用扫码）。

@@ -1,3 +1,4 @@
+import { uuid4 } from '@boardgame/api-client'
 import { api } from './api'
 
 /**
@@ -11,7 +12,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function clientId(): string {
   let id = localStorage.getItem(CLIENT_KEY)
   if (!id) {
-    id = crypto.randomUUID()
+    id = uuid4()
     localStorage.setItem(CLIENT_KEY, id)
   }
   return id
@@ -28,7 +29,7 @@ async function flush() {
 
 export function trackPage(pageId: string) {
   queue.push({
-    id: crypto.randomUUID(),
+    id: uuid4(),
     event_name: 'page_view',
     occurred_at: new Date().toISOString(),
     client_id: clientId(),
