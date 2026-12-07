@@ -420,3 +420,630 @@ body {
 .page taro-button-core[disabled] {
   opacity: 0.5;
 }
+
+/* —— S14f 店员端通用件（定稿：页头、分组列表、勾选框、键值、按钮网格、步骤条、统计格、色条卡、时间线、浮条） —— */
+
+/* 页头：标题 + 右侧状态标签，下面一行副标题 */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.head .page__title {
+  margin-bottom: 0;
+}
+
+.head__sub {
+  display: block;
+  margin: 8px 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* 分组标题（卡片外的小标题） */
+.group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* 分组列表卡：一张卡里多行，行间细线 */
+.list {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  padding: 0 var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0 var(--space-1);
+  font-weight: 600;
+}
+
+.list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list__row:last-child {
+  border-bottom: none;
+}
+
+.list__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.list__title {
+  font-weight: 600;
+}
+
+.list__title--done {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+  font-weight: 400;
+}
+
+.list__side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 方形勾选框 */
+.check {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.check--on {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+}
+
+/* 圆形头像字（玩家） */
+.avatar {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.avatar--guest {
+  background: var(--color-neutral-light);
+  color: var(--color-text-secondary);
+}
+
+/* 桌游封面占位（作品名首字） */
+.cover {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-brand-light), var(--color-warning-light));
+  color: var(--color-brand-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.cover--lg {
+  width: 120px;
+  height: 120px;
+  font-size: 48px;
+}
+
+/* 键值行 */
+.kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+
+.kv:last-child {
+  border-bottom: none;
+}
+
+.kv__k {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.kv__v {
+  text-align: right;
+}
+
+/* 按钮网格：两列或三列，按钮占满格子 */
+.ops {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.ops--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ops .btn,
+.page .ops button,
+.page .ops taro-button-core {
+  margin: 0;
+  width: 100%;
+}
+
+/* 步骤条 */
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.steps__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.steps__dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.steps__item--done {
+  color: var(--color-text-primary);
+}
+
+.steps__item--done .steps__dot {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #fff;
+}
+
+.steps__item--now {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.steps__item--now .steps__dot {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+
+/* 统计格 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.stats--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.stats__cell {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats__k {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.stats__v {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+/* 左侧色条卡 */
+.card--bar {
+  border-left: 8px solid var(--color-brand);
+}
+
+.card--bar-warn {
+  border-left: 8px solid var(--color-warning);
+}
+
+.card--bar-danger {
+  border-left: 8px solid var(--color-danger);
+  border-color: var(--color-danger-light);
+}
+
+/* 时间线 */
+.timeline__item {
+  position: relative;
+  padding: 0 0 var(--space-3) 36px;
+}
+
+.timeline__item::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.timeline__item:first-child::before {
+  background: var(--color-brand);
+}
+
+.timeline__title {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* 进度条 */
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-neutral-light);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-brand);
+}
+
+.progress__bar--done {
+  background: var(--color-success);
+}
+
+/* 底部深色浮条（多选操作） */
+.dock {
+  position: fixed;
+  left: 24px;
+  right: 24px;
+  bottom: 170px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 18px 20px 18px 28px;
+  border-radius: 28px;
+  background: var(--color-text-primary);
+  color: #fff;
+  box-shadow: 0 16px 48px rgba(17, 24, 39, 0.3);
+}
+
+.dock--low {
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+
+.page .dock button,
+.page .dock taro-button-core {
+  margin: 0;
+}
+
+/* 右下浮动按钮 */
+.fab {
+  position: fixed;
+  right: 32px;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 36px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-brand);
+}
+
+/* 单选卡（收款方式等） */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-2);
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.option--on {
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
+}
+
+.option__radio {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-card);
+}
+
+.option--on .option__radio {
+  border: 10px solid var(--color-brand);
+}
+
+/* 底部固定条里的按钮不拉伸、不留外边距；左侧说明文字不折行 */
+.page .bottom-bar button,
+.page .bottom-bar taro-button-core,
+.page .dock button,
+.page .dock taro-button-core {
+  flex: none;
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.bottom-bar .list__main {
+  white-space: nowrap;
+}
+
+/* 页头右上的深色方形图标按钮（扫码等） */
+.icon-btn {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-lg);
+  background: var(--color-text-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 搜索框：放大镜 + 输入 */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-2);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-secondary);
+}
+
+.search__input {
+  flex: 1;
+  height: 80px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
+}
+
+.search .search__input {
+  display: flex;
+  align-items: center;
+}
+
+.search .search__input input {
+  flex: 1;
+}
+
+/* 报价合计行 */
+.order-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-top: 2px solid var(--color-border);
+}
+
+.order-total__v {
+  font-size: 48px;
+  font-weight: 700;
+}
+
+.price-off {
+  color: var(--color-success);
+}
+
+/* 整行分段切换，选中项深色（店员端定稿） */
+.seg--dark {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: var(--space-3);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+}
+
+.seg--dark .seg__item {
+  flex: 1;
+  text-align: center;
+}
+
+.seg--dark .seg__item--active {
+  background: var(--color-text-primary);
+  color: #fff;
+}
+
+/* 行内小按钮不被压缩、不折行 */
+.page button[size='mini'],
+.page taro-button-core[size='mini'] {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+}
+
+.row--end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* 点单商品两列网格 */
+.prods {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.prod.row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.prod__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qty__btn--plus {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+/* 日期横排（预约管理） */
+.days {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: var(--space-3);
+}
+
+.days::-webkit-scrollbar {
+  display: none;
+}
+
+.days__item {
+  flex: none;
+  min-width: 96px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+}
+
+.days__k {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.days__v {
+  font-weight: 600;
+}
+
+.days__item--on {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+.days__item--on .days__k,
+.days__item--on .days__v {
+  color: #fff;
+}
+
+/* S-11 清单进度卡 */
+.ck-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.ck-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--space-3);
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.ck-tab--on {
+  border-color: var(--color-brand);
+}
+
+.ck-tab__v {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.ck-tab__v--done {
+  color: var(--color-success);
+}
+
+.ck-note {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}

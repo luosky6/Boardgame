@@ -1,6 +1,7 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 import { confirm, scan, toast } from '@/adapters'
+import Icon from '@/components/Icon'
 import QrCode from '@/components/QrCode'
 import { errorText } from '@/services/api'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
@@ -159,80 +160,116 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   }
 
   return (
-    <View className='card'>
-      <View className='row'>
-        <Text className='card__title'>订单 {order.code}</Text>
-        <Text className={order.status === 'PAID' ? '' : 'error'}>{ORDER_STATUS[order.status] ?? order.status}</Text>
+    <View>
+      <View className='list'>
+        <View className='list__head'>
+          <Text>订单 {order.code}</Text>
+          <Text className={`tag ${order.status === 'PAID' ? 'tag--success' : 'tag--warning'}`}>{ORDER_STATUS[order.status] ?? order.status}</Text>
+        </View>
+        {order.lines.map((l) => (
+          <View key={l.id} className='kv'>
+            <Text className='kv__k'>{l.description}</Text>
+            <Text className={`kv__v ${l.amount_fen < 0 ? 'price-off' : ''}`}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
+          </View>
+        ))}
+        {order.payments.map((p) => (
+          <View key={p.id} className='kv'>
+            <Text className='kv__k'>已付 · {CHANNEL_TEXT[p.channel] ?? p.channel}</Text>
+            <Text className='kv__v muted'>{yuan(p.amount_fen)}</Text>
+          </View>
+        ))}
+        {order.vouchers.map((v) => (
+          <View key={v.id} className='kv'>
+            <Text className='kv__k'>
+              团购券 {v.platform} {v.code}
+              {v.status === 'REVERSED' ? '（已撤销）' : ''}
+            </Text>
+            <Text className='kv__v muted'>{yuan(v.amount_fen)}</Text>
+          </View>
+        ))}
+        {order.refunds.map((r) => (
+          <View key={r.id} className='kv'>
+            <Text className='kv__k error'>
+              退款 · {CHANNEL_TEXT[r.channel] ?? r.channel}
+              {r.status === 'SUCCEEDED' ? '' : '（处理中）'}
+            </Text>
+            <Text className='kv__v error'>-{yuan(r.amount_fen)}</Text>
+          </View>
+        ))}
+        {payable && order.wallet_price_fen < order.due_fen && (
+          <View className='kv'>
+            <Text className='kv__k'>储值支付价</Text>
+            <Text className='kv__v muted'>{yuan(order.wallet_price_fen)}</Text>
+          </View>
+        )}
+        <View className='order-total'>
+          <Text className='list__title'>{payable ? '应收' : '合计'}</Text>
+          <Text className='order-total__v'>{yuan(payable ? order.due_fen : order.total_fen)}</Text>
+        </View>
+        {payable && order.due_fen !== order.total_fen && (
+          <View className='kv'>
+            <Text className='kv__k'>合计</Text>
+            <Text className='kv__v'>{yuan(order.total_fen)}</Text>
+          </View>
+        )}
+        {(order.status === 'QUOTED' && order.paid_fen === 0) || order.payment_in_progress || order.overpaid ? (
+          <View style={{ paddingBottom: '12px' }}>
+            {order.status === 'QUOTED' && order.paid_fen === 0 && (
+              <Text className={expired ? 'error' : 'muted'}>{expired ? '报价已过期，请重新报价' : `报价保留 ${remain}`}</Text>
+            )}
+            {order.payment_in_progress && <Text className='muted'> · 顾客正在线上支付…</Text>}
+            {order.overpaid && <Text className='error'>订单作废后收到付款（多收），请到后台处理</Text>}
+          </View>
+        ) : null}
       </View>
-      {order.lines.map((l) => (
-        <View key={l.id} className='row'>
-          <Text>{l.description}</Text>
-          <Text>{yuan(l.amount_fen)}</Text>
-        </View>
-      ))}
-      <View className='row'>
-        <Text>合计</Text>
-        <Text className='card__title'>{yuan(order.total_fen)}</Text>
-      </View>
-      {order.payments.map((p) => (
-        <View key={p.id} className='row'>
-          <Text className='muted'>已付 · {CHANNEL_TEXT[p.channel] ?? p.channel}</Text>
-          <Text className='muted'>{yuan(p.amount_fen)}</Text>
-        </View>
-      ))}
-      {order.vouchers.map((v) => (
-        <View key={v.id} className='row'>
-          <Text className='muted'>
-            团购券 {v.platform} {v.code}
-            {v.status === 'REVERSED' ? '（已撤销）' : ''}
-          </Text>
-          <Text className='muted'>{yuan(v.amount_fen)}</Text>
-        </View>
-      ))}
-      {order.refunds.map((r) => (
-        <View key={r.id} className='row'>
-          <Text className='error'>
-            退款 · {CHANNEL_TEXT[r.channel] ?? r.channel}
-            {r.status === 'SUCCEEDED' ? '' : '（处理中）'}
-          </Text>
-          <Text className='error'>-{yuan(r.amount_fen)}</Text>
-        </View>
-      ))}
-      {payable && (
-        <View className='row'>
-          <Text>未付</Text>
-          <Text className='error'>{yuan(order.due_fen)}</Text>
-        </View>
-      )}
-      {payable && order.wallet_price_fen < order.due_fen && (
-        <View className='row'>
-          <Text className='muted'>储值支付价</Text>
-          <Text className='muted'>{yuan(order.wallet_price_fen)}</Text>
-        </View>
-      )}
-      {order.status === 'QUOTED' && order.paid_fen === 0 && (
-        <Text className={expired ? 'error' : 'muted'}>{expired ? '报价已过期，请重新报价' : `报价保留 ${remain}`}</Text>
-      )}
-      {order.payment_in_progress && <Text className='muted'>顾客正在线上支付…</Text>}
-      {order.overpaid && <Text className='error'>订单作废后收到付款（多收），请到后台处理</Text>}
 
       {payable && !expired && !mode && (
-        <View className='actions'>
-          {can('txn.payment.offline') && (
-            <Button type='primary' onClick={() => (setMode('pay'), setAmount(fenToYuan(order.due_fen)))}>
-              登记线下收款
-            </Button>
-          )}
-          <Button onClick={() => setMode('qr')}>出示订单码（顾客扫码支付）</Button>
+        <View>
+          <View className='option' onClick={() => setMode('qr')}>
+            <Icon name='qr' size={18} />
+            <View className='list__main'>
+              <Text className='list__title'>出示订单码</Text>
+              <Text className='muted'>顾客用微信扫码支付</Text>
+            </View>
+            <View className='option__radio' />
+          </View>
           {can('txn.payment.offline') && order.source_type !== 'TOPUP' && order.wallet_cap_fen > 0 && (
-            <Button loading={busy || undefined} onClick={walletPay}>
-              扫会员码扣储值
-            </Button>
+            <View className='option' onClick={busy ? undefined : walletPay}>
+              <Icon name='user' size={18} />
+              <View className='list__main'>
+                <Text className='list__title'>扫会员码扣储值</Text>
+                <Text className='muted'>按储值支付价扣款</Text>
+              </View>
+              <View className='option__radio' />
+            </View>
           )}
-          {voucherOk && <Button onClick={openVoucher}>核销团购券</Button>}
-          {adjustOptions.length > 0 && <Button onClick={() => setMode('adjust')}>改价</Button>}
+          {can('txn.payment.offline') && (
+            <View className='option' onClick={() => (setMode('pay'), setAmount(fenToYuan(order.due_fen)))}>
+              <Icon name='coin' size={18} />
+              <View className='list__main'>
+                <Text className='list__title'>登记线下收款</Text>
+                <Text className='muted'>现金 / 店内收款码，收到后登记，记录收款人</Text>
+              </View>
+              <View className='option__radio' />
+            </View>
+          )}
+          {(voucherOk || adjustOptions.length > 0) && (
+            <View className='ops'>
+              {voucherOk && (
+                <Text className='btn btn--ghost btn--small' onClick={openVoucher}>
+                  核销团购券
+                </Text>
+              )}
+              {adjustOptions.length > 0 && (
+                <Text className='btn btn--ghost btn--small' onClick={() => setMode('adjust')}>
+                  改价
+                </Text>
+              )}
+            </View>
+          )}
         </View>
       )}
+      <View className={mode ? 'card' : ''}>
       {refundable && !mode && (
         <View className='actions'>
           <Button onClick={openRefund}>退款</Button>
@@ -358,6 +395,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           </View>
         </View>
       )}
+      </View>
     </View>
   )
 }

@@ -536,7 +536,10 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   await staff.page.goto(`${BASE}/m/#/staff/S05Games/index`)
   await staff.page.reload()
   await staff.page.getByText(/盒桌游待归位/).first().click(TIMEOUT)
-  await staff.page.locator('.card', { hasText: copy.code }).getByText(/原在/).first().click(TIMEOUT)
+  // S14f：待归位列表点勾选框多选（点名称进 S-06）
+  const row = staff.page.locator('.game-copy', { hasText: copy.code }).first()
+  await row.getByText(/原在/).first().waitFor(TIMEOUT)
+  await row.locator('.check').click(TIMEOUT)
   await staff.page.getByText(/^归位（\d+）$/).first().click(TIMEOUT)
   await staff.page.getByText('确定').last().click(TIMEOUT)
   await staff.page.getByText(/已归位/).first().waitFor(TIMEOUT)

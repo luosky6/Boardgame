@@ -1,4 +1,4 @@
-import { Button, Input, Picker, Text, View } from '@tarojs/components'
+import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
@@ -113,33 +113,29 @@ export default function S10Reservations() {
 
   return (
     <View className='page'>
-      <View className='row'>
-        <Text className='page__title'>预约与拼团</Text>
-        {!creating && settings && (
-          <Button size='mini' type='primary' onClick={() => (setEditing(undefined), setCreating(true))}>
-            代建预约
-          </Button>
-        )}
-      </View>
+      <Text className='page__title'>预约与拼团</Text>
       {creating && settings && (
         <ReservationForm settings={settings} staff tables={tables} busy={busy} submitText='确认代建' onSubmit={create} onCancel={() => setCreating(false)} />
       )}
-      <Picker mode='selector' range={days} value={Math.max(0, days.indexOf(day))} onChange={(e) => pickDay(days[Number(e.detail.value)])}>
-        <View className='card row'>
-          <Text>
-            营业日 {day}
-            {day === dayOf(Date.now()) ? '（今天）' : ''}
-          </Text>
-          <Text className='muted'>切换 ›</Text>
-        </View>
-      </Picker>
-      <View className='chips'>
-        <Text className={`chip ${tab === 'reserve' ? 'chip--on' : ''}`} onClick={() => setTab('reserve')}>
+      <View className='seg seg--dark'>
+        <Text className={`seg__item ${tab === 'reserve' ? 'seg__item--active' : ''}`} onClick={() => setTab('reserve')}>
           预约（{items.length}）
         </Text>
-        <Text className={`chip ${tab === 'party' ? 'chip--on' : ''}`} onClick={() => setTab('party')}>
+        <Text className={`seg__item ${tab === 'party' ? 'seg__item--active' : ''}`} onClick={() => setTab('party')}>
           拼团（{parties.length}）
         </Text>
+      </View>
+      <View className='days'>
+        {days.map((d) => {
+          const today = d === dayOf(Date.now())
+          const wd = '日一二三四五六'[new Date(`${d}T12:00:00+08:00`).getDay()]
+          return (
+            <View key={d} className={`days__item ${d === day ? 'days__item--on' : ''}`} onClick={() => pickDay(d)}>
+              <Text className='days__k'>{today ? '今天' : `周${wd}`}</Text>
+              <Text className='days__v'>{d.slice(5).replace('-', '/')}</Text>
+            </View>
+          )
+        })}
       </View>
       {tab === 'party' && parties.length === 0 && (
         <View className='card center muted'>
@@ -198,10 +194,20 @@ export default function S10Reservations() {
           ) : (
             <View key={r.id} className='card'>
               <View className='row'>
-                <Text>
+                <Text className='list__title'>
                   {slotText(r.start_at, r.end_at)} · {r.party_size} 人
                 </Text>
-                <Text className={r.status === 'NO_SHOW' ? 'error' : 'muted'}>{RSV_STATUS[r.status]}</Text>
+                <Text
+                  className={`tag ${
+                    r.status === 'NO_SHOW' || r.status === 'CANCELLED'
+                      ? 'tag--danger'
+                      : r.status === 'PENDING'
+                        ? 'tag--warning'
+                        : 'tag--success'
+                  }`}
+                >
+                  {RSV_STATUS[r.status]}
+                </Text>
               </View>
               <Text className='muted'>
                 {who(r)} · {minutesText(r.minutes)}
@@ -213,7 +219,7 @@ export default function S10Reservations() {
               {r.wish_titles.length > 0 && <Text className='muted'>想玩：{r.wish_titles.map((t) => t.name).join('、')}</Text>}
               {r.cancel_reason && <Text className='muted'>取消原因：{r.cancel_reason}</Text>}
               {ACTIVE(r) && cancelling !== r.id && (
-                <View className='row'>
+                <View className='row row--end'>
                   <Button size='mini' onClick={() => (setCreating(false), setEditing(r.id))}>
                     修改
                   </Button>
@@ -244,9 +250,14 @@ export default function S10Reservations() {
             </View>
           )
         )}
-      <Button size='mini' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
+      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
         返回
-      </Button>
+      </Text>
+      {!creating && settings && (
+        <View className='fab' onClick={() => (setEditing(undefined), setCreating(true))}>
+          <Text>＋ 代客预约</Text>
+        </View>
+      )}
     </View>
   )
 }

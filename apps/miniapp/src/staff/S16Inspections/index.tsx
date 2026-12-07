@@ -88,48 +88,56 @@ export default function S16Inspections() {
 
   if (cur) {
     const toggle = (n: string) => setMissing(missing.includes(n) ? missing.filter((x) => x !== n) : [...missing, n])
+    const editing = cur.status === 'OPEN' && allowed
     return (
-      <View className='page'>
-        <Text className='page__title'>
-          {cur.title_name} · {cur.copy_code}
-        </Text>
-        <View className='card'>
-          <View className='row'>
-            <Text>货架</Text>
-            <Text>{cur.shelf ?? '—'}</Text>
-          </View>
-          <View className='row'>
-            <Text>原因</Text>
-            <Text>
-              {INSPECT_REASON[cur.reason]}（上次检查后用了 {cur.uses_at_create} 次）
+      <View className={`page ${editing ? 'page--with-bar' : ''}`}>
+        <View className='card' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <Text className='cover cover--lg'>{cur.title_name.slice(0, 1)}</Text>
+          <View className='list__main'>
+            <Text className='list__title'>
+              {cur.title_name} · {cur.copy_code}
             </Text>
-          </View>
-          <View className='row'>
-            <Text>生成</Text>
-            <Text>{fmt(cur.created_at)}</Text>
-          </View>
-          <View className='row' onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${cur.copy_id}`)}>
-            <Text>库存页</Text>
-            <Text className='muted'>›</Text>
-          </View>
-        </View>
-        <View className='card'>
-          <Text className='card__title'>配件清单</Text>
-          {cur.manifest.length === 0 && <Text className='muted'>这盒还没有配件清单，可以先在库存页填写；也可以直接按「完好」完成</Text>}
-          {cur.manifest.map((i) => (
-            <View key={i.name} className='row' onClick={() => result !== 'OK' && toggle(i.name)}>
-              <Text>{i.name}</Text>
-              <Text className={missing.includes(i.name) ? 'error' : 'muted'}>
-                ×{i.qty}
-                {missing.includes(i.name) ? ' 缺' : ''}
+            <Text className='muted'>
+              {INSPECT_REASON[cur.reason]}（上次检查后用了 {cur.uses_at_create} 次） · {cur.shelf ?? '无货架'}
+            </Text>
+            <View>
+              <Text className={`tag ${cur.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
+                {cur.status === 'OPEN' ? '待检查' : cur.status === 'DONE' ? INSPECT_RESULT[cur.result!] : '已取消'}
+              </Text>
+              <Text className='muted' onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${cur.copy_id}`)}>
+                {' '}
+                库存页 ›
               </Text>
             </View>
-          ))}
+          </View>
         </View>
-        {cur.status === 'OPEN' && allowed && (
+        <View className='group'>
+          <Text>配件清单{editing && result !== 'OK' ? ' · 点标记缺了哪些' : ''}</Text>
+          <Text className='muted'>生成 {fmt(cur.created_at)}</Text>
+        </View>
+        <View className='list'>
+          {cur.manifest.length === 0 && (
+            <View className='list__row'>
+              <Text className='muted'>这盒还没有配件清单，可以先在库存页填写；也可以直接按「完好」完成</Text>
+            </View>
+          )}
+          {cur.manifest.map((i) => {
+            const miss = missing.includes(i.name)
+            return (
+              <View key={i.name} className='list__row' onClick={() => editing && result !== 'OK' && toggle(i.name)}>
+                <View className='list__main'>
+                  <Text className='list__title'>{i.name}</Text>
+                  <Text className='muted'>应有 {i.qty}</Text>
+                </View>
+                <Text className={`tag ${miss ? 'tag--danger' : 'tag--success'}`}>{miss ? '缺' : '齐'}</Text>
+              </View>
+            )
+          })}
+        </View>
+        {editing && (
           <View className='card'>
             {!cancelling && (
-              <View className='chips'>
+              <View className='chips' style={{ marginTop: 0 }}>
                 {RESULTS.map((r) => (
                   <Text key={r} className={result === r ? 'chip chip--on' : 'chip'} onClick={() => setResult(r)}>
                     {INSPECT_RESULT[r]}
@@ -137,24 +145,26 @@ export default function S16Inspections() {
                 ))}
               </View>
             )}
-            {!cancelling && result !== 'OK' && cur.manifest.length > 0 && <Text className='muted'>点上面的配件标记缺了哪些</Text>}
             {(cancelling || result !== 'OK') && (
-              <Input className='field' maxlength={cancelling ? 100 : 200} placeholder={cancelling ? '取消原因，例如刚检查过' : '说明（必填）'} value={note} onInput={(e) => setNote(e.detail.value)} />
+              <Input
+                className='field'
+                maxlength={cancelling ? 100 : 200}
+                placeholder={cancelling ? '取消原因，例如刚检查过' : '说明 · 缺件或损坏必填'}
+                value={note}
+                onInput={(e) => setNote(e.detail.value)}
+              />
             )}
-            {!cancelling && result !== 'OK' && <Text className='muted'>提交后这盒会改为维修中，并开一条维修记录</Text>}
-            <View className='actions'>
-              <Button size='mini' onClick={() => (cancelling ? setCancelling(false) : setCur(undefined))}>
-                返回
-              </Button>
-              {!cancelling && (
-                <Button size='mini' onClick={() => (setCancelling(true), setNote(''))}>
-                  取消任务
-                </Button>
-              )}
-              <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={cancelling ? cancel : complete}>
-                {cancelling ? '确认取消' : '完成检查'}
-              </Button>
-            </View>
+            {!cancelling && result !== 'OK' && <Text className='muted'>提交后这盒改为维修中，并开一条维修记录。</Text>}
+          </View>
+        )}
+        {editing && (
+          <View className='bottom-bar'>
+            <Button onClick={() => (cancelling ? setCancelling(false) : setCur(undefined))}>返回</Button>
+            {!cancelling && <Button onClick={() => (setCancelling(true), setNote(''))}>取消任务</Button>}
+            <View style={{ flex: 1 }} />
+            <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={cancelling ? cancel : complete}>
+              {cancelling ? '确认取消' : '完成检查'}
+            </Button>
           </View>
         )}
         {cur.status !== 'OPEN' && (
@@ -164,10 +174,12 @@ export default function S16Inspections() {
             </Text>
             {cur.missing.length > 0 && <Text className='muted'>缺：{cur.missing.join('、')}</Text>}
             {cur.note && <Text className='muted'>{cur.note}</Text>}
-            <Button size='mini' onClick={() => setCur(undefined)}>
-              返回
-            </Button>
           </View>
+        )}
+        {!editing && (
+          <Text className='btn btn--ghost' onClick={() => setCur(undefined)}>
+            返回
+          </Text>
         )}
       </View>
     )
@@ -175,28 +187,37 @@ export default function S16Inspections() {
 
   return (
     <View className='page'>
-      <View className='tabs'>
+      <Text className='page__title'>配件检查</Text>
+      <View className='seg seg--dark'>
         {(['OPEN', 'DONE'] as View_[]).map((v) => (
-          <View key={v} className={`tabs__item${view === v ? ' tabs__item--active' : ''}`} onClick={() => setView(v)}>
+          <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>
             {v === 'OPEN' ? '待检查' : '最近完成'}
+          </Text>
+        ))}
+      </View>
+      <View className='list'>
+        {list.length === 0 && (
+          <View className='list__row'>
+            <Text className='muted'>{view === 'OPEN' ? '没有待检查的桌游' : '还没有完成的检查'}</Text>
+          </View>
+        )}
+        {list.map((t) => (
+          <View key={t.id} className='list__row' onClick={() => pick(t)}>
+            <Text className='cover'>{t.title_name.slice(0, 1)}</Text>
+            <View className='list__main'>
+              <Text className='list__title'>
+                {t.title_name} <Text className='muted'>{t.copy_code}</Text>
+              </Text>
+              <Text className='muted'>
+                {t.shelf ?? '无货架'} · {INSPECT_REASON[t.reason]}
+              </Text>
+            </View>
+            <Text className={`tag ${t.result && t.result !== 'OK' ? 'tag--danger' : t.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
+              {t.status === 'OPEN' ? fmt(t.created_at) : t.result ? INSPECT_RESULT[t.result] : '已取消'}
+            </Text>
           </View>
         ))}
       </View>
-      {list.length === 0 && <View className='card muted'>{view === 'OPEN' ? '没有待检查的桌游' : '还没有完成的检查'}</View>}
-      {list.map((t) => (
-        <View key={t.id} className='card' onClick={() => pick(t)}>
-          <View className='row'>
-            <Text className='card__title'>{t.title_name}</Text>
-            <Text className='muted'>{t.copy_code}</Text>
-          </View>
-          <View className='row'>
-            <Text className='muted'>
-              {t.shelf ?? '无货架'} · {INSPECT_REASON[t.reason]}
-            </Text>
-            <Text className={t.result && t.result !== 'OK' ? 'error' : 'muted'}>{t.status === 'OPEN' ? fmt(t.created_at) : t.result ? INSPECT_RESULT[t.result] : '已取消'}</Text>
-          </View>
-        </View>
-      ))}
     </View>
   )
 }

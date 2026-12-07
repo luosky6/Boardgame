@@ -126,6 +126,32 @@ export default function S06Copy() {
   const placeable = copy && ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE'].includes(copy.status)
   const onTable = copy && (copy.status === 'ON_TABLE' || copy.status === 'TO_RESHELVE')
 
+  const tagOk = (k: keyof typeof TAG_KIND) => (copy?.tags.some((t) => t.kind === k && t.status === 'ACTIVE') ? '✓' : '—')
+  const ops: { key: string; label: string; cls: string; on: () => void }[] = []
+  if (copy) {
+    if (placeable && can('gam.placement.manage'))
+      ops.push({ key: 'place', label: copy.status === 'ON_TABLE' ? '改桌' : '登记在桌', cls: 'btn--ghost', on: () => pickTable(false) })
+    if (copy.status === 'ON_TABLE' && can('gam.placement.manage'))
+      ops.push({ key: 'fix', label: '修正桌号', cls: 'btn--ghost', on: () => pickTable(true) })
+    if (onTable && can('gam.reshelve')) ops.push({ key: 'reshelve', label: '归位', cls: 'btn--soft', on: reshelve })
+    if (can('gam.copy.status'))
+      for (const t of STAFF_TRANSITIONS[copy.status])
+        ops.push({
+          key: t.to,
+          label: t.label,
+          cls: target === t.to ? 'btn--primary' : t.to === 'MAINTENANCE' ? 'btn--danger' : 'btn--ghost',
+          on: () => setTarget(target === t.to ? undefined : t.to)
+        })
+    if (can('gam.rental') && (copy.status === 'ON_SHELF' || copy.status === 'RENTED'))
+      ops.push({
+        key: 'rent',
+        label: copy.status === 'RENTED' ? '归还验收' : '租出',
+        cls: copy.status === 'RENTED' ? 'btn--primary' : 'btn--ghost',
+        on: () => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)
+      })
+    if (can('gam.copy.status') && (copy.status === 'ON_SHELF' || copy.status === 'INSPECTION'))
+      ops.push({ key: 'inspect', label: '配件检查', cls: 'btn--ghost', on: inspect })
+  }
   return (
     <View className='page'>
       {error && (
@@ -135,175 +161,181 @@ export default function S06Copy() {
       )}
       {copy && (
         <View>
-          <View className='card'>
-            <View className='page__title'>
-              <Text>{copy.title_name}</Text>
+          <View className='card' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <Text className='cover cover--lg'>{copy.title_name.slice(0, 1)}</Text>
+            <View className='list__main'>
+              <Text className='page__title' style={{ marginBottom: 0 }}>
+                {copy.title_name}
+              </Text>
+              <Text className='muted'>
+                {copy.code} · {copy.edition_name}（{copy.language}）
+              </Text>
+              <View>
+                <Text className={`tag ${copy.status === 'ON_SHELF' ? 'tag--success' : copy.status === 'MAINTENANCE' ? 'tag--danger' : 'tag--brand'}`}>
+                  {COPY_STATUS[copy.status]}
+                  {copy.table_code ? ` · ${copy.status === 'ON_TABLE' ? '' : '原在 '}${copy.table_code}` : ''}
+                </Text>
+              </View>
             </View>
-            <View className='row'>
-              <Text>编号</Text>
-              <Text>{copy.code}</Text>
+          </View>
+
+          <View className='list'>
+            <View className='kv'>
+              <Text className='kv__k'>归属货架层</Text>
+              <Text className='kv__v'>{copy.home_shelf_code ?? '未设置'}</Text>
             </View>
-            <View className='row'>
-              <Text>版本</Text>
-              <Text>
-                {copy.edition_name}（{copy.language}）
+            <View className='kv'>
+              <Text className='kv__k'>标签</Text>
+              <Text className='kv__v'>
+                NFC {tagOk('NFC')}　二维码 {tagOk('QR')}
+                {copy.tags.some((t) => t.kind === 'UHF') ? `　UHF ${tagOk('UHF')}` : ''}
               </Text>
             </View>
-            <View className='row'>
-              <Text>状态</Text>
-              <Text className={copy.status === 'ON_SHELF' ? '' : 'error'}>{COPY_STATUS[copy.status]}</Text>
+            <View className='kv'>
+              <Text className='kv__k'>配件清单</Text>
+              <Text className='kv__v'>{copy.manifest?.items.length ? `${copy.manifest.items.length} 项` : '还没有录入'}</Text>
             </View>
-            {copy.table_code && (
-              <View className='row'>
-                <Text>{copy.status === 'ON_TABLE' ? '所在桌' : '原在桌'}</Text>
-                <Text>{copy.table_code}</Text>
-              </View>
-            )}
-            <View className='row'>
-              <Text>归属货架层</Text>
-              <Text>{copy.home_shelf_code ?? '未设置'}</Text>
+            <View className='kv'>
+              <Text className='kv__k'>在桌记录</Text>
+              <Text className='kv__v'>{copy.placements?.length ?? 0} 次</Text>
             </View>
             {copy.note && (
-              <View className='muted'>
-                <Text>备注：{copy.note}</Text>
+              <View className='kv'>
+                <Text className='kv__k'>备注</Text>
+                <Text className='kv__v'>{copy.note}</Text>
               </View>
             )}
           </View>
 
-          {placeable && (can('gam.placement.manage') || (onTable && can('gam.reshelve'))) && (
-            <View className='card'>
-              <View className='row'>
-                {can('gam.placement.manage') && (
-                  <Button size='mini' onClick={() => pickTable(false)}>
-                    {copy.status === 'ON_TABLE' ? '改桌' : '登记在桌'}
-                  </Button>
-                )}
-                {copy.status === 'ON_TABLE' && can('gam.placement.manage') && (
-                  <Button size='mini' onClick={() => pickTable(true)}>
-                    修正桌号
-                  </Button>
-                )}
-                {onTable && can('gam.reshelve') && (
-                  <Button size='mini' type='primary' onClick={reshelve}>
-                    归位
-                  </Button>
-                )}
-              </View>
-              {tables && (
-                <View>
-                  <Text className='muted'>{correct ? '选择正确的桌号' : '选择开台的桌'}</Text>
-                  {tables.length === 0 && <Text className='muted'>没有其他开台的桌</Text>}
-                  {tables.map((t) => (
-                    <View key={t.table_id} className='row' onClick={() => placeTo(t)}>
-                      <Text>{t.code}</Text>
-                      <Text className='muted'>{t.seats.length} 人 ›</Text>
-                    </View>
-                  ))}
-                  <Button size='mini' onClick={() => setTables(undefined)}>
-                    取消
-                  </Button>
-                </View>
-              )}
+          {ops.length > 0 && (
+            <View className='ops ops--3'>
+              {ops.map((o) => (
+                <Text key={o.key} className={`btn btn--small ${o.cls}`} onClick={o.on}>
+                  {o.label}
+                </Text>
+              ))}
             </View>
           )}
 
-          {can('gam.rental') && (copy.status === 'ON_SHELF' || copy.status === 'RENTED') && (
+          {tables && (
+            <View className='list'>
+              <View className='list__head'>
+                <Text>{correct ? '选择正确的桌号' : '选择开台的桌'}</Text>
+                <Text className='muted' onClick={() => setTables(undefined)}>
+                  取消
+                </Text>
+              </View>
+              {tables.length === 0 && (
+                <View className='list__row'>
+                  <Text className='muted'>没有其他开台的桌</Text>
+                </View>
+              )}
+              {tables.map((t) => (
+                <View key={t.table_id} className='list__row' onClick={() => placeTo(t)}>
+                  <Text className='list__main list__title'>{t.code}</Text>
+                  <Text className='muted'>{t.seats.length} 人 ›</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {target && (
             <View className='card'>
-              <Button size='mini' type={copy.status === 'RENTED' ? 'primary' : 'default'} onClick={() => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)}>
-                {copy.status === 'RENTED' ? '归还验收' : '租出'}
+              <Input className='field' placeholder='备注（选填，例如缺了哪些配件）' maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
+              <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
+                确认改为{COPY_STATUS[target]}
               </Button>
             </View>
           )}
 
-          {can('gam.copy.status') && (copy.status === 'ON_SHELF' || copy.status === 'INSPECTION') && (
-            <View className='card'>
-              <Button size='mini' onClick={inspect}>
-                配件检查
-              </Button>
+          <View className='list'>
+            <View className='list__head'>
+              <Text>位置历史</Text>
             </View>
-          )}
-
-          {can('gam.copy.status') && STAFF_TRANSITIONS[copy.status].length > 0 && (
-            <View className='card'>
-              <View className='row'>
-                {STAFF_TRANSITIONS[copy.status].map((t) => (
-                  <Button key={t.to} size='mini' type={target === t.to ? 'primary' : 'default'} onClick={() => setTarget(target === t.to ? undefined : t.to)}>
-                    {t.label}
-                  </Button>
-                ))}
-              </View>
-              {target && (
-                <View>
-                  <Input className='field' placeholder='备注（选填，例如缺了哪些配件）' maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
-                  <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-                    确认改为{COPY_STATUS[target]}
-                  </Button>
+            <View style={{ paddingTop: '8px' }}>
+              {copy.locations.length === 0 && <Text className='muted'>暂无</Text>}
+              {copy.locations.map((l) => (
+                <View key={`${l.location_id}-${l.from_at}`} className='timeline__item'>
+                  <Text className='timeline__title'>
+                    {fmt(l.from_at)} · {l.location_code ?? l.location_type}
+                  </Text>
+                  <Text className='muted'>{l.to_at ? `至 ${fmt(l.to_at)}` : '当前'}</Text>
                 </View>
-              )}
+              ))}
+            </View>
+          </View>
+
+          {(copy.placements?.length ?? 0) > 0 && (
+            <View className='list'>
+              <View className='list__head'>
+                <Text>在桌记录</Text>
+              </View>
+              {copy.placements?.map((p) => (
+                <View key={p.id} className='list__row'>
+                  <View className='list__main'>
+                    <Text className='list__title'>
+                      {p.table_code} · {p.placed_by_type === 'USER' ? '顾客登记' : p.placed_by_type === 'RFID' ? 'RFID' : '店员登记'}
+                    </Text>
+                    <Text className='muted'>
+                      {fmt(p.placed_at)}
+                      {p.end_reason ? ` · ${END_REASON[p.end_reason] ?? p.end_reason}` : '（当前）'}
+                    </Text>
+                  </View>
+                </View>
+              ))}
             </View>
           )}
 
-          <View className='card'>
-            <View className='card__title'>
+          <View className='list'>
+            <View className='list__head'>
               <Text>配件清单</Text>
             </View>
-            {!copy.manifest?.items.length && <Text className='muted'>还没有录入（后台 M-05 编辑）</Text>}
+            {!copy.manifest?.items.length && (
+              <View className='list__row'>
+                <Text className='muted'>还没有录入（后台 M-05 编辑）</Text>
+              </View>
+            )}
             {copy.manifest?.items.map((i, n) => (
-              <View key={n} className='row'>
-                <Text>{i.name}</Text>
-                <Text className='muted'>×{i.qty}</Text>
+              <View key={n} className='kv'>
+                <Text className='kv__k'>{i.name}</Text>
+                <Text className='kv__v'>×{i.qty}</Text>
               </View>
             ))}
           </View>
 
           {(copy.maintenance?.length ?? 0) > 0 && (
-            <View className='card'>
-              <View className='card__title'>
+            <View className='list'>
+              <View className='list__head'>
                 <Text>维修记录</Text>
               </View>
               {copy.maintenance?.map((m) => (
-                <View key={m.id}>
-                  <View className='row'>
-                    <Text>
+                <View key={m.id} className='list__row'>
+                  <View className='list__main'>
+                    <Text className='list__title'>
                       {MAINT_KIND[m.kind]} · {m.description}
                     </Text>
-                    <Text className='muted'>{m.cost_fen != null ? yuan(m.cost_fen) : ''}</Text>
+                    <Text className='muted'>
+                      {fmt(m.opened_at)} {m.closed_at ? `至 ${fmt(m.closed_at)}` : '（进行中）'}
+                    </Text>
                   </View>
-                  <Text className='muted'>
-                    {fmt(m.opened_at)} {m.closed_at ? `至 ${fmt(m.closed_at)}` : '（进行中）'}
-                  </Text>
+                  <Text className='muted'>{m.cost_fen != null ? yuan(m.cost_fen) : ''}</Text>
                 </View>
               ))}
             </View>
           )}
 
-          {(copy.placements?.length ?? 0) > 0 && (
-            <View className='card'>
-              <View className='card__title'>
-                <Text>在桌记录</Text>
-              </View>
-              {copy.placements?.map((p) => (
-                <View key={p.id} className='row'>
-                  <Text>
-                    {p.table_code} · {p.placed_by_type === 'USER' ? '顾客登记' : p.placed_by_type === 'RFID' ? 'RFID' : '店员登记'}
-                  </Text>
-                  <Text className='muted'>
-                    {fmt(p.placed_at)}
-                    {p.end_reason ? ` · ${END_REASON[p.end_reason] ?? p.end_reason}` : '（当前）'}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View className='card'>
-            <View className='card__title'>
+          <View className='list'>
+            <View className='list__head'>
               <Text>标签</Text>
             </View>
-            {copy.tags.length === 0 && <Text className='muted'>还没有发放标签</Text>}
+            {copy.tags.length === 0 && (
+              <View className='list__row'>
+                <Text className='muted'>还没有发放标签</Text>
+              </View>
+            )}
             {copy.tags.map((t) => (
-              <View key={t.id} className='row'>
-                <Text>
+              <View key={t.id} className='list__row'>
+                <Text className='list__main'>
                   {TAG_KIND[t.kind]}
                   {t.epc ? ` ${t.epc}` : ''}
                 </Text>
@@ -311,26 +343,11 @@ export default function S06Copy() {
               </View>
             ))}
           </View>
-
-          <View className='card'>
-            <View className='card__title'>
-              <Text>位置历史</Text>
-            </View>
-            {copy.locations.length === 0 && <Text className='muted'>暂无</Text>}
-            {copy.locations.map((l) => (
-              <View key={`${l.location_id}-${l.from_at}`} className='row'>
-                <Text>{l.location_code ?? l.location_type}</Text>
-                <Text className='muted'>
-                  {fmt(l.from_at)} 起{l.to_at ? ` 至 ${fmt(l.to_at)}` : '（当前）'}
-                </Text>
-              </View>
-            ))}
-          </View>
         </View>
       )}
-      <Button size='mini' onClick={() => nav.backOr(ROUTES.staff.S05Games)}>
+      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S05Games)}>
         返回
-      </Button>
+      </Text>
     </View>
   )
 }

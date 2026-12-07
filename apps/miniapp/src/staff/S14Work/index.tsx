@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { nav, toast } from '@/adapters'
@@ -37,52 +37,66 @@ export default function S14Work() {
   return (
     <View className='page'>
       <Text className='page__title'>我的工作记录</Text>
-      <View className='chips'>
+      <View className='seg seg--dark'>
         {[7, 30].map((n) => (
-          <Text key={n} className={`chip ${days === n ? 'chip--on' : ''}`} onClick={() => load(n)}>
+          <Text key={n} className={`seg__item ${days === n ? 'seg__item--active' : ''}`} onClick={() => load(n)}>
             近 {n} 天
           </Text>
         ))}
       </View>
-      <View className='card'>
-        <Text className='card__title'>{session?.staff?.display_name ?? '我'}</Text>
-        <View className='row'>
-          <Text>完成工单</Text>
-          <Text>{row?.tickets_done ?? 0} 条</Text>
+      <View className='stats stats--2' style={{ marginBottom: '12px' }}>
+        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+          <Text className='stats__k'>完成工单</Text>
+          <Text className='stats__v'>{row?.tickets_done ?? 0} 个</Text>
         </View>
-        {row &&
-          Object.entries(row.done_by_type).map(([k, n]) => (
-            <View key={k} className='row muted'>
-              <Text>· {TICKET_TEXT[k as TicketType] ?? k}</Text>
-              <Text>{n}</Text>
+        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+          <Text className='stats__k'>平均处理</Text>
+          <Text className='stats__v'>{row?.avg_handle_minutes != null ? `${row.avg_handle_minutes} 分钟` : '—'}</Text>
+        </View>
+        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+          <Text className='stats__k'>检查清单勾选</Text>
+          <Text className='stats__v'>{row?.checklist_items ?? 0} 项</Text>
+        </View>
+        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+          <Text className='stats__k'>交班 / 接班</Text>
+          <Text className='stats__v'>
+            {row?.handovers_given ?? 0} / {row?.handovers_taken ?? 0} 次
+          </Text>
+        </View>
+      </View>
+      {row && Object.keys(row.done_by_type).length > 0 && (
+        <View className='list'>
+          <View className='list__head'>
+            <Text>工单按类型</Text>
+          </View>
+          {Object.entries(row.done_by_type).map(([k, n]) => (
+            <View key={k} className='kv'>
+              <Text className='kv__k'>{TICKET_TEXT[k as TicketType] ?? k}</Text>
+              <Text className='kv__v'>{n}</Text>
             </View>
           ))}
-        <View className='row'>
-          <Text>平均处理</Text>
-          <Text>{row?.avg_handle_minutes != null ? `${row.avg_handle_minutes} 分钟` : '—'}</Text>
         </View>
-        <View className='row'>
-          <Text>教学</Text>
-          <Text>
-            {row?.teach_count ?? 0} 次 · {row?.teach_players ?? 0} 人 · {row?.teach_minutes ?? 0} 分钟
+      )}
+      <View className='list'>
+        <View className='list__head'>
+          <Text>教学 共 {row?.teach_count ?? 0} 次</Text>
+          <Text className='muted'>
+            {row?.teach_players ?? 0} 人 · {row?.teach_minutes ?? 0} 分钟
           </Text>
         </View>
-        {row && row.teach_titles.length > 0 && <View className='muted'>教过：{row.teach_titles.map((t) => `${t.label}×${t.count}`).join('、')}</View>}
-        <View className='row'>
-          <Text>检查清单勾选</Text>
-          <Text>{row?.checklist_items ?? 0} 项</Text>
-        </View>
-        <View className='row'>
-          <Text>交班 / 接班</Text>
-          <Text>
-            {row?.handovers_given ?? 0} / {row?.handovers_taken ?? 0}
-          </Text>
-        </View>
+        {row?.teach_titles.map((t) => (
+          <View key={t.label} className='kv'>
+            <Text className='kv__k'>{t.label}</Text>
+            <Text className='kv__v'>× {t.count}</Text>
+          </View>
+        ))}
       </View>
-      <View className='muted'>教学不收费，只记工作量；工作记录来自工单和检查清单，不做手工工时。</View>
-      <View className='actions'>
-        <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
+      <View className='note'>
+        {session?.staff?.display_name ?? '我'} · 教学不收费，只记工作量；工作记录来自工单和检查清单，不做手工工时。
       </View>
+      <Text className='btn btn--ghost' style={{ marginTop: '12px' }} onClick={() => nav.backOr(ROUTES.staff.S09More)}>
+        返回
+      </Text>
     </View>
   )
 }

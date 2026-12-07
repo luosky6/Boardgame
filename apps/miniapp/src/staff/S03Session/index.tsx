@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
@@ -9,7 +9,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { moveText } from '@/services/board'
 import { placement, type Placement } from '@/services/games'
-import { markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
+import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 
@@ -43,6 +43,8 @@ export default function S03Session() {
   const [selected, setSelected] = useState<string[]>([])
   const [targets, setTargets] = useState<BoardTable[]>()
   const [games, setGames] = useState<Placement[]>([])
+  // 打开前就有的"新绑定"标记：markSeen 会清掉，所以先记下来，本次打开期间一直显示
+  const [fresh, setFresh] = useState<string[]>([])
   const timer = useRef<ReturnType<typeof setInterval>>()
 
   const load = useCallback(async () => {
@@ -52,6 +54,8 @@ export default function S03Session() {
       setOffset(clockOffset(s.server_time))
       setData(s)
       const active = s.seats.filter((x) => x.status === 'ACTIVE' || x.status === 'QUOTED')
+      const neu = active.filter((x) => isNewSeat(s.id, { id: x.id, bound: !!x.user_id })).map((x) => x.id)
+      if (neu.length) setFresh((f) => [...new Set([...f, ...neu])])
       markSeen(s.id, active)
       setSelected((sel) => sel.filter((x) => active.some((a) => a.id === x)))
       // 没有 gam.placement.manage 时接口 403，按空列表处理（卡片也不显示）
@@ -138,114 +142,153 @@ export default function S03Session() {
 
   const label = (seatId: string) => data?.seats.find((s) => s.id === seatId)?.label ?? ''
 
-  if (!data) return <View className='page muted'>加载中…</View>
+if (!data) return <View className='page muted'>加载中…</View>
+  const members = active.filter((s) => !!s.user_id).length
+  const allOn = active.length > 0 && selected.length === active.length
   return (
     <View className='page'>
-      <View className='row'>
+      <View className='head'>
         <Text className='page__title'>{data.table_code}</Text>
-        <Text className={data.over_capacity ? 'error' : 'muted'}>
-          {data.active_count}/{data.capacity} 人
-        </Text>
+        {released ? (
+          <Text className='tag'>已释放</Text>
+        ) : data.over_capacity ? (
+          <Text className='tag tag--danger'>超员</Text>
+        ) : (
+          <Text className='tag tag--brand'>使用中</Text>
+        )}
       </View>
-      {released && <Text className='error'>本桌已释放（{data.release_reason}）</Text>}
-      {!released && <Text className='muted'>锁桌 {clockText(data.locked_at)} · 选中玩家后可结账</Text>}
-      {active.map((s) => {
-        const chosen = selected.includes(s.id)
-        return (
-          <View
-            key={s.id}
-            className='card'
-            style={chosen ? { border: '2px solid #f59e0b' } : undefined}
-            onClick={() => setSelected(chosen ? selected.filter((x) => x !== s.id) : [...selected, s.id])}
-          >
-            <View className='row'>
-              <Text>
-                {s.label}
-                {s.nickname ? ` · ${s.nickname}` : ' · 访客'}
-                {s.user_code ? `（${s.user_code}）` : ''}
+      {released ? (
+        <Text className='head__sub error'>本桌已释放（{data.release_reason}）</Text>
+      ) : (
+        <Text className='head__sub'>
+          锁桌 {clockText(data.locked_at)} · {data.active_count}/{data.capacity} 人（已绑定 {members}，访客 {active.length - members}）
+        </Text>
+      )}
+      {active.length > 0 && (
+        <View className='list'>
+          <View className='list__head'>
+            <Text>玩家</Text>
+            {!released && (
+              <Text className='muted' onClick={() => setSelected(allOn ? [] : active.map((s) => s.id))}>
+                {allOn ? '取消全选' : '全选'}
               </Text>
-              {s.status === 'QUOTED' ? <Text className='muted'>结账中</Text> : <Elapsed startedAt={s.started_at} offset={offset} />}
-            </View>
-            <Text className='muted'>
-              开始 {clockText(s.started_at)}
-              {s.bound_by ? ` · ${s.bound_by === 'USER' ? '顾客自助绑定' : '店员绑定'}` : ''}
-              {s.note ? ` · ${s.note}` : ''}
-            </Text>
+            )}
           </View>
-        )
-      })}
+          {active.map((s) => {
+            const chosen = selected.includes(s.id)
+            return (
+              <View
+                key={s.id}
+                className='list__row'
+                style={chosen ? { background: 'var(--color-brand-light)', margin: '0 -16px', padding: '12px 16px' } : undefined}
+                onClick={() => setSelected(chosen ? selected.filter((x) => x !== s.id) : [...selected, s.id])}
+              >
+                <Text className={`avatar ${s.user_id ? '' : 'avatar--guest'}`}>{s.user_id ? (s.nickname || s.label).slice(0, 1) : '访'}</Text>
+                <View className='list__main'>
+                  <View>
+                    <Text className='list__title'>{s.nickname ? s.nickname : `访客 ${s.label}`}</Text>
+                    {s.user_id && <Text className='tag tag--brand'>{s.label}</Text>}
+                    {fresh.includes(s.id) && <Text className='tag tag--warning'>新绑定</Text>}
+                    {s.status === 'QUOTED' && <Text className='tag tag--danger'>结账中</Text>}
+                  </View>
+                  <Text className='muted'>
+                    {clockText(s.started_at)} 开始
+                    {s.bound_by ? ` · ${s.bound_by === 'USER' ? '顾客自助绑定' : '店员绑定'}` : ''}
+                    {s.note ? ` · 备注：${s.note}` : ''}
+                  </Text>
+                </View>
+                {s.status !== 'QUOTED' && <Elapsed startedAt={s.started_at} offset={offset} />}
+              </View>
+            )
+          })}
+        </View>
+      )}
       {!released && (
-        <View className='row'>
-          <Button size='mini' onClick={() => setSelected(selected.length === active.length ? [] : active.map((s) => s.id))}>
-            {selected.length === active.length ? '取消全选' : '全选'}
-          </Button>
+        <View className='ops'>
           {can('ses.seat.add') && (
-            <Button
-              size='mini'
+            <Text
+              className='btn btn--soft'
               onClick={() =>
                 nav.to(`${ROUTES.staff.S02Register}?table_id=${data.table_id}&code=${data.table_code}&capacity=${data.capacity}`)
               }
             >
-              加人
-            </Button>
+              入桌登记
+            </Text>
           )}
           {can('ses.seats.move') && active.length > 0 && (
-            <Button size='mini' onClick={pickTarget}>
-              {selected.length ? `换桌（${selected.length} 位）` : '整桌换桌'}
-            </Button>
+            <Text className='btn btn--ghost' onClick={pickTarget}>
+              {selected.length ? `换桌（${selected.length} 位）` : '换桌 / 合桌 / 拆桌'}
+            </Text>
           )}
         </View>
       )}
       {targets && (
-        <View className='card'>
-          <Text className='card__title'>选择目标桌</Text>
+        <View className='list'>
+          <View className='list__head'>
+            <Text>选择目标桌</Text>
+            <Text className='muted' onClick={() => setTargets(undefined)}>
+              取消
+            </Text>
+          </View>
           {targets.map((t) => (
-            <View key={t.table_id} className='row' onClick={() => moveTo(t)}>
-              <Text>{t.code}</Text>
-              <Text className='muted'>
-                {t.session_id ? `${t.seats.length}/${t.capacity} 人` : '空闲'}
-              </Text>
+            <View key={t.table_id} className='list__row' onClick={() => moveTo(t)}>
+              <Text className='list__main list__title'>{t.code}</Text>
+              <Text className='muted'>{t.session_id ? `${t.seats.length}/${t.capacity} 人` : '空闲'}</Text>
             </View>
           ))}
-          <Button size='mini' onClick={() => setTargets(undefined)}>
-            取消
-          </Button>
         </View>
       )}
+      {selected.length === 0 && !released && active.length > 0 && <View className='note'>点玩家选中后可结账、修正开始时间、绑定或移除。</View>}
       <SeatOps seats={opSeats} can={can} offset={offset} onDone={() => (setSelected([]), load())} />
       {!released && can('gam.placement.manage') && (
-        <View className='card'>
-          <Text className='card__title'>在桌桌游</Text>
-          {games.length === 0 && <Text className='muted'>还没有登记桌游</Text>}
+        <View className='list'>
+          <View className='list__head'>
+            <Text>本桌桌游</Text>
+            <Text className='muted' onClick={() => nav.to(`${ROUTES.staff.S05Games}?pick=${data.table_id}&code=${data.table_code}`)}>
+              登记桌游
+            </Text>
+          </View>
+          {games.length === 0 && (
+            <View className='list__row'>
+              <Text className='muted'>还没有登记桌游</Text>
+            </View>
+          )}
           {games.map((g) => (
-            <View key={g.id} className='row'>
-              <Text onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${g.copy_id}`)}>
-                {g.title_name} <Text className='muted'>{g.copy_code}</Text>
-              </Text>
+            <View key={g.id} className='list__row'>
+              <Text className='cover'>{g.title_name.slice(0, 1)}</Text>
+              <View className='list__main' onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${g.copy_id}`)}>
+                <Text className='list__title'>{g.title_name}</Text>
+                <Text className='muted'>{g.copy_code}</Text>
+              </View>
               {can('gam.reshelve') && (
-                <Button size='mini' onClick={() => reshelve(g)}>
+                <Text className='btn btn--ghost btn--small' onClick={() => reshelve(g)}>
                   归位
-                </Button>
+                </Text>
               )}
             </View>
           ))}
-          <Button size='mini' onClick={() => nav.to(`${ROUTES.staff.S05Games}?pick=${data.table_id}&code=${data.table_code}`)}>
-            登记桌游
-          </Button>
         </View>
       )}
-      <View className='card'>
-        <Text className='card__title'>时间线</Text>
-        {(data.timeline ?? []).map((ev, i) => (
-          <View key={i} className='row'>
-            <Text className='muted'>{clockText(ev.occurred_at)}</Text>
-            <Text>
-              {label(ev.seat_id)} {EVENT_TEXT[ev.type] ?? ev.type}
-            </Text>
-          </View>
-        ))}
+      <View className='list'>
+        <View className='list__head'>
+          <Text>时间线</Text>
+        </View>
+        <View style={{ paddingTop: '8px' }}>
+          {(data.timeline ?? [])
+            .slice()
+            .reverse()
+            .map((ev, i) => (
+              <View key={i} className='timeline__item'>
+                <Text className='timeline__title'>
+                  {clockText(ev.occurred_at)} {label(ev.seat_id)} {EVENT_TEXT[ev.type] ?? ev.type}
+                </Text>
+              </View>
+            ))}
+        </View>
       </View>
-      <Button onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>返回桌况</Button>
+      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
+        返回桌况
+      </Text>
     </View>
   )
 }

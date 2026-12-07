@@ -114,13 +114,18 @@ export default function S08Messages() {
   const tableOptions = [{ id: '', code: '不指定桌' }, ...tables]
 
   const ticketCard = (t: Ticket) => (
-    <View key={t.id} className='card'>
+    <View
+      key={t.id}
+      className={`card ${t.status === 'OPEN' ? 'card--bar' : t.status === 'IN_PROGRESS' ? 'card--bar-warn' : ''}`}
+    >
       <View className='row'>
-        <Text>
+        <Text className='list__title'>
           {t.table_code ? `${t.table_code} · ` : ''}
           {TICKET_TEXT[t.type]}
         </Text>
-        <Text className={t.status === 'OPEN' && t.priority <= 1 ? 'error' : 'muted'}>{TICKET_STATUS[t.status]}</Text>
+        <Text className={`tag ${t.status === 'OPEN' && t.priority <= 1 ? 'tag--danger' : t.status === 'IN_PROGRESS' ? 'tag--warning' : t.status === 'OPEN' ? 'tag--brand' : ''}`}>
+          {TICKET_STATUS[t.status]}
+        </Text>
       </View>
       <View className='muted'>
         {clockText(t.created_at)} · {t.source === 'USER' ? '顾客呼叫' : t.source === 'EVENT' ? '系统生成' : '店员新建'}
@@ -155,7 +160,7 @@ export default function S08Messages() {
         </View>
       )}
       {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && reasonFor !== t.id && teachFor !== t.id && (
-        <View className='row'>
+        <View className='row row--end'>
           {t.status === 'OPEN' && (
             <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => (track.track('staff_action', { action: 'claim_ticket', type: t.type }), run(() => ops.claim(t.id), '已领取'))}>
               领取
@@ -210,13 +215,13 @@ export default function S08Messages() {
   )
 
   const caseCard = (c: ExceptionCase) => (
-    <View key={c.id} className='card'>
+    <View key={c.id} className={`card ${c.status === 'OPEN' ? 'card--bar-danger' : ''}`}>
       <View className='row'>
-        <Text>
+        <Text className='list__title'>
           {c.table_code ? `${c.table_code} · ` : ''}
           {EXCEPTION_TEXT[c.type]}
         </Text>
-        <Text className={c.status === 'OPEN' ? 'error' : 'muted'}>
+        <Text className={c.status === 'OPEN' ? 'tag tag--danger' : 'tag'}>
           {c.status === 'OPEN' ? '待处理' : c.status === 'RESOLVED' ? '已自动关闭' : '已手工关闭'}
         </Text>
       </View>
@@ -260,11 +265,11 @@ export default function S08Messages() {
   return (
     <View className='page'>
       <Text className='page__title'>消息中心</Text>
-      <View className='chips'>
-        <Text className={`chip ${tab === 'tickets' ? 'chip--on' : ''}`} onClick={() => setTab('tickets')}>
-          工单
+      <View className='seg seg--dark'>
+        <Text className={`seg__item ${tab === 'tickets' ? 'seg__item--active' : ''}`} onClick={() => setTab('tickets')}>
+          工单{view === 'open' && tickets.length ? ` ${tickets.length}` : ''}
         </Text>
-        <Text className={`chip ${tab === 'exceptions' ? 'chip--on' : ''}`} onClick={() => setTab('exceptions')}>
+        <Text className={`seg__item ${tab === 'exceptions' ? 'seg__item--active' : ''}`} onClick={() => setTab('exceptions')}>
           异常{excView === 'open' && cases.length ? `（${cases.length}）` : ''}
         </Text>
       </View>
@@ -348,9 +353,9 @@ export default function S08Messages() {
           {cases.map(caseCard)}
         </>
       )}
-      <View className='actions'>
-        <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
-      </View>
+      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
+        返回
+      </Text>
     </View>
   )
 }

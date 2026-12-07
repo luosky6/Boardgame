@@ -53,50 +53,51 @@ export default function ProductPicker({ seatId, onDone }: Props) {
     }
   }
 
+  const count = cartCount(cart)
   return (
     <View>
-      <View className='tabs'>
+      <View className='chips chips--scroll'>
         {catalog.categories.map((c, i) => (
-          <View
-            key={c.id}
-            className={`tabs__item${c.id === current.id ? ' tabs__item--active' : ''}`}
-            onClick={() => setTab(i)}
-          >
+          <Text key={c.id} className={`chip ${c.id === current.id ? 'chip--on' : ''}`} onClick={() => setTab(i)}>
             {c.name}
-          </View>
+          </Text>
         ))}
       </View>
-      <View className='card'>
-        <Text className='muted'>{timingText(current.pay_timing)}</Text>
+      <Text className='muted' style={{ display: 'block', margin: '8px 0' }}>
+        {timingText(current.pay_timing)}
+      </Text>
+      <View className='prods'>
         {current.products.map((p) => (
-          <View key={p.id} className='row'>
-            <View>
-              <View>{p.name}</View>
+          <View key={p.id} className='prod row'>
+            <Text className='list__title'>{p.name}</Text>
+            <View className='prod__foot'>
               <Text className='muted'>{yuan(p.price_fen)}</Text>
-            </View>
-            <View className='qty'>
-              {cart[p.id] ? (
-                <>
-                  <View className='qty__btn' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1))}>
-                    −
-                  </View>
-                  <Text>{cart[p.id]}</Text>
-                </>
-              ) : null}
-              <View className='qty__btn' onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1))}>
-                +
+              <View className='qty'>
+                {cart[p.id] ? (
+                  <>
+                    <View className='qty__btn' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1))}>
+                      −
+                    </View>
+                    <Text>{cart[p.id]}</Text>
+                  </>
+                ) : null}
+                <View className='qty__btn qty__btn--plus' onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1))}>
+                  +
+                </View>
               </View>
             </View>
           </View>
         ))}
       </View>
-      <View className='card'>
-        <View className='row'>
-          <Text>已选 {cartCount(cart)} 件</Text>
-          <Text className='card__title'>{yuan(cartTotal(cart, products))}</Text>
+      {hasImmediate && <View className='note'>含“下单即付”的商品，提交后去支付；会员折扣以支付页为准</View>}
+      <View className='bottom-bar'>
+        <View className='list__main'>
+          <Text className='muted'>本次 {count} 件</Text>
+          <Text className='list__title' style={{ fontSize: '20px' }}>
+            {yuan(cartTotal(cart, products))}
+          </Text>
         </View>
-        {hasImmediate && <Text className='muted'>含“下单即付”的商品，提交后去支付；会员折扣以支付页为准</Text>}
-        <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
+        <Button type='primary' loading={busy || undefined} disabled={busy || !count || undefined} onClick={submit}>
           提交点单
         </Button>
       </View>

@@ -1,4 +1,4 @@
-import { Button, Input, Picker, Text, View } from '@tarojs/components'
+import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
@@ -84,78 +84,96 @@ export default function S13Register() {
   return (
     <View className='page'>
       <Text className='page__title'>快速登记</Text>
-      <View className='card'>
-        <View className='chips'>
-          {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
-            <Text key={k} className={`chip ${kind === k ? 'chip--on' : ''}`} onClick={() => setKind(k)}>
-              {KIND_TEXT[k]}
-            </Text>
-          ))}
-        </View>
+      <View className='seg seg--dark'>
+        {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
+          <Text key={k} className={`seg__item ${kind === k ? 'seg__item--active' : ''}`} onClick={() => setKind(k)}>
+            {KIND_TEXT[k]}
+          </Text>
+        ))}
+      </View>
+      <View className='list'>
         {kind === 'TABLE_FULL' && (
-          <Picker mode='selector' range={SIZES.map((n) => `${n} 人`)} value={size - 1} onChange={(e) => setSize(Number(e.detail.value) + 1)}>
-            <View className='row'>
-              <Text>几位客人</Text>
-              <Text>{size} 人 ›</Text>
-            </View>
-          </Picker>
-        )}
-        {kind === 'GAME_UNAVAILABLE' && <TitlePicker value={title} onChange={setTitle} placeholder='搜想玩的作品' />}
-        {kind === 'CHURN' && (
-          <View className='chips'>
-            {reasons.map((r) => (
-              <Text key={r} className={`chip ${reason === r ? 'chip--on' : ''}`} onClick={() => setReason(r)}>
-                {r}
+          <View className='list__row'>
+            <Text className='list__main list__title'>几位客人</Text>
+            <View className='stepper'>
+              <Text className='stepper__btn' onClick={() => setSize(Math.max(1, size - 1))}>
+                −
               </Text>
-            ))}
+              <Text className='stepper__value'>{size}</Text>
+              <Text className='stepper__btn stepper__btn--plus' onClick={() => setSize(Math.min(SIZES.length, size + 1))}>
+                +
+              </Text>
+            </View>
           </View>
         )}
-        <Input
-          className='field'
-          placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
-          maxlength={100}
-          value={note}
-          onInput={(e) => setNote(e.detail.value)}
-        />
-        <Button type='primary' disabled={busy || undefined} onClick={submit}>
-          登记
-        </Button>
+        {kind === 'GAME_UNAVAILABLE' && (
+          <View className='list__row'>
+            <View className='list__main'>
+              <TitlePicker value={title} onChange={setTitle} placeholder='搜想玩的作品' />
+            </View>
+          </View>
+        )}
+        {kind === 'CHURN' && (
+          <View className='list__row'>
+            <View className='chips' style={{ marginTop: 0 }}>
+              {reasons.map((r) => (
+                <Text key={r} className={`chip ${reason === r ? 'chip--on' : ''}`} onClick={() => setReason(r)}>
+                  {r}
+                </Text>
+              ))}
+            </View>
+          </View>
+        )}
+        <View className='list__row'>
+          <Input
+            className='field'
+            style={{ flex: 1, margin: 0 }}
+            placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
+            maxlength={100}
+            value={note}
+            onInput={(e) => setNote(e.detail.value)}
+          />
+        </View>
       </View>
-      <View className='row'>
-        <Text className='card__title'>今天的登记</Text>
+      <Button type='primary' disabled={busy || undefined} onClick={submit}>
+        登记
+      </Button>
+      <View className='group'>
+        <Text>今天的登记 · 10 分钟内可删除自己的</Text>
         <Text className='muted' onClick={() => nav.to(ROUTES.staff.S05Games)}>
           维修登记 → 桌游
         </Text>
       </View>
-      {rows.length === 0 && (
-        <View className='card center muted'>
-          <Text>今天还没有登记</Text>
-        </View>
-      )}
-      {rows.map((r) => (
-        <View key={r.id} className='card'>
-          <View className='row'>
-            <Text>
-              {r.kind === 'CHURN' ? `流失：${r.sub_kind}` : UNMET_TEXT[r.sub_kind as keyof typeof UNMET_TEXT]}
-              {r.party_size ? ` · ${r.party_size} 人` : ''}
-              {r.title_name ? ` · ${r.title_name}` : ''}
-            </Text>
-            <Text className='muted'>{clockText(r.created_at)}</Text>
+      <View className='list'>
+        {rows.length === 0 && (
+          <View className='list__row'>
+            <Text className='muted'>今天还没有登记</Text>
           </View>
-          <View className='muted'>
-            {r.source === 'USER' ? '顾客点"想玩"' : (r.staff_name ?? '店员')}
-            {r.note ? ` · ${r.note}` : ''}
+        )}
+        {rows.map((r) => (
+          <View key={r.id} className='list__row'>
+            <View className='list__main'>
+              <Text className='list__title'>
+                {r.kind === 'CHURN' ? `流失原因 · ${r.sub_kind}` : UNMET_TEXT[r.sub_kind as keyof typeof UNMET_TEXT]}
+                {r.party_size ? ` · ${r.party_size} 位` : ''}
+                {r.title_name ? ` · ${r.title_name}` : ''}
+              </Text>
+              <Text className='muted'>
+                {clockText(r.created_at)} · {r.source === 'USER' ? '顾客点"想玩"' : (r.staff_name ?? '店员')}
+                {r.note ? ` · ${r.note}` : ''}
+              </Text>
+            </View>
+            {r.deletable && (
+              <Text className='btn btn--ghost btn--small' onClick={() => remove(r)}>
+                删除
+              </Text>
+            )}
           </View>
-          {r.deletable && (
-            <Button size='mini' onClick={() => remove(r)}>
-              删除
-            </Button>
-          )}
-        </View>
-      ))}
-      <View className='actions'>
-        <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
+        ))}
       </View>
+      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
+        返回
+      </Text>
     </View>
   )
 }

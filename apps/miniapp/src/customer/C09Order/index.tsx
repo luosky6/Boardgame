@@ -25,7 +25,7 @@ export default function C09Order() {
   }
 
   return (
-    <View className='page'>
+    <View className='page page--with-bar'>
       <ProductPicker onDone={done} />
     </View>
   )

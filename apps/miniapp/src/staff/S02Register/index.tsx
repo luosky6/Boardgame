@@ -2,7 +2,6 @@ import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import { confirm, nav, scan, toast, track } from '@/adapters'
-import PartyCard from '@/components/PartyCard'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { ApiError, errorText } from '@/services/api'
@@ -84,70 +83,116 @@ export default function S02Register() {
   }
 
   return (
-    <View className='page'>
-      <Text className='page__title'>{code} 入桌登记</Text>
-      <View className='card'>
-        <View className='row'>
-          <Text>人数</Text>
-          <View className='row'>
-            <Button size='mini' onClick={() => setCount(Math.max(1, count - 1))}>
+    <View className='page page--with-bar'>
+      <View className='head'>
+        <Text className='page__title'>入桌登记 · {code}</Text>
+        <Text className='tag tag--success'>空闲</Text>
+      </View>
+      <Text className='head__sub'>{capacity > 0 ? `${capacity} 人桌 · ` : ''}登记即锁桌</Text>
+      <View className='list'>
+        <View className='list__row'>
+          <View className='list__main'>
+            <Text className='list__title'>人数</Text>
+            <Text className={capacity > 0 && count > capacity ? 'error' : 'muted'}>
+              {capacity > 0 && count > capacity ? `超过建议人数 ${capacity}，仍可登记` : capacity > 0 ? `超过 ${capacity} 人只提示，不拒绝` : '超过建议人数只提示，不拒绝'}
+            </Text>
+          </View>
+          <View className='stepper'>
+            <Text className='stepper__btn' onClick={() => setCount(Math.max(1, count - 1))}>
               −
-            </Button>
-            <Text>{count}</Text>
-            <Button size='mini' onClick={() => setCount(Math.min(MAX, count + 1))}>
+            </Text>
+            <Text className='stepper__value'>{count}</Text>
+            <Text className='stepper__btn stepper__btn--plus' onClick={() => setCount(Math.min(MAX, count + 1))}>
               +
-            </Button>
+            </Text>
           </View>
         </View>
-        {capacity > 0 && count > capacity && <Text className='error'>超过建议人数 {capacity}，仍可登记</Text>}
-        <Text className='muted'>计时从确认登记时开始；访客编号由系统生成。</Text>
       </View>
       {arrivals.length > 0 && (
-        <View className='card'>
-          <Text>关联今天的预约（可选）</Text>
-          {arrivals.map((r) => (
-            <View key={r.id} className={`row card ${linked?.id === r.id ? 'card--on' : ''}`} onClick={() => link(r)}>
-              <Text>
-                {linked?.id === r.id ? '✓ ' : ''}
-                {slotText(r.start_at, r.end_at)} · {r.party_size} 人
-              </Text>
-              <Text className='muted'>
-                {r.user_id ? r.user_nickname || r.user_code : r.note || '电话预定'}
-                {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <>
+          <View className='group'>
+            <Text>关联今天的预约（可选）</Text>
+          </View>
+          <View className='list'>
+            {arrivals.map((r) => {
+              const on = linked?.id === r.id
+              return (
+                <View key={r.id} className='list__row' onClick={() => link(r)}>
+                  <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>
+                  <View className='list__main'>
+                    <Text className='list__title'>
+                      {slotText(r.start_at, r.end_at)} · {r.party_size} 人
+                    </Text>
+                    <Text className='muted'>
+                      {r.user_id ? r.user_nickname || r.user_code : r.note || '电话预定'}
+                      {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
+                      {r.wish_titles.length > 0 ? ` · 想玩 ${r.wish_titles.map((t) => t.name).join('、')}` : ''}
+                    </Text>
+                  </View>
+                  {on && <Text className='tag tag--brand'>人数已带入</Text>}
+                </View>
+              )
+            })}
+          </View>
+        </>
       )}
       {parties.length > 0 && (
-        <View className='card'>
-          <Text>关联今天已成团的拼团（可选）</Text>
-          {parties.map((p) => (
-            <PartyCard key={p.id} party={p} active={linkedParty?.id === p.id} onClick={() => linkParty(p)} />
-          ))}
-        </View>
+        <>
+          <View className='group'>
+            <Text>关联今天已成团的拼团（可选）</Text>
+            {arrivals.length > 0 && <Text className='muted'>和预约只能选一个</Text>}
+          </View>
+          <View className='list'>
+            {parties.map((p) => {
+              const on = linkedParty?.id === p.id
+              return (
+                <View key={p.id} className='list__row' onClick={() => linkParty(p)}>
+                  <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>
+                  <View className='list__main'>
+                    <Text className='list__title'>
+                      {slotText(p.start_at, p.end_at)} {p.title?.name ?? '拼团'}
+                    </Text>
+                    <Text className='muted'>{p.member_count} 人成团</Text>
+                  </View>
+                  {on && <Text className='tag tag--brand'>人数已带入</Text>}
+                </View>
+              )
+            })}
+          </View>
+        </>
       )}
-      <View className='card'>
-        <View className='row'>
-          <Text>会员码（可选）已扫 {codes.length} 张</Text>
+      <View className='list'>
+        <View className='list__row'>
+          <View className='list__main'>
+            <Text className='list__title'>会员码（可选） · 已扫 {codes.length} 张</Text>
+            {codes.length > 0 && (
+              <Text className='muted' onClick={() => setCodes([])}>
+                清空
+              </Text>
+            )}
+          </View>
           {can('ses.seat.bind') && (
-            <Button size='mini' onClick={scanCode}>
+            <Text className='btn btn--soft btn--small' onClick={scanCode}>
               扫会员码
-            </Button>
+            </Text>
           )}
         </View>
-        {codes.length > 0 && (
-          <Button size='mini' onClick={() => setCodes([])}>
-            清空
-          </Button>
-        )}
-        <Text className='muted'>没有会员码的玩家以访客编号计时，之后可以扫码或由顾客自己绑定。</Text>
       </View>
-      <View className='actions'>
+      <View className='note'>
+        计时从确认登记时开始。没有会员码的玩家以访客编号（{code}-01…）计时，之后可以扫码或由顾客自己绑定。
+      </View>
+      <View className='bottom-bar'>
+        <View className='list__main'>
+          <Text className='muted'>
+            {count} 人 · 会员 {Math.min(codes.length, count)}、访客 {Math.max(0, count - codes.length)}
+          </Text>
+          <Text className='muted' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
+            返回
+          </Text>
+        </View>
         <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={() => submit()}>
-          确认登记 {count} 位
+          确认登记 {count} 位，开始计时
         </Button>
-        <Button onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>返回</Button>
       </View>
     </View>
   )

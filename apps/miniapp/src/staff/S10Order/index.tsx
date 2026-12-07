@@ -63,27 +63,34 @@ export default function S10Order() {
   }
 
   return (
-    <View className='page'>
-      <View className='card'>
-        <Text className='card__title'>{label} 未结账的点单</Text>
-        {charges?.length === 0 && <Text className='muted'>没有</Text>}
+    <View className='page page--with-bar'>
+      <Text className='page__title'>代点单 · {label}</Text>
+      <View className='list'>
+        <View className='list__head'>
+          <Text>还没结账的点单</Text>
+        </View>
+        {charges?.length === 0 && (
+          <View className='list__row'>
+            <Text className='muted'>没有</Text>
+          </View>
+        )}
         {charges?.map((c) => (
-          <View key={c.id}>
-            <View className='row'>
+          <View key={c.id} className='list__row' style={{ flexWrap: 'wrap' }}>
+            <View className='list__main'>
               <Text>
-                {c.name} ×{c.qty}
+                {c.name} × {c.qty}
               </Text>
-              <Text>{yuan(c.unit_price_fen * c.qty)}</Text>
-              {can('txn.payment.offline') && cancelling !== c.id && (
-                <Button size='mini' onClick={() => (setCancelling(c.id), setReason(''))}>
-                  取消
-                </Button>
-              )}
             </View>
+            <Text className='list__title'>{yuan(c.unit_price_fen * c.qty)}</Text>
+            {can('txn.payment.offline') && cancelling !== c.id && (
+              <Text className='btn btn--ghost btn--small' onClick={() => (setCancelling(c.id), setReason(''))}>
+                取消
+              </Text>
+            )}
             {cancelling === c.id && (
-              <View>
+              <View style={{ width: '100%' }}>
                 <Input className='field' maxlength={200} placeholder='取消原因（必填）' value={reason} onInput={(e) => setReason(e.detail.value)} />
-                <View className='row'>
+                <View className='row row--end'>
                   <Button size='mini' type='primary' loading={busy || undefined} onClick={() => cancel(c)}>
                     确认取消
                   </Button>
@@ -97,6 +104,7 @@ export default function S10Order() {
         ))}
       </View>
       <ProductPicker seatId={seatId} onDone={done} />
+      <View className='note'>记到结账的点单随玩家一起结；“下单即付”的商品会生成订单，去收款核销页收款。取消已下的点单要填原因。</View>
     </View>
   )
 }

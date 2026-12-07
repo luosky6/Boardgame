@@ -3,6 +3,7 @@ import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
@@ -87,22 +88,27 @@ export default function S05Games() {
   }
 
   const tabs = pick ? (['ON_SHELF', 'TO_RESHELVE', 'ON_TABLE'] as CopyStatus[]) : TABS
+  const picking = !pick && reshelvable && can('gam.reshelve')
   return (
     <View className='page'>
-      <View className='row'>
+      <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>{pick ? `登记到 ${pick.code}` : '桌游'}</Text>
         {!pick && (
-          <Button size='mini' onClick={() => scanAndOpen(true)}>
-            扫一扫
-          </Button>
+          <View className='icon-btn' onClick={() => scanAndOpen(true)}>
+            <Icon name='scan' size={18} />
+          </View>
         )}
       </View>
-      {!pick && todo > 0 && status !== 'TO_RESHELVE' && (
-        <View className='card' onClick={() => switchTo('TO_RESHELVE')}>
-          <Text className='error'>待办：{todo} 盒桌游待归位 ›</Text>
-        </View>
-      )}
-      <View className='chips'>
+      <View className='search'>
+        <Icon name='search' size={16} />
+        <Input className='search__input' placeholder='编号或作品名' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={() => load(status)} />
+        {q && (
+          <Text className='muted' onClick={() => load(status)}>
+            搜索
+          </Text>
+        )}
+      </View>
+      <View className='chips chips--scroll'>
         {tabs.map((s) => (
           <Text key={s} className={`chip ${status === s ? 'chip--on' : ''}`} onClick={() => switchTo(s)}>
             {COPY_STATUS[s]}
@@ -110,53 +116,65 @@ export default function S05Games() {
           </Text>
         ))}
       </View>
-      <View className='row'>
-        <Input className='field' style={{ flex: 1 }} placeholder='编号或作品名' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={() => load(status)} />
-        <Button size='mini' onClick={() => load(status)}>
-          搜索
-        </Button>
+      {!pick && todo > 0 && status !== 'TO_RESHELVE' && (
+        <View className='note note--warn' style={{ marginTop: '12px' }} onClick={() => switchTo('TO_RESHELVE')}>
+          <Text>待办：{todo} 盒桌游待归位 ›</Text>
+        </View>
+      )}
+      {picking && items.length > 0 && (
+        <View className='note note--warn' style={{ marginTop: '12px' }}>
+          <Text>点选后可批量归位；看单盒详情请扫盒子码或点名称。</Text>
+        </View>
+      )}
+      <View className='list' style={{ marginTop: '12px' }}>
+        {items.length === 0 && (
+          <View className='list__row'>
+            <Text className='muted'>没有{COPY_STATUS[status]}的库存</Text>
+          </View>
+        )}
+        {items.map((c) => {
+          const on = chosen.includes(c.id)
+          return (
+            <View key={c.id} className='list__row game-copy' onClick={() => tap(c)}>
+              {picking && <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>}
+              <Text className='cover'>{c.title_name.slice(0, 1)}</Text>
+              <View
+                className='list__main'
+                onClick={(e) => {
+                  if (!picking) return
+                  e.stopPropagation()
+                  nav.to(`${ROUTES.staff.S06Copy}?id=${c.id}`)
+                }}
+              >
+                <Text className='list__title'>
+                  {c.title_name} <Text className='muted'>{c.code}</Text>
+                </Text>
+                <Text className='muted'>
+                  {c.table_code ? `${c.status === 'ON_TABLE' ? '在' : '原在'} ${c.table_code} · ` : ''}
+                  {c.home_shelf_code ? `归 ${c.home_shelf_code}` : '无归属层'} · {c.edition_name}
+                </Text>
+              </View>
+            </View>
+          )
+        })}
       </View>
-      {!pick && reshelvable && can('gam.reshelve') && items.length > 0 && (
-        <View className='row'>
-          <Text className='muted'>点选后批量归位；查看详情请扫盒子码</Text>
-          <Button size='mini' type='primary' disabled={!chosen.length} onClick={reshelve}>
-            归位{chosen.length ? `（${chosen.length}）` : ''}
+      {more && (
+        <Text className='btn btn--ghost btn--small' onClick={() => load(status, items[items.length - 1]?.code)}>
+          加载更多
+        </Text>
+      )}
+      {picking && chosen.length > 0 && (
+        <View className='dock'>
+          <Text>已选 {chosen.length} 盒</Text>
+          <Button size='mini' type='primary' onClick={reshelve}>
+            归位（{chosen.length}）
           </Button>
         </View>
       )}
-      {items.length === 0 && (
-        <View className='card center muted'>
-          <Text>没有{COPY_STATUS[status]}的库存</Text>
-        </View>
-      )}
-      {items.map((c) => (
-        <View key={c.id} className={`card ${chosen.includes(c.id) ? 'card--on' : ''}`} onClick={() => tap(c)}>
-          <View className='row'>
-            <Text>
-              {chosen.includes(c.id) ? '✓ ' : ''}
-              {c.title_name}
-            </Text>
-            <Text className='muted'>
-              {c.table_code ? `${c.status === 'ON_TABLE' ? '在' : '原在'} ${c.table_code} · ` : ''}
-              {c.home_shelf_code ?? '无归属层'}
-            </Text>
-          </View>
-          <View className='muted'>
-            <Text>
-              {c.code} · {c.edition_name}
-            </Text>
-          </View>
-        </View>
-      ))}
-      {more && (
-        <Button size='mini' onClick={() => load(status, items[items.length - 1]?.code)}>
-          加载更多
-        </Button>
-      )}
       {pick ? (
-        <Button size='mini' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
+        <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
           取消
-        </Button>
+        </Text>
       ) : (
         <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S05Games} />
       )}

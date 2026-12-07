@@ -3,6 +3,7 @@ import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, scan, toast } from '@/adapters'
 import CustomerPanel from '@/components/CustomerPanel'
+import Icon from '@/components/Icon'
 import OrderPanel from '@/components/OrderPanel'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
@@ -100,37 +101,64 @@ export default function S07Checkout() {
     if (!order) return <View className='page muted'>加载中…</View>
     const open = checkout?.status === 'OPEN'
     const unpaid = order.status === 'QUOTED' && order.paid_fen === 0 && !order.payment_in_progress
+    const paid = order.status === 'PAID'
+    const STEPS = ['选玩家', '截止', '报价', '收款']
+    const tables = [...new Set(checkout?.seats.map((x) => x.table_code) ?? [])]
+    const showBar = open && can('ses.checkout.assist') && unpaid
     return (
-      <View className='page'>
-        <Text className='page__title'>{checkout ? '结账' : '订单'}</Text>
+      <View className={`page ${showBar ? 'page--with-bar' : ''}`}>
+        <Text className='page__title'>{checkout ? '收款核销' : '订单'}</Text>
         {checkout && (
-          <View className='card'>
-            <Text className='card__title'>
-              {checkout.seats.length} 位 · {checkout.status === 'COMPLETED' ? '已完成' : checkout.status === 'CANCELLED' ? '已取消' : '结账中'}
-            </Text>
-            {checkout.seats.map((s) => (
-              <View key={s.seat_id} className='row'>
-                <Text>
-                  {s.table_code} {s.label}
+          <View className='steps'>
+            {STEPS.map((t, i) => {
+              const done = i < 3 || paid
+              return (
+                <View key={t} className={`steps__item ${done ? 'steps__item--done' : 'steps__item--now'}`}>
+                  <Text className='steps__dot'>{done ? '✓' : i + 1}</Text>
+                  <Text>{t}</Text>
+                </View>
+              )
+            })}
+          </View>
+        )}
+        {checkout && (
+          <View className='list'>
+            <View className='list__head'>
+              <Text>
+                结账玩家 · {checkout.seats.length} 位
+              </Text>
+              <Text className={`tag ${checkout.status === 'COMPLETED' ? 'tag--success' : checkout.status === 'CANCELLED' ? '' : 'tag--warning'}`}>
+                {checkout.status === 'COMPLETED' ? '已完成' : checkout.status === 'CANCELLED' ? '已取消' : '结账中'}
+              </Text>
+            </View>
+            <View className='chips' style={{ marginTop: 0 }}>
+              {checkout.seats.map((x) => (
+                <Text key={x.seat_id} className='chip chip--on'>
+                  {x.label}
                 </Text>
-                <Text className='muted'>
-                  {clockText(s.started_at)} – {s.billing_end_at ? clockText(s.billing_end_at) : ''}
-                  {s.end_reason ? `（${s.end_reason}）` : ''}
+              ))}
+            </View>
+            <Text className='muted' style={{ display: 'block', padding: '8px 0 12px' }}>
+              {tables.length > 1 ? `跨桌：${tables.join('、')}` : tables[0]}
+              {checkout.seats[0]?.billing_end_at ? ` · 截止 ${clockText(checkout.seats[0].billing_end_at)}` : ''}
+            </Text>
+            {checkout.seats.map((x) => (
+              <View key={x.seat_id} className='kv'>
+                <Text className='kv__k'>
+                  {x.table_code} {x.label}
+                </Text>
+                <Text className='kv__v muted'>
+                  {clockText(x.started_at)} – {x.billing_end_at ? clockText(x.billing_end_at) : ''}
+                  {x.end_reason ? `（${x.end_reason}）` : ''}
                 </Text>
               </View>
             ))}
-            {checkout.status === 'OPEN' && order.status === 'PAID' && <Text className='muted'>已付清，正在结束玩家…</Text>}
+            {checkout.status === 'OPEN' && paid && <Text className='muted'>已付清，正在结束玩家…</Text>}
           </View>
         )}
         <OrderPanel order={order} can={can} offset={offset} onChanged={(o) => (setOrder(o), load())} />
-        {open && can('ses.checkout.assist') && unpaid && (
-          <View className='actions'>
-            <Button
-              loading={busy || undefined}
-              onClick={() => act(() => ses.renewQuote(checkoutId), '已按此刻重新报价')}
-            >
-              重新报价
-            </Button>
+        {showBar && (
+          <View className='bottom-bar'>
             <Button
               loading={busy || undefined}
               onClick={async () => {
@@ -140,9 +168,15 @@ export default function S07Checkout() {
             >
               取消结账
             </Button>
+            <View style={{ flex: 1 }} />
+            <Button type='primary' loading={busy || undefined} onClick={() => act(() => ses.renewQuote(checkoutId), '已按此刻重新报价')}>
+              重新报价
+            </Button>
           </View>
         )}
-        <Button onClick={() => nav.backOr(ROUTES.staff.S07Checkout)}>返回</Button>
+        <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S07Checkout)}>
+          返回
+        </Text>
       </View>
     )
   }
@@ -150,11 +184,11 @@ export default function S07Checkout() {
   // ---------- 列表 ----------
   return (
     <View className='page'>
-      <View className='row'>
+      <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>收款核销</Text>
-        <Button size='mini' onClick={lookup}>
-          扫会员码
-        </Button>
+        <View className='icon-btn' onClick={lookup}>
+          <Icon name='scan' size={18} />
+        </View>
       </View>
       {member && (
         <CustomerPanel
@@ -165,21 +199,30 @@ export default function S07Checkout() {
           onClose={() => (setMember(undefined), setDebts(undefined))}
         />
       )}
-      <Text className='muted'>在桌况里选中玩家点“结账”发起；这里是还没付清的结账单。</Text>
-      {list?.length === 0 && <View className='card muted'>没有进行中的结账</View>}
-      {list?.map((c) => (
-        <View key={c.id} className='card' onClick={() => nav.to(`${ROUTES.staff.S07Checkout}?id=${c.id}`)}>
-          <View className='row'>
-            <Text>{c.labels.join('、')}</Text>
-            <Text>{yuan(c.total_fen - c.paid_fen)}</Text>
+      <View className='note'>在桌况里选中玩家点“结账”发起；这里是还没付清的结账单。右上扫会员码看顾客的会员卡、余额和欠款。</View>
+      <View className='group'>
+        <Text>进行中的结账</Text>
+      </View>
+      <View className='list'>
+        {list?.length === 0 && (
+          <View className='list__row'>
+            <Text className='muted'>没有进行中的结账</Text>
           </View>
-          <Text className={c.expired ? 'error' : 'muted'}>
-            {c.order_code} · {clockText(c.requested_at)} 发起
-            {c.paid_fen > 0 ? ` · 已付 ${yuan(c.paid_fen)}` : ''}
-            {c.expired ? ' · 报价已过期' : ` · ${ORDER_STATUS.QUOTED}`}
-          </Text>
-        </View>
-      ))}
+        )}
+        {list?.map((c) => (
+          <View key={c.id} className='list__row' onClick={() => nav.to(`${ROUTES.staff.S07Checkout}?id=${c.id}`)}>
+            <View className='list__main'>
+              <Text className='list__title'>{c.labels.join('、')}</Text>
+              <Text className={c.expired ? 'error' : 'muted'}>
+                {c.order_code} · {clockText(c.requested_at)} 发起
+                {c.paid_fen > 0 ? ` · 已付 ${yuan(c.paid_fen)}` : ''}
+                {c.expired ? ' · 报价已过期' : ` · ${ORDER_STATUS.QUOTED}`}
+              </Text>
+            </View>
+            <Text className='list__title'>{yuan(c.total_fen - c.paid_fen)}</Text>
+          </View>
+        ))}
+      </View>
       <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S07Checkout} />
     </View>
   )
