@@ -12,12 +12,16 @@ import { SchoolRules } from './School'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
+import './rules.css'
 
 /** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）。 */
 export function RulesPage() {
   return (
-    <Card title='M-06 规则配置中心'>
-      <Tabs defaultValue='pricing'>
+    <Card title='M-06 规则配置中心' className='m06'>
+      <p className='m06-intro'>
+        规则按版本生效：新版本从生效时间起用于新的计费和核销；已经开始计时的玩家仍按开始时的版本结账。
+      </p>
+      <Tabs defaultValue='pricing' placement='left' className='m06-tabs'>
         <Tabs.TabPanel value='pricing' label='价格版本'>
           <PricingVersions />
         </Tabs.TabPanel>

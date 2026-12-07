@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Button, Card, DateRangePicker, Select, Space, Table, Tag, Tooltip, Typography } from 'tdesign-react'
+import { Button, Card, DateRangePicker, Radio, Select, Space, Table, Tag, Tooltip, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { yuan } from '../../money'
 import { shift, today } from '../ops/dates'
 import { FloorMap } from '../../components/FloorMap'
+import { StoreMap3D } from '../../components/StoreMap3D'
+import './overview.css'
 import { MiniChart } from './Chart'
 
 type Period = Schemas['Period']
@@ -73,14 +75,136 @@ function Live({ defs }: { defs: Map<string, Def> }) {
   )
 }
 
-/** 门店地图（S10b）：与顾客首页同一个接口，只有桌位状态和在桌桌游。 */
+const EXCEPTION_TEXT: Record<string, string> = {
+  DEBT: '欠款',
+  BAD_DEBT: '坏账',
+  OVERTIME_SEAT: '超时未结账',
+  PAYMENT_MISMATCH: '支付金额不符',
+  PAID_ON_VOID: '作废后到账',
+  RENTAL_OVERDUE: '租借逾期',
+  DEVICE_OFFLINE: '设备离线'
+}
+const TICKET_TEXT: Record<string, string> = {
+  CALL: '呼叫店员',
+  CHECKOUT_HELP: '结账协助',
+  ORDER: '点单',
+  TEACH: '教学',
+  RULES: '规则讲解',
+  CLEAN: '清理',
+  RESHELVE: '归位',
+  REPAIR: '维修',
+  OTHER: '其他'
+}
+const ago = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000))
+  return m < 60 ? `${m} 分钟前` : m < 1440 ? `${Math.floor(m / 60)} 小时前` : `${Math.floor(m / 1440)} 天前`
+}
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' })
+
+/** 实时桌况（S10b；S14e 改为与顾客首页同一套立体图，可切全店 / 各层、立体 / 平面）：与顾客首页同一个接口，只有桌位状态和在桌桌游。 */
 function FloorCard() {
   const { data } = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), refetchInterval: 30_000 })
+  const [level, setLevel] = useState('all')
+  const [flat, setFlat] = useState(false)
   if (!data || data.elements.length === 0) return null
+  const lv = level === 'all' || data.floors.some((f) => f.code === level) ? level : 'all'
   return (
-    <Card title={`门店地图 · 空桌 ${data.free} / ${data.total}`} size='small' bordered>
-      <div style={{ overflowX: 'auto' }}>
-        <FloorMap floor={data} />
+    <Card
+      className='m01-card'
+      title={`门店地图 · 空桌 ${data.free} / ${data.total}`}
+      subtitle='与顾客首页同一份数据，每 30 秒刷新'
+      size='small'
+      bordered
+      actions={
+        <Space size='small'>
+          <Radio.Group variant='default-filled' size='small' value={lv} onChange={(v) => setLevel(String(v))}>
+            {!flat && <Radio.Button value='all'>全店</Radio.Button>}
+            {data.floors.map((f) => (
+              <Radio.Button key={f.code} value={f.code}>
+                {f.code}
+              </Radio.Button>
+            ))}
+          </Radio.Group>
+          <Radio.Group variant='default-filled' size='small' value={flat ? 'flat' : '3d'} onChange={(v) => setFlat(v === 'flat')}>
+            <Radio.Button value='3d'>立体</Radio.Button>
+            <Radio.Button value='flat'>平面</Radio.Button>
+          </Radio.Group>
+        </Space>
+      }
+    >
+      {flat ? (
+        <div style={{ overflowX: 'auto' }}>
+          <FloorMap floor={data} />
+        </div>
+      ) : (
+        <StoreMap3D floor={data} level={lv} />
+      )}
+    </Card>
+  )
+}
+
+interface PendingItem {
+  key: string
+  kind: '异常' | '工单' | '预约' | '拼团'
+  title: string
+  sub: string
+  at: number
+}
+const KIND_THEME: Record<PendingItem['kind'], 'danger' | 'primary' | 'warning' | 'success'> = { 异常: 'danger', 工单: 'primary', 预约: 'warning', 拼团: 'success' }
+
+/** 待处理（S14e）：未关闭的异常、未完成的工单、今天待到店的预约和已成团的拼团；没有权限的那类不显示。 */
+function PendingCard() {
+  const opt = { refetchInterval: 30_000, retry: false }
+  const exc = useQuery({ queryKey: ['m01-exc'], queryFn: () => unwrap(api.GET('/api/v1/ops/exceptions', { params: { query: { view: 'open' } } })), ...opt })
+  const tk = useQuery({ queryKey: ['m01-tickets'], queryFn: () => unwrap(api.GET('/api/v1/ops/tickets', { params: { query: { view: 'open' } } })), ...opt })
+  const arr = useQuery({ queryKey: ['m01-arrivals'], queryFn: () => unwrap(api.GET('/api/v1/rsv/arrivals')), ...opt })
+  const items: PendingItem[] = [
+    ...(exc.data ?? []).map((e) => ({
+      key: `e${e.id}`,
+      kind: '异常' as const,
+      title: `${EXCEPTION_TEXT[e.type] ?? e.type}${e.table_code ? ` · ${e.table_code}` : ''}`,
+      sub: `${e.amount_fen ? `${yuan(e.amount_fen)} · ` : ''}${ago(e.opened_at)}`,
+      at: Date.parse(e.opened_at)
+    })),
+    ...(tk.data ?? []).map((t) => ({
+      key: `t${t.id}`,
+      kind: '工单' as const,
+      title: `${t.table_code ? `${t.table_code} ` : ''}${TICKET_TEXT[t.type] ?? t.type}${t.copy_label ? ` · ${t.copy_label}` : ''}`,
+      sub: `${ago(t.created_at)} · ${t.assignee_name ? `${t.assignee_name} 处理中` : '待领取'}`,
+      at: Date.parse(t.created_at)
+    })),
+    ...(arr.data?.reservations ?? []).map((r) => ({
+      key: `r${r.id}`,
+      kind: '预约' as const,
+      title: `${hm(r.start_at)} · ${r.party_size} 人${r.held_table_code ? ` · ${r.held_table_code}` : ''}`,
+      sub: r.note ?? '待到店',
+      at: Date.parse(r.start_at)
+    })),
+    ...(arr.data?.parties ?? []).map((p) => ({
+      key: `p${p.id}`,
+      kind: '拼团' as const,
+      title: `${hm(p.start_at)} · ${p.title?.name ?? '开放局'} · ${p.member_count} 人`,
+      sub: '已成团，待到店',
+      at: Date.parse(p.start_at)
+    }))
+  ]
+  const order: PendingItem['kind'][] = ['异常', '工单', '预约', '拼团']
+  items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.at - b.at)
+  return (
+    <Card className='m01-card' title={`待处理 · ${items.length}`} size='small' bordered>
+      {items.length === 0 && <Typography.Text theme='secondary'>暂无待处理事项</Typography.Text>}
+      <div className='m01-pending'>
+        {items.slice(0, 12).map((i) => (
+          <div key={i.key} className='m01-pending__row'>
+            <Tag theme={KIND_THEME[i.kind]} variant='light'>
+              {i.kind}
+            </Tag>
+            <span className='m01-pending__title'>{i.title}</span>
+            <Typography.Text theme='secondary' className='m01-pending__sub'>
+              {i.sub}
+            </Typography.Text>
+          </div>
+        ))}
       </div>
     </Card>
   )
@@ -199,7 +323,10 @@ export function OverviewPage() {
     <Card title='M-01 店铺状况'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Live defs={defs} />
-        <FloorCard />
+        <div className='m01-grid'>
+          <FloorCard />
+          <PendingCard />
+        </div>
         <Space align='center' breakLine>
           <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
           <Button variant='text' onClick={() => quick(1)}>

@@ -6,6 +6,7 @@ import {
   InputNumber,
   MessagePlugin,
   Popconfirm,
+  Radio,
   Select,
   Space,
   Typography,
@@ -19,6 +20,7 @@ import {
   type FloorLevel,
   type LayoutElement,
 } from "../../components/FloorMap";
+import "./layout-editor.css";
 
 type Kind =
   | "TABLE"
@@ -90,6 +92,7 @@ const clamp = (v: number, lo: number, hi: number) =>
 /**
  * M-04 地图编辑器（S10b，STR-05；S14b 楼层、区域、楼梯、绿植、前台、窗、桌形、旋转）：
  * 每层一张网格画布（40 × 24 格），拖动移动并吸附到格；右侧改位置、大小、文字、形状、旋转。
+ * S14e：三栏（左元素库、中间画布可缩放、右属性），保存按钮放在顶部。
  * 保存是整张图替换（楼层和元素一起），版本不一致时提示刷新。顾客首页（C-01）和 M-01 都用这张图。
  */
 export function LayoutEditor() {
@@ -113,6 +116,8 @@ export function LayoutEditor() {
   const [selected, setSelected] = useState<number>();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const cell = Math.round(CELL * zoom);
   const drag = useRef<
     { key: number; px: number; py: number; x: number; y: number } | undefined
   >(undefined);
@@ -238,8 +243,8 @@ export function LayoutEditor() {
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    const x = d.x + Math.round((e.clientX - d.px) / CELL);
-    const y = d.y + Math.round((e.clientY - d.py) / CELL);
+    const x = d.x + Math.round((e.clientX - d.px) / cell);
+    const y = d.y + Math.round((e.clientY - d.py) / cell);
     const el = els.find((i) => i.key === d.key);
     if (el && (el.x !== x || el.y !== y)) update(d.key, { x, y });
   };
@@ -300,59 +305,19 @@ export function LayoutEditor() {
     }
   };
 
-  return (
-    <Space align="start" style={{ width: "100%" }}>
-      <Space direction="vertical" style={{ width: 180 }}>
-        <Typography.Text strong>添加</Typography.Text>
-        <Select
-          placeholder="桌位（未摆放的）"
-          value={undefined}
-          options={tables
-            .filter((t) => !placed.has(t.id))
-            .map((t) => ({
-              label: `${t.code}${t.name ? ` ${t.name}` : ""}`,
-              value: t.id,
-            }))}
-          onChange={(v) => add("TABLE", String(v))}
-        />
-        <Select
-          placeholder="货架（未摆放的）"
-          value={undefined}
-          options={shelves
-            .filter((s) => !s.parent_id && !placed.has(s.id))
-            .map((s) => ({ label: s.name || s.code, value: s.id }))}
-          onChange={(v) => add("SHELF", String(v))}
-        />
-        <Space breakLine size={4}>
-          {(
-            [
-              "ROOM",
-              "WALL",
-              "WINDOW",
-              "DOOR",
-              "STAIRS",
-              "DESK",
-              "PLANT",
-              "LABEL",
-            ] as Kind[]
-          ).map((k) => (
-            <Button
-              key={k}
-              size="small"
-              variant="outline"
-              onClick={() => add(k)}
-            >
-              {KIND_TEXT[k]}
-            </Button>
-          ))}
-        </Space>
-        <Typography.Text theme="secondary">
-          拖动元素移动；选中后在右侧改大小。没摆到地图上的桌位，顾客首页会在地图下方按列表显示。
-        </Typography.Text>
-      </Space>
+  const palette = (k: Kind, label: string, onClick: () => void, key?: string) => (
+    <div key={key ?? k} className="m04-pal" onClick={onClick}>
+      <span className="m04-pal__swatch" style={elementStyle(k)} />
+      <span>{label}</span>
+    </div>
+  );
+  const freeTables = tables.filter((t) => !placed.has(t.id));
+  const freeShelves = shelves.filter((s) => !s.parent_id && !placed.has(s.id));
 
-      <Space direction="vertical" size={8}>
-        <Space align="center">
+  return (
+    <div className="m04">
+      <div className="m04-bar">
+        <Space align="center" breakLine>
           <FloorTabs
             floors={floors.length > 1 ? floors : []}
             value={level}
@@ -402,129 +367,11 @@ export function LayoutEditor() {
             </Button>
           </Popconfirm>
         </Space>
-        <div
-          style={{
-            position: "relative",
-            width: cols * CELL,
-            height: rows * CELL,
-            border: "1px solid var(--color-border)",
-            backgroundColor: "var(--color-bg-page)",
-            backgroundImage:
-              "linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px)",
-            backgroundSize: `${CELL}px ${CELL}px`,
-            touchAction: "none",
-          }}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerDown={(e) =>
-            e.target === e.currentTarget && setSelected(undefined)
-          }
-        >
-          {byLayer(onLevel).map((el) => (
-            <Cell
-              key={el.key}
-              el={el}
-              cell={CELL}
-              data-testid={`layout-el-${el.kind}`}
-              style={{
-                ...elementStyle(el.kind),
-                cursor: "move",
-                outline:
-                  el.key === selected
-                    ? "2px solid var(--color-warning)"
-                    : undefined,
-                opacity: 0.95,
-              }}
-              onPointerDown={(e) => onDown(e, el)}
-            >
-              {text(el)}
-            </Cell>
-          ))}
-        </div>
-      </Space>
-
-      <Space direction="vertical" style={{ width: 200 }}>
-        <Typography.Text strong>
-          {cur ? `${KIND_TEXT[cur.kind]} ${text(cur)}` : "未选中"}
-        </Typography.Text>
-        {cur && (
-          <>
-            {(["x", "y", "w", "h"] as const).map((k) => (
-              <Space key={k} align="center">
-                <span style={{ width: 40, display: "inline-block" }}>
-                  {{ x: "左", y: "上", w: "宽", h: "高" }[k]}
-                </span>
-                <InputNumber
-                  size="small"
-                  theme="normal"
-                  value={cur[k]}
-                  min={k === "w" || k === "h" ? 1 : 0}
-                  onChange={(v) => update(cur.key, { [k]: Number(v) })}
-                />
-              </Space>
-            ))}
-            {LABELED.includes(cur.kind) && (
-              <Input
-                size="small"
-                maxlength={16}
-                placeholder={
-                  cur.kind === "ROOM"
-                    ? "区域名称（必填）"
-                    : cur.kind === "STAIRS"
-                      ? '去向，如"上二楼"'
-                      : "文字（可空）"
-                }
-                value={cur.label ?? ""}
-                onChange={(v) => update(cur.key, { label: String(v) })}
-              />
-            )}
-            {cur.kind === "TABLE" && (
-              <Select
-                size="small"
-                value={cur.shape ?? "RECT"}
-                options={[
-                  { label: "方桌 / 长桌", value: "RECT" },
-                  { label: "圆桌", value: "ROUND" },
-                ]}
-                onChange={(v) => update(cur.key, { shape: String(v) })}
-              />
-            )}
-            <Select
-              size="small"
-              prefixIcon={<span style={{ paddingLeft: 4 }}>旋转</span>}
-              value={cur.rotation}
-              options={ROTATIONS.map((d) => ({ label: `${d}°`, value: d }))}
-              onChange={(v) => update(cur.key, { rotation: Number(v) })}
-            />
-            {floors.length > 1 && (
-              <Select
-                size="small"
-                prefixIcon={<span style={{ paddingLeft: 4 }}>楼层</span>}
-                value={cur.floor}
-                options={floors.map((f) => ({
-                  label: f.name ? `${f.code} ${f.name}` : f.code,
-                  value: f.code,
-                }))}
-                onChange={(v) => {
-                  update(cur.key, { floor: String(v) });
-                  setLevel(String(v));
-                }}
-              />
-            )}
-            <Button
-              size="small"
-              theme="danger"
-              variant="outline"
-              onClick={() => remove(cur.key)}
-            >
-              删除
-            </Button>
-          </>
-        )}
-        <Space style={{ marginTop: 16 }}>
-          <Button loading={saving} disabled={!dirty} onClick={save}>
-            保存地图
-          </Button>
+        <Space align="center">
+          <Typography.Text theme="secondary">
+            {floors.length} 层 · {els.length} 个元素 · 版本 {version}
+            {dirty ? " · 未保存" : ""}
+          </Typography.Text>
           <Button
             variant="outline"
             disabled={!dirty}
@@ -532,12 +379,192 @@ export function LayoutEditor() {
           >
             放弃修改
           </Button>
+          <Button theme="primary" loading={saving} disabled={!dirty} onClick={save}>
+            保存地图
+          </Button>
         </Space>
-        <Typography.Text theme="secondary">
-          {floors.length} 层 · {els.length} 个元素 · 版本 {version}
-          {dirty ? " · 未保存" : ""}
-        </Typography.Text>
-      </Space>
-    </Space>
+      </div>
+
+      <div className="m04-body">
+        <div className="m04-panel">
+          <div className="m04-panel__title">桌位（绑定桌位资料）</div>
+          {freeTables.length === 0 && (
+            <Typography.Text theme="secondary">桌位都已摆放</Typography.Text>
+          )}
+          {freeTables.map((t) =>
+            palette(
+              "TABLE",
+              `${t.code}${t.name ? ` ${t.name}` : ""}`,
+              () => add("TABLE", t.id),
+              t.id,
+            ),
+          )}
+          <div className="m04-panel__title">结构</div>
+          {(["ROOM", "WALL", "WINDOW", "DOOR", "STAIRS"] as Kind[]).map((k) =>
+            palette(k, KIND_TEXT[k], () => add(k)),
+          )}
+          <div className="m04-panel__title">陈设</div>
+          {freeShelves.map((sh) =>
+            palette("SHELF", `货架 ${sh.name || sh.code}`, () => add("SHELF", sh.id), sh.id),
+          )}
+          {(["DESK", "PLANT", "LABEL"] as Kind[]).map((k) =>
+            palette(k, KIND_TEXT[k], () => add(k)),
+          )}
+          <Typography.Text theme="secondary" className="m04-panel__hint">
+            点一项加到当前楼层；在画布上拖动移动，吸附到网格。没摆到地图上的桌位，顾客首页会在地图下方按列表显示。
+          </Typography.Text>
+        </div>
+
+        <div className="m04-stage">
+          <div className="m04-stage__scroll">
+            <div
+              className="m04-canvas"
+              style={{
+                width: cols * cell,
+                height: rows * cell,
+                backgroundSize: `${cell}px ${cell}px`,
+              }}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerDown={(e) =>
+                e.target === e.currentTarget && setSelected(undefined)
+              }
+            >
+              {byLayer(onLevel).map((el) => (
+                <Cell
+                  key={el.key}
+                  el={el}
+                  cell={cell}
+                  data-testid={`layout-el-${el.kind}`}
+                  style={{
+                    ...elementStyle(el.kind),
+                    cursor: "move",
+                    outline:
+                      el.key === selected
+                        ? "2px dashed var(--color-brand)"
+                        : undefined,
+                    outlineOffset: 3,
+                    opacity: 0.95,
+                  }}
+                  onPointerDown={(e) => onDown(e, el)}
+                >
+                  {text(el)}
+                </Cell>
+              ))}
+            </div>
+          </div>
+          <div className="m04-zoom">
+            <span onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}>−</span>
+            <span>{Math.round(zoom * 100)}%</span>
+            <span onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.25).toFixed(2)))}>+</span>
+          </div>
+        </div>
+
+        <div className="m04-panel">
+          <div className="m04-panel__title">
+            {cur ? `${KIND_TEXT[cur.kind]} ${text(cur)}` : "未选中"}
+          </div>
+          {!cur && (
+            <Typography.Text theme="secondary">
+              在画布上点一个元素，这里改位置、大小、文字、形状和旋转。
+            </Typography.Text>
+          )}
+          {cur && (
+            <>
+              <div className="m04-fields">
+                {(["x", "y", "w", "h"] as const).map((k) => (
+                  <label key={k} className="m04-field">
+                    <span>{{ x: "左", y: "上", w: "宽", h: "高" }[k]}</span>
+                    <InputNumber
+                      size="small"
+                      theme="normal"
+                      value={cur[k]}
+                      min={k === "w" || k === "h" ? 1 : 0}
+                      onChange={(v) => update(cur.key, { [k]: Number(v) })}
+                    />
+                  </label>
+                ))}
+              </div>
+              {LABELED.includes(cur.kind) && (
+                <Input
+                  size="small"
+                  maxlength={16}
+                  placeholder={
+                    cur.kind === "ROOM"
+                      ? "区域名称（必填）"
+                      : cur.kind === "STAIRS"
+                        ? '去向，如"上二楼"'
+                        : "文字（可空）"
+                  }
+                  value={cur.label ?? ""}
+                  onChange={(v) => update(cur.key, { label: String(v) })}
+                />
+              )}
+              {cur.kind === "TABLE" && (
+                <Radio.Group
+                  variant="default-filled"
+                  size="small"
+                  value={cur.shape ?? "RECT"}
+                  onChange={(v) => update(cur.key, { shape: String(v) })}
+                >
+                  <Radio.Button value="RECT">方桌 / 长桌</Radio.Button>
+                  <Radio.Button value="ROUND">圆桌</Radio.Button>
+                </Radio.Group>
+              )}
+              <div className="m04-field m04-field--wide">
+                <span>旋转</span>
+                <Radio.Group
+                  variant="default-filled"
+                  size="small"
+                  value={[0, 90, 180, 270].includes(cur.rotation) ? cur.rotation : -1}
+                  onChange={(v) => Number(v) >= 0 && update(cur.key, { rotation: Number(v) })}
+                >
+                  {[0, 90, 180, 270].map((d) => (
+                    <Radio.Button key={d} value={d}>
+                      {d}°
+                    </Radio.Button>
+                  ))}
+                </Radio.Group>
+                <Select
+                  size="small"
+                  style={{ width: 90 }}
+                  value={cur.rotation}
+                  options={ROTATIONS.map((d) => ({ label: `${d}°`, value: d }))}
+                  onChange={(v) => update(cur.key, { rotation: Number(v) })}
+                />
+              </div>
+              {floors.length > 1 && (
+                <Select
+                  size="small"
+                  prefixIcon={<span style={{ paddingLeft: 4 }}>楼层</span>}
+                  value={cur.floor}
+                  options={floors.map((f) => ({
+                    label: f.name ? `${f.code} ${f.name}` : f.code,
+                    value: f.code,
+                  }))}
+                  onChange={(v) => {
+                    update(cur.key, { floor: String(v) });
+                    setLevel(String(v));
+                  }}
+                />
+              )}
+              {cur.kind === "TABLE" && (
+                <Typography.Text theme="secondary">
+                  座位数、桌型从桌位资料读取，在「桌位」页签里改。
+                </Typography.Text>
+              )}
+              <Button
+                size="small"
+                theme="danger"
+                variant="outline"
+                onClick={() => remove(cur.key)}
+              >
+                删除
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

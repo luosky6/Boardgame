@@ -1,0 +1,226 @@
+/* 立体地图（S14e 后台版，与小程序 StoreMap3D 同一套样式；S14c）：只用令牌变量；侧面用半透明黑叠出明暗 */
+.m3 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  perspective: 1100px;
+}
+
+.m3__room,
+.m3__level,
+.m3__el {
+  transform-style: preserve-3d;
+}
+
+.m3__room {
+  position: relative;
+  flex: none;
+  transition: transform 0.5s ease;
+}
+
+.m3__level {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.m3__slab {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--color-bg-card);
+  box-shadow: 0 0 0 2px var(--color-border), 0 9px 15px rgba(17, 24, 39, 0.18);
+}
+
+.m3__el {
+  position: absolute;
+  transform-origin: 50% 50%;
+}
+
+.m3__top {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--m3-top);
+  border: 0.5px solid var(--m3-edge);
+  color: var(--m3-ink);
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.m3__side {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: var(--m3-edge);
+}
+
+.m3__side--s {
+  transform-origin: 50% 100%;
+  transform: rotateX(-90deg);
+}
+
+.m3__side--e {
+  top: 0;
+  height: 100%;
+  transform-origin: 100% 50%;
+  transform: rotateY(90deg);
+  filter: brightness(0.85);
+}
+
+.m3__el--round .m3__top {
+  border-radius: 50%;
+}
+
+.m3__leg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--color-text-placeholder);
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+}
+
+.m3__code {
+  font-weight: 700;
+}
+
+.m3__game {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10px;
+}
+
+.m3__label {
+  font-size: 10px;
+}
+
+.m3__tag {
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-card);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 各种元素的颜色（顶面 / 侧面 / 文字） */
+.m3--WALL {
+  --m3-top: var(--color-text-secondary);
+  --m3-edge: var(--color-border);
+  --m3-ink: var(--color-bg-card);
+}
+
+.m3--WINDOW {
+  --m3-top: var(--color-brand-light);
+  --m3-edge: var(--color-brand-light);
+  --m3-ink: var(--color-brand);
+  opacity: 0.9;
+}
+
+.m3--DOOR {
+  --m3-top: var(--color-neutral-light);
+  --m3-edge: var(--color-text-placeholder);
+  --m3-ink: var(--color-text-secondary);
+}
+
+.m3--LABEL {
+  --m3-top: transparent;
+  --m3-edge: transparent;
+  --m3-ink: var(--color-text-secondary);
+}
+
+.m3--ROOM {
+  --m3-top: var(--color-neutral-light);
+  --m3-edge: var(--color-border);
+  --m3-ink: var(--color-text-secondary);
+}
+
+.m3--ROOM .m3__top {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 3px;
+  border-style: dashed;
+}
+
+.m3--SHELF {
+  --m3-top: var(--color-warning-light);
+  --m3-edge: var(--color-table-reserved);
+  --m3-ink: var(--color-warning);
+}
+
+.m3--DESK {
+  --m3-top: var(--color-text-primary);
+  --m3-edge: var(--color-text-secondary);
+  --m3-ink: var(--color-bg-card);
+}
+
+.m3--PLANT {
+  --m3-top: var(--color-success-light);
+  --m3-edge: var(--color-success);
+  --m3-ink: var(--color-success);
+}
+
+.m3--PLANT .m3__top {
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--color-success-light), var(--color-success));
+}
+
+.m3--STAIRS {
+  --m3-top: var(--color-neutral-light);
+  --m3-edge: var(--color-text-placeholder);
+  --m3-ink: var(--color-text-primary);
+}
+
+.m3--STAIRS .m3__top {
+  background: repeating-linear-gradient(0deg, var(--color-neutral-light) 0 4px, var(--color-border) 4px 6px);
+}
+
+.m3--FREE {
+  --m3-top: var(--color-bg-card);
+  --m3-edge: var(--color-table-available);
+  --m3-ink: var(--color-success);
+}
+
+.m3--FREE .m3__top {
+  border-width: 2px;
+}
+
+.m3--BUSY {
+  --m3-top: var(--color-table-occupied);
+  --m3-edge: var(--color-brand-dark);
+  --m3-ink: var(--color-bg-card);
+}
+
+.m3--HELD {
+  --m3-top: var(--color-warning-light);
+  --m3-edge: var(--color-table-reserved);
+  --m3-ink: var(--color-warning);
+}
+
+.m3--OFF {
+  --m3-top: var(--color-neutral-light);
+  --m3-edge: var(--color-table-maintenance);
+  --m3-ink: var(--color-table-maintenance);
+}
+
+.m3--OFF .m3__top {
+  border-style: dashed;
+}

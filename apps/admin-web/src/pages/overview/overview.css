@@ -1,0 +1,53 @@
+/* M-01（S14e）：左边实时桌况，右边待处理 */
+.m01-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .m01-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.m01-card {
+  border-radius: var(--radius-lg);
+}
+
+.m01-pending {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.m01-pending__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.m01-pending__row:last-child {
+  border-bottom: none;
+}
+
+.m01-pending__row .t-tag {
+  grid-row: span 2;
+  align-self: center;
+}
+
+.m01-pending__title {
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.m01-pending__sub {
+  font-size: 12px;
+}

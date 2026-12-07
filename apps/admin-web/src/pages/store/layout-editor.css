@@ -1,0 +1,139 @@
+/* M-04 地图编辑器（S14e）：顶部工具条 + 三栏 */
+.m04 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m04-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.m04-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 240px;
+  gap: 12px;
+  align-items: start;
+}
+
+.m04-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+}
+
+.m04-panel__title {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.m04-panel__hint {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.m04-pal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.m04-pal:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
+}
+
+.m04-pal__swatch {
+  position: static !important;
+  flex: none;
+  width: 18px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.m04-stage {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+}
+
+.m04-stage__scroll {
+  overflow: auto;
+  max-height: 72vh;
+  padding: 16px;
+}
+
+.m04-canvas {
+  position: relative;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-card);
+  background-image: linear-gradient(var(--color-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+  touch-action: none;
+}
+
+.m04-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  font-size: 12px;
+  user-select: none;
+}
+
+.m04-zoom span {
+  min-width: 28px;
+  padding: 4px 6px;
+  text-align: center;
+}
+
+.m04-zoom span:first-child,
+.m04-zoom span:last-child {
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.m04-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.m04-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.m04-field--wide {
+  gap: 6px;
+}
+
+@media (max-width: 1200px) {
+  .m04-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -16,3 +16,15 @@
   color: var(--color-bg-card);
   font-weight: 600;
 }
+
+/* S14e：侧栏固定在左边、铺满整屏高度，内容区单独滚动 */
+.t-layout.t-layout--with-sider > .app-aside.t-layout__sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.app-aside .app-menu {
+  min-height: 100vh;
+}

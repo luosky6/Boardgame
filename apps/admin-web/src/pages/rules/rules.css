@@ -1,0 +1,17 @@
+/* S14e M-06：左侧竖排规则分类 */
+.m06-intro {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--td-brand-color-light);
+  color: var(--td-text-color-secondary);
+  font-size: 13px;
+}
+.m06-tabs .t-tabs__nav--left,
+.m06-tabs .t-tabs__header.t-is-left {
+  min-width: 150px;
+}
+.m06-tabs .t-tabs__content {
+  padding-left: 20px;
+  min-width: 0;
+}
