@@ -1054,7 +1054,7 @@ test('对局记录与配件检查：顾客记一局 → C-18；手动发起检�
   await admin.close()
 })
 
-test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06 校历', async () => {
+test('外部数据：店长导入天气、建校历 → M-02 外部因素与经营预测、M-06 校历', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const day = new Date(Date.now() + 8 * 3600_000 - 86400_000).toISOString().slice(0, 10)
   const imp = await api('/api/v1/dat/weather/import', { method: 'POST', token: mgr, body: { csv: `日期,天气,最高,最低,降水\n${day},雨,9,4,是\n` } })
@@ -1078,6 +1078,10 @@ test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06
   await admin.page.getByText('外部因素', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText(/天气覆盖/).first().waitFor(TIMEOUT)
   await admin.page.getByText(/雨 4~9℃/).first().waitFor(TIMEOUT)
+  // S15 经营预测分页（DAT-10）：接口实时计算，页面给出回看说明和预测表
+  await admin.page.getByText('经营预测', { exact: true }).first().click(TIMEOUT)
+  await admin.page.getByText(/回看 \d+ 周/).first().waitFor(TIMEOUT)
+  await admin.page.getByText('预测参数').first().waitFor(TIMEOUT)
   await admin.page.goto(`${BASE}/admin/rules`)
   await admin.page.getByText('校历', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText(periodName).first().waitFor(TIMEOUT)

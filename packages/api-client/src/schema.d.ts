@@ -165,6 +165,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast
+         * @description 经营预测（S15，DAT-10）：未来 N 天每天的人次、经营收入预测与回测误差；仅供参考。
+         */
+        get: operations["get_forecast_api_v1_dat_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/me/reports": {
         parameters: {
             query?: never;
@@ -6616,6 +6636,31 @@ export interface components {
              */
             backup_stale_hours: number;
             /**
+             * Forecast Min Samples
+             * @default 3
+             */
+            forecast_min_samples: number;
+            /**
+             * Forecast Weather
+             * @default true
+             */
+            forecast_weather: boolean;
+            /**
+             * Forecast Weather Cap
+             * @default 0.3
+             */
+            forecast_weather_cap: number;
+            /**
+             * Forecast Weather Min Days
+             * @default 5
+             */
+            forecast_weather_min_days: number;
+            /**
+             * Forecast Weeks
+             * @default 8
+             */
+            forecast_weeks: number;
+            /**
              * Long Seat Hours
              * @default 12
              */
@@ -7012,6 +7057,64 @@ export interface components {
              * @enum {string}
              */
             status: "FREE" | "BUSY" | "HELD" | "OFF";
+        };
+        /** Forecast */
+        Forecast: {
+            /** Backtest Days */
+            backtest_days: number;
+            /** Days */
+            days: components["schemas"]["ForecastDay"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** History Days */
+            history_days: number;
+            /** Mae Revenue Fen */
+            mae_revenue_fen: number | null;
+            /** Mae Visits */
+            mae_visits: number | null;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Weather */
+            weather: boolean;
+            /** Weeks */
+            weeks: number;
+        };
+        /** ForecastDay */
+        ForecastDay: {
+            /** Basis */
+            basis: ("SAME_WEEKDAY" | "SAME_TYPE" | "TYPE_ONLY" | "INSUFFICIENT") | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Day Type
+             * @enum {string}
+             */
+            day_type: "WORKDAY" | "WEEKEND" | "HOLIDAY";
+            /** Open */
+            open: boolean;
+            /** Revenue Fen */
+            revenue_fen: number | null;
+            /** Samples */
+            samples: number;
+            /** School Kind */
+            school_kind: ("TERM" | "EXAM" | "VACATION") | null;
+            /** Visits */
+            visits: number | null;
+            /** Weather Factor Revenue */
+            weather_factor_revenue: number | null;
+            /** Weather Factor Visits */
+            weather_factor_visits: number | null;
+            /** Weather Kind */
+            weather_kind: string | null;
         };
         /** Games */
         Games: {
@@ -12499,6 +12602,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_forecast_api_v1_dat_forecast_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
                 };
             };
             /** @description Validation Error */

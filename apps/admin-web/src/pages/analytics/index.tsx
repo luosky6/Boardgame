@@ -6,6 +6,7 @@ import { shift, today } from '../ops/dates'
 import { RegistrationsPage } from '../ops/Registrations'
 import { ChannelsPage } from './Channels'
 import { ExternalPage } from './External'
+import { ForecastPage } from './Forecast'
 import { OpsReport } from './Ops'
 
 const APP: Record<string, string> = { 'miniapp-customer': '顾客端', 'miniapp-staff': '店员端', 'admin-web': '后台' }
@@ -90,6 +91,9 @@ export function AnalyticsPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='external' label='外部因素' destroyOnHide>
           <ExternalPage />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='forecast' label='经营预测' destroyOnHide>
+          <ForecastPage />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='registrations' label='登记'>
           <RegistrationsPage embedded />

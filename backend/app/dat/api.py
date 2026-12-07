@@ -23,6 +23,7 @@ from app.dat.schemas import (
     DatSettings,
     ExportKind,
     ExternalReport,
+    Forecast,
     IgnoreIn,
     IssueStatus,
     Live,
@@ -51,6 +52,7 @@ from app.dat.service import (
     definitions,
     exports,
     external,
+    forecast,
     ops_report,
     overview,
     personal,
@@ -314,6 +316,14 @@ async def external_report(
 ) -> ExternalReport:
     """外部因素报表：每天的日子类型、校历、天气与人次、收入，按因素分组的日均。"""
     return await external.report(session, start, end)
+
+
+@router.get("/forecast")
+async def get_forecast(
+    session: DbSession, _: Reporter, days: Annotated[int, Query(ge=1, le=31)] = 14
+) -> Forecast:
+    """经营预测（S15，DAT-10）：未来 N 天每天的人次、经营收入预测与回测误差；仅供参考。"""
+    return await forecast.forecast(session, days)
 
 
 @router.get("/weather")

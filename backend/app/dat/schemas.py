@@ -198,6 +198,12 @@ class DatSettings(BaseModel):
     long_seat_hours: int = Field(default=12, ge=1, le=72)
     skew_alert_ratio: float = Field(default=0.05, gt=0, le=1)
     backup_stale_hours: int = Field(default=36, ge=1, le=24 * 30)
+    # 经营预测（DAT-10，docs/data/forecast.md §3；◐ 可配置占位）
+    forecast_weeks: int = Field(default=8, ge=2, le=26)
+    forecast_min_samples: int = Field(default=3, ge=1, le=10)
+    forecast_weather: bool = True
+    forecast_weather_min_days: int = Field(default=5, ge=2, le=30)
+    forecast_weather_cap: float = Field(default=0.3, ge=0, le=0.5)
 
 
 # ---------- 个人数据（S9b） ----------
@@ -580,3 +586,34 @@ class ExternalReport(BaseModel):
     by_weather: list[FactorGroup]
     by_precipitation: list[FactorGroup]
     days: list[ExternalDay]
+
+
+# ---------- 经营预测（S15，DAT-10） ----------
+
+ForecastBasis = Literal["SAME_WEEKDAY", "SAME_TYPE", "TYPE_ONLY", "INSUFFICIENT"]
+
+
+class ForecastDay(BaseModel):
+    day: date
+    open: bool
+    day_type: DayType
+    school_kind: SchoolKind | None
+    weather_kind: str | None
+    basis: ForecastBasis | None  # 不营业为空
+    samples: int  # 所用档的历史天数
+    visits: float | None  # 预测人次（一位小数）；数据不足为空
+    revenue_fen: int | None
+    weather_factor_visits: float | None  # 没做天气修正为空
+    weather_factor_revenue: float | None
+
+
+class Forecast(BaseModel):
+    generated_at: datetime
+    today: date
+    weeks: int
+    weather: bool
+    history_days: int  # 回看窗口里的营业日数
+    backtest_days: int
+    mae_visits: float | None  # 回测不足 7 天为空
+    mae_revenue_fen: int | None
+    days: list[ForecastDay]

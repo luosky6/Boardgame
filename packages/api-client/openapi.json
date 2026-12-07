@@ -3968,6 +3968,39 @@
             "title": "Backup Stale Hours",
             "type": "integer"
           },
+          "forecast_min_samples": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Forecast Min Samples",
+            "type": "integer"
+          },
+          "forecast_weather": {
+            "default": true,
+            "title": "Forecast Weather",
+            "type": "boolean"
+          },
+          "forecast_weather_cap": {
+            "default": 0.3,
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Forecast Weather Cap",
+            "type": "number"
+          },
+          "forecast_weather_min_days": {
+            "default": 5,
+            "maximum": 30.0,
+            "minimum": 2.0,
+            "title": "Forecast Weather Min Days",
+            "type": "integer"
+          },
+          "forecast_weeks": {
+            "default": 8,
+            "maximum": 26.0,
+            "minimum": 2.0,
+            "title": "Forecast Weeks",
+            "type": "integer"
+          },
           "long_seat_hours": {
             "default": 12,
             "maximum": 72.0,
@@ -5001,6 +5034,207 @@
           "games"
         ],
         "title": "FloorTable",
+        "type": "object"
+      },
+      "Forecast": {
+        "properties": {
+          "backtest_days": {
+            "title": "Backtest Days",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "history_days": {
+            "title": "History Days",
+            "type": "integer"
+          },
+          "mae_revenue_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Revenue Fen"
+          },
+          "mae_visits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Visits"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "weather": {
+            "title": "Weather",
+            "type": "boolean"
+          },
+          "weeks": {
+            "title": "Weeks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "today",
+          "weeks",
+          "weather",
+          "history_days",
+          "backtest_days",
+          "mae_visits",
+          "mae_revenue_fen",
+          "days"
+        ],
+        "title": "Forecast",
+        "type": "object"
+      },
+      "ForecastDay": {
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SAME_WEEKDAY",
+                  "SAME_TYPE",
+                  "TYPE_ONLY",
+                  "INSUFFICIENT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "day_type": {
+            "enum": [
+              "WORKDAY",
+              "WEEKEND",
+              "HOLIDAY"
+            ],
+            "title": "Day Type",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "revenue_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Fen"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "school_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TERM",
+                  "EXAM",
+                  "VACATION"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Kind"
+          },
+          "visits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visits"
+          },
+          "weather_factor_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Factor Revenue"
+          },
+          "weather_factor_visits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Factor Visits"
+          },
+          "weather_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Kind"
+          }
+        },
+        "required": [
+          "day",
+          "open",
+          "day_type",
+          "school_kind",
+          "weather_kind",
+          "basis",
+          "samples",
+          "visits",
+          "revenue_fen",
+          "weather_factor_visits",
+          "weather_factor_revenue"
+        ],
+        "title": "ForecastDay",
         "type": "object"
       },
       "Games": {
@@ -18748,6 +18982,52 @@
           }
         },
         "summary": "External Report",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/forecast": {
+      "get": {
+        "description": "经营预测（S15，DAT-10）：未来 N 天每天的人次、经营收入预测与回测误差；仅供参考。",
+        "operationId": "get_forecast_api_v1_dat_forecast_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 31,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Forecast",
         "tags": [
           "dat"
         ]
