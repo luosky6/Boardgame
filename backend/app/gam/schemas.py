@@ -421,7 +421,7 @@ class FloorStore(BaseModel):
 
 
 class FloorTable(BaseModel):
-    """一张桌的公开状态：不含任何玩家信息（privacy.md）。"""
+    """一张桌的公开状态：不含任何玩家信息，只有匿名的在桌人数（privacy.md §2，S14h）。"""
 
     id: uuid.UUID
     code: str
@@ -430,6 +430,7 @@ class FloorTable(BaseModel):
     capacity: int
     status: Literal["FREE", "BUSY", "HELD", "OFF"]
     games: list[str]
+    people: int = 0  # 在桌（计费中）人数，只在使用中时有值；地图画同样数量的匿名小人
 
 
 class FloorLevel(BaseModel):

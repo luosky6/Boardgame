@@ -1,4 +1,4 @@
-"""在店状态（S10b，C-01 首页地图、M-01）：桌位状态 + 在桌桌游，不含人。
+"""在店状态（S10b，C-01 首页地图、M-01）：桌位状态 + 在桌桌游 + 匿名在桌人数（S14h），不含玩家信息。
 
 组合 STR 的桌位、地图和营业时间，SES 的桌位占用状态，以及 GAM 自己的在桌记录。
 """
@@ -40,6 +40,7 @@ async def floor(session: AsyncSession) -> FloorOut:
     hours = await str_service.business_hours_on(session, day)
     tables = await str_service.list_tables(session)
     states = await ses_service.table_states(session)
+    people = await ses_service.people_at_tables(session)
     games = await _games_by_table(session)
     layout = await str_service.get_layout(session)
     on_shelf = (
@@ -57,6 +58,7 @@ async def floor(session: AsyncSession) -> FloorOut:
                 capacity=t.capacity,
                 status=status,  # type: ignore[arg-type]
                 games=games.get(t.id, []) if status == "BUSY" else [],
+                people=people.get(t.id, 0) if status == "BUSY" else 0,
             )
         )
     usable = [t for t in out_tables if t.status != "OFF"]

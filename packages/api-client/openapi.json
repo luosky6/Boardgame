@@ -4998,7 +4998,7 @@
         "type": "object"
       },
       "FloorTable": {
-        "description": "一张桌的公开状态：不含任何玩家信息（privacy.md）。",
+        "description": "一张桌的公开状态：不含任何玩家信息，只有匿名的在桌人数（privacy.md §2，S14h）。",
         "properties": {
           "capacity": {
             "title": "Capacity",
@@ -5030,6 +5030,11 @@
               }
             ],
             "title": "Name"
+          },
+          "people": {
+            "default": 0,
+            "title": "People",
+            "type": "integer"
           },
           "short_code": {
             "title": "Short Code",

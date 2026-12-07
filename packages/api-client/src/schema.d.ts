@@ -7038,7 +7038,7 @@ export interface components {
         };
         /**
          * FloorTable
-         * @description 一张桌的公开状态：不含任何玩家信息（privacy.md）。
+         * @description 一张桌的公开状态：不含任何玩家信息，只有匿名的在桌人数（privacy.md §2，S14h）。
          */
         FloorTable: {
             /** Capacity */
@@ -7054,6 +7054,11 @@ export interface components {
             id: string;
             /** Name */
             name: string | null;
+            /**
+             * People
+             * @default 0
+             */
+            people: number;
             /** Short Code */
             short_code: string;
             /**

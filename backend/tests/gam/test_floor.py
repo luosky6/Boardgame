@@ -1,4 +1,4 @@
-"""在店状态（S10b-AC-02）：状态优先级、在桌桌游、空桌数、不含人。"""
+"""在店状态（S10b-AC-02）：状态优先级、在桌桌游、空桌数、不含玩家信息；S14h-AC-14 匿名在桌人数。"""
 
 from datetime import timedelta
 
@@ -20,7 +20,7 @@ async def test_floor_states(monkeypatch):  # type: ignore[no-untyped-def]
     ids = tables.ids
     w = await make_world()
     _, _, copy = await make_copy(w, "卡坦岛")
-    await register(ids["T001"])
+    await register(ids["T001"], count=3)
     await register(ids["T004"])
     async with UnitOfWork() as s:
         await service.place(s, copy.id, PlaceIn(table_id=ids["T001"]), actor=CLERK)
@@ -66,7 +66,10 @@ async def test_floor_states(monkeypatch):  # type: ignore[no-untyped-def]
     }
     assert "shape" in body["elements"][0]
     assert body["store"]["name"] == "测试店"
-    # 不含人
+    # S14h-AC-14：只有匿名在桌人数；不在用的桌是 0
+    people = {t["code"]: t["people"] for t in body["tables"]}
+    assert people == {"T001": 3, "T002": 0, "T003": 0, "T004": 2}
+    # 不含玩家信息
     text = r.text
     for word in ("nickname", "user", "seat", "party_size", "started_at"):
         assert word not in text

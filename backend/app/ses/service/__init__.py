@@ -33,6 +33,7 @@ from app.ses.service.queries import (
     lock_open_session,
     my_current,
     open_sessions,
+    people_at_tables,
     table_entry,
     table_states,
 )
@@ -66,6 +67,7 @@ __all__ = [
     "VisitSummary",
     "visit_summary",
     "table_states",
+    "people_at_tables",
     "Binding",
     "session_bindings",
     "user_seats",

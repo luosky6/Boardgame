@@ -280,6 +280,21 @@ async def billing_count(session: AsyncSession, table_session_id: uuid.UUID) -> i
     )
 
 
+async def people_at_tables(session: AsyncSession) -> dict[uuid.UUID, int]:
+    """各桌在桌（计费中）的玩家人数（S14h，地图上的匿名小人）：只有数字，不含任何玩家信息。"""
+    rows = await session.execute(
+        select(TableSession.table_id, func.count(Seat.id))
+        .join(Seat, Seat.table_session_id == TableSession.id)
+        .where(
+            TableSession.store_id == current_store_id(),
+            TableSession.status == OPEN,
+            Seat.status.in_(BILLING_STATUSES),
+        )
+        .group_by(TableSession.table_id)
+    )
+    return {table_id: n for table_id, n in rows.all()}
+
+
 async def table_states(session: AsyncSession) -> dict[uuid.UUID, str]:
     """桌位的占用状态（给 GAM 在店状态用，不含人）：BUSY 有未关闭会话，HELD 预约预留中。
 

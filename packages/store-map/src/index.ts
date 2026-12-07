@@ -47,7 +47,8 @@ export interface Piece {
   /** 可以点的桌面：对应的桌位 id */
   table?: string
   /** 浮动标签（桌签、楼梯口、楼层签） */
-  chip?: { code: string; text: string; bg: string; size?: number }
+  /** 标签：bg 为空是地面文字（房间名）；num 是平面图里直接写在桌面上的桌号（颜色即状态，不带气泡） */
+  chip?: { code: string; text: string; bg: string; size?: number; num?: { color: string } }
 }
 
 export interface SceneTable {
@@ -55,6 +56,8 @@ export interface SceneTable {
   short_code: string
   status: 'FREE' | 'BUSY' | 'HELD' | 'OFF'
   capacity: number
+  /** 匿名在桌人数（S14h）：前几把椅子变蓝并画小人，超过座位数的不再加画 */
+  people?: number
 }
 
 /** 观察角度：和定稿一样俯 56°、转 32° */
@@ -69,6 +72,10 @@ const DESK_H = 14
 const TABLE_Z = 12
 const CHAIR = 10
 const CHAIR_GAP = 7
+/** 有人坐的椅子、小人的衣服和头 */
+const SEAT_ON = '#A9B4F2'
+const PERSON = '#3F51D8'
+const HEAD = '#FFD9B8'
 
 const C = {
   wallTop: '#2A3140',
@@ -218,6 +225,28 @@ function shelfFace(len: number, high: number, seed: number, along: 'x' | 'y'): S
   return kids
 }
 
+/**
+ * 椅子上的匿名小人（S14h，只表示人数）：立体图里是正对镜头的头 + 身子；平面图里是俯视的肩和头。
+ */
+function person(ctx: Ctx, x: number, y: number, tilt: boolean) {
+  if (tilt)
+    add(ctx, {
+      style: { left: px(x - 6), top: px(y - 17), width: '12px', height: '17px', transformOrigin: '50% 100%', transform: billboard(6, true), pointerEvents: 'none' },
+      kids: [
+        { left: '1px', top: '6px', width: '10px', height: '11px', borderRadius: '5px 5px 2px 2px', background: PERSON },
+        { left: '3px', top: '0', width: '6px', height: '6px', borderRadius: '50%', background: HEAD, boxShadow: `0 0 0 1px ${PERSON}` }
+      ]
+    })
+  else
+    add(ctx, {
+      style: { left: px(x - 6), top: px(y - 4), width: '12px', height: '8px', transform: 'translateZ(7px)', pointerEvents: 'none' },
+      kids: [
+        { left: '0', top: '0', width: '12px', height: '8px', borderRadius: '50%', background: PERSON },
+        { left: '3px', top: '1px', width: '6px', height: '6px', borderRadius: '50%', background: HEAD }
+      ]
+    })
+}
+
 function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boolean, chips: boolean, picked?: string) {
   const x = e.x * cell
   const y = e.y * cell
@@ -258,10 +287,13 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
   }
   const half = CHAIR / 2
   const back = 9
-  for (const s of seats) {
-    add(ctx, { style: { left: px(s.x - half), top: px(s.y - half), width: px(CHAIR), height: px(CHAIR), borderRadius: s.side === 'r' ? '50%' : '3px', transform: 'translateZ(6px)', background: '#D3D8E1', boxShadow: '0 0 0 1px rgba(17,24,39,0.08)' } })
-    if (!tilt || s.side === 'r') continue
-    const bg = '#BCC3CF'
+  const seated = Math.min(t.people ?? 0, seats.length)
+  seats.forEach((s, i) => {
+    const sat = i < seated
+    add(ctx, { style: { left: px(s.x - half), top: px(s.y - half), width: px(CHAIR), height: px(CHAIR), borderRadius: s.side === 'r' ? '50%' : '3px', transform: 'translateZ(6px)', background: sat ? SEAT_ON : '#D3D8E1', boxShadow: '0 0 0 1px rgba(17,24,39,0.08)' } })
+    if (sat) person(ctx, s.x, s.y, tilt)
+    if (!tilt || s.side === 'r') return
+    const bg = sat ? '#8E9BE8' : '#BCC3CF'
     if (s.side === 'N' || s.side === 'S') {
       const by = s.side === 'N' ? s.y - half - back : s.y + half - back
       add(ctx, { style: { left: px(s.x - half), top: px(by), width: px(CHAIR), height: px(back), transformOrigin: '50% 100%', transform: 'translateZ(6px) rotateX(-90deg)', background: bg, borderRadius: '2px 2px 0 0' } })
@@ -269,7 +301,7 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
       const bx = s.side === 'W' ? s.x - half - back : s.x + half - back
       add(ctx, { style: { left: px(bx), top: px(s.y - half), width: px(back), height: px(CHAIR), transformOrigin: '100% 50%', transform: 'translateZ(6px) rotateY(90deg)', background: bg, borderRadius: '2px 0 0 2px' } })
     }
-  }
+  })
   // 桌面厚度 + 桌面（统一原色，点它看桌位卡）
   for (const z of [TABLE_Z - 4, TABLE_Z - 2]) add(ctx, { style: { left: px(x), top: px(y), width: px(w), height: px(d), borderRadius: r, transform: `translateZ(${z}px)`, background: '#C9D0DC' } })
   add(ctx, { table: t.id, style: { left: px(x), top: px(y), width: px(w), height: px(d), borderRadius: r, transform: `translateZ(${TABLE_Z}px)`, background: 'linear-gradient(160deg,#FFFFFF,#E9EDF4)' } })
@@ -291,7 +323,11 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
       pointerEvents: 'none'
     }
   })
-  if (chips)
+  if (chips && !tilt) {
+    // 平面图：桌号直接写在桌面正中，颜色就是状态色，字号随桌面大小（S14h-AC-13）
+    const size = Math.max(8, Math.min(18, w * 0.4, d * 0.55))
+    add(ctx, { chip: { code: t.short_code, text: '', bg: '', size, num: { color: ring } }, style: { left: px(x), top: px(y), width: px(w), height: px(d), transform: billboard(0, false) } })
+  } else if (chips)
     add(ctx, {
       chip: { code: t.short_code, text: chipText(t.status, round || Math.min(w, d) < 4 * cell || w * d < 30 * cell * cell), bg: CHIP_BG[t.status] },
       style: { left: px(cx - 50), top: px(tilt ? cy - 26 : cy - 13), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(tilt ? TABLE_Z + 16 : TABLE_Z + 2, tilt) }
@@ -600,9 +636,10 @@ function flatChips(pieces: Piece[], view: boolean, W: number, H: number, s: numb
   if (view) return pieces
   const back = PERSPECTIVE / (PERSPECTIVE - FLAT_CHIP_Z * s) - 1
   return pieces.map((p) => {
-    if (!p.chip?.bg) return p
-    const ax = parseFloat(p.style.left) + 50
-    const ay = parseFloat(p.style.top) + 13
+    if (!p.chip?.bg && !p.chip?.num) return p
+    // 气泡标签的锚点是框的底部正中（宽 100、高 26）；桌号的锚点是桌面中心
+    const ax = parseFloat(p.style.left) + (p.chip.num ? parseFloat(p.style.width) / 2 : 50)
+    const ay = parseFloat(p.style.top) + (p.chip.num ? parseFloat(p.style.height) / 2 : 13)
     const k = 1 / (1 + back) - 1
     return { ...p, style: { ...p.style, transform: `translate3d(${(ax - W / 2) * k}px, ${(ay - H / 2) * k}px, ${FLAT_CHIP_Z}px)` } }
   })

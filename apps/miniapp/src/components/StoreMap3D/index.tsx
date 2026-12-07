@@ -73,7 +73,13 @@ export default function StoreMap3D({
 
   const draw = (p: Piece) => {
     if (p.chip) {
-      const { code, text, bg, size } = p.chip
+      const { code, text, bg, size, num } = p.chip
+      if (num)
+        return (
+          <View key={p.key} className='m3__num' style={{ ...p.style, color: num.color, fontSize: `${size}px` }}>
+            <Text>{code}</Text>
+          </View>
+        )
       if (!bg)
         return (
           <View key={p.key} className='m3__ground' style={p.style}>

@@ -141,3 +141,15 @@
   border: 2.5PX solid;
   background: #ffffff;
 }
+
+/* 平面图桌号：直接写在桌面上，不带气泡，颜色即状态 */
+.m3__num {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  white-space: nowrap;
+}

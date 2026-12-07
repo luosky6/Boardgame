@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PERSPECTIVE, sideView, turnUpright, wallSide } from '../src/index.ts'
+import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PERSPECTIVE, RING, sideView, turnUpright, wallSide } from '../src/index.ts'
 
 const els = [
   { id: 'wn', kind: 'WALL', x: 0, y: 0, w: 40, h: 1, floor: '1F' },
@@ -194,23 +194,38 @@ test('S14h-AC-12 楼层签挂在最靠前的房间角：默认西南角，转半
   assert.deepEqual(frontCorner(192, 320, 148), [172, 4])
 })
 
-test('S14h-AC-13 平面图的标签居中压在元素上、在最上层，不被墙和前台挡住', () => {
+test('S14h-AC-13 平面图：桌号直接写在桌面正中、颜色即状态、字号随桌面，不带气泡；标签在最上层且透视位移抵掉', () => {
   const m = { cols: 40, rows: 24, floors: [{ code: '1F' }], elements: els, tables }
   const [r] = layoutMap(m, { level: '1F', tilt: false, width: 1100, height: 560 })
-  const chips = r.pieces.filter((p) => p.chip && p.chip.bg)
-  assert.ok(chips.length > 0)
-  // 抬到最上层；按透视反向挪过，投到屏幕后仍正在锚点上
+  const nums = r.pieces.filter((p) => p.chip?.num)
+  assert.equal(nums.length, els.filter((e) => e.kind === 'TABLE' && e.floor !== '2F').length)
+  // 平面图不再有带状态字的桌签气泡
+  assert.ok(!r.pieces.some((p) => p.chip?.bg && tables.some((t) => t.short_code === p.chip.code)))
+  const t = els.find((e) => e.kind === 'TABLE')
+  const n = nums.find((c) => c.chip.code === tables.find((x) => x.id === t.ref_id).short_code)
+  assert.equal(n.chip.num.color, RING[tables.find((x) => x.id === t.ref_id).status][0])
+  assert.deepEqual([n.style.width, n.style.height], [`${t.w * 8}px`, `${t.h * 8}px`])
+  assert.ok(n.chip.size >= 8 && n.chip.size <= Math.min(18, t.w * 8 * 0.4))
   const s = Number(r.transform.match(/scale3d\(([-\d.e]+)/)[1])
   const k = PERSPECTIVE / (PERSPECTIVE - 40 * s)
-  for (const c of chips) {
+  for (const c of r.pieces.filter((p) => p.chip?.num || p.chip?.bg)) {
     const [ox, oy, oz] = c.style.transform.match(/translate3d\(([-\d.e]+)px, ([-\d.e]+)px, ([-\d.e]+)px\)/).slice(1).map(Number)
     assert.equal(oz, 40)
-    const ax = parseFloat(c.style.left) + 50 - r.width / 2
-    const ay = parseFloat(c.style.top) + 13 - r.height / 2
+    const ax = parseFloat(c.style.left) + (c.chip.num ? parseFloat(c.style.width) / 2 : 50) - r.width / 2
+    const ay = parseFloat(c.style.top) + (c.chip.num ? parseFloat(c.style.height) / 2 : 13) - r.height / 2
     assert.ok(Math.abs(k * (ax + ox) - ax) < 1e-6 && Math.abs(k * (ay + oy) - ay) < 1e-6)
   }
-  // 桌签中心就是桌面中心
-  const t = els.find((e) => e.kind === 'TABLE')
-  const chip = chips.find((c) => c.chip.code === tables.find((x) => x.id === t.ref_id).short_code)
-  assert.equal(parseFloat(chip.style.top) + 13, (t.y + t.h / 2) * 8)
+})
+
+test('S14h-AC-14 在桌人数画成匿名小人：前 N 把椅子变蓝并有小人，超过座位数不多画；平面图也画', () => {
+  const t = { id: 'x', short_code: 'T9', status: 'BUSY', capacity: 4, people: 3 }
+  const el = [{ id: 'e', kind: 'TABLE', ref_id: 'x', x: 2, y: 2, w: 5, h: 3 }]
+  const count = (pieces) => pieces.filter((p) => p.kids?.some((k) => k.background === '#FFD9B8')).length
+  for (const tilt of [true, false]) {
+    assert.equal(count(floorScene(el, [t], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 3)
+    assert.equal(count(floorScene(el, [{ ...t, people: 9 }], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 4)
+    assert.equal(count(floorScene(el, [{ ...t, people: 0, status: 'FREE' }], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 0)
+  }
+  const pieces = floorScene(el, [t], { cell: 8, cols: 20, rows: 20, tilt: true, chips: true, ground: true })
+  assert.equal(pieces.filter((p) => p.style.background === '#A9B4F2').length, 3)
 })

@@ -36,7 +36,13 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
 
   const draw = (p: Piece) => {
     if (p.chip) {
-      const { code, text, bg, size } = p.chip
+      const { code, text, bg, size, num } = p.chip
+      if (num)
+        return (
+          <div key={p.key} className='m3__num' style={css({ ...p.style, color: num.color, fontSize: `${size}px` })}>
+            {code}
+          </div>
+        )
       if (!bg)
         return (
           <div key={p.key} className='m3__ground' style={css(p.style)}>
