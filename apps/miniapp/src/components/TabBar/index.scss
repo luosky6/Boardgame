@@ -3,8 +3,10 @@
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 50;
   display: flex;
-  height: 100px;
+  height: 112px;
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--color-bg-card);
   border-top: 1px solid var(--color-border);
 }
@@ -12,24 +14,72 @@
 .tab-bar__item {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-secondary);
+  gap: 4px;
+  color: var(--color-text-placeholder);
 }
 
 .tab-bar__item--active {
+  color: var(--color-brand);
+}
+
+.tab-bar__item--active .tab-bar__text {
+  font-weight: 600;
+}
+
+.tab-bar__icon {
+  position: relative;
+  display: flex;
+}
+
+.tab-bar__text {
+  font-size: var(--font-size-xs);
+}
+
+/* 中间凸起的会员码按钮 */
+.tab-bar__code {
+  justify-content: flex-end;
+  padding-bottom: 14px;
+}
+
+.tab-bar__code-btn {
+  position: absolute;
+  top: -36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 52px;
+  border: 8px solid var(--color-bg-card);
+  box-sizing: border-box;
+  background: var(--color-brand);
+  color: var(--color-bg-card);
+  box-shadow: var(--shadow-brand);
+}
+
+.tab-bar__code {
+  position: relative;
+}
+
+.tab-bar__code-text {
   color: var(--color-brand);
   font-weight: 600;
 }
 
 .tab-bar__badge {
-  margin-left: 8px;
+  position: absolute;
+  top: -12px;
+  left: 28px;
   min-width: 32px;
   padding: 0 8px;
   border-radius: 16px;
-  background: var(--color-danger, #e34d59);
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--color-bg-card);
   font-size: 20px;
   line-height: 32px;
   text-align: center;
+  box-sizing: border-box;
 }

@@ -24,13 +24,15 @@ body {
 
 .card {
   background: var(--color-bg-card);
-  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
   padding: var(--space-4);
   margin-bottom: var(--space-3);
 }
 
 .card--on {
-  outline: 2px solid var(--color-primary, #1677ff);
+  outline: 2px solid var(--color-brand);
 }
 
 .card__title {
@@ -58,10 +60,10 @@ body {
 
 .field {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   margin: var(--space-2) 0;
-  background: #fff;
+  background: var(--color-bg-card);
 }
 
 .actions {
@@ -98,7 +100,7 @@ body {
 
 .tabs__item--active {
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-bg-card);
 }
 
 .qty {
@@ -116,3 +118,119 @@ body {
   border: 1px solid var(--color-border);
   background: #fff;
 }
+
+/* —— S14a 视觉定稿 v2 通用样式（颜色只用令牌变量） —— */
+
+/* 状态标签 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  background: var(--color-neutral-light);
+  color: var(--color-text-secondary);
+}
+
+.tag--brand {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.tag--success {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.tag--warning {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.tag--danger {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+/* 分段切换（全店 / 1F / 2F 等） */
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-light);
+}
+
+.seg__item {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.seg__item--active {
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+/* 分区标题：左标题，右侧"更多 ›" */
+.sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.sec__title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.sec__more {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* 说明条 */
+.note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+/* C-11"出示会员码"入口卡片 */
+.code-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.code-entry__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.code-entry__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.code-entry__body .card__title {
+  margin-bottom: 0;
+}
+

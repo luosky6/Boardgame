@@ -1,0 +1,18 @@
+/* S14a：后台深色侧边栏（颜色只用令牌变量） */
+.app-aside,
+.app-menu.t-menu--dark,
+.app-menu.t-menu--dark .t-menu {
+  background: var(--color-sidebar);
+}
+
+.app-menu__logo {
+  padding-left: 16px;
+  color: var(--color-bg-card);
+}
+
+/* 多一层 .app-aside，盖过 TDesign 自带的实心主色选中态 */
+.app-aside .app-menu.t-menu--dark .t-menu__item.t-is-active:not(.t-is-opened) {
+  background: color-mix(in srgb, var(--color-brand) 30%, transparent);
+  color: var(--color-bg-card);
+  font-weight: 600;
+}

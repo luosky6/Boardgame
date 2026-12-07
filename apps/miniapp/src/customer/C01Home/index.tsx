@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import FloorMap from '@/components/FloorMap'
-import HealthBadge from '@/components/HealthBadge'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
@@ -63,7 +62,6 @@ export default function C01Home() {
 
   return (
     <View className='page'>
-      <HealthBadge />
       {seat && (
         <View className='card' onClick={() => nav.to(ROUTES.customer.C06Play)}>
           <View className='row'>

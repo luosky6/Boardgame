@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import './layout.css'
 import { Button, Layout as TLayout, Loading, Menu, Space } from 'tdesign-react'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
@@ -28,8 +29,14 @@ export function Layout() {
   }
   return (
     <TLayout style={{ minHeight: '100vh' }}>
-      <Aside>
-        <Menu value={active} onChange={(v) => navigate(`/${v}`)} logo={<strong style={{ paddingLeft: 16 }}>桌游店后台</strong>}>
+      <Aside className='app-aside'>
+        <Menu
+          theme='dark'
+          className='app-menu'
+          value={active}
+          onChange={(v) => navigate(`/${v}`)}
+          logo={<strong className='app-menu__logo'>桌游店后台</strong>}
+        >
           {items.map((m) => (
             <Menu.MenuItem key={m.path} value={m.path}>
               {m.title}

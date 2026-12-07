@@ -1,0 +1,97 @@
+import type { components } from '@boardgame/api-client'
+import { Image, Text, View } from '@tarojs/components'
+import { useEffect, useState } from 'react'
+import { toast } from '@/adapters'
+import Icon from '@/components/Icon'
+import QrCode from '@/components/QrCode'
+import { call, errorText } from '@/services/api'
+import { secondsLeft, startCodeRefresh } from '@/services/identityCode'
+import { mbr, type MemberPanel } from '@/services/mbr'
+import { membershipStateText } from '@/services/memberText'
+import { displayName, loadSession, type MeOut } from '@/services/session'
+import './index.scss'
+
+type IdentityCode = components['schemas']['IdentityCodeOut']
+
+interface Props {
+  open: boolean
+  onClose: () => void
+}
+
+/**
+ * 会员码弹层（S14a，IAM-05）：底部导航中间按钮和 C-11"出示会员码"共用。
+ * 打开期间每 50 秒换码，关闭即停止。码只识别身份，扣款、入桌都要店员确认。
+ */
+export default function IdentityCodeSheet({ open, onClose }: Props) {
+  const [code, setCode] = useState<IdentityCode | null>(null)
+  const [user, setUser] = useState<MeOut | null>(null)
+  const [member, setMember] = useState<MemberPanel>()
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    loadSession()
+      .then((s) => alive && setUser(s?.user ?? null))
+      .catch(() => undefined)
+    mbr
+      .me()
+      .then((m) => alive && setMember(m))
+      .catch(() => undefined)
+    const stop = startCodeRefresh(() => {
+      call<IdentityCode>('/api/v1/iam/me/identity-code', { method: 'POST', idempotent: false })
+        .then((c) => {
+          if (alive) setCode(c)
+        })
+        .catch((e) => {
+          if (alive) toast(errorText(e))
+        })
+    })
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    return () => {
+      alive = false
+      stop()
+      clearInterval(tick)
+      setCode(null)
+    }
+  }, [open])
+
+  if (!open) return null
+  const card = member?.memberships.find((m) => m.state === 'VALID') ?? member?.memberships[0]
+
+  return (
+    <View className='code-sheet'>
+      <View className='code-sheet__mask' onClick={onClose} />
+      <View className='code-sheet__panel'>
+        <View className='code-sheet__head'>
+          {user?.avatar_url ? (
+            <Image className='code-sheet__avatar' src={user.avatar_url} mode='aspectFill' />
+          ) : (
+            <View className='code-sheet__avatar code-sheet__avatar--empty'>
+              <Icon name='user' size={40} />
+            </View>
+          )}
+          <View className='code-sheet__who'>
+            <Text className='code-sheet__name'>{user ? displayName(user) : ' '}</Text>
+            <Text className='muted'>
+              {card ? `${card.product_name} · ${membershipStateText(card.state)} · 至 ${card.valid_to_day}` : '普通用户'}
+            </Text>
+          </View>
+          <View className='code-sheet__close' onClick={onClose}>
+            <Icon name='close' size={40} />
+          </View>
+        </View>
+        <View className='code-sheet__qr'>
+          {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>正在生成…</View>}
+        </View>
+        <View className='code-sheet__refresh'>
+          <Icon name='refresh' size={28} />
+          <Text>动态码{code ? ` · ${secondsLeft(code.expires_at, now)} 秒后自动刷新` : ''}</Text>
+        </View>
+        <View className='note'>
+          <Text>结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。</Text>
+        </View>
+      </View>
+    </View>
+  )
+}

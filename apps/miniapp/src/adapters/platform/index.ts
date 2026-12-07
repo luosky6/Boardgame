@@ -156,6 +156,8 @@ export interface MeasuredRect {
 
 /** 元素位置（相对视口），桌况拖动换桌时用来判断松手落在哪张桌卡上 */
 export const layout = {
+  /** 设计稿尺寸（750 宽）换成当前端的单位，给行内样式用（行内样式不会被构建自动换算） */
+  px: (n: number): string => Taro.pxTransform(n),
   measure: (selector: string): Promise<MeasuredRect[]> =>
     new Promise((resolve) => {
       Taro.createSelectorQuery()

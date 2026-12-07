@@ -26,7 +26,8 @@ export function flatten(tokens) {
 export const NUTUI_MAP = {
   '--nutui-color-primary': 'color-brand',
   '--nutui-color-primary-stop-1': 'color-brand',
-  '--nutui-color-primary-stop-2': 'color-brand',
+  '--nutui-color-primary-stop-2': 'color-brand-dark',
+  '--nutui-color-primary-light-pressed': 'color-brand-light',
   '--nutui-color-success': 'color-success',
   '--nutui-color-warning': 'color-warning',
   '--nutui-color-danger': 'color-danger',
@@ -47,6 +48,11 @@ export const NUTUI_MAP = {
 export const TDESIGN_MAP = {
   '--td-brand-color': 'color-brand',
   '--td-brand-color-light': 'color-brand-light',
+  '--td-brand-color-hover': 'color-brand-dark',
+  '--td-brand-color-active': 'color-brand-dark',
+  '--td-success-color-light': 'color-success-light',
+  '--td-warning-color-light': 'color-warning-light',
+  '--td-error-color-light': 'color-danger-light',
   '--td-success-color': 'color-success',
   '--td-warning-color': 'color-warning',
   '--td-error-color': 'color-danger',
@@ -62,6 +68,8 @@ export const TDESIGN_MAP = {
   '--td-radius-small': 'radius-sm',
   '--td-radius-default': 'radius-md',
   '--td-radius-large': 'radius-lg',
+  '--td-radius-extraLarge': 'radius-xl',
+  '--td-shadow-1': 'shadow-card',
 }
 
 export function render(flat, map, selector = ':root, page') {

@@ -1,10 +1,9 @@
-import type { components } from '@boardgame/api-client'
 import { Button, Switch, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
-import HealthBadge from '@/components/HealthBadge'
-import QrCode from '@/components/QrCode'
+import Icon from '@/components/Icon'
+import IdentityCodeSheet from '@/components/IdentityCodeSheet'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
@@ -19,15 +18,10 @@ import { clockText, dayText } from '@/services/timer'
 import { txn, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 
-type IdentityCode = components['schemas']['IdentityCodeOut']
-
-const REFRESH_MS = 50_000 // 码 60 秒有效，提前刷新
-
-/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、身份码、隐私设置、注销、退出登录。 */
+/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、会员码（S14a 弹层）、隐私设置、注销、退出登录。 */
 export default function C11Me() {
   usePageView('C-11')
   const { session, setSession } = useSession()
-  const [code, setCode] = useState<IdentityCode | null>(null)
   const [showCode, setShowCode] = useState(false)
   const [debts, setDebts] = useState<UserDebts>()
   const [member, setMember] = useState<MemberPanel>()
@@ -52,26 +46,6 @@ export default function C11Me() {
       toast(errorText(e))
     }
   }
-
-  // 身份码：显示期间每 50 秒换一个新码（IAM-05 动态码）
-  useEffect(() => {
-    if (!showCode) return
-    let alive = true
-    const fetchCode = () =>
-      call<IdentityCode>('/api/v1/iam/me/identity-code', { method: 'POST', idempotent: false })
-        .then((c) => {
-          if (alive) setCode(c)
-        })
-        .catch((e) => {
-          if (alive) toast(errorText(e))
-        })
-    fetchCode()
-    const timer = setInterval(fetchCode, REFRESH_MS)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [showCode])
 
   if (!session) return <View className='page' />
   const user = session.user
@@ -126,6 +100,17 @@ export default function C11Me() {
             编号 {user.code} · 手机号 {user.phone_masked ?? '未授权'} · 点击编辑资料
           </Text>
         </View>
+      </View>
+
+      <View className='card code-entry' onClick={() => setShowCode(true)}>
+        <View className='code-entry__icon'>
+          <Icon name='qr' size={48} />
+        </View>
+        <View className='code-entry__body'>
+          <Text className='card__title'>出示会员码</Text>
+          <Text className='muted'>结账、入桌登记、借还桌游时给店员扫</Text>
+        </View>
+        <Icon name='chev' size={32} className='muted' />
       </View>
 
       {member && (
@@ -231,21 +216,6 @@ export default function C11Me() {
         </View>
       )}
 
-      <View className='card center'>
-        <View className='row'>
-          <Text>我的身份码</Text>
-          <Switch checked={showCode} onChange={(e) => setShowCode(e.detail.value)} />
-        </View>
-        {showCode && code && (
-          <View>
-            <QrCode text={code.text} />
-            <View className='muted'>
-              <Text>出示给店员扫描。每分钟自动刷新，截图很快失效。</Text>
-            </View>
-          </View>
-        )}
-      </View>
-
       <View className='card'>
         <View className='card__title'>
           <Text>隐私</Text>
@@ -273,7 +243,7 @@ export default function C11Me() {
           注销账号
         </Button>
       </View>
-      <HealthBadge />
+      <IdentityCodeSheet open={showCode} onClose={() => setShowCode(false)} />
       <TabBar tabs={CUSTOMER_TABS} current={ROUTES.customer.C11Me} />
     </View>
   )
