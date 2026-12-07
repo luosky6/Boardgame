@@ -1,0 +1,120 @@
+.c06__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-placeholder);
+}
+
+.c06__hero {
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, #2b3550, #1f2430);
+  color: #fff;
+  box-shadow: var(--shadow-float);
+}
+
+.c06__hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.c06__table {
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 700;
+}
+
+.c06__label,
+.c06__since {
+  opacity: 0.75;
+  font-size: var(--font-size-sm);
+}
+
+.c06__hero .play-elapsed {
+  font-size: 88px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 2px;
+}
+
+.c06__link {
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+}
+
+.c06__game {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.c06__cover {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+}
+
+.c06__game-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.c06__game-name {
+  font-weight: 600;
+}
+
+.c06__scan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-brand);
+}
+
+.c06__calls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.c06__call {
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+  text-align: center;
+  font-weight: 600;
+}
+
+.c06__call--on {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.c06__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--space-4) 0 var(--space-3);
+  color: var(--color-text-secondary);
+}

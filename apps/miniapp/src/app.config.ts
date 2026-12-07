@@ -12,6 +12,8 @@ export default defineAppConfig({
         'C04Wishlist/index',
         'C10Party/index',
         'PartyDetail/index',
+        'ReserveNew/index',
+        'PartyNew/index',
         'C11Me/index',
         'C12Member/index',
         'C13Bills/index',

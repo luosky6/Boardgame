@@ -1,9 +1,9 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, toast, track } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
-import '@/components/GameBlocks/index.scss'
+import Icon from '@/components/Icon'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -15,10 +15,12 @@ import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 /**
  * C-06 游玩中心（S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
  * 没有结账入口，结账请到前台。S5c 加我的点单和点单入口；S6 加本桌在桌桌游（扫盒子码打开 C-03 再确认登记）。
+ * S14c：深色计时头卡、桌游列表、点单、呼叫服务宫格、底部结账提示。
  * S8a 加呼叫服务（呼叫店员、教学、规则讲解、清理）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
  */
 export default function C06Play() {
@@ -77,46 +79,62 @@ export default function C06Play() {
   if (!seat)
     return (
       <View className='page'>
-        <View className='card center'>
+        <View className='card center c06__empty'>
+          <Icon name='clock' size={40} />
           <Text className='muted'>你当前没有在计时。到店后请店员登记，再扫桌上的二维码绑定。</Text>
         </View>
-        <Button onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>返回首页</Button>
+        <View className='btn btn--soft' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
+          返回首页
+        </View>
       </View>
     )
   return (
-    <View className='page'>
-      <View className='card center'>
-        <Text className='muted'>
-          {seat.table_code} · 访客编号 {seat.label}
-        </Text>
+    <View className='page c06'>
+      <View className='c06__hero'>
+        <View className='c06__hero-top'>
+          <Text className='c06__table'>{seat.table_code}</Text>
+          <Text className='c06__label'>访客编号 {seat.label}</Text>
+        </View>
         <View className='play-elapsed'>
           <Elapsed startedAt={seat.started_at} offset={offset} withSeconds />
         </View>
-        <Text className='muted'>{clockText(seat.started_at)} 开始计时</Text>
+        <Text className='c06__since'>{clockText(seat.started_at)} 开始计时 · 暂时离开不影响</Text>
       </View>
+
       <View className='card'>
-        <Text className='card__title'>本桌桌游</Text>
+        <View className='row'>
+          <Text className='card__title'>本桌桌游</Text>
+          <Text className='c06__link' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
+            记一局 ›
+          </Text>
+        </View>
         {!games?.games.length && <Text className='muted'>还没有登记。扫一下盒子上的码就能登记到本桌</Text>}
         {games?.games.map((g) => (
-          <View key={g.copy_id} className='row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${g.title_id}`)}>
-            <Text>{g.title_name}</Text>
-            <Text className='muted'>
-              {g.edition_name} · {clockText(g.placed_at)} ›
-            </Text>
+          <View key={g.copy_id} className='c06__game' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${g.title_id}`)}>
+            <View className='c06__cover'>{g.title_name.slice(0, 1)}</View>
+            <View className='c06__game-body'>
+              <Text className='c06__game-name'>{g.title_name}</Text>
+              <Text className='muted'>
+                {g.edition_name} · {clockText(g.placed_at)} 登记
+              </Text>
+            </View>
+            <Text className='muted'>›</Text>
           </View>
         ))}
-        <Button size='mini' onClick={() => scanAndOpen(false)}>
-          扫盒子登记
-        </Button>
-        <View className='muted'>
-          <Text>玩完放在桌上即可，店员会归位</Text>
+        <View className='c06__scan' onClick={() => scanAndOpen(false)}>
+          <Icon name='scan' size={18} />
+          <Text>扫盒子登记</Text>
         </View>
-        <Button size='mini' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
-          记一局
-        </Button>
+        <View className='muted'>玩完放在桌上即可，店员会归位</View>
       </View>
+
       <View className='card'>
-        <Text className='card__title'>我的点单</Text>
+        <View className='row'>
+          <Text className='card__title'>我的点单</Text>
+          <Text className='btn btn--primary btn--small' onClick={() => nav.to(ROUTES.customer.C09Order)}>
+            点单
+          </Text>
+        </View>
         {charges.length === 0 && <Text className='muted'>还没有点单</Text>}
         {charges.map((c) => (
           <View key={c.id} className='row'>
@@ -127,17 +145,19 @@ export default function C06Play() {
           </View>
         ))}
         {charges.length > 0 && <Text className='muted'>结账时一起付；要取消请找店员</Text>}
-        <Button type='primary' onClick={() => nav.to(ROUTES.customer.C09Order)}>
-          点单
-        </Button>
       </View>
+
       <View className='card'>
         <Text className='card__title'>呼叫服务</Text>
-        <View className='chips'>
+        <View className='c06__calls'>
           {CUSTOMER_TYPES.map((type) => {
             const t = callFor(type)
             return (
-              <Text key={type} className={`chip ${t ? 'chip--on' : ''}`} onClick={() => (t ? t.status === 'OPEN' && withdraw(t) : !busy && doCall(type))}>
+              <Text
+                key={type}
+                className={`c06__call ${t ? 'c06__call--on' : ''}`}
+                onClick={() => (t ? t.status === 'OPEN' && withdraw(t) : !busy && doCall(type))}
+              >
                 {TICKET_TEXT[type]}
                 {t ? ` · ${TICKET_STATUS[t.status]}` : ''}
               </Text>
@@ -146,10 +166,14 @@ export default function C06Play() {
         </View>
         <Text className='muted'>教学和规则讲解免费；待处理的呼叫再点一下可以撤回</Text>
       </View>
-      <View className='card center'>
-        <Text>结账请到前台</Text>
+
+      <View className='c06__foot'>
+        <Icon name='qr' size={18} />
+        <Text>结账请到前台，出示会员码即可</Text>
       </View>
-      <Button onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>返回首页</Button>
+      <View className='btn btn--ghost' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
+        返回首页
+      </View>
     </View>
   )
 }

@@ -41,3 +41,23 @@ export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} 分钟`
   return `${Number((minutes / 60).toFixed(1))} 小时`
 }
+
+const WEEK = ['日', '一', '二', '三', '四', '五', '六']
+
+/** 日期条上的一格："今天 / 明天 / 周三" + "12/09"（S14c） */
+export function dayChip(day: string, index: number): { top: string; bottom: string } {
+  const w = new Date(`${day}T00:00:00Z`).getUTCDay()
+  return { top: index === 0 ? '今天' : index === 1 ? '明天' : `周${WEEK[w]}`, bottom: day.slice(5).replace('-', '/') }
+}
+
+/** 开始时间的可选时段（每 30 分钟一格，from~to 含两端）；今天已过去的时段标记 past（S14c） */
+export function slotsOf(day: string, now: number, from = '10:00', to = '23:30'): { time: string; past: boolean }[] {
+  const [fh, fm] = from.split(':').map(Number)
+  const [th, tm] = to.split(':').map(Number)
+  const out: { time: string; past: boolean }[] = []
+  for (let m = fh * 60 + fm; m <= th * 60 + tm; m += 30) {
+    const time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
+    out.push({ time, past: Date.parse(localToIso(day, time)) <= now })
+  }
+  return out
+}

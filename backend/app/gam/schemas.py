@@ -109,6 +109,7 @@ class TitleBrief(_Out):
     mechanics: list[str] = []
     staff_tags: list[str] = []
     available_count: int = 0  # 在架盒数
+    on_table_count: int = 0  # 在桌盒数（S14c）
 
 
 class EditionOut(_Out):
@@ -445,6 +446,7 @@ class FloorOut(BaseModel):
     cols: int
     rows: int
     floors: list[FloorLevel]
+    copies_on_shelf: int = 0  # 全店在架盒数（S14c，C-01 统计）
     elements: list[dict[str, object]]  # 同 STR 地图元素（S14b 起带 floor、shape、rotation）
 
 

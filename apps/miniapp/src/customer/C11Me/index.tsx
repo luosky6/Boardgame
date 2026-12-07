@@ -1,4 +1,4 @@
-import { Button, Switch, Text, View } from '@tarojs/components'
+import { Switch, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
@@ -12,13 +12,15 @@ import { yuan } from '@/services/money'
 import { homeOf, setMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
+import { dat } from '@/services/dat'
 import { mbr, type Ledger, type MemberPanel } from '@/services/mbr'
 import { benefitText, ledgerTypeText, membershipStateText } from '@/services/memberText'
 import { clockText, dayText } from '@/services/timer'
 import { txn, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
-/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、会员码（S14a 弹层）、隐私设置、注销、退出登录。 */
+/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、会员码（S14a 弹层）、隐私设置、注销、退出登录。S14c：头像头部、三格数据、深色会员码卡、报告卡、菜单列表。 */
 export default function C11Me() {
   usePageView('C-11')
   const { session, setSession } = useSession()
@@ -26,17 +28,33 @@ export default function C11Me() {
   const [debts, setDebts] = useState<UserDebts>()
   const [member, setMember] = useState<MemberPanel>()
   const [ledger, setLedger] = useState<Ledger[]>()
+  const [coupons, setCoupons] = useState<number>()
+  const [monthVisits, setMonthVisits] = useState<number>()
 
   useDidShow(() => {
     if (!session) return
-    txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
-    mbr.me().then(setMember).catch(() => setMember(undefined))
+    loadAll()
   })
   useEffect(() => {
     if (!session) return
+    loadAll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
+
+  const loadAll = () => {
     txn.myDebts().then(setDebts).catch(() => setDebts(undefined))
     mbr.me().then(setMember).catch(() => setMember(undefined))
-  }, [session])
+    txn
+      .myCoupons()
+      .then((cs) => setCoupons(cs.filter((c) => c.status === 'AVAILABLE' && !c.expired).length))
+      .catch(() => setCoupons(undefined))
+    // 本月按上海时区算
+    const month = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7)
+    dat
+      .myStats()
+      .then((st) => setMonthVisits(st.months.find((m) => m.month.startsWith(month))?.visits ?? 0))
+      .catch(() => setMonthVisits(undefined))
+  }
 
   const toggleLedger = async () => {
     if (ledger) return setLedger(undefined)
@@ -89,62 +107,63 @@ export default function C11Me() {
     nav.reLaunch(ROUTES.customer.C15Login)
   }
 
+  const validCards = member?.memberships.filter((m) => m.state === 'VALID') ?? []
+  const menu: { text: string; sub: string; url: string }[] = [
+    { text: '想玩清单', sub: '有货时提醒', url: ROUTES.customer.C04Wishlist },
+    { text: '我的对局', sub: '记胜负、常玩的桌游', url: ROUTES.customer.C18Matches },
+    { text: '我的租借', sub: '到期时间、押金', url: ROUTES.customer.C17Rentals },
+    { text: '优惠券', sub: '结账时自动使用', url: ROUTES.customer.C16Coupons },
+    { text: '我的账单', sub: '付款记录、退款', url: ROUTES.customer.C13Bills },
+    { text: '会员中心', sub: '会员卡、充值', url: ROUTES.customer.C12Member }
+  ]
+
   return (
-    <View className='page'>
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C15Login)}>
-        <View className='page__title'>
-          <Text>{displayName(user)}</Text>
-        </View>
-        <View className='muted'>
-          <Text>
+    <View className='page c11'>
+      <View className='c11__head' onClick={() => nav.to(ROUTES.customer.C15Login)}>
+        <View className='c11__avatar'>{displayName(user).slice(0, 1)}</View>
+        <View className='c11__who'>
+          <Text className='c11__name'>{displayName(user)}</Text>
+          <View className='c11__tags'>
+            {validCards.length > 0 ? (
+              validCards.map((m) => (
+                <Text key={m.id} className='tag tag--brand'>
+                  {m.product_name}
+                </Text>
+              ))
+            ) : (
+              <Text className='tag'>普通用户</Text>
+            )}
+          </View>
+          <Text className='muted'>
             编号 {user.code} · 手机号 {user.phone_masked ?? '未授权'} · 点击编辑资料
           </Text>
         </View>
       </View>
 
-      <View className='card code-entry' onClick={() => setShowCode(true)}>
-        <View className='code-entry__icon'>
-          <Icon name='qr' size={48} />
+      <View className='card c11__stats'>
+        <View className='c11__stat' onClick={toggleLedger}>
+          <Text className='c11__stat-value'>{member ? yuan(member.wallet.total_fen) : '—'}</Text>
+          <Text className='muted'>储值余额</Text>
         </View>
-        <View className='code-entry__body'>
-          <Text className='card__title'>出示会员码</Text>
-          <Text className='muted'>结账、入桌登记、借还桌游时给店员扫</Text>
+        <View className='c11__stat' onClick={() => nav.to(ROUTES.customer.C16Coupons)}>
+          <Text className='c11__stat-value'>{coupons ?? '—'}</Text>
+          <Text className='muted'>可用优惠券</Text>
         </View>
-        <Icon name='chev' size={32} className='muted' />
+        <View className='c11__stat' onClick={() => nav.to(ROUTES.customer.C14Data)}>
+          <Text className='c11__stat-value'>{monthVisits ?? '—'}</Text>
+          <Text className='muted'>本月到店</Text>
+        </View>
       </View>
 
-      {member && (
+      {member && member.wallet.bonus_fen > 0 && <View className='muted c11__gap'>储值含赠送 {yuan(member.wallet.bonus_fen)}</View>}
+      {ledger && (
         <View className='card'>
-          <View className='row'>
-            <Text className='card__title'>会员与储值</Text>
-            <Text className='muted' onClick={() => nav.to(ROUTES.customer.C12Member)}>
-              会员中心 ›
-            </Text>
-          </View>
-          {member.memberships.length === 0 && <Text className='muted'>还没有会员卡</Text>}
-          {member.memberships.map((m) => (
-            <View key={m.id}>
-              <View className='row'>
-                <Text>{m.product_name}</Text>
-                <Text className={m.state === 'VALID' ? '' : 'muted'}>
-                  {membershipStateText(m.state)} · 至 {m.valid_to_day}
-                </Text>
-              </View>
-              <Text className='muted'>
-                {benefitText(m.benefit)}
-                {m.benefit.daily_limit ? ` · 今天已用 ${m.used_today}` : ''}
-              </Text>
-            </View>
-          ))}
           <View className='row' onClick={toggleLedger}>
-            <Text>
-              储值余额 {yuan(member.wallet.total_fen)}
-              {member.wallet.bonus_fen > 0 ? `（含赠送 ${yuan(member.wallet.bonus_fen)}）` : ''}
-            </Text>
-            <Text className='muted'>{ledger ? '收起流水' : '流水 ›'}</Text>
+            <Text className='card__title'>储值流水</Text>
+            <Text className='muted'>收起</Text>
           </View>
-          {ledger?.length === 0 && <Text className='muted'>暂无流水</Text>}
-          {ledger?.map((e) => (
+          {ledger.length === 0 && <Text className='muted'>暂无流水</Text>}
+          {ledger.map((e) => (
             <View key={e.id} className='row'>
               <Text className='muted'>
                 {dayText(e.created_at)} {clockText(e.created_at)} {ledgerTypeText(e.type, e.bucket)}
@@ -155,56 +174,28 @@ export default function C11Me() {
         </View>
       )}
 
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C14Data)}>
-        <View className='row'>
-          <Text className='card__title'>个人数据</Text>
-          <Text className='muted'>游玩时长、玩过的桌游、月度报告 ›</Text>
+      <View className='c11__code' onClick={() => setShowCode(true)}>
+        <View className='c11__code-icon'>
+          <Icon name='qr' size={48} />
         </View>
+        <View className='c11__code-body'>
+          <Text className='c11__code-title'>出示会员码</Text>
+          <Text className='c11__code-sub'>结账、入桌登记、借还桌游时给店员扫</Text>
+        </View>
+        <Icon name='chev' size={32} />
       </View>
 
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
-        <View className='row'>
-          <Text className='card__title'>我的对局</Text>
-          <Text className='muted'>记胜负、常玩的桌游 ›</Text>
+      {validCards.map((m) => (
+        <View key={m.id} className='muted c11__gap'>
+          {m.product_name}：{benefitText(m.benefit)}
+          {m.benefit.daily_limit ? ` · 今天已用 ${m.used_today}` : ''} · {membershipStateText(m.state)}至 {m.valid_to_day}
         </View>
-      </View>
-
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C04Wishlist)}>
-        <View className='row'>
-          <Text className='card__title'>想玩清单</Text>
-          <Text className='muted'>有货时提醒 ›</Text>
-        </View>
-      </View>
-
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C17Rentals)}>
-        <View className='row'>
-          <Text className='card__title'>我的租借</Text>
-          <Text className='muted'>到期时间、押金 ›</Text>
-        </View>
-      </View>
-
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C16Coupons)}>
-        <View className='row'>
-          <Text className='card__title'>优惠券</Text>
-          <Text className='muted'>结账时自动使用 ›</Text>
-        </View>
-      </View>
-
-      <View className='card' onClick={() => nav.to(ROUTES.customer.C13Bills)}>
-        <View className='row'>
-          <Text className='card__title'>我的账单</Text>
-          <Text className='muted'>付款记录、退款 ›</Text>
-        </View>
-      </View>
+      ))}
 
       {debts && debts.orders.length > 0 && (
-        <View className='card'>
-          <View className='card__title error'>
-            <Text>未补缴的欠款 {yuan(debts.total_due_fen)}</Text>
-          </View>
-          <View className='muted'>
-            <Text>补缴前不能入桌、预约或参加组局。</Text>
-          </View>
+        <View className='card c11__debt'>
+          <Text className='card__title error'>未补缴的欠款 {yuan(debts.total_due_fen)}</Text>
+          <View className='muted'>补缴前不能入桌、预约或参加组局。</View>
           {debts.orders.map((o) => (
             <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${o.pay_code}`)}>
               <Text>
@@ -216,32 +207,51 @@ export default function C11Me() {
         </View>
       )}
 
-      <View className='card'>
-        <View className='card__title'>
-          <Text>隐私</Text>
+      <View className='card c11__report' onClick={() => nav.to(ROUTES.customer.C14Data)}>
+        <View className='c11__report-body'>
+          <Text className='card__title'>个人数据</Text>
+          <Text className='muted'>游玩时长、玩过的桌游、月度报告</Text>
         </View>
+        <Text className='c11__report-go'>查看 ›</Text>
+      </View>
+
+      <View className='card c11__menu'>
+        {menu.map((m) => (
+          <View key={m.text} className='c11__item' onClick={() => nav.to(m.url)}>
+            <Text>{m.text}</Text>
+            <Text className='muted'>{m.sub} ›</Text>
+          </View>
+        ))}
+        <View className='c11__item' onClick={() => scanAndOpen(!!session.staff)}>
+          <Text>扫一扫</Text>
+          <Text className='muted'>桌码、盒子码 ›</Text>
+        </View>
+        {session.staff && (
+          <View
+            className='c11__item'
+            onClick={() => {
+              setMode('staff')
+              nav.reLaunch(homeOf('staff'))
+            }}
+          >
+            <Text>切换到店员模式</Text>
+            <Text className='muted'>›</Text>
+          </View>
+        )}
+      </View>
+
+      <View className='card'>
         <View className='row'>
           <Text>允许出现在别人的同伴列表中</Text>
           <Switch checked={user.show_in_companions} onChange={(e) => togglePrivacy(e.detail.value)} />
         </View>
       </View>
 
-      <View className='actions'>
-        <Button onClick={() => scanAndOpen(!!session.staff)}>扫一扫</Button>
-        {session.staff && (
-          <Button
-            onClick={() => {
-              setMode('staff')
-              nav.reLaunch(homeOf('staff'))
-            }}
-          >
-            切换到店员模式
-          </Button>
-        )}
-        <Button onClick={doLogout}>退出登录</Button>
-        <Button size='mini' type='warn' onClick={deleteAccount}>
-          注销账号
-        </Button>
+      <View className='btn btn--ghost' onClick={doLogout}>
+        退出登录
+      </View>
+      <View className='c11__delete' onClick={deleteAccount}>
+        注销账号
       </View>
       <IdentityCodeSheet open={showCode} onClose={() => setShowCode(false)} />
       <TabBar tabs={CUSTOMER_TABS} current={ROUTES.customer.C11Me} />

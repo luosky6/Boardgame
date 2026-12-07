@@ -12,6 +12,10 @@ export const ROUTES = {
     C10Party: '/customer/C10Party/index',
     /** 拼团详情（C-10 子页，S7b）：大厅、我的拼团、分享链接打开 */
     PartyDetail: '/customer/PartyDetail/index',
+    /** 新建预约（S14c，从 C-10、C-01 桌位卡进入） */
+    ReserveNew: '/customer/ReserveNew/index',
+    /** 发起拼团（S14c，C-10 右下按钮） */
+    PartyNew: '/customer/PartyNew/index',
     C11Me: '/customer/C11Me/index',
     C12Member: '/customer/C12Member/index',
     C13Bills: '/customer/C13Bills/index',

@@ -1,0 +1,53 @@
+.c10__seg {
+  margin-bottom: var(--space-3);
+}
+
+.c10__new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-brand-light);
+}
+
+.c10__new-title {
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+}
+
+.c10__rsv-time {
+  font-weight: 700;
+}
+
+.c10__held {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
+.c10__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.c10__fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: 180px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 32px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.c10__fab-plus {
+  font-size: var(--font-size-lg);
+  line-height: 1;
+}

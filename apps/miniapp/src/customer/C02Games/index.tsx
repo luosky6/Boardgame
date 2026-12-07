@@ -1,13 +1,15 @@
-import { Button, Image, Input, Text, View } from '@tarojs/components'
+import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
-import { nav, toast, track } from '@/adapters'
+import { nav, scan, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const PLAYERS = [2, 3, 4, 5, 6, 8]
 const DIFFICULTY = [1, 2, 3, 4]
@@ -29,7 +31,7 @@ function Chips<T extends number>(props: { label: string; values: T[]; value?: T;
 
 /**
  * C-02 桌游库（S3 基础版）：搜索（名称、别名、编号）；筛选人数、难度上限、时长上限、机制（多选需全部满足）；
- * 每款显示"几盒可用"（只算在架）。不需要登录。想玩清单在 S6。
+ * 每款显示"几盒可用"（只算在架）。不需要登录。S14c：双列封面网格、快捷人数筛选、扫盒子码（只打开 C-03）。
  */
 export default function C02Games() {
   usePageView('C-02')
@@ -75,22 +77,36 @@ export default function C02Games() {
   const toggleMechanic = (id: string) => setMechanics((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
   const filterCount = [playerCount, maxDifficulty, maxDuration].filter(Boolean).length + mechanics.length
 
+  const scanBox = async () => {
+    const res = await scan.scan().catch(() => null)
+    if (!res?.value) return
+    // 只打开页面（硬性规则 7）：盒子码是 /g/<令牌> 链接，取最后一段交给 C-03
+    const tag = res.value.split('/g/').pop()?.split(/[?#]/)[0]
+    if (tag) nav.to(`${ROUTES.customer.C03Game}?tag=${encodeURIComponent(tag)}&via=scan`)
+  }
+  const shelf = items?.reduce((n, t) => n + t.available_count, 0) ?? 0
+
   return (
-    <View className='page'>
-      <Text className='page__title'>桌游库</Text>
-      <View className='row'>
-        <Input className='field' style={{ flex: 1 }} placeholder='搜索名称或编号' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
-        <Button size='mini' onClick={load}>
-          搜索
-        </Button>
+    <View className='page c02'>
+      <View className='c02__search'>
+        <Icon name='search' size={18} />
+        <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
+        <View className='c02__scan' onClick={scanBox}>
+          <Icon name='scan' size={20} />
+        </View>
       </View>
-      <View className='row'>
-        <Text className='muted' onClick={() => setShowFilters(!showFilters)}>
+      <View className='chips chips--scroll'>
+        <Text className={`chip ${filterCount ? 'chip--on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
           筛选{filterCount ? `（${filterCount}）` : ''} {showFilters ? '▲' : '▼'}
         </Text>
+        {PLAYERS.slice(0, 4).map((v) => (
+          <Text key={v} className={`chip ${playerCount === v ? 'chip--on' : ''}`} onClick={() => setPlayers(playerCount === v ? undefined : v)}>
+            {v} 人局
+          </Text>
+        ))}
         {filterCount > 0 && (
           <Text
-            className='muted'
+            className='chip'
             onClick={() => {
               setPlayers(undefined)
               setDifficulty(undefined)
@@ -98,7 +114,7 @@ export default function C02Games() {
               setMechanics([])
             }}
           >
-            清除筛选
+            清除
           </Text>
         )}
       </View>
@@ -117,31 +133,39 @@ export default function C02Games() {
           </View>
         </View>
       )}
+      {items && (
+        <View className='muted c02__total'>
+          共 {items.length} 款 · 在架 {shelf} 盒
+        </View>
+      )}
       {items?.length === 0 && (
         <View className='card center muted'>
           <Text>没有符合条件的桌游</Text>
         </View>
       )}
-      {items?.map((t) => (
-        <View key={t.id} className='card game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
-          {t.cover_url && <Image className='game-thumb' src={t.cover_url} mode='aspectFill' lazyLoad />}
-          <View className='game-item__body'>
-            <View className='row'>
-              <Text className='card__title'>
+      <View className='c02__grid'>
+        {items?.map((t) => (
+          <View key={t.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
+            {t.cover_url ? (
+              <Image className='game-item__cover' src={t.cover_url} mode='aspectFill' lazyLoad />
+            ) : (
+              <View className='game-item__cover game-item__cover--empty'>{t.name.slice(0, 1)}</View>
+            )}
+            <Text className={`game-item__avail ${t.available_count > 0 ? '' : 'game-item__avail--none'}`}>
+              {t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}
+            </Text>
+            <View className='game-item__body'>
+              <Text className='game-item__name'>
                 {t.name}
                 {t.kind === 'EXPANSION' ? '（扩展）' : ''}
               </Text>
-              <Text className={t.available_count > 0 ? '' : 'muted'}>{t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}</Text>
-            </View>
-            <View className='muted'>
-              <Text>
+              <Text className='muted'>
                 {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
-                {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
               </Text>
             </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
       <TabBar tabs={CUSTOMER_TABS} current={ROUTES.customer.C02Games} />
     </View>
   )

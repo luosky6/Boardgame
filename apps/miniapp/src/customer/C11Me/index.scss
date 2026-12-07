@@ -1,0 +1,155 @@
+.c11__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+.c11__avatar {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.c11__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.c11__name {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.c11__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.c11__stats {
+  display: flex;
+}
+
+.c11__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.c11__stat + .c11__stat {
+  border-left: 1px solid var(--color-border);
+}
+
+.c11__stat-value {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.c11__gap {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.c11__code {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, #2b3550, #1f2430);
+  color: #fff;
+  box-shadow: var(--shadow-float);
+}
+
+.c11__code-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: #1f2430;
+}
+
+.c11__code-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.c11__code-title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.c11__code-sub {
+  opacity: 0.7;
+  font-size: var(--font-size-sm);
+}
+
+.c11__debt {
+  border: 2px solid var(--color-danger);
+}
+
+.c11__report {
+  display: flex;
+  align-items: center;
+  background: var(--color-brand-light);
+}
+
+.c11__report-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.c11__report-body .card__title {
+  margin-bottom: 0;
+}
+
+.c11__report-go {
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.c11__menu {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.c11__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3) 0;
+}
+
+.c11__item + .c11__item {
+  border-top: 1px solid var(--color-border);
+}
+
+.c11__delete {
+  margin: var(--space-4) 0;
+  text-align: center;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}

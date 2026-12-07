@@ -1,12 +1,12 @@
-import { Button, Input, Picker, Text, View } from '@tarojs/components'
+import { Input, Picker, Text, View } from '@tarojs/components'
 import { useMemo, useState } from 'react'
 import { scan, toast } from '@/adapters'
-import '@/components/GameBlocks/index.scss'
 import { call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { query, type TitleBrief } from '@/services/games'
-import { dayOf, isoToLocal, localToIso, minutesText } from '@/services/reserveTime'
+import { dayChip, dayOf, isoToLocal, localToIso, minutesText, slotsOf } from '@/services/reserveTime'
 import type { Reservation, RsvSettings } from '@/services/rsv'
+import './index.scss'
 
 export interface FormValues {
   start_at: string
@@ -33,20 +33,15 @@ interface Props {
   submitText: string
   onSubmit: (v: FormValues) => void
   onCancel?: () => void
+  /** 整页模式（S14c 新建预约页）：提交按钮放在页面底部固定条，带时间人数摘要 */
+  page?: boolean
 }
 
-const WEEK = ['日', '一', '二', '三', '四', '五', '六']
-
-/** 预约表单（C-10 顾客、S-10 店员共用）：日期、开始时间、时长、人数、想玩的桌游；店员另有桌位、备注、会员码。 */
-export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel }: Props) {
+/** 预约表单（C-10 顾客、S-10 店员共用；S14c 定稿）：日期条、时段格、时长、人数、想玩的桌游；店员另有桌位、备注、会员码。 */
+export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel, page }: Props) {
   const now = Date.now()
   const days = useMemo(
-    () =>
-      Array.from({ length: settings.max_days_ahead + 1 }, (_, i) => {
-        const day = dayOf(now, i)
-        const w = new Date(`${day}T00:00:00Z`).getUTCDay()
-        return { day, label: `${day.slice(5)} 周${WEEK[w]}${i === 0 ? '（今天）' : i === 1 ? '（明天）' : ''}` }
-      }),
+    () => Array.from({ length: settings.max_days_ahead + 1 }, (_, i) => dayOf(now, i)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [settings.max_days_ahead]
   )
@@ -57,7 +52,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   }, [settings.min_minutes, settings.max_minutes])
 
   const start = initial ? isoToLocal(initial.start_at) : undefined
-  const [day, setDay] = useState(start?.day ?? days[0].day)
+  const [day, setDay] = useState(start?.day ?? days[0])
   const [time, setTime] = useState(start?.time ?? '19:00')
   const [minutes, setMinutes] = useState(initial?.minutes ?? settings.default_minutes)
   const [party, setParty] = useState(initial?.party_size ?? 4)
@@ -68,10 +63,17 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   const [note, setNote] = useState(initial?.note ?? '')
   const [code, setCode] = useState<string>()
 
-  const dayIndex = Math.max(0, days.findIndex((d) => d.day === day))
+  const slots = slotsOf(day, now)
   const durIndex = Math.max(0, durations.indexOf(minutes))
   const tableOptions = [{ id: '', code: '不指定' }, ...tables]
   const tableIndex = Math.max(0, tableOptions.findIndex((t) => t.id === (table ?? '')))
+  const end = (() => {
+    const [h, m] = time.split(':').map(Number)
+    const t = h * 60 + m + minutes
+    return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+  })()
+  const dayIdx = Math.max(0, days.indexOf(day))
+  const summary = `${dayChip(day, dayIdx).top} ${time} – ${end} · ${party} 人`
 
   const search = async () => {
     try {
@@ -92,7 +94,8 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
     if (res) setCode(res.value)
   }
 
-  const submit = () =>
+  const submit = () => {
+    if (busy) return
     onSubmit({
       start_at: localToIso(day, time),
       minutes,
@@ -100,93 +103,146 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
       wish_title_ids: wish.map((w) => w.id),
       ...(staff ? { held_table_id: table, note: note.trim(), identity_code: code } : {})
     })
+  }
+
+  const submitBtn = (
+    <View className={`btn btn--primary ${busy ? 'btn--disabled' : ''}`} onClick={submit}>
+      {busy ? '提交中…' : submitText}
+    </View>
+  )
 
   return (
-    <View className='card'>
-      <Picker mode='selector' range={days.map((d) => d.label)} value={dayIndex} onChange={(e) => setDay(days[Number(e.detail.value)].day)}>
-        <View className='row'>
-          <Text>日期</Text>
-          <Text>{days[dayIndex].label} ›</Text>
-        </View>
-      </Picker>
-      <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
-        <View className='row'>
-          <Text>开始时间</Text>
-          <Text>{time} ›</Text>
-        </View>
-      </Picker>
-      <Picker mode='selector' range={durations.map(minutesText)} value={durIndex} onChange={(e) => setMinutes(durations[Number(e.detail.value)])}>
-        <View className='row'>
-          <Text>时长</Text>
-          <Text>{minutesText(minutes)} ›</Text>
-        </View>
-      </Picker>
-      <View className='row'>
-        <Text>人数</Text>
-        <View className='row'>
-          <Button size='mini' onClick={() => setParty(Math.max(1, party - 1))}>
-            −
-          </Button>
-          <Text>{party}</Text>
-          <Button size='mini' onClick={() => setParty(Math.min(settings.max_party_size, party + 1))}>
-            +
-          </Button>
-        </View>
+    <View className='rsv-form'>
+      <View className='chips chips--scroll rsv-form__days'>
+        {days.map((d, i) => {
+          const c = dayChip(d, i)
+          return (
+            <View key={d} className={`rsv-form__day ${d === day ? 'rsv-form__day--on' : ''}`} onClick={() => setDay(d)}>
+              <Text className='rsv-form__day-top'>{c.top}</Text>
+              <Text className='rsv-form__day-num'>{c.bottom}</Text>
+            </View>
+          )
+        })}
       </View>
-      <View>
-        <Text>想玩的桌游（可选，最多 5 个）</Text>
-        <View className='chips'>
-          {wish.map((w) => (
-            <Text key={w.id} className='chip chip--on' onClick={() => setWish(wish.filter((x) => x.id !== w.id))}>
-              {w.name} ×
+
+      <View className='card'>
+        <Text className='muted'>开始时间</Text>
+        <View className='rsv-form__slots'>
+          {slots.map((s) => (
+            <Text
+              key={s.time}
+              className={`rsv-form__slot ${s.time === time ? 'rsv-form__slot--on' : ''} ${s.past ? 'rsv-form__slot--past' : ''}`}
+              onClick={() => !s.past && setTime(s.time)}
+            >
+              {s.time}
             </Text>
           ))}
         </View>
-        <View className='row'>
-          <Input className='field' style={{ flex: 1 }} placeholder='搜作品名' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
-          <Button size='mini' onClick={search}>
-            搜索
-          </Button>
+        <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
+          <Text className='rsv-form__other muted'>其他时间：{time} ›</Text>
+        </Picker>
+      </View>
+
+      <View className='card rsv-form__fields'>
+        <Picker mode='selector' range={durations.map(minutesText)} value={durIndex} onChange={(e) => setMinutes(durations[Number(e.detail.value)])}>
+          <View className='form-row'>
+            <Text>时长</Text>
+            <Text className='muted'>{minutesText(minutes)} ›</Text>
+          </View>
+        </Picker>
+        <View className='form-row'>
+          <View>
+            <Text>人数</Text>
+            {!staff && <View className='muted'>到店人数，可在前台修改</View>}
+          </View>
+          <View className='stepper'>
+            <Text className='stepper__btn' onClick={() => setParty(Math.max(1, party - 1))}>
+              −
+            </Text>
+            <Text className='stepper__value'>{party}</Text>
+            <Text className='stepper__btn stepper__btn--plus' onClick={() => setParty(Math.min(settings.max_party_size, party + 1))}>
+              +
+            </Text>
+          </View>
         </View>
-        {found && (
+        <View className='rsv-form__wish'>
+          <Text>
+            想玩的桌游 <Text className='muted'>可选，最多 5 个</Text>
+          </Text>
           <View className='chips'>
-            {found.length === 0 && <Text className='muted'>没有找到</Text>}
-            {found.map((t) => (
-              <Text key={t.id} className='chip' onClick={() => add(t)}>
-                + {t.name}
+            {wish.map((w) => (
+              <Text key={w.id} className='chip chip--on' onClick={() => setWish(wish.filter((x) => x.id !== w.id))}>
+                {w.name} ×
               </Text>
             ))}
           </View>
-        )}
-      </View>
-      {staff && (
-        <>
-          <Picker mode='selector' range={tableOptions.map((t) => t.code)} value={tableIndex} onChange={(e) => setTable(tableOptions[Number(e.detail.value)].id || null)}>
-            <View className='row'>
-              <Text>预留桌位</Text>
-              <Text>{tableOptions[tableIndex].code} ›</Text>
+          <View className='row'>
+            <Input className='field' style={{ flex: 1 }} placeholder='搜作品名' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
+            <View className='btn btn--soft btn--small' onClick={search}>
+              搜索
             </View>
-          </Picker>
-          <Input className='field' placeholder='备注（最多 64 字，不要写电话等个人资料）' maxlength={64} value={note} onInput={(e) => setNote(e.detail.value)} />
-          {!initial && (
-            <View className='row'>
-              <Text className='muted'>{code ? '已扫会员码，将关联该顾客' : '可扫顾客会员码关联（可选）'}</Text>
-              <Button size='mini' onClick={code ? () => setCode(undefined) : scanUser}>
-                {code ? '清除' : '扫会员码'}
-              </Button>
+          </View>
+          {found && (
+            <View className='chips'>
+              {found.length === 0 && <Text className='muted'>没有找到</Text>}
+              {found.map((t) => (
+                <Text key={t.id} className='chip' onClick={() => add(t)}>
+                  + {t.name}
+                </Text>
+              ))}
             </View>
           )}
-        </>
-      )}
-      {!staff && !initial && settings.deposit_fen > 0 && (
-        <Text className='muted'>需付押金 {yuan(settings.deposit_fen)}；到店后原路退回，开始前 {settings.deposit_refund_hours} 小时内取消或未到店不退。</Text>
-      )}
-      <View className='actions'>
-        <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-          {submitText}
-        </Button>
-        {onCancel && <Button onClick={onCancel}>取消</Button>}
+        </View>
+        {staff && (
+          <>
+            <Picker mode='selector' range={tableOptions.map((t) => t.code)} value={tableIndex} onChange={(e) => setTable(tableOptions[Number(e.detail.value)].id || null)}>
+              <View className='form-row'>
+                <Text>预留桌位</Text>
+                <Text className='muted'>{tableOptions[tableIndex].code} ›</Text>
+              </View>
+            </Picker>
+            <Input className='field' placeholder='备注（最多 64 字，不要写电话等个人资料）' maxlength={64} value={note} onInput={(e) => setNote(e.detail.value)} />
+            {!initial && (
+              <View className='form-row'>
+                <Text className='muted'>{code ? '已扫会员码，将关联该顾客' : '可扫顾客会员码关联（可选）'}</Text>
+                <View className='btn btn--soft btn--small' onClick={code ? () => setCode(undefined) : scanUser}>
+                  {code ? '清除' : '扫会员码'}
+                </View>
+              </View>
+            )}
+          </>
+        )}
       </View>
+
+      {!staff && !initial && (
+        <View className='note note--warn'>
+          <Text>
+            {settings.deposit_fen > 0
+              ? `需付押金 ${yuan(settings.deposit_fen)}；到店后原路退回，开始前 ${settings.deposit_refund_hours} 小时内取消或未到店不退。`
+              : '不收押金。'}
+            店员会按人数安排桌位。
+          </Text>
+        </View>
+      )}
+
+      {page ? (
+        <View className='bottom-bar'>
+          <View className='rsv-form__sum'>
+            <Text className='muted'>{summary}</Text>
+            <Text className='rsv-form__sum-main'>{wish.length ? `想玩 ${wish.length} 款` : minutesText(minutes)}</Text>
+          </View>
+          {submitBtn}
+        </View>
+      ) : (
+        <View className='actions'>
+          {submitBtn}
+          {onCancel && (
+            <View className='btn btn--ghost' onClick={onCancel}>
+              取消
+            </View>
+          )}
+        </View>
+      )}
     </View>
   )
 }

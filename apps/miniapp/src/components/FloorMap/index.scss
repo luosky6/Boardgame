@@ -114,6 +114,7 @@
 .floor-legend {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-2);
   font-size: var(--font-size-sm);

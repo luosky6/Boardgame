@@ -19,6 +19,7 @@ from app.gam.models import (
     EXPANSION,
     MECHANIC,
     ON_SHELF,
+    ON_TABLE,
     STAFF_TAG,
     Asset,
     EditionRelation,
@@ -273,16 +274,33 @@ async def available_counts(
     return {tid: n for tid, n in rows.tuples()}
 
 
+async def on_table_counts(
+    session: AsyncSession, title_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """每个作品的在桌盒数（ON_TABLE，S14c 顾客端"在桌 N 盒"）。"""
+    if not title_ids:
+        return {}
+    rows = await session.execute(
+        select(GameEdition.title_id, func.count())
+        .join(GameCopy, GameCopy.edition_id == GameEdition.id)
+        .where(GameEdition.title_id.in_(title_ids), GameCopy.status == ON_TABLE)
+        .group_by(GameEdition.title_id)
+    )
+    return {tid: n for tid, n in rows.tuples()}
+
+
 async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBrief]:
     ids = [r.id for r in rows]
     terms = await _terms_by_title(session, ids)
     counts = await available_counts(session, ids)
+    on_table = await on_table_counts(session, ids)
     out = []
     for r in rows:
         brief = TitleBrief.model_validate(r)
         brief.mechanics = [t.name for t in terms[r.id] if t.kind == MECHANIC]
         brief.staff_tags = [t.name for t in terms[r.id] if t.kind == STAFF_TAG]
         brief.available_count = counts.get(r.id, 0)
+        brief.on_table_count = on_table.get(r.id, 0)
         out.append(brief)
     return out
 

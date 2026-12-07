@@ -22,3 +22,14 @@ test('时段与时长显示', () => {
   assert.equal(minutesText(90), '1.5 小时')
   assert.equal(minutesText(45), '45 分钟')
 })
+
+import { dayChip, slotsOf } from '../src/services/reserveTime.ts'
+
+test('日期条与时段格（S14c）', () => {
+  assert.deepEqual(dayChip('2026-12-09', 2), { top: '周三', bottom: '12/09' })
+  assert.deepEqual(dayChip('2026-12-07', 0), { top: '今天', bottom: '12/07' })
+  const now = Date.parse('2026-12-07T11:10:00Z') // 上海 19:10
+  const slots = slotsOf('2026-12-07', now, '18:00', '20:00')
+  assert.deepEqual(slots.map((s) => s.time), ['18:00', '18:30', '19:00', '19:30', '20:00'])
+  assert.deepEqual(slots.map((s) => s.past), [true, true, true, false, false])
+})

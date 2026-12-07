@@ -1,8 +1,8 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
-import { GameAvailability, GameBasics, GameExpansions, GameHeader, GameRules } from '@/components/GameBlocks'
+import { GameExpansions, GameHero, GameRules, GameStats, GameStock } from '@/components/GameBlocks'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { COPY_STATUS, gam, placement, type CopyPublic, type TitleDetail } from '@/services/games'
@@ -12,6 +12,7 @@ import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 import { usePageView } from '@/hooks/usePageView'
 import { scanEntry, useScanOpen } from '@/hooks/useScanOpen'
+import './index.scss'
 
 /**
  * C-03 桌游详情。参数 id（作品）或 tag（碰盒子 NFC / 扫盒子码，Nginx 从 /g/<令牌> 跳来）。
@@ -19,6 +20,7 @@ import { scanEntry, useScanOpen } from '@/hooks/useScanOpen'
  * S6：带 tag 且我在计时时显示"登记到我的桌"，点按后才登记（硬性规则 7）。
  * S8b：没有在架库存时显示"想玩"，点后记一条未满足需求（同一天同一款只记一次；需要登录）。
  * S10b：所有作品都能加入 / 移出想玩清单（C-04）；没有在架库存时加入的同时照旧记未满足需求。
+ * S14c：头图 + 三格数据 + 在店状态（在架 / 在桌盒数，不显示编号）；底部固定"想玩"与"登记到我的桌"。
  */
 export default function C03Game() {
   const { params } = useRouter()
@@ -101,23 +103,18 @@ export default function C03Game() {
   const placeable = box && ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE'].includes(box.status)
 
   return (
-    <View className='page'>
+    <View className={`page c03 ${title ? 'page--with-bar' : ''}`}>
       {error && (
         <View className='card center'>
           <Text className='error'>{error}</Text>
         </View>
       )}
+      {title && <GameHero title={title} />}
       {box && (
-        <View className='muted'>
-          <Text>
-            你拿着的是 {box.code}（{box.edition_name}） · {COPY_STATUS[box.status]}
-          </Text>
+        <View className='c03__box'>
+          <Text>你拿着的这盒 · {COPY_STATUS[box.status]}</Text>
+          {box.edition_name && <Text className='muted'>{box.edition_name}</Text>}
         </View>
-      )}
-      {box && seat && placeable && !warning && (
-        <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={placeMine}>
-          登记到我的桌（{seat.table_code}）
-        </Button>
       )}
       {warning && (
         <View className='card'>
@@ -125,33 +122,40 @@ export default function C03Game() {
             <Text>已登记到 {seat?.table_code}。</Text>
             <Text className='error'>{warning}</Text>
           </View>
-          <Button size='mini' onClick={() => nav.to(ROUTES.customer.C06Play)}>
+          <Text className='btn btn--ghost btn--small' onClick={() => nav.to(ROUTES.customer.C06Play)}>
             去游玩中心
-          </Button>
+          </Text>
         </View>
       )}
       {title && (
         <View>
-          <GameHeader title={title} />
-          <GameBasics title={title} />
+          <GameStats title={title} />
+          <GameStock title={title} />
+          {title.available_count === 0 && (
+            <View className='note'>这款现在没有在架的。点“想玩”加入清单，有人归还后提醒你，店里也会考虑补货。</View>
+          )}
           <GameRules title={title} />
           <GameExpansions title={title} />
-          <GameAvailability title={title} />
-          <View className='card'>
-            {title.available_count === 0 && (
-              <View className='muted'>
-                <Text>这款现在没有在架的。加入想玩清单，有人归还后提醒你，店里也会考虑补货。</Text>
-              </View>
-            )}
-            <Button size='mini' disabled={busy || undefined} onClick={toggleWish}>
-              {title.in_wishlist ? '已在想玩清单（点击移除）' : '加入想玩清单'}
-            </Button>
-          </View>
         </View>
       )}
-      <Button size='mini' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>
-        返回
-      </Button>
+      {!title && !error && <View className='center muted'>加载中…</View>}
+      {title && (
+        <View className='bottom-bar c03__bar'>
+          <View className={`c03__wish ${title.in_wishlist ? 'c03__wish--on' : ''}`} onClick={() => !busy && toggleWish()}>
+            <Text className='c03__heart'>{title.in_wishlist ? '♥' : '♡'}</Text>
+            <Text>{title.in_wishlist ? '已想玩' : '想玩'}</Text>
+          </View>
+          {box && seat && placeable && !warning ? (
+            <View className={`btn btn--primary c03__main ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && placeMine()}>
+              {busy ? '登记中…' : `登记到我的桌（${seat.table_code}）`}
+            </View>
+          ) : (
+            <View className='btn btn--soft c03__main' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>
+              返回桌游库
+            </View>
+          )}
+        </View>
+      )}
     </View>
   )
 }

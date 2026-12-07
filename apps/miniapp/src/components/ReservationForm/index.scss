@@ -1,0 +1,91 @@
+.rsv-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.rsv-form__days {
+  margin: 0 0 var(--space-3);
+}
+
+.rsv-form__day {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 108px;
+  padding: 14px 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+}
+
+.rsv-form__day--on {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-bg-card);
+}
+
+.rsv-form__day-top {
+  font-size: var(--font-size-sm);
+}
+
+.rsv-form__day-num {
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rsv-form__slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.rsv-form__slot {
+  padding: 14px 0;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rsv-form__slot--on {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-bg-card);
+  font-weight: 700;
+}
+
+.rsv-form__slot--past {
+  border-color: transparent;
+  background: var(--color-neutral-light);
+  color: var(--color-text-placeholder);
+  text-decoration: line-through;
+}
+
+.rsv-form__other {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.rsv-form__fields {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.rsv-form__wish {
+  padding: var(--space-3) 0;
+}
+
+.rsv-form__sum {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.rsv-form__sum-main {
+  font-weight: 600;
+}

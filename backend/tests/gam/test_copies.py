@@ -187,3 +187,32 @@ async def test_http_public_and_staff_views():
         )
         assert r.status_code == 201 and len(r.json()) == 2
     assert title.code == "G0001"
+
+
+async def test_on_shelf_and_on_table_counts():
+    """S14c-AC-01、02：作品列表 / 详情给在架、在桌盒数；在店状态给全店在架数。"""
+    from sqlalchemy import update
+
+    from app.gam.models import ON_TABLE, GameCopy
+
+    w = await make_world()
+    async with UnitOfWork() as s:
+        t = await service.create_title(s, title_in("璀璨宝石"), actor=MANAGER)
+        ed = await service.create_edition(
+            s, EditionIn(title_id=t.id, name="中文版", language="中文"), actor=MANAGER
+        )
+        copies = await service.create_copies(
+            s,
+            CopyIn(edition_id=ed.id, count=3, home_shelf_zone_id=w.shelves["R001-L02"]),
+            actor=MANAGER,
+        )
+        await s.execute(
+            update(GameCopy).where(GameCopy.asset_id == copies[0].id).values(status=ON_TABLE)
+        )
+    async with client(None) as anon:
+        brief = (await anon.get("/api/v1/gam/titles")).json()[0]
+        detail = (await anon.get(f"/api/v1/gam/titles/{t.id}")).json()
+        floor = (await anon.get("/api/v1/gam/floor")).json()
+    assert (brief["available_count"], brief["on_table_count"]) == (2, 1)
+    assert (detail["available_count"], detail["on_table_count"]) == (2, 1)
+    assert floor["copies_on_shelf"] == 2

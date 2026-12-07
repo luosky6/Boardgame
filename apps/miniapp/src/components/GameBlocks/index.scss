@@ -1,57 +1,169 @@
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.chip {
-  display: inline-block;
-  padding: 4px var(--space-3);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  font-size: var(--font-size-sm);
-  background: #fff;
-}
-
-.chip--on {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-}
-
-.chip--tag {
-  border-color: transparent;
-  background: var(--color-bg-page);
-}
-
 .game-rules {
   white-space: pre-wrap;
   line-height: 1.6;
 }
 
-.game-cover {
+/* C-02 双列封面网格的格子 */
+.game-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+}
+
+.game-item__cover {
   display: block;
   width: 100%;
-  height: 400px;
-  margin-bottom: var(--space-3);
-  border-radius: 8px;
-  background: var(--color-bg-page);
+  height: 300px;
+  background: var(--color-neutral-light);
 }
 
-.game-thumb {
-  flex: none;
-  width: 120px;
-  height: 120px;
-  border-radius: 8px;
-  background: var(--color-bg-page);
-}
-
-.game-item {
+.game-item__cover--empty {
   display: flex;
-  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-placeholder);
+  font-size: 64px;
+  font-weight: 700;
+}
+
+.game-item__avail {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--color-success);
+  color: #fff;
+  font-size: var(--font-size-sm);
+}
+
+.game-item__avail--none {
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .game-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.game-item__name {
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* C-03 头图 */
+.game-hero {
+  position: relative;
+  overflow: hidden;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  background: #1f2430;
+  color: #fff;
+}
+
+.game-hero__bg {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  filter: blur(24px) brightness(0.55);
+}
+
+.game-hero__inner {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+
+.game-hero__cover {
+  flex: none;
+  width: 200px;
+  height: 200px;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.game-hero__cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
+  font-weight: 700;
+}
+
+.game-hero__text {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-hero__name {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.game-hero__sub {
+  opacity: 0.75;
+  font-size: var(--font-size-sm);
+}
+
+.game-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.game-stats {
+  display: flex;
+}
+
+.game-stats__cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.game-stats__cell + .game-stats__cell {
+  border-left: 1px solid var(--color-border);
+}
+
+.game-stats__value {
+  font-weight: 700;
+}
+
+.game-stock {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.game-stock__cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+}
+
+.game-stock__num {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.game-link {
+  padding: 8px 0;
 }

@@ -1,0 +1,176 @@
+.home__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.home__name {
+  margin-top: 4px;
+  font-size: 26PX;
+  font-weight: 700;
+}
+
+.home__view {
+  flex: none;
+  border-radius: 999px;
+}
+
+.home__view .seg__item {
+  border-radius: 999px;
+}
+
+.home__stats {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.home__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+}
+
+.home__num {
+  font-size: 20PX;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home__num--ok {
+  color: var(--color-success);
+}
+
+.home__num--warn {
+  color: var(--color-warning);
+}
+
+.home__num--brand {
+  color: var(--color-brand);
+}
+
+.home__unit {
+  color: var(--color-text-placeholder);
+  font-size: var(--font-size-sm);
+}
+
+.home__map {
+  padding: var(--space-3);
+}
+
+.home__floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--space-2);
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+  width: fit-content;
+}
+
+.home__floor {
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.home__floor--on {
+  background: var(--color-text-primary);
+  color: var(--color-bg-card);
+}
+
+.home__free {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.home__staff {
+  margin: var(--space-2) 0;
+  text-align: center;
+}
+
+/* 在桌浮条：底部导航上方 */
+.home__playing {
+  position: fixed;
+  left: 28px;
+  right: 28px;
+  bottom: 136px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 108px;
+  padding: 0 var(--space-3);
+  border-radius: 32px;
+  background: linear-gradient(150deg, var(--color-brand), var(--color-brand-dark));
+  color: var(--color-bg-card);
+  box-shadow: var(--shadow-brand);
+}
+
+.home__dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--color-success-light);
+  box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.15);
+}
+
+.home__playing-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 18PX;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home__playing-sub {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.home__playing-go {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 16px 12px 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* 在桌时页面底部留出浮条的位置 */
+.home {
+  padding-bottom: 280px;
+}
+
+.home__sheet-title {
+  font-size: 20PX;
+  font-weight: 700;
+}
+
+.home__sheet-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.home__sheet-actions .btn--ghost {
+  flex: 1;
+}
+
+.home__sheet-actions .btn--primary {
+  flex: 2;
+}

@@ -4837,6 +4837,11 @@
             "title": "Cols",
             "type": "integer"
           },
+          "copies_on_shelf": {
+            "default": 0,
+            "title": "Copies On Shelf",
+            "type": "integer"
+          },
           "elements": {
             "items": {
               "additionalProperties": true,
@@ -16081,6 +16086,11 @@
             "title": "Name",
             "type": "string"
           },
+          "on_table_count": {
+            "default": 0,
+            "title": "On Table Count",
+            "type": "integer"
+          },
           "staff_tags": {
             "default": [],
             "items": {
@@ -16244,6 +16254,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "on_table_count": {
+            "default": 0,
+            "title": "On Table Count",
+            "type": "integer"
           },
           "relations": {
             "items": {

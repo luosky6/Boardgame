@@ -6953,6 +6953,11 @@ export interface components {
         FloorOut: {
             /** Cols */
             cols: number;
+            /**
+             * Copies On Shelf
+             * @default 0
+             */
+            copies_on_shelf: number;
             /** Elements */
             elements: {
                 [key: string]: unknown;
@@ -11409,6 +11414,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * On Table Count
+             * @default 0
+             */
+            on_table_count: number;
+            /**
              * Staff Tags
              * @default []
              */
@@ -11478,6 +11488,11 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
+            /**
+             * On Table Count
+             * @default 0
+             */
+            on_table_count: number;
             /** Relations */
             relations: components["schemas"]["RelationOut"][];
             /** Rules Summary */

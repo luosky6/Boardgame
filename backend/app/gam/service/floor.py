@@ -5,12 +5,12 @@
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.store import current_store_id
-from app.gam.models import GameCopy, GameEdition, GameTitle, TablePlacement
+from app.gam.models import ON_SHELF, GameCopy, GameEdition, GameTitle, TablePlacement
 from app.gam.schemas import FloorLevel, FloorOut, FloorStore, FloorTable
 from app.ses import service as ses_service
 from app.str import service as str_service
@@ -42,6 +42,9 @@ async def floor(session: AsyncSession) -> FloorOut:
     states = await ses_service.table_states(session)
     games = await _games_by_table(session)
     layout = await str_service.get_layout(session)
+    on_shelf = (
+        await session.execute(select(func.count()).where(GameCopy.status == ON_SHELF))
+    ).scalar_one()
     out_tables = []
     for t in tables:
         status = "OFF" if t.service_status != "IN_SERVICE" else states.get(t.id, "FREE")
@@ -70,6 +73,7 @@ async def floor(session: AsyncSession) -> FloorOut:
         tables=out_tables,
         cols=layout.cols,
         rows=layout.rows,
+        copies_on_shelf=on_shelf,
         floors=[FloorLevel(code=f.code, name=f.name) for f in layout.floors],
         elements=[e.model_dump(mode="json") for e in layout.elements],
     )

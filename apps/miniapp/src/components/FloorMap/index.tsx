@@ -10,14 +10,15 @@ const pct = (n: number, of: number) => `${(n / of) * 100}%`
  * 门店地图（S10b，C-01；S14b 分楼层、圆桌、旋转、区域楼梯等）：按百分比定位，随屏幕宽度缩放；不依赖 DOM 测量（小程序可用）。
  * 多于一层时上方切换楼层。桌位颜色区分状态；使用中的桌显示第一个桌游名。只有桌位状态和桌游，不显示人（privacy.md）。
  */
-export default function FloorMap({ floor, onTable }: { floor: Floor; onTable?: (t: FloorTable) => void }) {
+export default function FloorMap({ floor, onTable, level: controlled }: { floor: Floor; onTable?: (t: FloorTable) => void; level?: string }) {
   const [picked, setPicked] = useState<string>()
-  const level = currentFloor(floor.floors, picked)
+  // 外部指定楼层时（C-01 自己有楼层切换）不再显示内部的切换
+  const level = currentFloor(floor.floors, controlled ?? picked)
   const tables = new Map(floor.tables.map((t) => [t.id, t]))
   const elements = floorElements(floor.elements as unknown as MapElement[], level)
   return (
     <View>
-      {floor.floors.length > 1 && (
+      {!controlled && floor.floors.length > 1 && (
         <View className='seg floor-map__floors'>
           {floor.floors.map((f) => (
             <View key={f.code} className={`seg__item ${f.code === level ? 'seg__item--active' : ''}`} onClick={() => setPicked(f.code)}>
@@ -57,14 +58,21 @@ export default function FloorMap({ floor, onTable }: { floor: Floor; onTable?: (
           )
         })}
       </View>
-      <View className='floor-legend'>
-        {(['FREE', 'BUSY', 'HELD', 'OFF'] as const).map((s) => (
-          <Text key={s}>
-            <Text className={`floor-legend__dot floor-map__el--${s}`} />
-            {FLOOR_STATUS[s]}
-          </Text>
-        ))}
-      </View>
+      {!controlled && <FloorLegend />}
+    </View>
+  )
+}
+
+/** 桌位状态图例（平面图和立体图共用） */
+export function FloorLegend() {
+  return (
+    <View className='floor-legend'>
+      {(['FREE', 'BUSY', 'HELD', 'OFF'] as const).map((s) => (
+        <Text key={s}>
+          <Text className={`floor-legend__dot floor-map__el--${s}`} />
+          {FLOOR_STATUS[s]}
+        </Text>
+      ))}
     </View>
   )
 }
