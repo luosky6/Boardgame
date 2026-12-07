@@ -100,21 +100,25 @@ test('站点密码（S11-AC-10）：没有密码打不开页面和接口；健�
   assert.equal(res.status, 200, '带 Cookie 应能到达后端（公开的门店地图）')
 })
 
-test('顾客端 H5：未登录进入登录页，模拟登录后到首页并显示后端健康状态', async () => {
+test('顾客端 H5：未登录进入登录页，模拟登录后到首页，底部会员码能弹出动态码（S14a-AC-02）', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示顾客')
   await page.getByText(/空桌 \d+ \/ \d+/).first().waitFor(TIMEOUT)
-  await page.getByText('后端状态：正常').first().waitFor(TIMEOUT)
+  await page.locator('.tab-bar__code').click(TIMEOUT)
+  await page.getByText(/动态码 · \d+ 秒后自动刷新/).first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
 })
 
-test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表', async () => {
+test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表，更多页显示后端健康状态', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示店员')
   await page.locator('.board-table').first().waitFor(TIMEOUT)
   await page.getByText('演示店员 · 店员').first().waitFor(TIMEOUT)
   assert.match(page.url(), /staff\/S01Tables/)
+  // 后端健康状态只在店员端"更多"里显示（S14a 起顾客页面不再显示）
+  await page.locator('.tab-bar__item').filter({ hasText: '更多' }).click(TIMEOUT)
+  await page.getByText('后端状态：正常').first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
 })
@@ -1012,6 +1016,12 @@ test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06
   assert.equal(imp.status, 200, JSON.stringify(imp.data))
   const sp = await api('/api/v1/dat/school-periods', { method: 'POST', token: mgr, body: { name: '冒烟学期', kind: 'TERM', start_day: day, end_day: day } })
   assert.ok([201, 409].includes(sp.status), JSON.stringify(sp.data))
+  // 409：同类时段已有（例如导入过种子数据的学期），就核对已有的那一条
+  let periodName = '冒烟学期'
+  if (sp.status === 409) {
+    const list = (await api('/api/v1/dat/school-periods', { token: mgr })).data
+    periodName = list.find((p) => p.kind === 'TERM' && p.start_day <= day && day <= p.end_day).name
+  }
   const staff = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-staff' } })).data.token
   assert.equal((await api(`/api/v1/dat/external-report?start=${day}&end=${day}`, { token: staff })).status, 403)
 
@@ -1025,7 +1035,7 @@ test('外部数据：店长导入天气、建校历 → M-02 外部因素、M-06
   await admin.page.getByText(/雨 4~9℃/).first().waitFor(TIMEOUT)
   await admin.page.goto(`${BASE}/admin/rules`)
   await admin.page.getByText('校历', { exact: true }).first().click(TIMEOUT)
-  await admin.page.getByText('冒烟学期').first().waitFor(TIMEOUT)
+  await admin.page.getByText(periodName).first().waitFor(TIMEOUT)
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })
