@@ -1,4 +1,5 @@
-// 页面和分包。原生 tabBar 只能有一套且必须在主包，所以顾客端和店员端各用自定义标签栏（components/TabBar）。
+// 页面和分包。除带底部标签栏的页面外，二级页面的 index.config 都开 navigationStyle: 'default'，H5 也显示带返回的导航栏（S14h-AC-17）。
+// 原生 tabBar 只能有一套且必须在主包，所以顾客端和店员端各用自定义标签栏（components/TabBar）。
 export default defineAppConfig({
   pages: ['pages/index/index'],
   subPackages: [

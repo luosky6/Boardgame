@@ -1,18 +1,64 @@
-/* S14a：后台深色侧边栏（颜色只用令牌变量） */
-.app-aside,
-.app-menu.t-menu--dark,
-.app-menu.t-menu--dark .t-menu {
+/* S14a：后台深色侧边栏（颜色只用令牌变量）。S14h：侧栏外层、菜单根节点、logo 区和菜单下方空白统一成令牌的侧栏色 */
+/* TDesign 默认字体只列了苹方、微软雅黑，Linux 上都没有会回退成衬线体：补上思源 / Noto 和 sans-serif 兜底 */
+:root {
+  --td-font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  font-family: var(--td-font-family);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+}
+
+.t-layout__sider.app-aside,
+.app-aside .app-menu.t-default-menu.t-menu--dark,
+.app-aside .app-menu.t-menu--dark .t-menu,
+.app-aside .app-menu.t-menu--dark .t-default-menu__inner,
+.app-aside .app-menu.t-menu--dark .t-menu__logo {
   background: var(--color-sidebar);
+  border: none;
+}
+
+.app-aside .app-menu.t-menu--dark .t-menu__logo {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-bg-card) 8%, transparent);
 }
 
 .app-menu__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding-left: 16px;
+  color: var(--color-bg-card);
+  font-size: var(--font-size-lg);
+  letter-spacing: 0.5px;
+}
+
+.app-menu__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand);
+  box-shadow: var(--shadow-brand);
+  font-size: var(--font-size-md);
+}
+
+.app-aside .app-menu.t-menu--dark .t-menu__item {
+  color: color-mix(in srgb, var(--color-bg-card) 68%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.app-aside .app-menu.t-menu--dark .t-menu__item:hover:not(.t-is-active) {
+  background: color-mix(in srgb, var(--color-bg-card) 6%, transparent);
   color: var(--color-bg-card);
 }
 
 /* 多一层 .app-aside，盖过 TDesign 自带的实心主色选中态 */
 .app-aside .app-menu.t-menu--dark .t-menu__item.t-is-active:not(.t-is-opened) {
-  background: color-mix(in srgb, var(--color-brand) 30%, transparent);
+  background: var(--color-brand);
   color: var(--color-bg-card);
   font-weight: 600;
 }

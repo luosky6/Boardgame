@@ -35,7 +35,12 @@ export function Layout() {
           className='app-menu'
           value={active}
           onChange={(v) => navigate(`/${v}`)}
-          logo={<strong className='app-menu__logo'>桌游店后台</strong>}
+          logo={
+            <strong className='app-menu__logo'>
+              <span className='app-menu__mark'>桌</span>
+              桌游店后台
+            </strong>
+          }
         >
           {items.map((m) => (
             <Menu.MenuItem key={m.path} value={m.path}>

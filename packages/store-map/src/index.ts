@@ -56,7 +56,7 @@ export interface SceneTable {
   short_code: string
   status: 'FREE' | 'BUSY' | 'HELD' | 'OFF'
   capacity: number
-  /** 匿名在桌人数（S14h）：前几把椅子变蓝并画小人，超过座位数的不再加画 */
+  /** 匿名在桌人数（S14h）：前几把椅子换成有人的颜色，超过座位数的不再加画 */
   people?: number
 }
 
@@ -72,10 +72,8 @@ const DESK_H = 14
 const TABLE_Z = 12
 const CHAIR = 10
 const CHAIR_GAP = 7
-/** 有人坐的椅子、小人的衣服和头 */
-const SEAT_ON = '#A9B4F2'
-/** 棋子：主色、高光、暗部 */
-export const PAWN = ['#E4572E', '#F7A389', '#A8381A'] as const
+/** 有人坐的椅子：座面、靠背（S14h，用座位颜色表示有人，不画人） */
+export const SEAT_ON = ['#4F5FD8', '#3A48B8'] as const
 
 const C = {
   wallTop: '#2A3140',
@@ -225,29 +223,6 @@ function shelfFace(len: number, high: number, seed: number, along: 'x' | 'y'): S
   return kids
 }
 
-/**
- * 椅子上的匿名棋子（S14h，只表示人数）：定稿里的桌游棋子——圆锥身子 + 圆球头，上下同色（珊瑚红，和蓝色座位、
- * 状态色都分得开）。立体图里正对镜头；平面图里从上往下看是圆底 + 中间的球头。
- */
-function person(ctx: Ctx, x: number, y: number, tilt: boolean) {
-  if (tilt)
-    add(ctx, {
-      style: { left: px(x - 6), top: px(y - 18), width: '12px', height: '18px', transformOrigin: '50% 100%', transform: billboard(6, true), pointerEvents: 'none' },
-      kids: [
-        { left: '0', top: '6px', width: '12px', height: '12px', clipPath: 'polygon(50% 0, 100% 100%, 0 100%)', background: `linear-gradient(90deg,${PAWN[2]},${PAWN[1]} 45%,${PAWN[0]} 70%,${PAWN[2]})`, borderRadius: '0' },
-        { left: '2.5px', top: '0', width: '7px', height: '7px', borderRadius: '50%', background: `radial-gradient(circle at 35% 35%,${PAWN[1]},${PAWN[0]} 55%,${PAWN[2]})` }
-      ]
-    })
-  else
-    add(ctx, {
-      style: { left: px(x - 5.5), top: px(y - 5.5), width: '11px', height: '11px', transform: 'translateZ(7px)', pointerEvents: 'none' },
-      kids: [
-        { left: '0', top: '0', width: '11px', height: '11px', borderRadius: '50%', background: `radial-gradient(circle,${PAWN[0]} 55%,${PAWN[2]})` },
-        { left: '2.5px', top: '2.5px', width: '6px', height: '6px', borderRadius: '50%', background: `radial-gradient(circle at 35% 35%,${PAWN[1]},${PAWN[0]} 70%)`, boxShadow: '0 0.5px 1.5px rgba(0,0,0,0.35)' }
-      ]
-    })
-}
-
 function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boolean, chips: boolean, picked?: string) {
   const x = e.x * cell
   const y = e.y * cell
@@ -291,10 +266,9 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
   const seated = Math.min(t.people ?? 0, seats.length)
   seats.forEach((s, i) => {
     const sat = i < seated
-    add(ctx, { style: { left: px(s.x - half), top: px(s.y - half), width: px(CHAIR), height: px(CHAIR), borderRadius: s.side === 'r' ? '50%' : '3px', transform: 'translateZ(6px)', background: sat ? SEAT_ON : '#D3D8E1', boxShadow: '0 0 0 1px rgba(17,24,39,0.08)' } })
-    if (sat) person(ctx, s.x, s.y, tilt)
+    add(ctx, { style: { left: px(s.x - half), top: px(s.y - half), width: px(CHAIR), height: px(CHAIR), borderRadius: s.side === 'r' ? '50%' : '3px', transform: 'translateZ(6px)', background: sat ? SEAT_ON[0] : '#D3D8E1', boxShadow: '0 0 0 1px rgba(17,24,39,0.08)' } })
     if (!tilt || s.side === 'r') return
-    const bg = sat ? '#8E9BE8' : '#BCC3CF'
+    const bg = sat ? SEAT_ON[1] : '#BCC3CF'
     if (s.side === 'N' || s.side === 'S') {
       const by = s.side === 'N' ? s.y - half - back : s.y + half - back
       add(ctx, { style: { left: px(s.x - half), top: px(by), width: px(CHAIR), height: px(back), transformOrigin: '50% 100%', transform: 'translateZ(6px) rotateX(-90deg)', background: bg, borderRadius: '2px 2px 0 0' } })

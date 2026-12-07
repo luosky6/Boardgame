@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PAWN, PERSPECTIVE, RING, sideView, turnUpright, wallSide } from '../src/index.ts'
+import { chipText, fitScene, floorElements, floorScene, layoutMap, normSpin, PERSPECTIVE, SEAT_ON, RING, sideView, turnUpright, wallSide } from '../src/index.ts'
 
 const els = [
   { id: 'wn', kind: 'WALL', x: 0, y: 0, w: 40, h: 1, floor: '1F' },
@@ -217,16 +217,16 @@ test('S14h-AC-13 平面图：桌号直接写在桌面正中、颜色即状态、
   }
 })
 
-test('S14h-AC-14 在桌人数画成匿名棋子：前 N 把椅子变蓝并有小人，超过座位数不多画；平面图也画', () => {
+test('S14h-AC-14 在桌人数用座位颜色表示：前 N 把椅子换成有人的颜色，超过座位数不多画，不画人', () => {
   const t = { id: 'x', short_code: 'T9', status: 'BUSY', capacity: 4, people: 3 }
   const el = [{ id: 'e', kind: 'TABLE', ref_id: 'x', x: 2, y: 2, w: 5, h: 3 }]
-  // 棋子：上下同色（每个小块都用棋子的珊瑚红），和座位颜色不同
-  const count = (pieces) => pieces.filter((p) => p.kids?.length === 2 && p.kids.every((k) => k.background.includes(PAWN[0]))).length
+  const opt = (tilt) => ({ cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })
+  const seats = (pieces) => pieces.filter((p) => p.style.background === SEAT_ON[0]).length
   for (const tilt of [true, false]) {
-    assert.equal(count(floorScene(el, [t], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 3)
-    assert.equal(count(floorScene(el, [{ ...t, people: 9 }], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 4)
-    assert.equal(count(floorScene(el, [{ ...t, people: 0, status: 'FREE' }], { cell: 8, cols: 20, rows: 20, tilt, chips: true, ground: true })), 0)
+    assert.equal(seats(floorScene(el, [t], opt(tilt))), 3)
+    assert.equal(seats(floorScene(el, [{ ...t, people: 9 }], opt(tilt))), 4)
+    assert.equal(seats(floorScene(el, [{ ...t, people: 0, status: 'FREE' }], opt(tilt))), 0)
+    // 不画人（没有带小块的人形面片）
+    assert.ok(!floorScene(el, [t], opt(tilt)).some((p) => p.kids?.length === 2))
   }
-  const pieces = floorScene(el, [t], { cell: 8, cols: 20, rows: 20, tilt: true, chips: true, ground: true })
-  assert.equal(pieces.filter((p) => p.style.background === '#A9B4F2').length, 3)
 })
