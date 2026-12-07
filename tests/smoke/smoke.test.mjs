@@ -140,8 +140,8 @@ test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表�
   await page.locator('.tab-bar__code').filter({ hasText: '扫码' }).waitFor(TIMEOUT)
   await page.locator('.msg-bell').click(TIMEOUT)
   await page.waitForURL(/staff\/S08Messages/, TIMEOUT)
-  // 等消息中心真正压进 Taro 页面栈再返回，否则后退会被吞掉
-  await page.locator('.list__title:visible').first().waitFor(TIMEOUT)
+  // 等转场结束（桌况页被盖住）再后退，否则 Taro 会吞掉这次后退
+  await page.locator('.board-table:visible').first().waitFor({ state: 'detached', ...TIMEOUT })
   await page.goBack()
   await page.locator('.board-table:visible').first().waitFor(TIMEOUT)
   // 后端健康状态只在店员端"更多"里显示（S14a 起顾客页面不再显示）
