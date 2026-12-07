@@ -1,0 +1,210 @@
+.board-table {
+  --bt-edge: var(--color-border);
+  --bt-bg: var(--color-bg-card);
+  --bt-ink: var(--color-text-secondary);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 4px solid var(--bt-edge);
+  border-radius: 24px;
+  background: var(--bt-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.board-table--free {
+  --bt-edge: #22a06b;
+  --bt-bg: #eaf7f0;
+  --bt-ink: #22a06b;
+}
+
+.board-table--busy {
+  --bt-edge: var(--color-brand);
+  --bt-bg: #f3f5ff;
+  --bt-ink: var(--color-brand);
+}
+
+.board-table--held {
+  --bt-edge: #e6a54a;
+  --bt-bg: #fff7ea;
+  --bt-ink: #b9741a;
+}
+
+.board-table--alert {
+  --bt-edge: var(--color-danger);
+  --bt-bg: #fff2ee;
+  --bt-ink: var(--color-danger);
+}
+
+.board-table--off {
+  --bt-edge: #9aa3b2;
+  --bt-bg: #f4f5f7;
+  --bt-ink: #9aa3b2;
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+.board-table--round {
+  border-radius: 52px;
+}
+
+.board-table--focus {
+  border-width: 6px;
+  box-shadow: 0 0 0 8px rgba(63, 81, 216, 0.2), var(--shadow-float);
+  z-index: 3;
+}
+
+.board-table__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-table__code {
+  font-weight: 700;
+  font-size: 26px;
+}
+
+.board-table__count {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--bt-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-table__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-table__held {
+  color: var(--bt-ink);
+  font-weight: 600;
+}
+
+.board-table__plus {
+  margin-left: auto;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.board-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 平面图里桌子至少按地图尺寸；玩家标记最多显示两行，再多在标记区内部滚动，少把桌子撑大压到旁边 */
+.board-table--placed {
+  gap: 4px;
+  padding: 8px 10px;
+}
+
+.board-table--placed .board-seats {
+  flex: none;
+  max-height: 92px;
+  align-content: flex-start;
+  overflow-y: auto;
+}
+
+.board-table--placed .board-table__code {
+  font-size: 24px;
+}
+
+.board-table--placed .board-table__plus {
+  padding: 0 14px;
+  font-size: 20px;
+  line-height: 36px;
+}
+
+.board-table--round .board-seats,
+.board-table--round .board-table__foot {
+  justify-content: center;
+}
+
+.seat {
+  position: relative;
+  min-width: 52px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-size: 20px;
+  line-height: 32px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-brand);
+}
+
+.seat--shade-0 {
+  background: #fff;
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.seat--shade-1 {
+  background: var(--color-brand-light);
+}
+
+.seat--shade-2 {
+  background: #c9cff6;
+}
+
+.seat--shade-3 {
+  background: #a9b2ef;
+  color: #1f2a8a;
+}
+
+.seat--bound {
+  font-weight: 700;
+}
+
+.seat--chosen {
+  background: var(--color-brand);
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--color-brand);
+}
+
+.seat--quoted {
+  border: 2px dashed var(--color-danger);
+}
+
+.seat__note {
+  display: block;
+  line-height: 1.2;
+  font-size: 18px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.seat__new {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  border: 3px solid #fff;
+}
+
+.board-seats {
+  scrollbar-width: none;
+}
+
+.board-seats::-webkit-scrollbar {
+  display: none;
+}

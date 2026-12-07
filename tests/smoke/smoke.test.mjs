@@ -212,7 +212,7 @@ test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 �
   // 店员：在 A 桌 +1 登记
   const staff = await newPage()
   await miniappLogin(staff.page, '演示店员')
-  const cardA = staff.page.locator(`#tb-${a.table_id}`)
+  const cardA = await staffTable(staff.page, a.table_id)
   await cardA.getByText('+1').click(TIMEOUT)
   const seat = cardA.locator('.seat').first()
   await seat.waitFor(TIMEOUT)
@@ -234,18 +234,19 @@ test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 �
   // 店员：选中玩家 → 换桌 → 点 B 桌 → 确认；A 桌释放
   await staff.page.reload()
   await cardA.locator('.seat').first().click(TIMEOUT)
-  await staff.page.getByText('换桌（选中后点目标桌）').click(TIMEOUT)
-  await staff.page.locator(`#tb-${b.table_id}`).click(TIMEOUT)
+  await staff.page.getByText('移到…', { exact: true }).click(TIMEOUT)
+  const cardB = await staffTable(staff.page, b.table_id)
+  await cardB.locator('.board-table__code').click(TIMEOUT)
   await staff.page.getByText('确定').last().click(TIMEOUT)
-  const cardB = staff.page.locator(`#tb-${b.table_id}`)
   await cardB.locator('.seat').first().waitFor(TIMEOUT)
-  await cardA.getByText('空闲').waitFor(TIMEOUT)
+  await (await staffTable(staff.page, a.table_id)).getByText('空闲').waitFor(TIMEOUT)
   const moved = (await api('/api/v1/ses/me/current', { token: cust })).data
   assert.equal(moved.table_id, b.table_id)
   assert.equal(moved.label, label) // 换桌后编号不变
 
-  // 店员：打开 B 桌 → 选中 → 移除（填原因）→ 本桌释放
-  await cardB.click()
+  // 店员：点 B 桌 → 桌位卡"详情"进 S-03 → 选中 → 移除（填原因）→ 本桌释放（S14d-AC-02）
+  await cardB.locator('.board-table__code').click()
+  await staff.page.getByText('详情', { exact: true }).click(TIMEOUT)
   await staff.page.getByText(label).first().click(TIMEOUT)
   await staff.page.getByText('移除', { exact: true }).click(TIMEOUT)
   await staff.page.locator('input[placeholder="原因（必填）"]').fill('冒烟测试')
@@ -257,6 +258,18 @@ test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 �
   await staff.close()
   await cust1.close()
 })
+
+/** S-01 平面图只画当前楼层：找不到这张桌就依次切楼层（S14d） */
+async function staffTable(page, tableId) {
+  const loc = page.locator(`#tb-${tableId}`)
+  await page.locator('.board-table').first().waitFor(TIMEOUT)
+  if (await loc.count()) return loc
+  for (const f of await page.locator('.s01__floors .seg__item').all()) {
+    await f.click()
+    if (await loc.count()) return loc
+  }
+  return loc
+}
 
 /** 等到某张桌被释放（付清后由事件订阅者异步关闭玩家） */
 async function waitReleased(mgr, tableId) {
@@ -280,9 +293,11 @@ test('结账：选中玩家结账 → 登记线下收款付清 → 桌位释放'
   const t = await freeTable(mgr)
   const staff = await newPage()
   await miniappLogin(staff.page, '演示店员')
-  const card = staff.page.locator(`#tb-${t.table_id}`)
+  const card = await staffTable(staff.page, t.table_id)
   await card.getByText('+1').click(TIMEOUT)
   await card.locator('.seat').first().click(TIMEOUT)
+  await staff.page.locator('.s01-pick').getByText('已选 1 位', { exact: false }).waitFor(TIMEOUT)
+  await staff.page.getByText('操作', { exact: true }).click(TIMEOUT)
   await staff.page.getByText('结账（1 位）').click(TIMEOUT)
   await staff.page.getByText(/报价保留/).first().waitFor(TIMEOUT)
   await staff.page.getByText('登记线下收款').click(TIMEOUT)

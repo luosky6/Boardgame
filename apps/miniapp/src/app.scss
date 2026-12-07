@@ -368,3 +368,55 @@ body {
   padding-bottom: 220px;
 }
 
+
+/* —— S14d 按钮统一：Taro Button（H5 是 taro-button-core，小程序是 button）按令牌样式 —— */
+.page button,
+.page taro-button-core {
+  display: block;
+  box-sizing: border-box;
+  margin: 12px 0;
+  height: 88px;
+  padding: 0 32px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 84px;
+  text-align: center;
+}
+
+.page button::after {
+  border: none;
+}
+
+.page button[size='mini'],
+.page taro-button-core[size='mini'] {
+  display: inline-block;
+  height: 64px;
+  margin: 6px 12px 6px 0;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 60px;
+}
+
+.page button[type='primary'],
+.page taro-button-core[type='primary'] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.page button[type='warn'],
+.page taro-button-core[type='warn'] {
+  border-color: var(--color-danger);
+  background: var(--color-bg-card);
+  color: var(--color-danger);
+}
+
+.page button[disabled],
+.page taro-button-core[disabled] {
+  opacity: 0.5;
+}
