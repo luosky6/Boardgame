@@ -37,7 +37,7 @@ export interface StaffMapOptions {
 }
 
 /** 手机屏宽 750 减去页面左右边距 */
-export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 184, pad: 12, fitW: 686, freeMin: 2 }
+export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 228, pad: 12, fitW: 686, freeMin: 2 }
 
 const FIXTURE_KINDS = new Set(['ROOM', 'WALL', 'WINDOW', 'DOOR', 'SHELF', 'DESK', 'PLANT', 'STAIRS', 'LABEL'])
 const ORDER: Record<string, number> = { ROOM: 0, WALL: 1, WINDOW: 2, DOOR: 2, SHELF: 3, DESK: 3, PLANT: 3, STAIRS: 3, LABEL: 5 }

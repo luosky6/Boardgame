@@ -1225,3 +1225,11 @@ html.layout-framed body {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* H5 导航栏（二级页面的返回箭头）是 body 下的 sticky 元素，默认铺满窗口；收进内容列 */
+.layout-framed .taro-navigation-bar-show,
+.layout-wide .taro-navigation-bar-show {
+  width: var(--app-w);
+  margin-left: var(--app-x);
+  box-sizing: border-box;
+}

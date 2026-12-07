@@ -34,7 +34,7 @@ test('S14h-AC-03 演示门店：桌子挨得近也不重叠，且都不小于最
   ].map(([x, y, w, h], i) => ({ id: `t${i}`, kind: 'TABLE', ref_id: `T${i}`, x, y, w, h, floor: '1F' }))
   const m = staffMapLayout(demo, '1F', demo.map((e) => e.ref_id))
   assert.equal(m.tables.length, 8)
-  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 184, `${t.ref_id} ${t.w}×${t.h}`)
+  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 228, `${t.ref_id} ${t.w}×${t.h}`)
   for (const p of m.tables) for (const q of m.tables) if (p !== q) assert.ok(!hit(p, q), `${p.ref_id} 压到 ${q.ref_id}`)
 })
 
@@ -50,7 +50,7 @@ test('S14h-AC-15 两层演示地图的一楼：小圆桌不会把整张图撑大
   const m = staffMapLayout(one, '1F', ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'])
   assert.equal(m.tables.length, 6)
   assert.ok(m.width <= 686, `宽 ${m.width}`)
-  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 184, `${t.ref_id} ${t.w}×${t.h}`)
+  for (const t of m.tables) assert.ok(t.w >= 200 && t.h >= 228, `${t.ref_id} ${t.w}×${t.h}`)
   for (const p of m.tables) for (const q of m.tables) if (p !== q) assert.ok(!hit(p, q), `${p.ref_id} 压到 ${q.ref_id}`)
   // 货架、前台仍在桌子右边，墙仍包住全图
   const shelf = m.fixtures.find((f) => f.id === 's0')
