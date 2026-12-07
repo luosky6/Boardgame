@@ -216,3 +216,26 @@ async def test_on_shelf_and_on_table_counts():
     assert (brief["available_count"], brief["on_table_count"]) == (2, 1)
     assert (detail["available_count"], detail["on_table_count"]) == (2, 1)
     assert floor["copies_on_shelf"] == 2
+
+
+async def test_copy_carries_title_cover():
+    """S14g-AC-05：库存列表、详情带作品封面，店员端桌游库显示。"""
+    w = await make_world()
+    async with UnitOfWork() as s:
+        t = await service.create_title(
+            s, title_in("璀璨宝石", cover_url="https://img.example.com/s.jpg"), actor=MANAGER
+        )
+        ed = await service.create_edition(
+            s, EditionIn(title_id=t.id, name="中文版", language="中文"), actor=MANAGER
+        )
+        (c,) = await service.create_copies(
+            s, CopyIn(edition_id=ed.id, home_shelf_zone_id=w.shelves["R001-L01"]), actor=MANAGER
+        )
+    _, _, bare = await make_copy(w)
+    assert c.title_cover_url == "https://img.example.com/s.jpg"
+    async with UnitOfWork() as s:
+        rows = {r.code: r.title_cover_url for r in await service.list_copies(s)}
+        detail = await service.get_copy(s, c.id)
+    assert rows[c.code] == "https://img.example.com/s.jpg"
+    assert rows[bare.code] is None
+    assert detail.title_cover_url == "https://img.example.com/s.jpg"

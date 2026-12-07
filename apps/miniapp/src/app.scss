@@ -570,6 +570,19 @@ body {
   font-size: 48px;
 }
 
+/* 有封面图时（S14g Cover 组件） */
+.cover--img {
+  display: block;
+  overflow: hidden;
+  background: var(--color-bg-page);
+}
+
+.cover--img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* 键值行 */
 .kv {
   display: flex;
@@ -1046,4 +1059,169 @@ body {
 .ck-note {
   color: var(--color-warning);
   font-size: var(--font-size-sm);
+}
+
+/* —— S14g 布局模式（H5）：html 上的 layout-phone / layout-framed / layout-wide 由 index.html 脚本设置 ——
+   --app-w / --app-x 是内容列宽和左边距（真实 px）；手机屏上 --app-x 为 0，下面的规则不改变原样 */
+
+/* 演示切换按钮（只在模拟适配器下挂载） */
+.layout-switch {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 1000;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  padding: 8PX 3PX;
+  border-radius: 6PX 0 0 6PX;
+  background: rgba(17, 24, 39, 0.55);
+  color: #fff;
+  font-size: 11PX;
+  line-height: 1.2;
+  letter-spacing: 1PX;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 手机窗口：屏幕比手机宽时居中显示 */
+html.layout-framed {
+  background: #d7dbe2;
+}
+
+html.layout-framed body {
+  background: transparent;
+}
+
+/* Taro 的页面容器默认白底，要盖住页面栈里的上一页，所以只换颜色不改透明 */
+.layout-framed .taro_page {
+  background: #d7dbe2;
+}
+
+.layout-wide .taro_page {
+  background: var(--color-bg-page);
+}
+
+.layout-framed .page,
+.layout-wide .page {
+  max-width: var(--app-w);
+  margin-left: var(--app-x);
+  margin-right: 0;
+}
+
+.layout-framed .page {
+  background: var(--color-bg-page);
+  box-shadow: 0 0 48px rgba(17, 24, 39, 0.12);
+}
+
+/* 固定元素收进内容列 */
+.layout-framed,
+.layout-wide {
+  .tab-bar,
+  .bottom-bar,
+  .sheet__panel,
+  .code-sheet__panel {
+    left: var(--app-x);
+    right: auto;
+    width: var(--app-w);
+    box-sizing: border-box;
+  }
+
+  .dock,
+  .s01-pick,
+  .home__playing {
+    left: calc(var(--app-x) + 24px);
+    right: auto;
+    width: calc(var(--app-w) - 48px);
+    box-sizing: border-box;
+  }
+
+  .fab,
+  .c10__fab {
+    right: auto;
+    left: calc(var(--app-x) + var(--app-w) - 32px);
+    transform: translateX(-100%);
+  }
+}
+
+/* 平板 / 电脑 */
+.layout-wide .page {
+  padding: 40px 48px 160px;
+}
+
+/* 弹层不铺满整列：最宽约 640px，居中 */
+.layout-wide .sheet__panel,
+.layout-wide .code-sheet__panel {
+  width: min(var(--app-w), 640PX);
+  left: calc(var(--app-x) + (var(--app-w) - min(var(--app-w), 640PX)) / 2);
+  bottom: 48px;
+  border-radius: 40px;
+}
+
+/* 底部标签栏改成左侧竖栏 */
+.layout-wide .tab-bar {
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: var(--rail-w);
+  height: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 48px 0;
+  border-top: none;
+  border-right: 1px solid var(--color-border);
+}
+
+.layout-wide .tab-bar__item {
+  flex: none;
+  padding: 16px 0;
+}
+
+.layout-wide .tab-bar__code {
+  order: -1;
+  justify-content: center;
+  padding-bottom: 16px;
+}
+
+.layout-wide .tab-bar__code-btn {
+  position: static;
+  width: 88px;
+  height: 88px;
+  border-width: 0;
+}
+
+.layout-wide .tab-bar__code-text {
+  display: none;
+}
+
+/* 有标签栏的页面底部不用再给标签栏留位置 */
+.layout-wide .page:has(.tab-bar) {
+  padding-bottom: 80px;
+}
+
+.layout-wide .dock,
+.layout-wide .s01-pick,
+.layout-wide .home__playing {
+  bottom: 48px;
+}
+
+/* 网格在宽屏多列 */
+.layout-wide {
+  .c02__grid,
+  .prods {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .board {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .stats--2 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .ops {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }

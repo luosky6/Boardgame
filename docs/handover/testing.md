@@ -50,7 +50,7 @@ make test-frontend
 
 ## 4. 冒烟测试（完整环境，浏览器端到端）
 
-对 `make up` 启动的完整环境，用 Playwright 驱动 Chromium 走三端的主要流程（`tests/smoke/smoke.test.mjs`，目前 26 条）：
+对 `make up` 启动的完整环境，用 Playwright 驱动 Chromium 走三端的主要流程（`tests/smoke/smoke.test.mjs`，目前 32 条）：
 
 ```bash
 make up && make seed-up

@@ -2979,6 +2979,17 @@
             "title": "Title Code",
             "type": "string"
           },
+          "title_cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Cover Url"
+          },
           "title_id": {
             "format": "uuid",
             "title": "Title Id",
@@ -3173,6 +3184,17 @@
           "title_code": {
             "title": "Title Code",
             "type": "string"
+          },
+          "title_cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Cover Url"
           },
           "title_id": {
             "format": "uuid",

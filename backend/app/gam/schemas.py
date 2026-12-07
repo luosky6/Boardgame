@@ -208,6 +208,7 @@ class CopyOut(BaseModel):
     title_id: uuid.UUID
     title_code: str
     title_name: str
+    title_cover_url: str | None = None  # 作品封面（S14g，店员端列表展示）
     home_shelf_zone_id: uuid.UUID | None
     home_shelf_code: str | None
     note: str | None

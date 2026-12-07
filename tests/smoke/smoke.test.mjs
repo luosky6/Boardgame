@@ -110,6 +110,26 @@ test('顾客端 H5：未登录进入登录页，模拟登录后到首页，底�
   await close()
 })
 
+test('布局切换（S14g-AC-01、02）：电脑宽度默认平板电脑布局；演示按钮切到手机窗口，刷新后保持', async () => {
+  const { page, errors, close } = await newPage()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await miniappLogin(page, '演示顾客')
+  await page.locator('.home__stats').first().waitFor(TIMEOUT)
+  const cls = () => page.evaluate(() => document.documentElement.className)
+  assert.match(await cls(), /layout-wide/)
+  const sw = page.locator('#layout-switch')
+  await sw.click(TIMEOUT) // 自动 → 手机
+  assert.match(await cls(), /layout-phone layout-framed/)
+  await page.reload()
+  await page.locator('.home__stats').first().waitFor(TIMEOUT)
+  assert.match(await cls(), /layout-framed/)
+  assert.match(await sw.textContent(), /手机/)
+  await sw.click(TIMEOUT) // 手机 → 平板电脑
+  assert.match(await cls(), /layout-wide/)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
 test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表，更多页显示后端健康状态', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示店员')

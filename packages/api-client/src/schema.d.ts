@@ -6153,6 +6153,8 @@ export interface components {
             tags: components["schemas"]["TagOut"][];
             /** Title Code */
             title_code: string;
+            /** Title Cover Url */
+            title_cover_url?: string | null;
             /**
              * Title Id
              * Format: uuid
@@ -6219,6 +6221,8 @@ export interface components {
             table_id?: string | null;
             /** Title Code */
             title_code: string;
+            /** Title Cover Url */
+            title_cover_url?: string | null;
             /**
              * Title Id
              * Format: uuid

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
+import Cover from '@/components/Cover'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
@@ -137,7 +138,7 @@ export default function S05Games() {
           return (
             <View key={c.id} className='list__row game-copy' onClick={() => tap(c)}>
               {picking && <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>}
-              <Text className='cover'>{c.title_name.slice(0, 1)}</Text>
+              <Cover name={c.title_name} url={c.title_cover_url} />
               <View
                 className='list__main'
                 onClick={(e) => {

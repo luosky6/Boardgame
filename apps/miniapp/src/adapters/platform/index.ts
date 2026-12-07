@@ -1,5 +1,8 @@
 import Taro from '@tarojs/taro'
 
+export { layoutMode } from './layoutMode'
+export type { LayoutMode } from './layoutMode'
+
 /** 跨端的平台接口：页面跳转、本地存储、轻提示。Taro 已处理 H5 / 小程序差异，所以不区分 mock 和 weapp。 */
 export const nav = {
   to: (url: string) => Taro.navigateTo({ url }),

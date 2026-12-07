@@ -110,6 +110,7 @@ def _out(
         title_id=title.id,
         title_code=title.code,
         title_name=title.name,
+        title_cover_url=title.cover_url,
         home_shelf_zone_id=copy.home_shelf_zone_id,
         home_shelf_code=shelves.get(copy.home_shelf_zone_id) if copy.home_shelf_zone_id else None,
         note=copy.note,

@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import { storage, track } from '@/adapters'
+import { adapterMode, layoutMode, storage, track } from '@/adapters'
 import { TOKEN_KEY } from '@/services/api'
 
 import '@boardgame/design-tokens/app.css'
@@ -8,6 +8,9 @@ import './app.scss'
 
 // 埋点带上当前登录令牌（服务端据此记 user_id）
 track.configure({ token: () => storage.get<string>(TOKEN_KEY) })
+
+// 演示和验收环境（模拟适配器）挂布局切换按钮，正式小程序不显示（S14g）
+if (adapterMode === 'mock') layoutMode.mountDemoSwitch()
 
 function App({ children }: PropsWithChildren) {
   return children

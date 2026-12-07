@@ -2,6 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
+import Cover from '@/components/Cover'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
@@ -162,7 +163,7 @@ export default function S06Copy() {
       {copy && (
         <View>
           <View className='card' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <Text className='cover cover--lg'>{copy.title_name.slice(0, 1)}</Text>
+            <Cover name={copy.title_name} url={copy.title_cover_url} large />
             <View className='list__main'>
               <Text className='page__title' style={{ marginBottom: 0 }}>
                 {copy.title_name}
