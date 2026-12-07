@@ -1,6 +1,6 @@
 # 部署手册
 
-> 状态：生效 · 更新：2026-12-07 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-08 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
 
 本手册说明怎样在一台 Linux 服务器上部署系统。先部署**验收环境**，按 [manual-tests.md](manual-tests.md) 验收；正式环境还要先完成第 7 节的前置条件。
 
@@ -185,6 +185,24 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
    ```
 
 10. 按 [manual-tests.md](manual-tests.md) 逐条手工验收。
+
+### 5.1 没有域名：只用 IP + 端口（验收环境）
+
+服务器没有域名、或 80/443 已被别的站点占用时，用无证书叠加文件 `infra/docker-compose.http.yml`（只有 HTTP，其余同 `docker-compose.server.yml`）：
+
+- `.env` 里设 `COMPOSE_FILES="infra/docker-compose.yml infra/docker-compose.http.yml"`、`WEB_PORT=<对外端口>`、`PUBLIC_BASE_URL=http://<IP>:<端口>`，**必须**设 `SITE_PASSWORD`；不需要 `TLS_CERT_DIR`；
+- 云服务器的防火墙或安全组放行这个端口；
+- 站点密码和登录令牌是明文 HTTP 传输，只能用于演示验收，不能用于正式环境。
+
+**国内服务器构建镜像**：服务器访问 GitHub、ghcr.io、PyPI、npm 官方源往往很慢或失败。`.env` 里加下面几项，构建时改走国内镜像站（不设则用官方源；Python 包仍按 `uv.lock` 的哈希校验）：
+
+| 配置项 | 示例（腾讯云） | 说明 |
+|---|---|---|
+| `UV_IMAGE` | 能拉到的同版本 uv 镜像 | 默认 `ghcr.io/astral-sh/uv:0.13.10` |
+| `PYPI_FILES_MIRROR` | `https://mirrors.cloud.tencent.com/pypi/` | 替换 `uv.lock` 里的 `https://files.pythonhosted.org/` |
+| `NPM_REGISTRY` | `https://mirrors.cloud.tencent.com/npm/` | 前端依赖源 |
+
+Docker Hub 基础镜像用 Docker 守护进程的镜像加速（腾讯云：`/etc/docker/daemon.json` 写 `{"registry-mirrors": ["https://mirror.ccs.tencentyun.com"]}` 后重启 Docker）。内存不足 4 GB 时构建前端可能很慢，确认有交换分区。
 
 ## 6. 升级
 

@@ -25,6 +25,9 @@ services:
     build:
       context: ..
       dockerfile: infra/backend.Dockerfile
+      args:
+        UV_IMAGE: ${UV_IMAGE:-ghcr.io/astral-sh/uv:0.13.10}
+        PYPI_FILES_MIRROR: ${PYPI_FILES_MIRROR:-}
     environment:
       APP_ENV: ${APP_ENV:-dev}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boardgame}:${POSTGRES_PASSWORD:-boardgame}@db:5432/${POSTGRES_DB:-boardgame}
@@ -63,6 +66,8 @@ services:
     build:
       context: ..
       dockerfile: infra/web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
     # 站点密码（S11 spec §9.2）：验收环境必须设置 SITE_PASSWORD；正式环境留空
     environment:
       SITE_USER: ${SITE_USER:-boardgame}

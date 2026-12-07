@@ -1,5 +1,8 @@
 # 后端镜像。构建上下文是仓库根目录（见 infra/docker-compose.yml）。
-FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
+# 国内服务器构建（deployment.md §5.1）：UV_IMAGE 换成能拉到的同版本 uv 镜像；
+# PYPI_FILES_MIRROR 把 uv.lock 里的 https://files.pythonhosted.org/ 换成镜像站（哈希仍按锁文件校验）。不设则原样构建
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.10
+FROM ${UV_IMAGE} AS uv
 
 FROM python:3.14-slim
 COPY --from=uv /uv /usr/local/bin/uv
@@ -8,7 +11,9 @@ WORKDIR /app
 
 # 先只装依赖，利用镜像层缓存
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+ARG PYPI_FILES_MIRROR=
+RUN if [ -n "$PYPI_FILES_MIRROR" ]; then sed -i "s#https://files.pythonhosted.org/#${PYPI_FILES_MIRROR}#g" uv.lock; fi && \
+    uv sync --frozen --no-dev --no-install-project
 
 COPY backend/ ./
 RUN useradd --system --uid 10001 app

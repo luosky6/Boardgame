@@ -1,6 +1,8 @@
 # 前端镜像：构建小程序 H5 和后台，交给 Nginx 托管，并反向代理后端。构建上下文是仓库根目录。
 FROM node:26-slim AS build
-RUN npm install -g pnpm@12.14.0
+# 国内服务器构建（deployment.md §5.1）：NPM_REGISTRY 设为镜像站；不设则用官方源
+ARG NPM_REGISTRY=
+RUN if [ -n "$NPM_REGISTRY" ]; then echo "registry=$NPM_REGISTRY" > /root/.npmrc; fi && npm install -g pnpm@12.14.0
 WORKDIR /repo
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/ packages/
