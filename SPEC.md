@@ -382,7 +382,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S14f 店员端其余页面定稿落地 | — | S14a、S14d | 已完成（[spec](docs/slices/S14f/spec.md) · [tasks](docs/slices/S14f/tasks.md)） | S14f-AC-01~04 |
 | S15 经营预测 | DAT-10 | S13d | 已完成（[spec](docs/slices/S15/spec.md) · [tasks](docs/slices/S15/tasks.md)） | S15-AC-01~05 |
 | S14g 小程序宽屏适配与店员端封面 | — | S14a、S14f | 已完成（[spec](docs/slices/S14g/spec.md) · [tasks](docs/slices/S14g/tasks.md)） | S14g-AC-01~05 |
-| S14h 小程序尺寸修正、桌况平面图、门店地图定稿、店员端扫码 / 消息入口 | STR-05、M3 | S14g、S14d | 已完成（[spec](docs/slices/S14h/spec.md) · [tasks](docs/slices/S14h/tasks.md)） | S14h-AC-01~12 |
+| S14h 小程序尺寸修正、桌况平面图、门店地图定稿、店员端扫码 / 消息入口 | STR-05、M3 | S14g、S14d | 已完成（[spec](docs/slices/S14h/spec.md) · [tasks](docs/slices/S14h/tasks.md)） | S14h-AC-01~13 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

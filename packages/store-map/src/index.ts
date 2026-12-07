@@ -121,7 +121,10 @@ const rnd = (i: number) => {
  * 拖动旋转时只改房间的变量和变换，面片不用重算。
  */
 export const billboard = (z: number, tilt: boolean) =>
-  tilt ? `translateZ(${z}px) rotateZ(var(--m3-bz, ${-RZ}deg)) rotateX(${-RX}deg)` : `translateZ(${z}px)`
+  tilt ? `translateZ(${z}px) rotateZ(var(--m3-bz, ${-RZ}deg)) rotateX(${-RX}deg)` : `translateZ(${FLAT_CHIP_Z}px)`
+
+/** 平面图的标签一律压在最上层（高过墙顶），不被墙、前台挡住；透视带来的位移在 layoutMap 里抵掉 */
+export const FLAT_CHIP_Z = 40
 
 export type Side = 'N' | 'S' | 'W' | 'E'
 const NORMAL: Record<Side, [number, number]> = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }
@@ -291,7 +294,7 @@ function table(ctx: Ctx, e: MapElement, cell: number, t: SceneTable, tilt: boole
   if (chips)
     add(ctx, {
       chip: { code: t.short_code, text: chipText(t.status, round || Math.min(w, d) < 4 * cell || w * d < 30 * cell * cell), bg: CHIP_BG[t.status] },
-      style: { left: px(cx - 50), top: px(tilt ? cy - 26 : y - 24), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(tilt ? TABLE_Z + 16 : TABLE_Z + 2, tilt) }
+      style: { left: px(cx - 50), top: px(tilt ? cy - 26 : cy - 13), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(tilt ? TABLE_Z + 16 : TABLE_Z + 2, tilt) }
     })
 }
 
@@ -396,7 +399,7 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
       }
       case 'DESK':
         box(ctx, x, y, w, d, DESK_H, '#3A4252', '#262C38', '#2E3542')
-        if (e.label && o.chips) add(ctx, { chip: { code: '', text: e.label, bg: '#2A3140', size: 9 }, style: { left: px(x + w / 2 - 50), top: px(tilt ? y + d / 2 - 26 : y - 22), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(DESK_H + 10, tilt) } })
+        if (e.label && o.chips) add(ctx, { chip: { code: '', text: e.label, bg: '#2A3140', size: 9 }, style: { left: px(x + w / 2 - 50), top: px(tilt ? y + d / 2 - 26 : y + d / 2 - 13), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(DESK_H + 10, tilt) } })
         break
       case 'STAIRS': {
         const along = d >= w
@@ -417,7 +420,7 @@ export function floorScene(elements: MapElement[], tables: SceneTable[], o: Scen
         }
         if (e.label && o.chips) {
           const z = o.ground ? 4 * steps + 8 : 16
-          add(ctx, { chip: { code: o.ground ? '↑' : '↓', text: e.label, bg: '#2A3140', size: 9 }, style: { left: px(x + w / 2 - 50), top: px(tilt ? y + d / 2 - 26 : y - 22), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(tilt ? z : 2, tilt) } })
+          add(ctx, { chip: { code: o.ground ? '↑' : '↓', text: e.label, bg: '#2A3140', size: 9 }, style: { left: px(x + w / 2 - 50), top: px(tilt ? y + d / 2 - 26 : y + d / 2 - 13), width: '100px', height: '26px', transformOrigin: '50% 100%', transform: billboard(tilt ? z : 2, tilt) } })
         }
         break
       }
@@ -527,8 +530,7 @@ export function fitScene(o: FitIn): FitOut {
             t = Math.min(t, Y)
             btm = Math.max(btm, Y)
           }
-    // 平面图的桌签浮在桌子上方 24px，最上一排会伸出房间
-    return { l, r, t: o.tilt ? t : t - 26 * s, b: btm }
+    return { l, r, t, b: btm }
   }
   /** 给定缩放和层距，把整叠挪到容器正中 */
   const center = (s: number, gap: number) => {
@@ -588,6 +590,22 @@ export function frontCorner(W: number, H: number, rz: number): [number, number] 
     }
   }
   return best
+}
+
+/**
+ * 平面图（不倾斜、单层居中）的标签抬到 FLAT_CHIP_Z 后，透视会把它从中心往外推 k 倍（k = 透视 /(透视 − 抬高)）。
+ * 反向挪回 (1/k − 1) 倍，让标签仍正压在桌子、前台、楼梯中心。
+ */
+function flatChips(pieces: Piece[], view: boolean, W: number, H: number, s: number): Piece[] {
+  if (view) return pieces
+  const back = PERSPECTIVE / (PERSPECTIVE - FLAT_CHIP_Z * s) - 1
+  return pieces.map((p) => {
+    if (!p.chip?.bg) return p
+    const ax = parseFloat(p.style.left) + 50
+    const ay = parseFloat(p.style.top) + 13
+    const k = 1 / (1 + back) - 1
+    return { ...p, style: { ...p.style, transform: `translate3d(${(ax - W / 2) * k}px, ${(ay - H / 2) * k}px, ${FLAT_CHIP_Z}px)` } }
+  })
 }
 
 /** 转角规整到 (−180, 180] */
@@ -668,7 +686,7 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
       height: H,
       transform: `translate(${fit.dx}px, ${fit.dy - i * lift}px) ${view ? `rotateX(${RX}deg) rotateZ(${rz}deg) ` : ''}scale3d(${fit.scale}, ${fit.scale}, ${fit.scale})`,
       bz: `${-rz}deg`,
-      pieces: floorScene(mine, m.tables, { cell, cols, rows, tilt: view, chips: !stacked, ground: all.indexOf(code) === 0, picked: v.picked, rz }),
+      pieces: flatChips(floorScene(mine, m.tables, { cell, cols, rows, tilt: view, chips: !stacked, ground: all.indexOf(code) === 0, picked: v.picked, rz }), view, W, H, fit.scale),
       tag: stacked
         ? {
             code,

@@ -73,9 +73,8 @@ test('S14h-AC-08 缩放后整张图（含透视、楼层高度）放得进容器
   // 层间高度在 0.45~1.3 倍进深之间
   assert.ok(tall.gap <= 320 * 1.3 + 1e-6 && short.gap >= 320 * 0.45 - 1e-6)
   const flat = fitScene({ cols: 24, rows: 40, cell: 8, levels: 1, tilt: false, width: 358, maxH: 560, maxScale: 1.9 })
-  // 平面图左右居中；上方给最上一排桌签留了位置，所以整体略往下
-  assert.equal(flat.dx, 0)
-  assert.ok(flat.dy > 0)
+  // 平面图正中（标签都压在桌子、前台、楼梯上，不伸出房间）
+  assert.ok(Math.abs(flat.dx) < 1e-9 && Math.abs(flat.dy) < 1e-9)
 })
 
 test('S14h-AC-08 整张图：全店叠放每层一个场景、上层更高、只有楼层签；单层有桌签；窄屏把横向的店竖过来', () => {
@@ -193,4 +192,25 @@ test('S14h-AC-12 楼层签挂在最靠前的房间角：默认西南角，转半
   const { frontCorner } = await import('../src/index.ts')
   assert.deepEqual(frontCorner(192, 320, -32), [20, 316])
   assert.deepEqual(frontCorner(192, 320, 148), [172, 4])
+})
+
+test('S14h-AC-13 平面图的标签居中压在元素上、在最上层，不被墙和前台挡住', () => {
+  const m = { cols: 40, rows: 24, floors: [{ code: '1F' }], elements: els, tables }
+  const [r] = layoutMap(m, { level: '1F', tilt: false, width: 1100, height: 560 })
+  const chips = r.pieces.filter((p) => p.chip && p.chip.bg)
+  assert.ok(chips.length > 0)
+  // 抬到最上层；按透视反向挪过，投到屏幕后仍正在锚点上
+  const s = Number(r.transform.match(/scale3d\(([-\d.e]+)/)[1])
+  const k = PERSPECTIVE / (PERSPECTIVE - 40 * s)
+  for (const c of chips) {
+    const [ox, oy, oz] = c.style.transform.match(/translate3d\(([-\d.e]+)px, ([-\d.e]+)px, ([-\d.e]+)px\)/).slice(1).map(Number)
+    assert.equal(oz, 40)
+    const ax = parseFloat(c.style.left) + 50 - r.width / 2
+    const ay = parseFloat(c.style.top) + 13 - r.height / 2
+    assert.ok(Math.abs(k * (ax + ox) - ax) < 1e-6 && Math.abs(k * (ay + oy) - ay) < 1e-6)
+  }
+  // 桌签中心就是桌面中心
+  const t = els.find((e) => e.kind === 'TABLE')
+  const chip = chips.find((c) => c.chip.code === tables.find((x) => x.id === t.ref_id).short_code)
+  assert.equal(parseFloat(chip.style.top) + 13, (t.y + t.h / 2) * 8)
 })
