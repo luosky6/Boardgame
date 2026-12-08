@@ -8,6 +8,7 @@ import { call, errorText } from '@/services/api'
 import { secondsLeft, startCodeRefresh } from '@/services/identityCode'
 import { mbr, type MemberPanel } from '@/services/mbr'
 import { membershipStateText } from '@/services/memberText'
+import { yuan } from '@/services/money'
 import { displayName, loadSession, type MeOut } from '@/services/session'
 import './index.scss'
 
@@ -63,22 +64,20 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
     <View className='code-sheet'>
       <View className='code-sheet__mask' onClick={onClose} />
       <View className='code-sheet__panel'>
+        {/* 定稿：顶部拖动条，点遮罩关闭 */}
+        <View className='code-sheet__handle' onClick={onClose} />
         <View className='code-sheet__head'>
           {user?.avatar_url ? (
             <Image className='code-sheet__avatar' src={user.avatar_url} mode='aspectFill' />
           ) : (
-            <View className='code-sheet__avatar code-sheet__avatar--empty'>
-              <Icon name='user' size={40} />
-            </View>
+            <Text className='code-sheet__avatar code-sheet__avatar--empty'>{user ? displayName(user).slice(0, 1) : ''}</Text>
           )}
           <View className='code-sheet__who'>
             <Text className='code-sheet__name'>{user ? displayName(user) : ' '}</Text>
             <Text className='muted'>
-              {card ? `${card.product_name} · ${membershipStateText(card.state)} · 至 ${card.valid_to_day}` : '普通用户'}
+              {card ? `${card.product_name} · ${membershipStateText(card.state)}` : '普通用户'}
+              {member?.wallet.total_fen ? ` · 储值 ${yuan(member.wallet.total_fen)}` : ''}
             </Text>
-          </View>
-          <View className='code-sheet__close' onClick={onClose}>
-            <Icon name='close' size={40} />
           </View>
         </View>
         <View className='code-sheet__qr'>
@@ -86,7 +85,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
         </View>
         <View className='code-sheet__refresh'>
           <Icon name='refresh' size={28} />
-          <Text>动态码{code ? ` · ${secondsLeft(code.expires_at, now)} 秒后自动刷新` : ''}</Text>
+          <Text>动态码{code ? ` · ${secondsLeft(code.expires_at, now)} 秒后自动刷新，截图无效` : ''}</Text>
         </View>
         <View className='note'>
           <Text>结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。</Text>

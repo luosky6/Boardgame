@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { confirm, nav, toast, track } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
+import type { IconName } from '@/components/Icon/paths'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -23,6 +24,9 @@ import './index.scss'
  * S14c：深色计时头卡、桌游列表、点单、呼叫服务宫格、底部结账提示。
  * S8a 加呼叫服务（呼叫店员、教学、规则讲解、清理）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
  */
+// 定稿 C-06：呼叫服务四个小卡片，线性图标 + 名称
+const CALL_ICON: Record<(typeof CUSTOMER_TYPES)[number], IconName> = { CALL: 'hand', TEACH: 'book', RULES: 'help', CLEAN: 'brush' }
+
 export default function C06Play() {
   usePageView('C-06')
   const { session } = useSession()
@@ -90,15 +94,17 @@ export default function C06Play() {
     )
   return (
     <View className='page c06'>
+      {/* 定稿 C-06：页头右侧是桌号胶囊；蓝色计时卡 */}
+      <Text className='nav-aside nav-aside--tag'>{seat.table_code}</Text>
       <View className='c06__hero'>
         <View className='c06__hero-top'>
-          <Text className='c06__table'>{seat.table_code}</Text>
-          <Text className='c06__label'>访客编号 {seat.label}</Text>
+          <Text className='c06__label'>我的计时 · {clockText(seat.started_at)} 开始</Text>
+          <Text className='c06__table'>计时中</Text>
         </View>
         <View className='play-elapsed'>
           <Elapsed startedAt={seat.started_at} offset={offset} withSeconds />
         </View>
-        <Text className='c06__since'>{clockText(seat.started_at)} 开始计时 · 暂时离开不影响</Text>
+        <Text className='c06__since'>访客编号 {seat.label} · 暂时离开不影响计时；费用在前台结账时由店员核对</Text>
       </View>
 
       <View className='card'>
@@ -131,7 +137,7 @@ export default function C06Play() {
       <View className='card'>
         <View className='row'>
           <Text className='card__title'>我的点单</Text>
-          <Text className='btn btn--primary btn--small' onClick={() => nav.to(ROUTES.customer.C09Order)}>
+          <Text className='btn btn--soft btn--small' onClick={() => nav.to(ROUTES.customer.C09Order)}>
             点单
           </Text>
         </View>
@@ -141,38 +147,32 @@ export default function C06Play() {
             <Text>
               {c.name} ×{c.qty}
             </Text>
-            <Text>{yuan(c.unit_price_fen * c.qty)}</Text>
+            <Text className='muted'>挂到结账 · {yuan(c.unit_price_fen * c.qty)}</Text>
           </View>
         ))}
         {charges.length > 0 && <Text className='muted'>结账时一起付；要取消请找店员</Text>}
       </View>
 
-      <View className='card'>
-        <Text className='card__title'>呼叫服务</Text>
-        <View className='c06__calls'>
+      <View className='c06__calls'>
           {CUSTOMER_TYPES.map((type) => {
             const t = callFor(type)
             return (
-              <Text
+              <View
                 key={type}
                 className={`c06__call ${t ? 'c06__call--on' : ''}`}
                 onClick={() => (t ? t.status === 'OPEN' && withdraw(t) : !busy && doCall(type))}
               >
-                {TICKET_TEXT[type]}
-                {t ? ` · ${TICKET_STATUS[t.status]}` : ''}
-              </Text>
+                <Icon name={CALL_ICON[type]} size={40} />
+                <Text>{TICKET_TEXT[type]}</Text>
+                {t && <Text className='c06__call-state'>{TICKET_STATUS[t.status]}</Text>}
+              </View>
             )
           })}
-        </View>
-        <Text className='muted'>教学和规则讲解免费；待处理的呼叫再点一下可以撤回</Text>
       </View>
 
       <View className='c06__foot'>
         <Icon name='qr' size={36} />
         <Text>结账请到前台，出示会员码即可</Text>
-      </View>
-      <View className='btn btn--ghost' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
-        返回首页
       </View>
     </View>
   )

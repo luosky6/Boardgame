@@ -35,11 +35,20 @@
 }
 
 .code-sheet__avatar--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--color-brand-light);
   color: var(--color-brand);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 88px;
+  text-align: center;
+}
+
+.code-sheet__handle {
+  width: 72px;
+  height: 10px;
+  margin: -8px auto 24px;
+  border-radius: 5px;
+  background: var(--color-border);
 }
 
 .code-sheet__who {

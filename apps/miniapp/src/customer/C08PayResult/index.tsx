@@ -51,7 +51,6 @@ export default function C08PayResult() {
   const closed = status?.status === 'CLOSED' || status?.status === 'FAILED'
   return (
     <View className='page center'>
-      <Text className='page__title'>支付结果</Text>
       {error && <View className='card error'>{error}</View>}
       {!status && !error && <View className='card muted'>正在确认…</View>}
       {status?.status === 'INITIATED' && <View className='card'>正在等待支付平台确认，请稍候…</View>}

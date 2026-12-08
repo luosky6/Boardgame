@@ -3,6 +3,7 @@ import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import Icon from '@/components/Icon'
+import type { IconName } from '@/components/Icon/paths'
 import IdentityCodeSheet from '@/components/IdentityCodeSheet'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
@@ -14,7 +15,7 @@ import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
 import { dat } from '@/services/dat'
 import { mbr, type Ledger, type MemberPanel } from '@/services/mbr'
-import { benefitText, ledgerTypeText, membershipStateText } from '@/services/memberText'
+import { ledgerTypeText } from '@/services/memberText'
 import { clockText, dayText } from '@/services/timer'
 import { txn, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
@@ -108,13 +109,14 @@ export default function C11Me() {
   }
 
   const validCards = member?.memberships.filter((m) => m.state === 'VALID') ?? []
-  const menu: { text: string; sub: string; url: string }[] = [
-    { text: '想玩清单', sub: '有货时提醒', url: ROUTES.customer.C04Wishlist },
-    { text: '我的对局', sub: '记胜负、常玩的桌游', url: ROUTES.customer.C18Matches },
-    { text: '我的租借', sub: '到期时间、押金', url: ROUTES.customer.C17Rentals },
-    { text: '优惠券', sub: '结账时自动使用', url: ROUTES.customer.C16Coupons },
-    { text: '我的账单', sub: '付款记录、退款', url: ROUTES.customer.C13Bills },
-    { text: '会员中心', sub: '会员卡、充值', url: ROUTES.customer.C12Member }
+  // 定稿 C-11：线性图标 + 名称 + 箭头，顺序同定稿（优惠券从统计卡进入）
+  const menu: { text: string; icon: IconName; url: string }[] = [
+    { text: '会员中心', icon: 'card', url: ROUTES.customer.C12Member },
+    { text: '我的账单', icon: 'wallet', url: ROUTES.customer.C13Bills },
+    { text: '想玩清单', icon: 'heart', url: ROUTES.customer.C04Wishlist },
+    { text: '我的租借', icon: 'box', url: ROUTES.customer.C17Rentals },
+    { text: '我的对局', icon: 'chart', url: ROUTES.customer.C18Matches },
+    { text: '设置与隐私', icon: 'shield', url: ROUTES.customer.C15Login }
   ]
 
   return (
@@ -127,16 +129,13 @@ export default function C11Me() {
             {validCards.length > 0 ? (
               validCards.map((m) => (
                 <Text key={m.id} className='tag tag--brand'>
-                  {m.product_name}
+                  {m.product_name} · {Number(m.valid_to_day.slice(5, 7))} 月 {Number(m.valid_to_day.slice(8, 10))} 日到期
                 </Text>
               ))
             ) : (
               <Text className='tag'>普通用户</Text>
             )}
           </View>
-          <Text className='muted'>
-            编号 {user.code} · 手机号 {user.phone_masked ?? '未授权'} · 点击编辑资料
-          </Text>
         </View>
       </View>
 
@@ -155,12 +154,13 @@ export default function C11Me() {
         </View>
       </View>
 
-      {member && member.wallet.bonus_fen > 0 && <View className='muted c11__gap'>储值含赠送 {yuan(member.wallet.bonus_fen)}</View>}
       {ledger && (
         <View className='card'>
           <View className='row' onClick={toggleLedger}>
             <Text className='card__title'>储值流水</Text>
-            <Text className='muted'>收起</Text>
+            <Text className='muted'>
+              {member && member.wallet.bonus_fen > 0 ? `含赠送 ${yuan(member.wallet.bonus_fen)} · ` : ''}收起
+            </Text>
           </View>
           {ledger.length === 0 && <Text className='muted'>暂无流水</Text>}
           {ledger.map((e) => (
@@ -175,22 +175,14 @@ export default function C11Me() {
       )}
 
       <View className='c11__code' onClick={() => setShowCode(true)}>
+        <View className='c11__code-body'>
+          <Text className='c11__code-title'>出示会员码</Text>
+          <Text className='c11__code-sub'>入桌绑定、结账扣储值时给店员扫</Text>
+        </View>
         <View className='c11__code-icon'>
           <Icon name='qr' size={48} />
         </View>
-        <View className='c11__code-body'>
-          <Text className='c11__code-title'>出示会员码</Text>
-          <Text className='c11__code-sub'>结账、入桌登记、借还桌游时给店员扫</Text>
-        </View>
-        <Icon name='chev' size={32} />
       </View>
-
-      {validCards.map((m) => (
-        <View key={m.id} className='muted c11__gap'>
-          {m.product_name}：{benefitText(m.benefit)}
-          {m.benefit.daily_limit ? ` · 今天已用 ${m.used_today}` : ''} · {membershipStateText(m.state)}至 {m.valid_to_day}
-        </View>
-      ))}
 
       {debts && debts.orders.length > 0 && (
         <View className='card c11__debt'>
@@ -212,19 +204,21 @@ export default function C11Me() {
           <Text className='card__title'>个人数据</Text>
           <Text className='muted'>游玩时长、玩过的桌游、月度报告</Text>
         </View>
-        <Text className='c11__report-go'>查看 ›</Text>
+        <Text className='btn btn--primary btn--small'>看看</Text>
       </View>
 
       <View className='card c11__menu'>
         {menu.map((m) => (
           <View key={m.text} className='c11__item' onClick={() => nav.to(m.url)}>
-            <Text>{m.text}</Text>
-            <Text className='muted'>{m.sub} ›</Text>
+            <Icon name={m.icon} size={36} />
+            <Text className='c11__item-text'>{m.text}</Text>
+            <Icon name='chev' size={28} />
           </View>
         ))}
         <View className='c11__item' onClick={() => scanAndOpen(!!session.staff)}>
-          <Text>扫一扫</Text>
-          <Text className='muted'>桌码、盒子码 ›</Text>
+          <Icon name='scan' size={36} />
+          <Text className='c11__item-text'>扫一扫</Text>
+          <Icon name='chev' size={28} />
         </View>
         {session.staff && (
           <View
@@ -234,14 +228,16 @@ export default function C11Me() {
               nav.reLaunch(homeOf('staff'))
             }}
           >
-            <Text>切换到店员模式</Text>
-            <Text className='muted'>›</Text>
+            <Icon name='user' size={36} />
+            <Text className='c11__item-text'>切换到店员模式</Text>
+            <Icon name='chev' size={28} />
           </View>
         )}
         {isManager(session.staff) && (
           <View className='c11__item' onClick={() => openAdmin()}>
-            <Text>打开店长后台</Text>
-            <Text className='muted'>经营、价格、员工 ›</Text>
+            <Icon name='monitor' size={36} />
+            <Text className='c11__item-text'>打开店长后台</Text>
+            <Icon name='chev' size={28} />
           </View>
         )}
       </View>

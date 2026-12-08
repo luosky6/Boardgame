@@ -100,7 +100,9 @@ export default function C10Party() {
 
   return (
     <View className='page c10'>
-      <View className='seg c10__seg'>
+      {/* 定稿 C-10：页标题 + 通栏深色分段 */}
+      <Text className='page__title'>组局</Text>
+      <View className='seg seg--dark c10__seg'>
         <Text className={`seg__item ${tab === 'reserve' ? 'seg__item--active' : ''}`} onClick={() => setTab('reserve')}>
           预约
         </Text>

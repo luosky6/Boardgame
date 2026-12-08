@@ -115,7 +115,6 @@ export default function C07Pay() {
   if (error) {
     return (
       <View className='page'>
-        <Text className='page__title'>订单支付</Text>
         <View className='card error'>{error}</View>
         <View className='btn btn--soft' onClick={() => nav.backOr(ROUTES.customer.C01Home)}>
           返回
@@ -131,32 +130,31 @@ export default function C07Pay() {
   const wallet = canPay && order.wallet_allowed && order.my_wallet_fen > 0
   return (
     <View className={`page c07 ${canPay ? 'page--with-bar' : ''}`}>
+      {/* 定稿 C-07：报价倒计时在页头右侧 */}
       {remain && (
-        <View className='c07__timer'>
-          <Icon name='clock' size={32} />
-          <Text>报价已锁定，请在 {remain} 内完成支付</Text>
+        <View className='nav-aside nav-aside--warn'>
+          <Icon name='clock' size={26} />
+          <Text>报价有效 {remain}</Text>
         </View>
       )}
       {order.expired && <View className='note note--warn c07__gap'>报价已过期，请让店员重新报价后再扫码</View>}
       <View className='card c07__head'>
-        <Text className='muted'>{KIND_TITLE[order.kind] ?? '订单支付'}</Text>
-        <Text className='c07__amount'>{yuan(payable ? order.due_fen : order.total_fen)}</Text>
-        <Text className={`tag ${order.status === 'PAID' ? 'tag--success' : 'tag--warning'}`}>{ORDER_STATUS[order.status] ?? order.status}</Text>
+        <View className='row'>
+          <Text className='c07__kind'>{KIND_TITLE[order.kind] ?? '订单支付'}</Text>
+          <Text className={`tag ${order.status === 'PAID' ? 'tag--success' : 'tag--warning'}`}>{ORDER_STATUS[order.status] ?? order.status}</Text>
+        </View>
+        <Text className='muted'>订单 {order.code}</Text>
       </View>
       <View className='card'>
-        <View className='row'>
-          <Text className='card__title'>明细</Text>
-          <Text className='muted'>订单 {order.code}</Text>
-        </View>
         {order.lines.map((l, i) => (
           <View key={i} className='row c07__line'>
             <Text>{l.description}</Text>
-            <Text>{yuan(l.amount_fen)}</Text>
+            <Text className={l.amount_fen < 0 ? 'c07__off' : ''}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
           </View>
         ))}
         <View className='row c07__sum'>
-          <Text>合计</Text>
-          <Text>{yuan(order.total_fen)}</Text>
+          <Text>{payable ? '应付' : '合计'}</Text>
+          <Text className='c07__amount'>{yuan(payable ? order.due_fen : order.total_fen)}</Text>
         </View>
         {order.paid_fen > 0 && (
           <View className='row'>
@@ -164,10 +162,10 @@ export default function C07Pay() {
             <Text className='muted'>{yuan(order.paid_fen)}</Text>
           </View>
         )}
-        {payable && (
+        {payable && order.paid_fen > 0 && (
           <View className='row'>
-            <Text>需支付</Text>
-            <Text className='c07__due'>{yuan(order.due_fen)}</Text>
+            <Text className='muted'>订单合计</Text>
+            <Text className='muted'>{yuan(order.total_fen)}</Text>
           </View>
         )}
         {payable && order.wallet_allowed && order.wallet_price_fen < order.due_fen && (

@@ -138,9 +138,15 @@
 
 .c11__item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 20px;
   padding: var(--space-3) 0;
+  color: var(--color-text-secondary);
+}
+
+.c11__item-text {
+  flex: 1;
+  color: var(--color-text-primary);
 }
 
 .c11__item + .c11__item {
