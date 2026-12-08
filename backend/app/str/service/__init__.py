@@ -9,7 +9,9 @@ from app.str.service.store import (
     day_bounds,
     day_resolver,
     ensure_store,
+    get_logo,
     get_store,
+    set_logo,
     update_store,
 )
 from app.str.service.tables import (
@@ -44,7 +46,9 @@ __all__ = [
     "create_table_type",
     "ensure_store",
     "get_layout",
+    "get_logo",
     "get_store",
+    "set_logo",
     "get_shelf",
     "get_table",
     "issue_tag",

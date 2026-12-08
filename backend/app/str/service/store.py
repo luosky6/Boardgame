@@ -1,5 +1,7 @@
 """门店、营业时间、营业日（STR-01）。"""
 
+import base64
+import binascii
 import uuid
 from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
@@ -10,12 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.errors import Conflict, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.core.store import current_store_id
 from app.plt.service import audit
 from app.str import domain
 from app.str.models import Store
-from app.str.schemas import StoreOut, StoreUpdate
+from app.str.schemas import LOGO_MAX_BYTES, LOGO_MIMES, StoreOut, StoreUpdate
 
 DEFAULT_CUTOFF = time(6, 0)
 
@@ -138,3 +140,73 @@ async def business_hours_on(
     store = await _load(session, store_id)
     hours = domain.WeeklyHours.model_validate(store.business_hours)
     return domain.business_hours_on(day, hours=hours, tz=store.timezone)
+
+
+# ---------- 店铺 logo ----------
+
+_LOGO_MAGIC = {
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/webp": (b"RIFF",),
+}
+
+
+def _decode_logo(data_url: str) -> tuple[str, bytes]:
+    """解析 data URL，校验类型（按文件头核对，不只看声明）和大小。"""
+    head, sep, payload = data_url.partition(",")
+    if not sep or not head.startswith("data:") or not head.endswith(";base64"):
+        raise AppError("STR_LOGO_FORMAT", "图片格式不对，请重新选择")
+    mime = head[5:-7].lower()
+    if mime not in LOGO_MIMES:
+        raise AppError("STR_LOGO_TYPE", "只支持 PNG、JPG、WebP 图片")
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise AppError("STR_LOGO_FORMAT", "图片格式不对，请重新选择") from e
+    if not raw or len(raw) > LOGO_MAX_BYTES:
+        raise AppError("STR_LOGO_SIZE", "图片太大，请换一张小于 300KB 的图片")
+    if not raw.startswith(_LOGO_MAGIC[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
+        raise AppError("STR_LOGO_TYPE", "图片内容和类型不符，请重新选择")
+    return mime, raw
+
+
+async def set_logo(
+    session: AsyncSession,
+    data_url: str | None,
+    *,
+    actor: Principal,
+    store_id: uuid.UUID | None = None,
+) -> StoreOut:
+    """上传或清除店铺 logo（data_url 为空 = 恢复默认占位标）。
+
+    审计只记类型和大小，不记图片内容。
+    """
+    store = await _load(session, store_id, lock=True)
+    before = {"logo_mime": store.logo_mime, "logo_bytes": len(store.logo_data or b"")}
+    if data_url is None:
+        store.logo_mime, store.logo_data = None, None
+    else:
+        store.logo_mime, store.logo_data = _decode_logo(data_url)
+    store.logo_version += 1
+    store.updated_at = clock.now()
+    await session.flush()
+    await audit.record(
+        session,
+        actor=actor,
+        action="str.store.logo",
+        target_type="store",
+        target_id=store.id,
+        before=before,
+        after={"logo_mime": store.logo_mime, "logo_bytes": len(store.logo_data or b"")},
+        store_id=store.id,
+    )
+    return StoreOut.model_validate(store)
+
+
+async def get_logo(
+    session: AsyncSession, store_id: uuid.UUID | None = None
+) -> tuple[str, bytes] | None:
+    store = await _load(session, store_id)
+    if not store.logo_mime or store.logo_data is None:
+        return None
+    return store.logo_mime, store.logo_data

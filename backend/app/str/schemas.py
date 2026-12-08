@@ -31,6 +31,14 @@ class StoreOut(_Out):
     business_day_cutoff: time
     quote_hold_minutes: int
     version: int
+    logo_version: int = 0
+    logo_mime: str | None = Field(default=None, exclude=True)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def logo_url(self) -> str | None:
+        """店铺 logo 地址（公开）；没上传时为空，前端显示默认占位标。v 参数随更换变化，便于缓存。"""
+        return f"/api/v1/str/store/logo?v={self.logo_version}" if self.logo_mime else None
 
 
 class StoreUpdate(BaseModel):
@@ -190,3 +198,16 @@ class LayoutOut(BaseModel):
     version: int
     floors: list[LayoutFloorOut]
     elements: list[LayoutElementOut]
+
+
+LOGO_MIMES = ("image/png", "image/jpeg", "image/webp")
+LOGO_MAX_BYTES = 300 * 1024
+
+
+class StoreLogoIn(BaseModel):
+    """店铺 logo：data URL（data:image/png;base64,...）。
+
+    前端先缩到 ≤512px；只收 PNG / JPEG / WebP。
+    """
+
+    data_url: Annotated[str, StringConstraints(max_length=LOGO_MAX_BYTES * 4 // 3 + 64)]

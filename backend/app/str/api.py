@@ -3,11 +3,12 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
 
 from app.core.auth import Principal, require_permission, require_staff
 from app.core.db import DbSession
+from app.core.errors import NotFound
 from app.plt.service import idempotency
 from app.str import service
 from app.str.schemas import (
@@ -15,6 +16,7 @@ from app.str.schemas import (
     LayoutOut,
     ShelfIn,
     ShelfOut,
+    StoreLogoIn,
     StoreOut,
     StoreUpdate,
     TableIn,
@@ -46,6 +48,27 @@ def _scope(name: str, p: Principal) -> str:
 async def get_store(session: DbSession) -> StoreOut:
     """门店信息和营业时间（公开）。"""
     return await service.get_store(session)
+
+
+@router.get(
+    "/store/logo",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}, 404: {"description": "没有上传 logo"}},
+)
+async def get_store_logo(session: DbSession) -> Response:
+    """店铺 logo 图片（公开）。地址带 ?v=版本，所以可以长期缓存。"""
+    logo = await service.get_logo(session)
+    if logo is None:
+        raise NotFound("STR_LOGO_NONE", "还没有上传店铺 logo")
+    mime, data = logo
+    return Response(
+        content=data,
+        media_type=mime,
+        headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/layout")
@@ -119,6 +142,31 @@ async def update_store(
         body=body.model_dump(mode="json"),
         fn=do,
     )
+
+
+@router.put("/store/logo", response_model=StoreOut)
+async def put_store_logo(
+    body: StoreLogoIn, session: DbSession, principal: LayoutManager, key: IdemKey
+) -> JSONResponse:
+    """上传或更换店铺 logo（替换默认占位标）。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.set_logo(session, body.data_url, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("store.logo", principal),
+        key=key,
+        body={"bytes": len(body.data_url)},
+        fn=do,
+    )
+
+
+@router.delete("/store/logo", response_model=StoreOut)
+async def delete_store_logo(session: DbSession, principal: LayoutManager) -> StoreOut:
+    """清除店铺 logo，恢复默认占位标（重复调用结果相同）。"""
+    return await service.set_logo(session, None, actor=principal)
 
 
 @router.put("/layout", response_model=LayoutOut)

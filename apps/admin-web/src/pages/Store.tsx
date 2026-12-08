@@ -20,6 +20,7 @@ import { api, unwrap, type Schemas } from '../api'
 import { Qr, qrDataUrl } from '../components/Qr'
 import { useWrite } from './common'
 import { LayoutEditor } from './store/LayoutEditor'
+import { LogoField } from '../components/StoreLogo'
 
 type Store = Schemas['StoreOut']
 type Table = Schemas['TableOut']
@@ -70,7 +71,8 @@ export function StorePage() {
 function StoreForm() {
   const { data } = useQuery({ queryKey: ['store'], queryFn: () => unwrap(api.GET('/api/v1/str/store')) })
   const [form, setForm] = useState<Store>()
-  useEffect(() => setForm(data), [data])
+  // logo 单独保存：门店信息版本没变时只同步 logo，不冲掉正在编辑的表单
+  useEffect(() => setForm((f) => (f && data && f.version === data.version ? { ...f, logo_url: data.logo_url } : data)), [data])
   const save = useWrite(
     (s: Store) =>
       unwrap(
@@ -94,6 +96,7 @@ function StoreForm() {
 
   return (
     <Space direction='vertical' style={{ width: 640, paddingTop: 16 }}>
+      <LogoField />
       <Typography.Text>
         门店编号 {form.code} · 时区 {form.timezone}
       </Typography.Text>

@@ -15211,6 +15211,21 @@
         "title": "StageCount",
         "type": "object"
       },
+      "StoreLogoIn": {
+        "description": "店铺 logo：data URL（data:image/png;base64,...）。\n\n前端先缩到 ≤512px；只收 PNG / JPEG / WebP。",
+        "properties": {
+          "data_url": {
+            "maxLength": 409664,
+            "title": "Data Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_url"
+        ],
+        "title": "StoreLogoIn",
+        "type": "object"
+      },
       "StoreOut": {
         "properties": {
           "address": {
@@ -15252,6 +15267,24 @@
             "title": "Id",
             "type": "string"
           },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "店铺 logo 地址（公开）；没上传时为空，前端显示默认占位标。v 参数随更换变化，便于缓存。",
+            "readOnly": true,
+            "title": "Logo Url"
+          },
+          "logo_version": {
+            "default": 0,
+            "title": "Logo Version",
+            "type": "integer"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -15279,7 +15312,8 @@
           "business_hours",
           "business_day_cutoff",
           "quote_hold_minutes",
-          "version"
+          "version",
+          "logo_url"
         ],
         "title": "StoreOut",
         "type": "object"
@@ -31952,6 +31986,106 @@
           }
         },
         "summary": "Update Store",
+        "tags": [
+          "str"
+        ]
+      }
+    },
+    "/api/v1/str/store/logo": {
+      "delete": {
+        "description": "清除店铺 logo，恢复默认占位标（重复调用结果相同）。",
+        "operationId": "delete_store_logo_api_v1_str_store_logo_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete Store Logo",
+        "tags": [
+          "str"
+        ]
+      },
+      "get": {
+        "description": "店铺 logo 图片（公开）。地址带 ?v=版本，所以可以长期缓存。",
+        "operationId": "get_store_logo_api_v1_str_store_logo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "没有上传 logo"
+          }
+        },
+        "summary": "Get Store Logo",
+        "tags": [
+          "str"
+        ]
+      },
+      "put": {
+        "description": "上传或更换店铺 logo（替换默认占位标）。",
+        "operationId": "put_store_logo_api_v1_str_store_logo_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreLogoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Store Logo",
         "tags": [
           "str"
         ]

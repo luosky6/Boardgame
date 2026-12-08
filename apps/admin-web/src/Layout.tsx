@@ -6,6 +6,7 @@ import { CrumbContext } from './crumb'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { NavIcon } from './NavIcon'
+import { BrandMark } from './components/StoreLogo'
 import { useLogout, useSession } from './session'
 import { trackPage } from './track'
 
@@ -36,7 +37,7 @@ export function Layout() {
     <div className='app'>
       <aside className='app-aside'>
         <div className='app-brand'>
-          <span className='app-brand__mark'>桌</span>
+          <BrandMark />
           <div>
             <div className='app-brand__name'>桌游店</div>
             <div className='app-brand__sub'>{role}后台</div>

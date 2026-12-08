@@ -4,7 +4,16 @@ import uuid
 from datetime import datetime, time
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Time, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    Time,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -38,6 +47,12 @@ class Store(Base):
     business_day_cutoff: Mapped[time] = mapped_column(Time, server_default=text("'06:00'"))
     # 结账报价保留分钟数（core-flow R12，默认 10）
     quote_hold_minutes: Mapped[int] = mapped_column(server_default="10")
+    # 店铺 logo（店长后台上传，替换默认的占位标）：前端先缩到 ≤512px 再传，存库里随备份走；
+    # 只收 PNG / JPEG / WebP（不收 SVG，避免脚本）。
+    # logo_version 每次更换 +1，用作图片地址的缓存参数。
+    logo_mime: Mapped[str | None] = mapped_column(String(32))
+    logo_data: Mapped[bytes | None] = mapped_column(LargeBinary)
+    logo_version: Mapped[int] = mapped_column(server_default="0")
     version: Mapped[int] = mapped_column(server_default="1")
     # 地图版本：整张图替换保存时校验（S10b）
     layout_version: Mapped[int] = mapped_column(server_default="0")

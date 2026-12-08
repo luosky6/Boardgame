@@ -3937,6 +3937,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/str/store/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Store Logo
+         * @description 店铺 logo 图片（公开）。地址带 ?v=版本，所以可以长期缓存。
+         */
+        get: operations["get_store_logo_api_v1_str_store_logo_get"];
+        /**
+         * Put Store Logo
+         * @description 上传或更换店铺 logo（替换默认占位标）。
+         */
+        put: operations["put_store_logo_api_v1_str_store_logo_put"];
+        post?: never;
+        /**
+         * Delete Store Logo
+         * @description 清除店铺 logo，恢复默认占位标（重复调用结果相同）。
+         */
+        delete: operations["delete_store_logo_api_v1_str_store_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/str/table-types": {
         parameters: {
             query?: never;
@@ -11153,6 +11181,16 @@ export interface components {
             /** Users */
             users: number;
         };
+        /**
+         * StoreLogoIn
+         * @description 店铺 logo：data URL（data:image/png;base64,...）。
+         *
+         *     前端先缩到 ≤512px；只收 PNG / JPEG / WebP。
+         */
+        StoreLogoIn: {
+            /** Data Url */
+            data_url: string;
+        };
         /** StoreOut */
         StoreOut: {
             /** Address */
@@ -11172,6 +11210,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Logo Url
+             * @description 店铺 logo 地址（公开）；没上传时为空，前端显示默认占位标。v 参数随更换变化，便于缓存。
+             */
+            readonly logo_url: string | null;
+            /**
+             * Logo Version
+             * @default 0
+             */
+            logo_version: number;
             /** Name */
             name: string;
             /** Quote Hold Minutes */
@@ -20357,6 +20405,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_store_logo_api_v1_str_store_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description 没有上传 logo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_store_logo_api_v1_str_store_logo_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreLogoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_store_logo_api_v1_str_store_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOut"];
                 };
             };
         };
