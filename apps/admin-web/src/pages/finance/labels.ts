@@ -1,3 +1,4 @@
+import type { Tone } from '../../components/Detail'
 /** M-08 各页共用的显示名 */
 export const CHANNEL: Record<string, string> = {
   WECHAT: '微信支付',
@@ -14,6 +15,8 @@ export const STATUS: Record<string, string> = {
   VOIDED: '已作废',
   WRITTEN_OFF: '坏账'
 }
+/** 订单状态颜色（详情抽屉用） */
+export const STATUS_TONE: Record<string, Tone> = { QUOTED: 'orange', OUTSTANDING: 'red', PAID: 'green', VOIDED: 'gray', WRITTEN_OFF: 'gray' }
 export const SOURCE: Record<string, string> = {
   CHECKOUT: '结账',
   SEAT_DEBT: '代结账欠款',

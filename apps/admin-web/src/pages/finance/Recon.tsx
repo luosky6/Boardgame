@@ -8,6 +8,7 @@ import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
 import { PLATFORM } from '../rules/Vouchers'
 import { OrderDrawer } from './OrderDrawer'
+import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detail'
 
 type Channel = Schemas['ReconIn']['channel']
 const CHANNELS: Record<Channel, string> = { WECHAT: '微信支付', VOUCHER: '团购券', CASH: '现金', OTHER_OFFLINE: '店内收款码' }
@@ -212,7 +213,12 @@ function BatchDrawer({ batchId, onClose }: { batchId?: string; onClose: () => vo
   const matched = data?.items.filter((x) => x.result === 'MATCHED') ?? []
   const columns = [
     { colKey: 'kind', title: '类型', width: 70, cell: ({ row }: { row: Schemas['ReconItemOut'] }) => KIND[row.kind] ?? row.kind },
-    { colKey: 'result', title: '结果', width: 100, cell: ({ row }: { row: Schemas['ReconItemOut'] }) => RESULT[row.result] ?? row.result },
+    {
+      colKey: 'result',
+      title: '结果',
+      width: 110,
+      cell: ({ row }: { row: Schemas['ReconItemOut'] }) => <Pill tone={row.result === 'MATCHED' ? 'green' : 'orange'}>{RESULT[row.result] ?? row.result}</Pill>
+    },
     {
       colKey: 'order_code',
       title: '订单',
@@ -231,44 +237,59 @@ function BatchDrawer({ batchId, onClose }: { batchId?: string; onClose: () => vo
     { colKey: 'external_fen', title: '对方', width: 90, cell: ({ row }: { row: Schemas['ReconItemOut'] }) => yuan(row.external_fen) }
   ]
   return (
-    <Drawer visible={!!batchId} size='760px' header={data ? `对账 ${data.business_day} · ${CHANNELS[data.channel as Channel] ?? data.channel}` : '对账'} footer={false} onClose={onClose}>
+    <Drawer className='detail-drawer' visible={!!batchId} size='800px' header='对账详情' footer={false} onClose={onClose}>
       {data && (
-        <Space direction='vertical' style={{ width: '100%' }}>
-          <Typography.Text>
-            系统 {yuan(data.internal_fen)} · 对方 {yuan(data.external_fen)} · 一致 {data.matched_count} 条 · 差异 {data.diff_count} 条
-          </Typography.Text>
-          <Typography.Title level='h6'>差异</Typography.Title>
-          <Table
-            rowKey='id'
-            size='small'
-            data={diffs}
-            empty='没有差异'
-            columns={[
-              ...columns,
-              {
-                colKey: 'op',
-                title: '处理',
-                width: 160,
-                cell: ({ row }: { row: Schemas['ReconItemOut'] }) =>
-                  row.resolved_at ? (
-                    <Typography.Text theme='secondary'>{row.resolution_note}</Typography.Text>
-                  ) : can('txn.reconcile') ? (
-                    <Button variant='outline' size='small' onClick={() => (setResolving(row.id), setNote(''))}>
-                      处理
-                    </Button>
-                  ) : (
-                    '未处理'
-                  )
-              }
+        <Detail>
+          <DetailHead
+            code={`营业日 ${data.business_day}`}
+            title={`${CHANNELS[data.channel as Channel] ?? data.channel}对账`}
+            status={
+              BATCH_STATUS[data.status] && (
+                <Pill tone={data.status === 'BALANCED' ? 'green' : data.status === 'HAS_DIFF' ? 'orange' : 'gray'}>{BATCH_STATUS[data.status][0]}</Pill>
+              )
+            }
+            stats={[
+              { label: '系统金额', value: yuan(data.internal_fen) },
+              { label: '对方金额', value: yuan(data.external_fen) },
+              { label: '一致', value: `${data.matched_count} 条` },
+              { label: '差异', value: `${data.diff_count} 条` }
             ]}
           />
+          <Section title={`差异 · ${diffs.length}`} flush={diffs.length > 0}>
+            {diffs.length === 0 ? (
+              <Empty>没有差异，两边金额一致</Empty>
+            ) : (
+              <Table
+                rowKey='id'
+                size='small'
+                data={diffs}
+                columns={[
+                  ...columns,
+                  {
+                    colKey: 'op',
+                    title: '处理',
+                    width: 160,
+                    cell: ({ row }: { row: Schemas['ReconItemOut'] }) =>
+                      row.resolved_at ? (
+                        <Typography.Text theme='secondary'>{row.resolution_note}</Typography.Text>
+                      ) : can('txn.reconcile') ? (
+                        <Button variant='outline' onClick={() => (setResolving(row.id), setNote(''))}>
+                          处理
+                        </Button>
+                      ) : (
+                        <Pill tone='orange'>未处理</Pill>
+                      )
+                  }
+                ]}
+              />
+            )}
+          </Section>
           {matched.length > 0 && (
-            <>
-              <Typography.Title level='h6'>一致（{matched.length}）</Typography.Title>
+            <Section title={`一致 · ${matched.length}`} flush>
               <Table rowKey='id' size='small' data={matched} columns={columns} />
-            </>
+            </Section>
           )}
-        </Space>
+        </Detail>
       )}
       <Dialog
         visible={!!resolving}

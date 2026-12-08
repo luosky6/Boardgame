@@ -1,0 +1,118 @@
+/* 后台弹窗统一样式（全局）：与详情抽屉、店员端定稿同一套取值。
+   表单字段用 TDesign 的 label 前缀写法；这里把标签对齐、输入框加高、数字框占满整行。 */
+
+.t-dialog {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(17, 24, 39, 0.16);
+}
+
+.t-dialog__header {
+  padding-bottom: 4px;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.t-dialog__body {
+  padding-top: 16px;
+  padding-bottom: 8px;
+  color: #111827;
+  font-size: 14px;
+}
+
+.t-dialog__footer {
+  padding-top: 16px;
+}
+
+.t-dialog__footer .t-button {
+  height: 36px;
+  min-width: 72px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.t-dialog__footer .t-button--variant-outline,
+.t-dialog__footer .t-button--variant-base.t-button--theme-default {
+  border: 1px solid #e3e7ee;
+  background: #fff;
+  color: #111827;
+}
+
+/* 字段间距 */
+.t-dialog__body > .t-space-vertical {
+  gap: 12px !important;
+}
+
+/* 输入框、下拉、数字框：高 38、圆角 10、细边框 */
+.t-dialog .t-input,
+.t-dialog .t-select .t-input,
+.t-dialog .t-date-picker .t-input {
+  height: 38px;
+  border-color: #e3e7ee;
+  border-radius: 10px;
+}
+
+.t-dialog .t-input:hover,
+.t-dialog .t-input--focused {
+  border-color: #3f51d8;
+}
+
+.t-dialog .t-input.t-is-disabled {
+  background: #f4f6fa;
+}
+
+/* 前缀标签：灰色、固定宽度，多行字段左边对齐 */
+.t-dialog .t-input__prefix {
+  min-width: 6.5em;
+  color: #5b6474;
+  white-space: nowrap;
+}
+
+/* 数字框带标签时占满整行，避免数值被截断；加减按钮同高同圆角 */
+.t-dialog .t-input-number {
+  display: flex;
+  width: 100% !important;
+}
+
+.t-dialog .t-input-number .t-input__wrap {
+  flex: 1;
+}
+
+.t-dialog .t-input-number .t-button {
+  width: 38px;
+  height: 38px;
+  border-color: #e3e7ee;
+  border-radius: 10px;
+}
+
+.t-dialog .t-textarea__inner {
+  border-color: #e3e7ee;
+  border-radius: 10px;
+}
+
+/* 弹窗里的提示文字、表格 */
+.t-dialog .t-typography.t-typography--secondary,
+.t-dialog .t-typography[class*='secondary'] {
+  color: #8a93a3;
+  font-size: 13px;
+}
+
+.t-dialog .t-table th {
+  background: #fafbfc;
+  color: #8a93a3;
+  font-weight: 500;
+}
+
+.t-dialog .t-table th,
+.t-dialog .t-table td {
+  border-bottom: 1px solid #eef0f4;
+  font-size: 13px;
+}
+
+/* 数字框：数值靠左，和其他字段一致 */
+.t-dialog .t-input-number .t-input__inner {
+  text-align: left;
+}
