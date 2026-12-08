@@ -6,7 +6,7 @@ import { CrumbContext } from './crumb'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { NavIcon } from './NavIcon'
-import { BrandMark } from './components/StoreLogo'
+import { Brand } from './components/StoreLogo'
 import { useLogout, useSession } from './session'
 import { trackPage } from './track'
 
@@ -36,13 +36,7 @@ export function Layout() {
   return (
     <div className='app'>
       <aside className='app-aside'>
-        <div className='app-brand'>
-          <BrandMark />
-          <div>
-            <div className='app-brand__name'>桌游店</div>
-            <div className='app-brand__sub'>{role}后台</div>
-          </div>
-        </div>
+        <Brand />
         <nav className='app-nav'>
           {items.map((m) => (
             <NavLink key={m.path} to={`/${m.path}`} className={`app-nav__item${m.path === active ? ' is-active' : ''}`}>

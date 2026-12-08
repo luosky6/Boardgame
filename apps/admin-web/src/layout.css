@@ -35,31 +35,42 @@ body {
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 18px;
+  gap: 12px;
+  padding: 4px 8px 20px;
+}
+
+.app-brand__text {
+  min-width: 0;
 }
 
 .app-brand__mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: #3f51d8;
   color: #fff;
   font-weight: 700;
 }
 
 .app-brand__name {
+  overflow: hidden;
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .app-brand__sub {
+  margin-top: 1px;
   color: #8a93a3;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .app-nav {
@@ -252,9 +263,68 @@ body {
 }
 
 .app-brand__mark--img {
-  flex: none;
   object-fit: cover;
   background: #fff;
+}
+
+/* logo 裁切弹窗 */
+.logo-crop {
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #f4f6fa;
+  touch-action: none;
+  user-select: none;
+}
+
+.logo-crop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.logo-crop__box {
+  position: absolute;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 9999px rgba(17, 24, 39, 0.5);
+  cursor: move;
+}
+
+.logo-crop__handle {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #3f51d8;
+  border-radius: 50%;
+  background: #fff;
+  cursor: nwse-resize;
+}
+
+.logo-crop__preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: #5b6474;
+  font-size: 12px;
+}
+
+.logo-crop__preview canvas {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.logo-crop__preview canvas + canvas {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
 }
 
 .logo-field {
