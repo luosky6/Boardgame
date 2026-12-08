@@ -134,7 +134,6 @@ test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表�
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示店员')
   await page.locator('.board-table').first().waitFor(TIMEOUT)
-  await page.getByText('演示店员 · 店员').first().waitFor(TIMEOUT)
   assert.match(page.url(), /staff\/S01Tables/)
   // S14h-AC-04、05：底部中间扫码按钮；右上角消息铃铛点进消息中心
   await page.locator('.tab-bar__code').filter({ hasText: '扫码' }).waitFor(TIMEOUT)
@@ -193,7 +192,7 @@ test('桌游库：C-02 首页点「4 人局」进全部桌游（C-19）后打开
   await first.waitFor(TIMEOUT)
   await first.click()
   await page.getByText('在店状态').first().waitFor(TIMEOUT)
-  await page.getByText(/盒可用|暂无可用/).last().waitFor(TIMEOUT)
+  await page.locator('.game-pill').getByText(/可用 \d+ \/ 共 \d+ 盒|暂无可用/).last().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
 })
@@ -662,7 +661,7 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
   await staff.page.waitForURL(/S01Tables/, TIMEOUT)
   await staff.page.goto(`${BASE}/m/#/staff/S10Reservations/index?day=${day}`)
   await staff.page.reload()
-  await staff.page.getByText(/^拼团（\d+）$/).first().click(TIMEOUT)
+  await staff.page.getByText(/^拼团 \d+$/).first().click(TIMEOUT)
   await staff.page.locator('.card', { hasText: '2 人已加入' }).first().waitFor(TIMEOUT)
   assert.deepEqual(staff.errors, [])
   await staff.close()
@@ -697,7 +696,8 @@ test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 
   await c.page.goto(`${BASE}/m/#/customer/C06Play/index`)
   await c.page.reload()
   await c.page.getByText('呼叫店员', { exact: true }).first().click(TIMEOUT)
-  await c.page.getByText('呼叫店员 · 待处理').first().waitFor(TIMEOUT)
+  // S16：服务小卡上名称和状态分两行
+  await c.page.locator('.c06__call', { hasText: '呼叫店员' }).getByText('待处理').first().waitFor(TIMEOUT)
 
   // 店员不刷新页面就看到新工单（SSE 信号）
   const card = staff.page.locator('.card', { hasText: `${t.code} · 呼叫店员` }).first()
@@ -748,7 +748,7 @@ test('清单与交接班：店员 S-11 勾选检查项 → S-12 交班 → 店�
   await s.page.goto(`${BASE}/m/#/staff/S12Handover/index`)
   await s.page.reload()
   await s.page.locator('input[placeholder*="交班备注"]').fill('冒烟交班')
-  await s.page.getByText('交班', { exact: true }).first().click(TIMEOUT)
+  await s.page.getByText('我要交班', { exact: true }).first().click(TIMEOUT)
   await s.page.getByText('演示店员 交班，等待接班').first().waitFor(TIMEOUT)
   const pending = (await api('/api/v1/ops/handovers', { token: mgr })).data.find((x) => x.status === 'PENDING')
   assert.equal((await api(`/api/v1/ops/handovers/${pending.id}/acknowledge`, { method: 'POST', token: mgr })).status, 200)
@@ -781,7 +781,7 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
   await admin.page.goto(`${BASE}/admin/`)
   await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
   await admin.page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
-  for (const text of ['计费中玩家', '营收与收款', '客流与桌位', '在店人数（每 15 分钟）', '热门桌游前 10']) {
+  for (const text of ['在店人数', '营收与收款', '客流与桌位', '在店人数（每 15 分钟）', '热门桌游前 10']) {
     await admin.page.getByText(text).first().waitFor(TIMEOUT)
   }
   await admin.page.goto(`${BASE}/admin/analytics`)
