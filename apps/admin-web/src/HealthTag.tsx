@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Tag } from 'tdesign-react'
 import { api } from './api'
 
-/** 后端健康状态（S1-AC-01） */
+/** 后端健康状态（S1-AC-01）：顶栏右侧一个小圆点 + 灰字，不用大色块（定稿顶栏只有灰色线性元素） */
 export function HealthTag() {
   const { data, isPending, isError } = useQuery({
     queryKey: ['health'],
@@ -13,7 +12,11 @@ export function HealthTag() {
     },
     refetchInterval: 30_000
   })
-  if (isPending) return <Tag>后端：检查中</Tag>
-  if (isError) return <Tag theme='danger'>后端：无法连接</Tag>
-  return <Tag theme='success'>后端：正常（{data.status}）</Tag>
+  const [tone, text] = isPending ? ['wait', '服务检查中'] : isError ? ['bad', '后端无法连接'] : ['ok', `服务正常（${data.status}）`]
+  return (
+    <span className={`app-health app-health--${tone}`}>
+      <i />
+      {text}
+    </span>
+  )
 }

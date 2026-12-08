@@ -42,7 +42,7 @@ const hm = (t: string) => t.slice(0, 5)
 /** M-04 门店（STR-01~05）：门店信息与营业时间、桌型、桌位与标签、货架、地图编辑器（S10b）。 */
 export function StorePage() {
   return (
-    <Card title='M-04 门店'>
+    <Card title='门店'>
       <Tabs defaultValue='store'>
         <Tabs.TabPanel value='store' label='门店与营业时间'>
           <StoreForm />

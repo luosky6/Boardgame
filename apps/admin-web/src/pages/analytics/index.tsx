@@ -81,7 +81,7 @@ function Metrics() {
 /** M-02 运营分析：运营报表、渠道（S13a）、登记（S8b）、埋点、指标字典（S9a）。 */
 export function AnalyticsPage() {
   return (
-    <Card title='M-02 运营分析'>
+    <Card title='运营分析'>
       <Tabs defaultValue='ops'>
         <Tabs.TabPanel value='ops' label='运营' destroyOnHide>
           <OpsReport />

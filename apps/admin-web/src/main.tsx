@@ -4,6 +4,11 @@ import 'tdesign-react/es/_util/react-19-adapter'
 import 'tdesign-react/es/style/index.css'
 import '@boardgame/design-tokens/app.css'
 import '@boardgame/design-tokens/tdesign.css'
+// 定稿字体 Noto Sans SC 随站点自带（按字符区间切片，页面用到哪段字才下载哪段），不依赖用户电脑装没装
+import '@fontsource/noto-sans-sc/400.css'
+import '@fontsource/noto-sans-sc/500.css'
+import '@fontsource/noto-sans-sc/600.css'
+import '@fontsource/noto-sans-sc/700.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, type ReactNode } from 'react'

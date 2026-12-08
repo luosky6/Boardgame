@@ -90,7 +90,7 @@ export function Audit() {
   }
 
   return (
-    <Card title='M-12 审计'>
+    <Card title='审计'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space breakLine>
           <Select

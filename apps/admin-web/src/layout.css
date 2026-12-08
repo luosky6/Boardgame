@@ -2,7 +2,7 @@
 /* TDesign 默认字体只列了苹方、微软雅黑，Linux 上都没有会回退成衬线体：补上思源 / Noto 和 sans-serif 兜底 */
 :root {
   --td-font-family:
-    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
+    'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
 }
 
 body {
@@ -11,66 +11,210 @@ body {
   background: var(--color-bg-page);
 }
 
-.t-layout__sider.app-aside,
-.app-aside .app-menu.t-default-menu.t-menu--dark,
-.app-aside .app-menu.t-menu--dark .t-menu,
-.app-aside .app-menu.t-menu--dark .t-default-menu__inner,
-.app-aside .app-menu.t-menu--dark .t-menu__logo {
-  background: var(--color-sidebar);
-  border: none;
+/* 外框（定稿 FinalAdmin）：侧栏 216 宽 #111827，顶栏 60 高白底下边线，内容区 20/24 */
+.app {
+  display: flex;
+  min-height: 100vh;
 }
 
-.app-aside .app-menu.t-menu--dark .t-menu__logo {
-  border-bottom: 1px solid color-mix(in srgb, var(--color-bg-card) 8%, transparent);
+.app-aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 216px;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 18px 12px;
+  background: #111827;
+  color: #c9d0dc;
 }
 
-.app-menu__logo {
+.app-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-left: 16px;
-  color: var(--color-bg-card);
-  font-size: var(--font-size-lg);
-  letter-spacing: 0.5px;
+  padding: 4px 8px 18px;
 }
 
-.app-menu__mark {
-  display: inline-flex;
+.app-brand__mark {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--color-brand);
-  box-shadow: var(--shadow-brand);
-  font-size: var(--font-size-md);
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #3f51d8;
+  color: #fff;
+  font-weight: 700;
 }
 
-.app-aside .app-menu.t-menu--dark .t-menu__item {
-  color: color-mix(in srgb, var(--color-bg-card) 68%, transparent);
-  border-radius: var(--radius-sm);
+.app-brand__name {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.app-aside .app-menu.t-menu--dark .t-menu__item:hover:not(.t-is-active) {
-  background: color-mix(in srgb, var(--color-bg-card) 6%, transparent);
-  color: var(--color-bg-card);
+.app-brand__sub {
+  color: #8a93a3;
+  font-size: 11px;
 }
 
-/* 多一层 .app-aside，盖过 TDesign 自带的实心主色选中态 */
-.app-aside .app-menu.t-menu--dark .t-menu__item.t-is-active:not(.t-is-opened) {
-  background: var(--color-brand);
-  color: var(--color-bg-card);
+.app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  color: #c9d0dc;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.app-nav__icon {
+  display: flex;
+  color: #8a93a3;
+}
+
+.app-nav__item:hover:not(.is-active) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.app-nav__item.is-active {
+  background: rgba(124, 139, 255, 0.18);
+  color: #fff;
   font-weight: 600;
 }
 
-/* S14e：侧栏固定在左边、铺满整屏高度，内容区单独滚动 */
-.t-layout.t-layout--with-sider > .app-aside.t-layout__sider {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
+.app-nav__item.is-active .app-nav__icon {
+  color: #a9b5ff;
 }
 
-.app-aside .app-menu {
-  min-height: 100vh;
+.app-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 24px;
+  border-bottom: 1px solid #e3e7ee;
+  background: #fff;
+}
+
+.app-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5b6474;
+  font-size: 13px;
+}
+
+.app-crumb__cur {
+  color: #111827;
+}
+
+.app-header__right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #5b6474;
+}
+
+.app-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.app-health i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8a93a3;
+}
+
+.app-health--ok i {
+  background: #16794c;
+}
+
+.app-health--bad {
+  color: #b42318;
+}
+
+.app-health--bad i {
+  background: #b42318;
+}
+
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #111827;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.app-user__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e6e9fb;
+  color: #3f51d8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-user__role {
+  color: #5b6474;
+}
+
+.app-content {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px;
+}
+
+/* 页面外层卡片 = 定稿里的页面本身：不要外框和白底，标题就是页面 22px 大标题 */
+.app-content > .t-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app-content > .t-card > .t-card__header {
+  padding: 0 0 16px;
+}
+
+.app-content > .t-card > .t-card__header .t-card__title {
+  color: #111827;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.app-content > .t-card > .t-card__body {
+  padding: 0;
 }

@@ -7,7 +7,7 @@ import { Vocabulary } from './Vocabulary'
 /** M-05 桌游（GAM-01~04、GAM-07）：作品与版本、库存与标签、词表、批量导入 */
 export function GamesPage() {
   return (
-    <Card title='M-05 桌游'>
+    <Card title='桌游'>
       <Tabs defaultValue='titles'>
         <Tabs.TabPanel value='titles' label='作品'>
           <Titles />

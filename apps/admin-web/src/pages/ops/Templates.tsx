@@ -39,7 +39,7 @@ export function TemplatesPage() {
   }
 
   return (
-    <Card title='M-10 模板 · 检查清单'>
+    <Card title='模板 · 检查清单'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
           <Button theme='primary' onClick={() => setForm({ ...EMPTY, items: [{ text: '' }] })}>

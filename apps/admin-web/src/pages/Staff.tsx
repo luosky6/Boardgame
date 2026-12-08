@@ -36,7 +36,7 @@ const useRoles = () =>
 /** M-09 员工（IAM-06）：员工列表、按用户编号添加、账号密码账号（S11 §9.4）、邀请码、角色与权限点、工作量。 */
 export function StaffPage() {
   return (
-    <Card title='M-09 员工'>
+    <Card title='员工'>
       <Tabs defaultValue='staff'>
         <Tabs.TabPanel value='staff' label='员工'>
           <StaffList />

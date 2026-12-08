@@ -24,7 +24,15 @@ export default defineConfig<'webpack5'>(async (merge) => {
       TARO_APP_API_ORIGIN: JSON.stringify(process.env.TARO_APP_API_ORIGIN || ''),
       TARO_APP_ADMIN_URL: JSON.stringify(process.env.TARO_APP_ADMIN_URL || '/admin/')
     },
-    copy: { patterns: [], options: {} },
+    // 定稿字体 Noto Sans SC：只给 H5 原样拷一份（样式表 + 按字符区间切好的 woff2），index.html 里 link 引入；
+    // 不走 webpack（它会把字体地址改成本机路径），也不进微信小程序包（包体有上限，那边用系统字体）
+    copy: {
+      patterns:
+        process.env.TARO_ENV === 'h5'
+          ? [{ from: 'node_modules/@fontsource/noto-sans-sc', to: `dist/h5/fonts/noto-sans-sc`, ignore: ['**/*.woff', '**/*.md', '**/package.json', '**/*.scss', '**/LICENSE'] }]
+          : [],
+      options: {}
+    },
     framework: 'react',
     compiler: 'webpack5',
     cache: { enable: false },

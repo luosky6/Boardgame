@@ -7,7 +7,7 @@ import { DailyReportPage } from './Report'
 /** M-08 财务：订单（S5a~S5c）；支付、退款、对账、收入日报（S5d）。 */
 export function FinancePage() {
   return (
-    <Card title='M-08 财务'>
+    <Card title='财务'>
       <Tabs defaultValue='orders'>
         <Tabs.TabPanel value='orders' label='订单'>
           <Orders />

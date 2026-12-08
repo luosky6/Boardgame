@@ -29,7 +29,7 @@ export function RegistrationsPage({ embedded = false }: { embedded?: boolean }) 
     queryFn: () => unwrap(api.GET('/api/v1/ops/registrations/summary', { params: { query: { start: range[0], end: range[1] } } }))
   })
   return (
-    <Card title={embedded ? undefined : 'M-02 运营分析 · 登记'} bordered={!embedded} style={embedded ? { paddingTop: 8 } : undefined}>
+    <Card title={embedded ? undefined : '运营分析 · 登记'} bordered={!embedded} style={embedded ? { paddingTop: 8 } : undefined}>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
           <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />

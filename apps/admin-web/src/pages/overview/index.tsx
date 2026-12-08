@@ -314,7 +314,7 @@ export function OverviewPage() {
   })
   const quick = (days: number, offset = 0) => setRange([shift(today(), -days + 1 - offset), shift(today(), -offset)])
   return (
-    <Card title='M-01 店铺状况'>
+    <Card title='店铺状况'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Live defs={defs} />
         <div className='m01-grid'>

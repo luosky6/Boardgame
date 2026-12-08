@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import './layout.css'
-import { Button, Layout as TLayout, Loading, Menu, Space } from 'tdesign-react'
+import { Dropdown, Loading } from 'tdesign-react'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
+import { NavIcon } from './NavIcon'
 import { useLogout, useSession } from './session'
 import { trackPage } from './track'
 
-const { Header, Aside, Content } = TLayout
-
-/** 左侧菜单（按权限点过滤）+ 顶部栏。未登录跳到扫码登录页。 */
+/**
+ * 后台外框（定稿 FinalAdmin）：左侧 216 宽深色侧栏（图标 + 名称），右侧 60 高白色顶栏（左面包屑「首页 / 当前页」，
+ * 右边服务状态、头像和角色名，点头像退出），内容区 20/24 内边距。菜单按权限点过滤；未登录跳到扫码登录页。
+ */
 export function Layout() {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   useEffect(() => {
     const item = MENU.find((m) => m.path === pathname.split('/')[1])
@@ -24,48 +25,54 @@ export function Layout() {
 
   const items = MENU.filter((m) => can(m.perm))
   const active = pathname.split('/')[1]
-  if (!active || !items.some((m) => m.path === active)) {
+  const current = items.find((m) => m.path === active)
+  if (!current) {
     return items.length ? <Navigate to={`/${items[0].path}`} replace /> : <Navigate to='/login' replace />
   }
+  const role = session.staff?.role_name ?? '员工'
   return (
-    <TLayout style={{ minHeight: '100vh' }}>
-      <Aside className='app-aside'>
-        <Menu
-          theme='dark'
-          className='app-menu'
-          value={active}
-          onChange={(v) => navigate(`/${v}`)}
-          logo={
-            <strong className='app-menu__logo'>
-              <span className='app-menu__mark'>桌</span>
-              桌游店后台
-            </strong>
-          }
-        >
+    <div className='app'>
+      <aside className='app-aside'>
+        <div className='app-brand'>
+          <span className='app-brand__mark'>桌</span>
+          <div>
+            <div className='app-brand__name'>桌游店</div>
+            <div className='app-brand__sub'>{role}后台</div>
+          </div>
+        </div>
+        <nav className='app-nav'>
           {items.map((m) => (
-            <Menu.MenuItem key={m.path} value={m.path}>
+            <NavLink key={m.path} to={`/${m.path}`} className={`app-nav__item${m.path === active ? ' is-active' : ''}`}>
+              <span className='app-nav__icon'>
+                <NavIcon name={m.icon} />
+              </span>
               {m.title}
-            </Menu.MenuItem>
+            </NavLink>
           ))}
-        </Menu>
-      </Aside>
-      <TLayout>
-        <Header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
-          <span>门店：S001</span>
-          <Space align='center'>
+        </nav>
+      </aside>
+      <div className='app-main'>
+        <header className='app-header'>
+          <div className='app-crumb'>
+            <span>首页</span>
+            <span>/</span>
+            <span className='app-crumb__cur'>{current.title}</span>
+          </div>
+          <div className='app-header__right'>
             <HealthTag />
-            <span>
-              {session.staff?.display_name}（{session.staff?.role_name}）
-            </span>
-            <Button variant='text' onClick={logout}>
-              退出
-            </Button>
-          </Space>
-        </Header>
-        <Content style={{ padding: 24 }}>
+            <Dropdown options={[{ content: '退出登录', value: 'logout' }]} onClick={logout} trigger='click'>
+              <span className='app-user' role='button'>
+                <span className='app-user__avatar'>{(session.staff?.display_name ?? role).slice(0, 1)}</span>
+                {session.staff?.display_name}
+                <span className='app-user__role'>{role}</span>
+              </span>
+            </Dropdown>
+          </div>
+        </header>
+        <main className='app-content'>
           <Outlet />
-        </Content>
-      </TLayout>
-    </TLayout>
+        </main>
+      </div>
+    </div>
   )
 }

@@ -450,7 +450,7 @@ export function DevicesPage() {
   const { can } = useSession()
   const manage = can('iot.manage')
   return (
-    <Card title='M-14 设备'>
+    <Card title='设备'>
       <Tabs defaultValue='devices'>
         <Tabs.TabPanel value='devices' label='设备与端口'>
           <Devices manage={manage} />

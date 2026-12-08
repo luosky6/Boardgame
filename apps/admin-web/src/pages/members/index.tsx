@@ -222,7 +222,7 @@ function MemberLookup() {
 export function MembersPage() {
   const { can } = useSession()
   return (
-    <Card title='M-07 用户与会员'>
+    <Card title='用户与会员'>
       <Tabs defaultValue='lookup'>
         <Tabs.TabPanel value='lookup' label='查找'>
           <MemberLookup />
