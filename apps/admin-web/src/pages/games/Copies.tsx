@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
+import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../components/Detail'
 import { Qr, qrDataUrl } from '../../components/Qr'
 import { fmtTime, useWrite } from '../common'
 import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
@@ -76,7 +77,7 @@ export function Copies() {
           { colKey: 'code', title: '编号', width: 200 },
           { colKey: 'title_name', title: '作品' },
           { colKey: 'edition_name', title: '版本', cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
-          { colKey: 'status', title: '状态', width: 100, cell: ({ row }: { row: Copy }) => <Tag theme={STATUS[row.status].theme}>{STATUS[row.status].label}</Tag> },
+          { colKey: 'status', title: '状态', width: 100, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Pill> },
           { colKey: 'home_shelf_code', title: '归属层', width: 110 },
           { colKey: 'note', title: '备注', ellipsis: true },
           {
@@ -97,7 +98,7 @@ export function Copies() {
         </Button>
       )}
       {adding && <AddCopies onClose={() => setAdding(false)} />}
-      <Drawer visible={!!openId} size='640px' header='库存详情' footer={false} onClose={() => setOpenId(undefined)}>
+      <Drawer className='detail-drawer' visible={!!openId} size='640px' header='库存详情' footer={false} onClose={() => setOpenId(undefined)}>
         {openId && <CopyPanel id={openId} />}
       </Drawer>
     </Space>
@@ -233,89 +234,119 @@ function CopyPanel({ id }: { id: string }) {
   }
   const retired = c.status === 'RETIRED'
 
+  const activeTags = c.tags.filter((x) => x.status === 'ACTIVE')
   return (
-    <Space direction='vertical' style={{ width: '100%' }}>
-      <Typography.Title level='h5'>
-        {c.title_name} · {c.code}
-      </Typography.Title>
-      <Space align='center'>
-        <Tag theme={STATUS[c.status].theme}>{STATUS[c.status].label}</Tag>
-        <Typography.Text>
-          {c.edition_code} {c.edition_name}（{c.language}） · 归属层 {c.home_shelf_code ?? '未设置'}
-          {c.table_code ? ` · ${c.status === 'ON_TABLE' ? '在' : '原在'} ${c.table_code}` : ''}
-        </Typography.Text>
-      </Space>
-      {c.note && <Typography.Text theme='secondary'>备注：{c.note}</Typography.Text>}
-
-      {!retired && (
-        <Space breakLine>
-          <Button size='small' onClick={() => setHome({ shelf: c.home_shelf_zone_id ?? undefined, note: c.note ?? '' })}>
-            改归属层 / 备注
-          </Button>
-          {TRANSITIONS[c.status].map((s) => (
-            <Button key={s} size='small' theme={s === 'RETIRED' ? 'danger' : 'default'} onClick={() => setNext({ status: s, reason: '' })}>
-              {s === 'RETIRED' ? '退役' : `改为${STATUS[s].label}`}
+    <Detail>
+      <DetailHead
+        cover={c.title_cover_url ?? null}
+        coverText={c.title_name.slice(0, 1)}
+        code={c.code}
+        title={c.title_name}
+        status={<Pill tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Pill>}
+        sub={`${c.edition_code} ${c.edition_name}（${c.language}）`}
+        actions={
+          !retired && (
+            <Button variant='outline' onClick={() => setHome({ shelf: c.home_shelf_zone_id ?? undefined, note: c.note ?? '' })}>
+              改归属层 / 备注
             </Button>
-          ))}
-        </Space>
+          )
+        }
+        stats={[
+          { label: '当前位置', value: c.table_code ? `${c.status === 'ON_TABLE' ? '' : '原在 '}${c.table_code}` : c.status === 'ON_SHELF' ? '货架' : '—' },
+          { label: '归属层', value: c.home_shelf_code ?? '未设置' },
+          { label: '有效标签', value: activeTags.length ? activeTags.map((x) => x.kind).join(' · ') : '无' }
+        ]}
+      />
+
+      {(c.note || (!retired && TRANSITIONS[c.status].length > 0)) && (
+        <Section title='状态与备注'>
+          {c.note && <InfoGrid items={[['备注', c.note]]} />}
+          {!retired && TRANSITIONS[c.status].length > 0 && (
+            <div className='detail-toolbar' style={{ marginTop: c.note ? 12 : 0 }}>
+              {TRANSITIONS[c.status].map((s) => (
+                <Button key={s} variant='outline' theme={s === 'RETIRED' ? 'danger' : 'default'} onClick={() => setNext({ status: s, reason: '' })}>
+                  {s === 'RETIRED' ? '退役' : `改为${STATUS[s].label}`}
+                </Button>
+              ))}
+            </div>
+          )}
+        </Section>
       )}
 
       <ManifestSection copy={c} />
       <MaintenanceSection copy={c} />
 
-      <Typography.Title level='h6'>标签</Typography.Title>
-      {!retired && (
-        <Space align='center' breakLine>
-          <Button size='small' onClick={() => issue.mutate('NFC', { onSuccess: setIssued })}>
-            发放 / 更换 NFC
-          </Button>
-          <Button size='small' onClick={() => issue.mutate('QR', { onSuccess: setIssued })}>
-            发放 / 更换二维码
-          </Button>
-          <Input size='small' placeholder='UHF EPC（十六进制）' value={epc} onChange={(v) => setEpc(String(v))} style={{ width: 220 }} />
-          <Button size='small' disabled={!epc.trim()} onClick={() => issue.mutate('UHF', { onSuccess: () => setEpc('') })}>
-            登记 UHF
-          </Button>
-        </Space>
-      )}
-      <Table
-        rowKey='id'
-        size='small'
-        data={c.tags}
-        empty='还没有发放标签'
-        columns={[
-          { colKey: 'kind', title: '类型', width: 70 },
-          { colKey: 'epc', title: 'EPC', cell: ({ row }: { row: Schemas['TagOut'] }) => row.epc ?? '—' },
-          { colKey: 'status', title: '状态', width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Tag theme='success'>有效</Tag> : <Tag>已撤销</Tag>) },
-          { colKey: 'bound_at', title: '发放时间', cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
-          {
-            colKey: 'op',
-            title: '操作',
-            width: 80,
-            cell: ({ row }: { row: Schemas['TagOut'] }) =>
-              row.status === 'ACTIVE' && (
-                <Popconfirm content='撤销后这个标签立即失效，确定？' onConfirm={() => revoke.mutate(row.id)}>
-                  <Button variant='text' theme='danger'>
-                    撤销
-                  </Button>
-                </Popconfirm>
-              )
-          }
-        ]}
-      />
+      <Section
+        title='标签'
+        flush={c.tags.length > 0}
+        extra={
+          !retired && (
+            <>
+              <Button variant='text' onClick={() => issue.mutate('NFC', { onSuccess: setIssued })}>
+                发放 NFC
+              </Button>
+              <Button variant='text' onClick={() => issue.mutate('QR', { onSuccess: setIssued })}>
+                发放二维码
+              </Button>
+            </>
+          )
+        }
+      >
+        {!retired && (
+          <div className='detail-toolbar detail-toolbar--pad'>
+            <Input placeholder='UHF EPC（十六进制）' value={epc} onChange={(v) => setEpc(String(v))} style={{ width: 240 }} />
+            <Button variant='outline' disabled={!epc.trim()} onClick={() => issue.mutate('UHF', { onSuccess: () => setEpc('') })}>
+              登记 UHF
+            </Button>
+          </div>
+        )}
+        {c.tags.length === 0 ? (
+          <Empty>还没有发放标签；再次发放同类标签会让旧标签失效</Empty>
+        ) : (
+          <Table
+            rowKey='id'
+            size='small'
+            data={c.tags}
+            columns={[
+              { colKey: 'kind', title: '类型', width: 70 },
+              { colKey: 'epc', title: 'EPC', ellipsis: true, cell: ({ row }: { row: Schemas['TagOut'] }) => row.epc ?? '—' },
+              { colKey: 'status', title: '状态', width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Pill tone='green'>有效</Pill> : <Pill>已撤销</Pill>) },
+              { colKey: 'bound_at', title: '发放时间', cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
+              {
+                colKey: 'op',
+                title: '',
+                width: 70,
+                align: 'right',
+                cell: ({ row }: { row: Schemas['TagOut'] }) =>
+                  row.status === 'ACTIVE' && (
+                    <Popconfirm content='撤销后这个标签立即失效，确定？' onConfirm={() => revoke.mutate(row.id)}>
+                      <Button variant='text' theme='danger'>
+                        撤销
+                      </Button>
+                    </Popconfirm>
+                  )
+              }
+            ]}
+          />
+        )}
+      </Section>
 
-      <Typography.Title level='h6'>位置历史</Typography.Title>
-      <Table
-        rowKey='from_at'
-        size='small'
-        data={c.locations}
-        empty='暂无'
-        columns={[
-          { colKey: 'location_code', title: '位置', cell: ({ row }: { row: Schemas['LocationOut'] }) => row.location_code ?? row.location_type },
-          { colKey: 'from_at', title: '开始', cell: ({ row }: { row: Schemas['LocationOut'] }) => fmtTime(row.from_at) },
-          { colKey: 'to_at', title: '结束', cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : '当前') }
-        ]}
-      />
+      <Section title='位置历史' flush={c.locations.length > 0}>
+        {c.locations.length === 0 ? (
+          <Empty>暂无记录</Empty>
+        ) : (
+          <Table
+            rowKey='from_at'
+            size='small'
+            data={c.locations}
+            columns={[
+              { colKey: 'location_code', title: '位置', cell: ({ row }: { row: Schemas['LocationOut'] }) => row.location_code ?? row.location_type },
+              { colKey: 'from_at', title: '开始', cell: ({ row }: { row: Schemas['LocationOut'] }) => fmtTime(row.from_at) },
+              { colKey: 'to_at', title: '结束', cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : '当前') }
+            ]}
+          />
+        )}
+      </Section>
 
       <PlacementHistory copy={c} />
 
@@ -370,6 +401,6 @@ function CopyPanel({ id }: { id: string }) {
           </Space>
         )}
       </Dialog>
-    </Space>
+    </Detail>
   )
 }

@@ -1,0 +1,314 @@
+/* 后台详情通用样式（见 Detail.tsx）：取值与小程序店员端定稿一致 */
+
+/* 抽屉：浅灰底、头部只做小标签，内容自己出大标题 */
+.detail-drawer .t-drawer__content-wrapper {
+  background: #f4f6fa;
+}
+
+.detail-drawer .t-drawer__header {
+  min-height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e3e7ee;
+  background: #fff;
+  color: #5b6474;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detail-drawer .t-drawer__body {
+  padding: 16px;
+  background: #f4f6fa;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* 卡片 */
+.detail-card {
+  overflow: hidden;
+  border: 1px solid #e3e7ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+/* 头部 */
+.detail-head {
+  padding: 16px;
+}
+
+.detail-head__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.detail-head__cover {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #eef0f4;
+}
+
+.detail-head__cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a93a3;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.detail-head__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-head__code {
+  color: #8a93a3;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-head__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.detail-head__sub {
+  color: #5b6474;
+  font-size: 13px;
+}
+
+.detail-head__actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.detail-stats {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.detail-stat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f4f6fa;
+}
+
+.detail-stat__value {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-stat__label {
+  margin-top: 2px;
+  color: #8a93a3;
+  font-size: 12px;
+}
+
+/* 状态胶囊 */
+.detail-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.detail-pill--green {
+  background: #e3f4ea;
+  color: #16794c;
+}
+
+.detail-pill--blue {
+  background: #e6e9fb;
+  color: #2b3699;
+}
+
+.detail-pill--orange {
+  background: #fdf1e1;
+  color: #b4690e;
+}
+
+.detail-pill--red {
+  background: #fde8e8;
+  color: #c53030;
+}
+
+.detail-pill--gray {
+  background: #eef0f4;
+  color: #5b6474;
+}
+
+.detail-pill--violet {
+  background: #efe9fb;
+  color: #5b3fb0;
+}
+
+/* 分块卡片 */
+.detail-section {
+  padding: 14px 16px 16px;
+}
+
+.detail-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 10px;
+}
+
+.detail-section__head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.detail-section__extra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.detail-section--flush .detail-section__body {
+  margin: 0 -16px -16px;
+}
+
+/* 信息网格 */
+.detail-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.detail-info__item {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detail-info dt {
+  flex: none;
+  width: 64px;
+  color: #8a93a3;
+}
+
+.detail-info dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-empty {
+  padding: 6px 0;
+  color: #8a93a3;
+  font-size: 13px;
+}
+
+/* 卡片里的表格：去掉外框和多余底色，行线细 */
+.detail .t-table {
+  background: transparent;
+}
+
+.detail .t-table th,
+.detail .t-table td {
+  padding: 9px 16px;
+  border-bottom: 1px solid #eef0f4;
+  font-size: 13px;
+}
+
+.detail .t-table th {
+  background: #fafbfc;
+  color: #8a93a3;
+  font-weight: 500;
+}
+
+.detail .t-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* 按钮：卡片内一律白底细边框或文字按钮；主按钮每屏一个 */
+.detail .t-button--variant-outline,
+.detail .t-button--variant-base.t-button--theme-default {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #e3e7ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail .t-button--variant-outline:hover,
+.detail .t-button--variant-base.t-button--theme-default:hover {
+  border-color: #c9cff6;
+  color: #3f51d8;
+}
+
+.detail .t-button--variant-base.t-button--theme-primary {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail .t-button--variant-text {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: #3f51d8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail .t-button--variant-text.t-button--theme-danger {
+  color: #c53030;
+}
+
+.detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-rules {
+  color: #374151;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+/* 通栏卡片（内容是表格）里，表格前的工具行补回左右内边距 */
+.detail-toolbar--pad {
+  padding: 0 16px 12px;
+}
+
+.detail-section--flush > .detail-section__body > .detail-empty {
+  padding: 0 16px 16px;
+}

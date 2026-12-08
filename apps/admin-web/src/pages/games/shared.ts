@@ -1,3 +1,4 @@
+import type { Tone } from '../../components/Detail'
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../../api'
 
@@ -10,14 +11,14 @@ export type CopyStatus = Copy['status']
 /** 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6） */
 export type ManualStatus = Schemas['CopyStatusIn']['status']
 
-export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'warning' | 'danger' | 'default' }> = {
-  ON_SHELF: { label: '在架', theme: 'success' },
-  ON_TABLE: { label: '在桌', theme: 'default' },
-  TO_RESHELVE: { label: '待归位', theme: 'warning' },
-  INSPECTION: { label: '检查中', theme: 'warning' },
-  MAINTENANCE: { label: '维修中', theme: 'danger' },
-  RETIRED: { label: '已退役', theme: 'default' },
-  RENTED: { label: '已租出', theme: 'warning' }
+export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'warning' | 'danger' | 'default'; tone: Tone }> = {
+  ON_SHELF: { label: '在架', theme: 'success', tone: 'green' },
+  ON_TABLE: { label: '在桌', theme: 'default', tone: 'blue' },
+  TO_RESHELVE: { label: '待归位', theme: 'warning', tone: 'orange' },
+  INSPECTION: { label: '检查中', theme: 'warning', tone: 'orange' },
+  MAINTENANCE: { label: '维修中', theme: 'danger', tone: 'red' },
+  RETIRED: { label: '已退役', theme: 'default', tone: 'gray' },
+  RENTED: { label: '已租出', theme: 'warning', tone: 'violet' }
 }
 
 /** 与后端状态机一致（最终以后端校验为准）；退役需要填原因 */

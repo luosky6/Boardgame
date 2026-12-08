@@ -16,6 +16,7 @@ import {
   Textarea,
   Typography
 } from 'tdesign-react'
+import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../components/Detail'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import './arrival.css'
@@ -174,7 +175,7 @@ export function Titles() {
         ]}
       />
       {edit && <TitleDialog form={edit} onClose={() => setEdit(undefined)} />}
-      <Drawer visible={!!openId} size='720px' header='作品详情' footer={false} onClose={() => setOpenId(undefined)}>
+      <Drawer className='detail-drawer' visible={!!openId} size='720px' header='作品详情' footer={false} onClose={() => setOpenId(undefined)}>
         {openId && <TitlePanel id={openId} onEdit={(t) => setEdit(fromDetail(t))} onOpen={setOpenId} />}
       </Drawer>
     </Space>
@@ -389,97 +390,142 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
     '已删除'
   )
   if (!t) return null
+  const arrival = t.arrival_status ?? 'ARRIVED'
+  const arrivalText =
+    arrival === 'ARRIVED'
+      ? t.arrived_on
+        ? `${t.arrived_on} 到店`
+        : '已到店'
+      : `${ARRIVAL[arrival]}${t.ship_on ? ` · 预计 ${t.ship_precision === 'MONTH' ? t.ship_on.slice(0, 7) : t.ship_on} 发货` : ''}`
   return (
-    <Space direction='vertical' style={{ width: '100%' }}>
-      <Space align='center'>
-        <Typography.Title level='h5'>
-          {t.code} {t.name}
-        </Typography.Title>
-        <Button size='small' onClick={() => onEdit(t)}>
-          编辑
-        </Button>
-      </Space>
-      {t.cover_url && <img src={t.cover_url} alt='封面' style={{ maxWidth: 240, maxHeight: 240, objectFit: 'contain' }} />}
-      {t.aliases.length > 0 && <Typography.Text theme='secondary'>别名：{t.aliases.join(' / ')}</Typography.Text>}
-      <Typography.Text theme='secondary'>
-        {ARRIVAL[t.arrival_status ?? 'ARRIVED']}
-        {t.arrival_status === 'ARRIVED' && t.arrived_on ? `（${t.arrived_on} 到店）` : ''}
-        {t.ship_on ? `（预计 ${t.ship_precision === 'MONTH' ? t.ship_on.slice(0, 7) : t.ship_on} 发货）` : ''} · {players(t)} 人 · {t.duration_min}{' '}
-        分钟 · 难度 {t.difficulty} · 在架 {t.available_count} 盒
-        {t.rating?.count ? ` · 评分 ${t.rating.avg ?? '人数不足'}（${t.rating.count} 人）` : ''}
-        {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
-        {t.staff_tags.length ? ` · 标签：${t.staff_tags.join('、')}` : ''}
-      </Typography.Text>
-      {t.rules_summary && <Typography.Paragraph ellipsis={{ row: 4, expandable: true }}>{t.rules_summary}</Typography.Paragraph>}
-      {t.base && (
-        <Typography.Text>
-          基础作品：<Button variant='text' onClick={() => onOpen(t.base!.id)}>{`${t.base.code} ${t.base.name}`}</Button>
-        </Typography.Text>
-      )}
-      {t.expansions.length > 0 && (
-        <Space size={4} breakLine>
-          扩展：
-          {t.expansions.map((e) => (
-            <Button key={e.id} variant='text' onClick={() => onOpen(e.id)}>{`${e.code} ${e.name}`}</Button>
-          ))}
-        </Space>
-      )}
-
-      <Space align='center'>
-        <Typography.Title level='h6'>版本</Typography.Title>
-        <Button size='small' onClick={() => setEd({ name: '', language: '中文', publisher: '', code: '' })}>
-          新增版本
-        </Button>
-      </Space>
-      <Table
-        rowKey='id'
-        size='small'
-        data={t.editions}
-        columns={[
-          { colKey: 'code', title: '编号' },
-          { colKey: 'name', title: '名称' },
-          { colKey: 'language', title: '语言' },
-          { colKey: 'publisher', title: '出版社' },
-          {
-            colKey: 'op',
-            title: '操作',
-            cell: ({ row }: { row: Schemas['EditionOut'] }) => (
-              <Button variant='text' onClick={() => setEd({ ...row, publisher: row.publisher ?? '', code: row.code })}>
-                编辑
-              </Button>
-            )
-          }
+    <Detail>
+      <DetailHead
+        cover={t.cover_url ?? null}
+        coverText={t.name.slice(0, 1)}
+        code={t.code}
+        title={t.name}
+        status={<Pill tone={arrival === 'ARRIVED' ? 'green' : arrival === 'IN_TRANSIT' ? 'blue' : 'orange'}>{ARRIVAL[arrival]}</Pill>}
+        sub={arrivalText}
+        actions={
+          <Button variant='outline' onClick={() => onEdit(t)}>
+            编辑
+          </Button>
+        }
+        stats={[
+          { label: '人数', value: `${players(t)} 人` },
+          { label: '时长', value: `${t.duration_min} 分钟` },
+          { label: '难度', value: t.difficulty },
+          { label: '在架', value: `${t.available_count} 盒` },
+          { label: '评分', value: t.rating?.count ? (t.rating.avg ?? '人数不足') : '—' }
         ]}
       />
 
-      <Space align='center'>
-        <Typography.Title level='h6'>版本关系</Typography.Title>
-        <Button size='small' disabled={!t.editions.length} onClick={() => setRel({ kind: 'REQUIRES', from: t.editions[0]?.id })}>
-          新增关系
-        </Button>
-      </Space>
-      <Table
-        rowKey='id'
-        size='small'
-        data={t.relations}
-        empty='暂无'
-        columns={[
-          { colKey: 'from_code', title: '版本' },
-          { colKey: 'kind', title: '关系', cell: ({ row }: { row: Schemas['RelationOut'] }) => RELATION[row.kind] },
-          { colKey: 'to_code', title: '对方版本' },
-          {
-            colKey: 'op',
-            title: '操作',
-            cell: ({ row }: { row: Schemas['RelationOut'] }) => (
-              <Popconfirm content='删除这条关系？' onConfirm={() => delRel.mutate(row.id)}>
-                <Button variant='text' theme='danger'>
-                  删除
+      <Section title='基本信息'>
+        <InfoGrid
+          items={[
+            ['别名', t.aliases.join(' / ')],
+            ['机制', t.mechanics.join('、')],
+            ['店内标签', t.staff_tags.join('、')],
+            ['评分人数', t.rating?.count ? `${t.rating.count} 人` : ''],
+            [
+              '基础作品',
+              t.base && (
+                <Button variant='text' onClick={() => onOpen(t.base!.id)}>
+                  {`${t.base.code} ${t.base.name}`}
                 </Button>
-              </Popconfirm>
-            )
-          }
-        ]}
-      />
+              )
+            ],
+            [
+              '扩展',
+              t.expansions.length > 0 && (
+                <span className='detail-toolbar'>
+                  {t.expansions.map((e) => (
+                    <Button key={e.id} variant='text' onClick={() => onOpen(e.id)}>{`${e.code} ${e.name}`}</Button>
+                  ))}
+                </span>
+              )
+            ]
+          ]}
+        />
+        {t.rules_summary && (
+          <Typography.Paragraph className='detail-rules' style={{ margin: '12px 0 0' }} ellipsis={{ row: 4, expandable: true }}>
+            {t.rules_summary}
+          </Typography.Paragraph>
+        )}
+      </Section>
+
+      <Section
+        title={`版本 · ${t.editions.length}`}
+        flush={t.editions.length > 0}
+        extra={
+          <Button variant='text' onClick={() => setEd({ name: '', language: '中文', publisher: '', code: '' })}>
+            ＋ 新增版本
+          </Button>
+        }
+      >
+        {t.editions.length === 0 ? (
+          <Empty>还没有版本；先新增一个版本，才能入库</Empty>
+        ) : (
+          <Table
+            rowKey='id'
+            size='small'
+            data={t.editions}
+            columns={[
+              { colKey: 'code', title: '编号' },
+              { colKey: 'name', title: '名称' },
+              { colKey: 'language', title: '语言' },
+              { colKey: 'publisher', title: '出版社', cell: ({ row }: { row: Schemas['EditionOut'] }) => row.publisher || '—' },
+              {
+                colKey: 'op',
+                title: '',
+                align: 'right',
+                cell: ({ row }: { row: Schemas['EditionOut'] }) => (
+                  <Button variant='text' onClick={() => setEd({ ...row, publisher: row.publisher ?? '', code: row.code })}>
+                    编辑
+                  </Button>
+                )
+              }
+            ]}
+          />
+        )}
+      </Section>
+
+      <Section
+        title='版本关系'
+        flush={t.relations.length > 0}
+        extra={
+          <Button variant='text' disabled={!t.editions.length} onClick={() => setRel({ kind: 'REQUIRES', from: t.editions[0]?.id })}>
+            ＋ 新增关系
+          </Button>
+        }
+      >
+        {t.relations.length === 0 ? (
+          <Empty>没有依赖或兼容关系</Empty>
+        ) : (
+          <Table
+            rowKey='id'
+            size='small'
+            data={t.relations}
+            columns={[
+              { colKey: 'from_code', title: '版本' },
+              { colKey: 'kind', title: '关系', cell: ({ row }: { row: Schemas['RelationOut'] }) => RELATION[row.kind] },
+              { colKey: 'to_code', title: '对方版本' },
+              {
+                colKey: 'op',
+                title: '',
+                align: 'right',
+                cell: ({ row }: { row: Schemas['RelationOut'] }) => (
+                  <Popconfirm content='删除这条关系？' onConfirm={() => delRel.mutate(row.id)}>
+                    <Button variant='text' theme='danger'>
+                      删除
+                    </Button>
+                  </Popconfirm>
+                )
+              }
+            ]}
+          />
+        )}
+      </Section>
 
       <Dialog
         visible={!!ed}
@@ -531,6 +577,6 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
           </Space>
         )}
       </Dialog>
-    </Space>
+    </Detail>
   )
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Button, Dialog, Input, InputNumber, Select, Space, Table, Typography } from 'tdesign-react'
+import { Button, Dialog, Input, InputNumber, Select, Space, Table } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { yuan, yuanToFen } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
+import { Empty, Pill, Section } from '../../components/Detail'
 import type { CopyDetail } from './shared'
 
 type Maint = Schemas['MaintenanceOut']
@@ -34,16 +35,28 @@ export function ManifestSection({ copy }: { copy: CopyDetail }) {
   )
   const rows = copy.manifest?.items ?? []
   return (
-    <>
-      <Space align='center'>
-        <Typography.Title level='h6'>配件清单</Typography.Title>
-        {can('gam.catalog.manage') && copy.status !== 'RETIRED' && (
-          <Button size='small' variant='text' onClick={() => setItems(rows.length ? rows.map((r) => ({ ...r })) : [{ name: '', qty: 1 }])}>
-            编辑
+    <Section
+      title={`配件清单${rows.length ? ` · ${rows.length} 项` : ''}`}
+      extra={
+        can('gam.catalog.manage') &&
+        copy.status !== 'RETIRED' && (
+          <Button variant='text' onClick={() => setItems(rows.length ? rows.map((r) => ({ ...r })) : [{ name: '', qty: 1 }])}>
+            {rows.length ? '编辑' : '＋ 录入'}
           </Button>
-        )}
-      </Space>
-      <Typography.Text theme={rows.length ? undefined : 'secondary'}>{rows.length ? rows.map((r) => `${r.name} ×${r.qty}`).join('、') : '还没有录入'}</Typography.Text>
+        )
+      }
+    >
+      {rows.length ? (
+        <div className='detail-toolbar'>
+          {rows.map((r, i) => (
+            <Pill key={i}>
+              {r.name} ×{r.qty}
+            </Pill>
+          ))}
+        </div>
+      ) : (
+        <Empty>还没有录入；录入后，归还时可以按清单清点配件</Empty>
+      )}
       <Dialog
         visible={!!items}
         header='编辑配件清单'
@@ -69,7 +82,7 @@ export function ManifestSection({ copy }: { copy: CopyDetail }) {
           </Space>
         )}
       </Dialog>
-    </>
+    </Section>
   )
 }
 
@@ -96,26 +109,30 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
   )
   const editable = can('gam.copy.status')
   return (
-    <>
-      <Space align='center'>
-        <Typography.Title level='h6'>维修记录</Typography.Title>
-        {editable && copy.status !== 'RETIRED' && (
-          <Button size='small' variant='text' onClick={() => setForm({ kind: 'PARTS', description: '', cost: '' })}>
-            新增
+    <Section
+      title='维修记录'
+      flush={(copy.maintenance ?? []).length > 0}
+      extra={
+        editable &&
+        copy.status !== 'RETIRED' && (
+          <Button variant='text' onClick={() => setForm({ kind: 'PARTS', description: '', cost: '' })}>
+            ＋ 新增
           </Button>
-        )}
-      </Space>
+        )
+      }
+    >
+      {(copy.maintenance ?? []).length === 0 && <Empty>没有维修记录</Empty>}
+      {(copy.maintenance ?? []).length > 0 && (
       <Table
         rowKey='id'
         size='small'
         data={copy.maintenance ?? []}
-        empty='暂无'
         columns={[
           { colKey: 'kind', title: '类型', width: 80, cell: ({ row }: { row: Maint }) => MAINT_KIND[row.kind] },
-          { colKey: 'description', title: '说明' },
+          { colKey: 'description', title: '说明', ellipsis: true },
           { colKey: 'cost_fen', title: '费用', width: 90, cell: ({ row }: { row: Maint }) => (row.cost_fen != null ? yuan(row.cost_fen) : '—') },
-          { colKey: 'opened_at', title: '开始', width: 160, cell: ({ row }: { row: Maint }) => fmtTime(row.opened_at) },
-          { colKey: 'closed_at', title: '结束', width: 160, cell: ({ row }: { row: Maint }) => (row.closed_at ? fmtTime(row.closed_at) : '进行中') },
+          { colKey: 'opened_at', title: '开始', cell: ({ row }: { row: Maint }) => fmtTime(row.opened_at) },
+          { colKey: 'closed_at', title: '结束', cell: ({ row }: { row: Maint }) => (row.closed_at ? fmtTime(row.closed_at) : '进行中') },
           {
             colKey: 'op',
             title: '操作',
@@ -136,6 +153,7 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
           }
         ]}
       />
+      )}
       <Dialog
         visible={!!form}
         header={form?.id ? '编辑维修记录' : '新增维修记录'}
@@ -158,21 +176,23 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
           </Space>
         )}
       </Dialog>
-    </>
+    </Section>
   )
 }
 
 /** 在桌记录（最近 20 条） */
 export function PlacementHistory({ copy }: { copy: CopyDetail }) {
   type P = Schemas['PlacementOut']
+  const rows = copy.placements ?? []
   return (
-    <>
-      <Typography.Title level='h6'>在桌记录</Typography.Title>
+    <Section title='在桌记录' flush={rows.length > 0}>
+      {rows.length === 0 ? (
+        <Empty>还没有在桌记录</Empty>
+      ) : (
       <Table
         rowKey='id'
         size='small'
-        data={copy.placements ?? []}
-        empty='暂无'
+        data={rows}
         columns={[
           { colKey: 'table_code', title: '桌', width: 80 },
           { colKey: 'placed_by_type', title: '登记', width: 80, cell: ({ row }: { row: P }) => ({ USER: '顾客', STAFF: '店员', RFID: 'RFID' })[row.placed_by_type] },
@@ -180,6 +200,7 @@ export function PlacementHistory({ copy }: { copy: CopyDetail }) {
           { colKey: 'ended_at', title: '结束', cell: ({ row }: { row: P }) => (row.ended_at ? `${fmtTime(row.ended_at)} · ${END_REASON[row.end_reason ?? ''] ?? row.end_reason}` : '当前') }
         ]}
       />
-    </>
+      )}
+    </Section>
   )
 }
