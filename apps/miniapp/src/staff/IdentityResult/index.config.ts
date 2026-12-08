@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '识别顾客', navigationStyle: 'default' })
+export default definePageConfig({ navigationBarTitleText: '扫码结果', navigationStyle: 'default' })

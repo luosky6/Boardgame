@@ -1,15 +1,14 @@
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
-import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
 import { clockText } from '@/services/timer'
+import { dayOf } from '@/services/reserveTime'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 /**
  * S-11 每日检查（S8b spec §3）：今天的开店、日常、闭店清单，逐项勾选、可写备注。
@@ -50,13 +49,12 @@ export default function S11Checklist() {
   }
 
   const cur = lists.find((l) => l.template_id === pick) ?? lists[0]
-  const today = new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric' })
+  const [, mm, dd] = dayOf(Date.now()).split('-').map(Number)
+  const today = `${mm} 月 ${dd} 日`
   return (
     <View className='page'>
-      <MessageBell />
-      <View className='head' style={{ marginBottom: '12px' }}>
-        <Text className='muted'>{today}</Text>
-      </View>
+      {/* 定稿 S-11：日期在页头右侧 */}
+      <Text className='nav-aside'>{today}</Text>
       {loaded && lists.length === 0 && (
         <View className='card center muted'>
           <Text>还没有检查清单，请店长在后台「模板」里添加</Text>
@@ -138,9 +136,6 @@ export default function S11Checklist() {
           <View className='note'>每项第一次勾选时记录当时的条目文字；当天店长改模板不影响已开始的清单。</View>
         </>
       )}
-      <Text className='btn btn--ghost' style={{ marginTop: '12px' }} onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
     </View>
   )
 }

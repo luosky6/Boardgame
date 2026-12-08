@@ -12,7 +12,6 @@ import { placement, type Placement } from '@/services/games'
 import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 const POLL_MS = 10000
 
@@ -152,7 +151,6 @@ if (!data) return <View className='page muted'>加载中…</View>
   const allOn = active.length > 0 && selected.length === active.length
   return (
     <View className='page'>
-      <MessageBell />
       {/* 定稿 S-03：顶栏标题就是桌号（见下方 setTitle），这里一行说明 + 右侧状态胶囊 */}
       <View className='head s03-head'>
         {released ? (
@@ -292,9 +290,6 @@ if (!data) return <View className='page muted'>加载中…</View>
             ))}
         </View>
       </View>
-      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
-        返回桌况
-      </Text>
     </View>
   )
 }

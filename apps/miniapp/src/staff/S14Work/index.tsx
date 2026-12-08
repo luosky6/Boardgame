@@ -1,14 +1,12 @@
 import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
-import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 const SHANGHAI_MS = 8 * 3600 * 1000
 
@@ -37,31 +35,40 @@ export default function S14Work() {
   const row = rep?.rows[0]
   return (
     <View className='page'>
-      <MessageBell />
       <View className='seg seg--dark'>
-        {[7, 30].map((n) => (
+        {[1, 7, 30].map((n) => (
           <Text key={n} className={`seg__item ${days === n ? 'seg__item--active' : ''}`} onClick={() => load(n)}>
-            近 {n} 天
+            {n === 1 ? '今天' : `近 ${n} 天`}
           </Text>
         ))}
       </View>
       <View className='stats stats--2' style={{ marginBottom: '12px' }}>
         <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
           <Text className='stats__k'>完成工单</Text>
-          <Text className='stats__v'>{row?.tickets_done ?? 0} 个</Text>
+          <Text className='stats__v'>
+            {row?.tickets_done ?? 0}
+            <Text className='stats__u'>个</Text>
+          </Text>
         </View>
         <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
           <Text className='stats__k'>平均处理</Text>
-          <Text className='stats__v'>{row?.avg_handle_minutes != null ? `${row.avg_handle_minutes} 分钟` : '—'}</Text>
+          <Text className='stats__v'>
+            {row?.avg_handle_minutes ?? '—'}
+            {row?.avg_handle_minutes != null && <Text className='stats__u'>分钟</Text>}
+          </Text>
         </View>
         <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
           <Text className='stats__k'>检查清单勾选</Text>
-          <Text className='stats__v'>{row?.checklist_items ?? 0} 项</Text>
+          <Text className='stats__v'>
+            {row?.checklist_items ?? 0}
+            <Text className='stats__u'>项</Text>
+          </Text>
         </View>
         <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
           <Text className='stats__k'>交班 / 接班</Text>
           <Text className='stats__v'>
-            {row?.handovers_given ?? 0} / {row?.handovers_taken ?? 0} 次
+            {row?.handovers_given ?? 0} / {row?.handovers_taken ?? 0}
+            <Text className='stats__u'>次</Text>
           </Text>
         </View>
       </View>
@@ -95,9 +102,6 @@ export default function S14Work() {
       <View className='note'>
         {session?.staff?.display_name ?? '我'} · 教学不收费，只记工作量；工作记录来自工单和检查清单，不做手工工时。
       </View>
-      <Text className='btn btn--ghost' style={{ marginTop: '12px' }} onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
     </View>
   )
 }

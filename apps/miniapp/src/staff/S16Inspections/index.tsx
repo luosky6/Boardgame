@@ -8,7 +8,6 @@ import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { INSPECT_REASON, INSPECT_RESULT, inspections, type Inspection, type InspectionResult } from '@/services/inspections'
-import MessageBell from '@/components/MessageBell'
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const RESULTS: InspectionResult[] = ['OK', 'MISSING', 'DAMAGED']
@@ -92,7 +91,6 @@ export default function S16Inspections() {
     const editing = cur.status === 'OPEN' && allowed
     return (
       <View className={`page ${editing ? 'page--with-bar' : ''}`}>
-        <MessageBell />
         <View className='card bell-clear' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <Text className='cover cover--lg'>{cur.title_name.slice(0, 1)}</Text>
           <View className='list__main'>
@@ -189,7 +187,6 @@ export default function S16Inspections() {
 
   return (
     <View className='page'>
-      <MessageBell />
       <View className='seg seg--dark'>
         {(['OPEN', 'DONE'] as View_[]).map((v) => (
           <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>

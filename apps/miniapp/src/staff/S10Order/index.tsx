@@ -7,9 +7,9 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
+import { isoToLocal } from '@/services/reserveTime'
 import { shop, type Charge, type ProductOrderResult } from '@/services/shop'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 /**
  * 店员代点单（S-03 / 桌况玩家操作进入，S5c spec §4.2）：这位玩家还没结账的点单（可取消，填原因）+ 点单。
@@ -31,6 +31,10 @@ export default function S10Order() {
       .seatCharges(seatId)
       .then(setCharges)
       .catch((e) => toast(errorText(e)))
+  // 定稿 S-10 代点单：顶栏标题带上玩家称呼
+  useEffect(() => {
+    if (label) void nav.setTitle(`代点单 · ${label}`)
+  }, [label])
   useEffect(() => {
     if (session && seatId) load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,8 +69,6 @@ export default function S10Order() {
 
   return (
     <View className='page page--with-bar'>
-      <MessageBell />
-      <Text className='page__title'>代点单 · {label}</Text>
       <View className='list'>
         <View className='list__head'>
           <Text>还没结账的点单</Text>
@@ -82,6 +84,7 @@ export default function S10Order() {
               <Text>
                 {c.name} × {c.qty}
               </Text>
+              <Text className='muted'>{isoToLocal(c.created_at).time} · 已记到结账</Text>
             </View>
             <Text className='list__title'>{yuan(c.unit_price_fen * c.qty)}</Text>
             {can('txn.payment.offline') && cancelling !== c.id && (

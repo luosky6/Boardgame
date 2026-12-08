@@ -9,7 +9,6 @@ import { slotText } from '@/services/reserveTime'
 import { rsv, type Party, type Reservation } from '@/services/rsv'
 import { ses } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 const MAX = 30
 
@@ -85,7 +84,6 @@ export default function S02Register() {
 
   return (
     <View className='page page--with-bar'>
-      <MessageBell />
       <View className='head'>
         <Text className='page__title'>入桌登记 · {code}</Text>
         <Text className='tag tag--success'>空闲</Text>

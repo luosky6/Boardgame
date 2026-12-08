@@ -1,5 +1,5 @@
 import type { components } from '@boardgame/api-client'
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
@@ -7,7 +7,6 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 type UserBrief = components['schemas']['UserBrief']
 
@@ -28,27 +27,33 @@ export default function IdentityResult() {
   }, [session, text])
 
   return (
-    <View className='page'>
-      <MessageBell />
-      <View className='card bell-clear'>
-        {error && <Text className='error'>{error}</Text>}
-        {user && (
-          <View>
-            <View className='page__title'>
-              <Text>{user.nickname || user.code}</Text>
-            </View>
-            <View className='row'>
-              <Text>用户编号</Text>
+    <View className='page page--with-bar'>
+      {error && <View className='card error'>{error}</View>}
+      {user && (
+        <>
+          {/* 定稿「扫码结果」：头像圆 + 名字，下面一张信息卡 */}
+          <View className='id-hero'>
+            <Text className='id-hero__avatar'>{(user.nickname || user.code).slice(0, 1)}</Text>
+            <Text className='id-hero__name'>{user.nickname || user.code}</Text>
+          </View>
+          <View className='list'>
+            <View className='kv'>
+              <Text className='kv__k'>用户编号</Text>
               <Text>{user.code}</Text>
             </View>
-            <View className='row'>
-              <Text>手机号</Text>
+            <View className='kv'>
+              <Text className='kv__k'>手机号</Text>
               <Text>{user.phone_masked ?? '未授权'}</Text>
             </View>
           </View>
-        )}
+        </>
+      )}
+      <View className='note note--brand'>扫码只识别身份，不触发任何操作。需要入桌绑定、扣储值或租出时，到对应页面再扫。</View>
+      <View className='bottom-bar'>
+        <Text className='btn btn--ghost' style={{ flex: 1 }} onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
+          返回
+        </Text>
       </View>
-      <Button onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>返回</Button>
     </View>
   )
 }

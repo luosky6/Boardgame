@@ -2,11 +2,11 @@ import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
+import Icon from '@/components/Icon'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 type Status = 'loading' | 'ready' | 'done' | 'error'
 
@@ -53,28 +53,28 @@ export default function AdminLoginConfirm() {
   }
 
   return (
-    <View className='page'>
-      <MessageBell />
-      <View className='card center bell-clear'>
-        {status === 'loading' && <Text>正在读取登录请求…</Text>}
+    <View className='page page--with-bar'>
+      {/* 定稿「后台登录」：电脑图标 + 大标题 + 以谁的身份登录，下方提醒，按钮在底部 */}
+      <View className='al-hero'>
+        <View className='al-hero__icon'>
+          <Icon name='monitor' size={56} />
+        </View>
+        {status === 'loading' && <Text className='muted'>正在读取登录请求…</Text>}
         {status === 'ready' && (
-          <View>
-            <View className='card__title'>
-              <Text>确认登录店长后台？</Text>
-            </View>
-            <View className='muted'>
-              <Text>
-                将以 {session?.staff?.display_name}（{session?.staff?.role_name}）的身份登录。不是你本人在电脑前操作，请点拒绝。
-              </Text>
-            </View>
-          </View>
+          <>
+            <Text className='al-hero__title'>在电脑上登录店长后台？</Text>
+            <Text className='muted'>
+              以 <Text className='al-hero__who'>{session?.staff?.role_name} · {session?.staff?.display_name}</Text> 的身份登录
+            </Text>
+          </>
         )}
-        {(status === 'done' || status === 'error') && (
-          <Text className={status === 'error' ? 'error' : ''}>{message}</Text>
-        )}
+        {(status === 'done' || status === 'error') && <Text className={status === 'error' ? 'error' : ''}>{message}</Text>}
       </View>
-      <View className='actions'>
-        {status === 'ready' && (
+      {status === 'ready' && (
+        <View className='note note--warn'>扫码只通知后台“已扫码”。必须点“确认登录”后台才会登录；点“拒绝”这个二维码作废。不是你本人在操作请拒绝。</View>
+      )}
+      <View className='bottom-bar al-bar'>
+        {status === 'ready' ? (
           <>
             <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={() => decide(true)}>
               确认登录
@@ -83,8 +83,9 @@ export default function AdminLoginConfirm() {
               拒绝
             </Button>
           </>
+        ) : (
+          <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
         )}
-        {status !== 'ready' && <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>}
       </View>
     </View>
   )

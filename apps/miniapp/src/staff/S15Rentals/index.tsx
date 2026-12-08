@@ -3,13 +3,13 @@ import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, scan, toast } from '@/adapters'
 import { useSession } from '@/hooks/useSession'
+import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import type { CopyDetail } from '@/services/games'
 import { yuan, yuanToFen } from '@/services/money'
 import { CONDITION, depositText, isOpen, RENTAL_STATUS, rentals, type Condition, type Rental, type RentalQuote, type RentalSettings } from '@/services/rentals'
-import MessageBell from '@/components/MessageBell'
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 
@@ -78,10 +78,16 @@ export default function S15Rentals() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, view])
 
-  const openRental = async (r: Rental) => {
-    setPanel(undefined)
+  // then：列表卡片上的「归还验收 / 延期 / 取消」直接打开详情里对应的面板
+  const openRental = async (r: Rental, then?: Panel) => {
+    setPanel(then)
+    setText('')
+    setMoney('')
+    setCond('OK')
+    setQuote(undefined)
     try {
       setCur(await rentals.get(r.id))
+      if (then === 'return') setQuote(await rentals.quote(r.id))
     } catch (e) {
       toast(errorText(e))
     }
@@ -172,7 +178,6 @@ export default function S15Rentals() {
 
   return (
     <View className='page'>
-      <MessageBell />
 
       {copy && copy.status === 'ON_SHELF' && can('gam.rental') && (
         <View className='card'>
@@ -326,41 +331,66 @@ export default function S15Rentals() {
         </View>
       )}
 
+      {/* 定稿 S-15：页头右侧「扫码租出」（扫盒子码到库存详情再租出） */}
+      <Text className='nav-aside nav-aside--btn' onClick={() => scanAndOpen(true)}>
+        扫码租出
+      </Text>
       <View className='seg seg--dark'>
         <Text className={`seg__item ${view === 'open' ? 'seg__item--active' : ''}`} onClick={() => setView('open')}>
           未结束{view === 'open' && list?.length ? ` ${list.length}` : ''}
         </Text>
         <Text className={`seg__item ${view === 'recent' ? 'seg__item--active' : ''}`} onClick={() => setView('recent')}>
-          最近结束
+          最近归还
         </Text>
       </View>
-      <View className='list'>
-        {list?.length === 0 && (
-          <View className='list__row'>
-            <Text className='muted'>{view === 'open' ? '没有未结束的租借' : '最近 30 天没有结束的租借'}</Text>
-          </View>
-        )}
-        {list?.map((r) => (
-          <View key={r.id} className='list__row' onClick={() => openRental(r)}>
+      {list?.length === 0 && (
+        <View className='card muted'>{view === 'open' ? '没有未结束的租借' : '最近 30 天没有结束的租借'}</View>
+      )}
+      {list?.map((r) => (
+        <View key={r.id} className='card s15-card'>
+          <View className='s15-card__head' onClick={() => openRental(r)}>
             <Text className='cover'>{r.title_name.slice(0, 1)}</Text>
             <View className='list__main'>
               <Text className='list__title'>
                 {r.title_name} <Text className='muted'>{r.copy_code}</Text>
               </Text>
               <Text className='muted'>
-                {r.user_code ?? ''} · {isOpen(r) ? `到期 ${fmt(r.due_at)}` : fmt(r.status_at)}
+                {r.user_nickname ? `${r.user_nickname.slice(0, 1)}*` : (r.user_code ?? '')} ·{' '}
+                {isOpen(r) ? `到期 ${r.due_at ? fmt(r.due_at) : '—'}` : fmt(r.status_at)}
               </Text>
             </View>
             <Text className={`tag ${overdue(r) ? 'tag--danger' : r.status === 'PENDING' ? 'tag--warning' : isOpen(r) ? 'tag--brand' : ''}`}>
               {overdue(r) && r.status !== 'OVERDUE' ? '逾期' : RENTAL_STATUS[r.status]}
             </Text>
           </View>
-        ))}
-      </View>
+          <View className='s15-card__foot'>
+            <Text className='muted'>{r.deposit_fen ? `押金${depositText(r)}` : depositText(r)}{isOpen(r) ? ' · 租金按天由系统计算' : ''}</Text>
+            {r.status === 'PENDING' && (
+              <View className='row s15-card__ops'>
+                <Text className='btn btn--ghost btn--small' onClick={() => openRental(r, 'cancel')}>
+                  取消
+                </Text>
+                {r.deposit_order_id && (
+                  <Text className='btn btn--primary btn--small' onClick={() => nav.to(`${ROUTES.staff.S07Checkout}?order=${r.deposit_order_id}`)}>
+                    收押金
+                  </Text>
+                )}
+              </View>
+            )}
+            {(r.status === 'ACTIVE' || r.status === 'OVERDUE') && (
+              <View className='row s15-card__ops'>
+                <Text className='btn btn--ghost btn--small' onClick={() => openRental(r, 'extend')}>
+                  延期
+                </Text>
+                <Text className={`btn btn--small ${overdue(r) ? 'btn--primary' : 'btn--ghost'}`} onClick={() => openRental(r, 'return')}>
+                  归还验收
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      ))}
       <View className='note'>归还验收按配件清单清点；缺件或损坏要写说明，可填赔偿。押金原路全额退回，有费用时生成待付订单。丢失：押金没收，这盒退役。</View>
-      <Text className='btn btn--ghost' style={{ marginTop: '12px' }} onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
     </View>
   )
 }

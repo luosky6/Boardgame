@@ -10,7 +10,6 @@ import { errorText } from '@/services/api'
 import { UNMET_TEXT, ops, type Registration, type RegistrationIn } from '@/services/ops'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
 const KIND_TEXT: Record<Kind, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', CHURN: '流失原因', OTHER: '其他' }
@@ -84,51 +83,54 @@ export default function S13Register() {
 
   return (
     <View className='page'>
-      <MessageBell />
-      <View className='seg seg--dark'>
+      {/* 定稿 S-13：四种登记是 2×2 的大按钮，选中深色 */}
+      <View className='kind-grid'>
         {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
-          <Text key={k} className={`seg__item ${kind === k ? 'seg__item--active' : ''}`} onClick={() => setKind(k)}>
+          <Text key={k} className={`kind-grid__item ${kind === k ? 'kind-grid__item--on' : ''}`} onClick={() => setKind(k)}>
             {KIND_TEXT[k]}
           </Text>
         ))}
       </View>
-      <View className='list'>
-        {kind === 'TABLE_FULL' && (
-          <View className='list__row'>
-            <Text className='list__main list__title'>几位客人</Text>
-            <View className='stepper'>
-              <Text className='stepper__btn' onClick={() => setSize(Math.max(1, size - 1))}>
-                −
-              </Text>
-              <Text className='stepper__value'>{size}</Text>
-              <Text className='stepper__btn stepper__btn--plus' onClick={() => setSize(Math.min(SIZES.length, size + 1))}>
-                +
-              </Text>
-            </View>
-          </View>
-        )}
-        {kind === 'GAME_UNAVAILABLE' && (
-          <View className='list__row'>
-            <View className='list__main'>
-              <TitlePicker value={title} onChange={setTitle} placeholder='搜想玩的作品' />
-            </View>
-          </View>
-        )}
-        {kind === 'CHURN' && (
-          <View className='list__row'>
-            <View className='chips' style={{ marginTop: 0 }}>
-              {reasons.map((r) => (
-                <Text key={r} className={`chip ${reason === r ? 'chip--on' : ''}`} onClick={() => setReason(r)}>
-                  {r}
+      {kind !== 'OTHER' && (
+        <View className='list'>
+          {kind === 'TABLE_FULL' && (
+            <View className='list__row'>
+              <Text className='list__main list__title'>几位客人</Text>
+              <View className='stepper'>
+                <Text className='stepper__btn' onClick={() => setSize(Math.max(1, size - 1))}>
+                  −
                 </Text>
-              ))}
+                <Text className='stepper__value'>{size}</Text>
+                <Text className='stepper__btn stepper__btn--plus' onClick={() => setSize(Math.min(SIZES.length, size + 1))}>
+                  +
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
-        <View className='list__row'>
+          )}
+          {kind === 'GAME_UNAVAILABLE' && (
+            <View className='list__row'>
+              <View className='list__main'>
+                <TitlePicker value={title} onChange={setTitle} placeholder='搜想玩的作品' />
+              </View>
+            </View>
+          )}
+          {kind === 'CHURN' && (
+            <View className='list__row'>
+              <View className='chips' style={{ marginTop: 0 }}>
+                {reasons.map((r) => (
+                  <Text key={r} className={`chip ${reason === r ? 'chip--on' : ''}`} onClick={() => setReason(r)}>
+                    {r}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+      <View className='card s13-note'>
+        <View>
           <Input
-            className='field'
-            style={{ flex: 1, margin: 0 }}
+            className='s13-note__input'
             placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
             maxlength={100}
             value={note}
@@ -172,9 +174,6 @@ export default function S13Register() {
           </View>
         ))}
       </View>
-      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
     </View>
   )
 }

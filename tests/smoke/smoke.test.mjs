@@ -917,7 +917,7 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   let n = before.length + 1
   while (before.includes(`${n}F`)) n++
   const added = `${n}F`
-  await admin.page.getByText('加一层').click(TIMEOUT)
+  await admin.page.getByText('新增楼层').click(TIMEOUT)
   await admin.page.getByPlaceholder(`${added} 的名称`).fill('冒烟层')
   await admin.page.getByText('保存地图').click(TIMEOUT)
   await admin.page.getByText('地图已保存').first().waitFor(TIMEOUT)

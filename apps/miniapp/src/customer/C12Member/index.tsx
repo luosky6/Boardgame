@@ -144,7 +144,6 @@ export default function C12Member() {
               : '未核验。到店出示学生证，店员核验后即可购买学生卡。'}
         </Text>
       </View>
-      <Button onClick={() => nav.backOr(ROUTES.customer.C11Me)}>返回</Button>
     </View>
   )
 }

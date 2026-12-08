@@ -11,7 +11,6 @@ import { yuan } from '@/services/money'
 import { inspections } from '@/services/inspections'
 import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 const TAG_KIND = { NFC: 'NFC', QR: '二维码', UHF: 'UHF' } as const
 const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
@@ -156,7 +155,6 @@ export default function S06Copy() {
   }
   return (
     <View className='page'>
-      <MessageBell />
       {error && (
         <View className='card center'>
           <Text className='error'>{error}</Text>
@@ -348,9 +346,6 @@ export default function S06Copy() {
           </View>
         </View>
       )}
-      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S05Games)}>
-        返回
-      </Text>
     </View>
   )
 }

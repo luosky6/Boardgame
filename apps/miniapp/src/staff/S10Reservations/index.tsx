@@ -1,18 +1,16 @@
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { nav, toast } from '@/adapters'
+import { toast } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import ReservationForm, { type FormValues, type TableChoice } from '@/components/ReservationForm'
 import { useSession } from '@/hooks/useSession'
-import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { dayOf, minutesText, slotText } from '@/services/reserveTime'
+import { dayOf, isoToLocal, minutesText, slotText } from '@/services/reserveTime'
 import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 
 const DAYS = 15
 
@@ -57,7 +55,7 @@ export default function S10Reservations() {
       .catch(() => setTables([]))
   })
 
-  const days = Array.from({ length: DAYS }, (_, i) => dayOf(Date.now(), i - 1))
+  const days = Array.from({ length: DAYS }, (_, i) => dayOf(Date.now(), i))
   const pickDay = (d: string) => {
     setDay(d)
     load(d)
@@ -110,30 +108,31 @@ export default function S10Reservations() {
       '已修改'
     )
 
-  const who = (r: Reservation) => (r.user_id ? `${r.user_nickname || '顾客'}（${r.user_code}）` : '未关联顾客')
+  // 定稿 S-10：列表只露姓氏 + *，完整昵称和编号在修改表单里
+  const who = (r: Reservation) => (r.user_id ? `${(r.user_nickname || '顾客').slice(0, 1)}*` : '未关联顾客')
+  const pill = (r: Reservation) =>
+    r.status === 'CONFIRMED' && r.deposit_status === 'PAID' ? '已付押金' : RSV_STATUS[r.status]
 
   return (
     <View className='page'>
-      <MessageBell />
-      <Text className='page__title'>预约与拼团</Text>
       {creating && settings && (
         <ReservationForm settings={settings} staff tables={tables} busy={busy} submitText='确认代建' onSubmit={create} onCancel={() => setCreating(false)} />
       )}
       <View className='seg seg--dark'>
         <Text className={`seg__item ${tab === 'reserve' ? 'seg__item--active' : ''}`} onClick={() => setTab('reserve')}>
-          预约（{items.length}）
+          预约 {items.filter(ACTIVE).length}
         </Text>
         <Text className={`seg__item ${tab === 'party' ? 'seg__item--active' : ''}`} onClick={() => setTab('party')}>
-          拼团（{parties.length}）
+          拼团 {parties.filter(PARTY_ACTIVE).length}
         </Text>
       </View>
       <View className='days'>
         {days.map((d) => {
-          const today = d === dayOf(Date.now())
+          const rel = d === dayOf(Date.now()) ? '今天' : d === dayOf(Date.now(), 1) ? '明天' : ''
           const wd = '日一二三四五六'[new Date(`${d}T12:00:00+08:00`).getDay()]
           return (
             <View key={d} className={`days__item ${d === day ? 'days__item--on' : ''}`} onClick={() => pickDay(d)}>
-              <Text className='days__k'>{today ? '今天' : `周${wd}`}</Text>
+              <Text className='days__k'>{rel || `周${wd}`}</Text>
               <Text className='days__v'>{d.slice(5).replace('-', '/')}</Text>
             </View>
           )
@@ -194,10 +193,11 @@ export default function S10Reservations() {
               onCancel={() => setEditing(undefined)}
             />
           ) : (
-            <View key={r.id} className='card'>
+            <View key={r.id} className='card s10-rsv'>
               <View className='row'>
-                <Text className='list__title'>
-                  {slotText(r.start_at, r.end_at)} · {r.party_size} 人
+                <Text className='s10-rsv__title'>
+                  <Text className='s10-rsv__time'>{isoToLocal(r.start_at).time}</Text>
+                  {who(r)} · {r.party_size} 人
                 </Text>
                 <Text
                   className={`tag ${
@@ -208,28 +208,29 @@ export default function S10Reservations() {
                         : 'tag--success'
                   }`}
                 >
-                  {RSV_STATUS[r.status]}
+                  {pill(r)}
                 </Text>
               </View>
-              <Text className='muted'>
-                {who(r)} · {minutesText(r.minutes)}
-                {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
+              <View className='muted'>
+                {r.wish_titles.length > 0 ? `想玩 ${r.wish_titles.map((t) => t.name).join('、')}` : `${minutesText(r.minutes)}`}
                 {r.by_staff ? ' · 店员代建' : ''}
                 {r.deposit_fen ? ` · 押金 ${yuan(r.deposit_fen)}` : ''}
-              </Text>
-              {r.note && <Text className='muted'>备注：{r.note}</Text>}
-              {r.wish_titles.length > 0 && <Text className='muted'>想玩：{r.wish_titles.map((t) => t.name).join('、')}</Text>}
-              {r.cancel_reason && <Text className='muted'>取消原因：{r.cancel_reason}</Text>}
-              {ACTIVE(r) && cancelling !== r.id && (
-                <View className='row row--end'>
-                  <Button size='mini' onClick={() => (setCreating(false), setEditing(r.id))}>
-                    修改
-                  </Button>
-                  <Button size='mini' onClick={() => (setCancelling(r.id), setReason(''))}>
-                    取消预约
-                  </Button>
-                </View>
-              )}
+              </View>
+              {r.note && <View className='muted'>备注：{r.note}</View>}
+              {r.cancel_reason && <View className='muted'>取消原因：{r.cancel_reason}</View>}
+              <View className='row s10-rsv__foot'>
+                <Text className='muted'>{r.held_table_code ? `预留 ${r.held_table_code} · ${slotText(r.start_at, r.end_at).slice(6)}` : `未指定桌位 · ${slotText(r.start_at, r.end_at).slice(6)}`}</Text>
+                {ACTIVE(r) && cancelling !== r.id && (
+                  <View className='row s10-rsv__ops'>
+                    <Text className='btn btn--ghost btn--small' onClick={() => (setCreating(false), setEditing(r.id))}>
+                      修改
+                    </Text>
+                    <Text className='btn btn--ghost btn--small' onClick={() => (setCancelling(r.id), setReason(''))}>
+                      取消
+                    </Text>
+                  </View>
+                )}
+              </View>
               {cancelling === r.id && (
                 <View>
                   <Input className='field' placeholder='取消原因（必填）' maxlength={200} value={reason} onInput={(e) => setReason(e.detail.value)} />
@@ -252,9 +253,6 @@ export default function S10Reservations() {
             </View>
           )
         )}
-      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
       {!creating && settings && (
         <View className='fab' onClick={() => (setEditing(undefined), setCreating(true))}>
           <Text>＋ 代客预约</Text>

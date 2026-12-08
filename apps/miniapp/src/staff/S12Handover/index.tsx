@@ -1,10 +1,9 @@
 import { Button, Input, Text, View } from "@tarojs/components";
 import { useDidShow } from "@tarojs/taro";
 import { useCallback, useState } from "react";
-import { confirm, nav, toast, track } from "@/adapters";
+import { confirm, toast, track } from "@/adapters";
 import "@/components/GameBlocks/index.scss";
 import { useSession } from "@/hooks/useSession";
-import { ROUTES } from "@/routes";
 import { errorText } from "@/services/api";
 import { yuan } from "@/services/money";
 import { useRealtime } from "@/services/notices";
@@ -18,7 +17,6 @@ import {
 } from "@/services/ops";
 import { clockText, dayText } from "@/services/timer";
 import { usePageView } from "@/hooks/usePageView";
-import MessageBell from '@/components/MessageBell'
 
 function Summary({
   s,
@@ -130,7 +128,6 @@ export default function S12Handover() {
 
   return (
     <View className={`page ${pending ? "" : "page--with-bar"}`}>
-      <MessageBell />
       {pending ? (
         <>
           <View className='card card--bar-warn'>
@@ -201,7 +198,7 @@ export default function S12Handover() {
                 run(() => ops.handOver(note.trim()), "已交班，等待接班")
               )}
             >
-              交班
+              我要交班
             </Button>
           </View>
         </>
@@ -232,12 +229,6 @@ export default function S12Handover() {
           </View>
         ))}
       </View>
-      <Text
-        className='btn btn--ghost'
-        onClick={() => nav.backOr(ROUTES.staff.S09More)}
-      >
-        返回
-      </Text>
     </View>
   );
 }
