@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import './layout.css'
 import { Dropdown, Loading } from 'tdesign-react'
+import { CrumbContext } from './crumb'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { NavIcon } from './NavIcon'
@@ -14,6 +15,7 @@ import { trackPage } from './track'
  */
 export function Layout() {
   const { pathname } = useLocation()
+  const [sub, setSub] = useState<string | undefined>()
   useEffect(() => {
     const item = MENU.find((m) => m.path === pathname.split('/')[1])
     if (item) trackPage(item.id)
@@ -54,9 +56,19 @@ export function Layout() {
       <div className='app-main'>
         <header className='app-header'>
           <div className='app-crumb'>
-            <span>首页</span>
-            <span>/</span>
-            <span className='app-crumb__cur'>{current.title}</span>
+            {sub ? (
+              <>
+                <span>{current.title}</span>
+                <span>/</span>
+                <span className='app-crumb__cur'>{sub}</span>
+              </>
+            ) : (
+              <>
+                <span>首页</span>
+                <span>/</span>
+                <span className='app-crumb__cur'>{current.title}</span>
+              </>
+            )}
           </div>
           <div className='app-header__right'>
             <HealthTag />
@@ -70,7 +82,9 @@ export function Layout() {
           </div>
         </header>
         <main className='app-content'>
-          <Outlet />
+          <CrumbContext.Provider value={setSub}>
+            <Outlet />
+          </CrumbContext.Provider>
         </main>
       </div>
     </div>

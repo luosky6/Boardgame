@@ -1,17 +1,97 @@
-/* S14e M-06：左侧竖排规则分类 */
-.m06-intro {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 6px;
-  background: var(--td-brand-color-light);
-  color: var(--td-text-color-secondary);
+/* M-06（定稿 FinalAdmin）：左边 白卡分类导航，选中项 #E6E9FB 底主色字；右边说明条 + 内容白卡 */
+.app-content > .t-card > .t-card__body:has(> .m06-layout) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.m06-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.m06-nav {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid #e3e7ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.m06-nav__item {
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #111827;
   font-size: 13px;
+  cursor: pointer;
 }
-.m06-tabs .t-tabs__nav--left,
-.m06-tabs .t-tabs__header.t-is-left {
-  min-width: 150px;
+
+.m06-nav__item:hover:not(.is-on) {
+  background: #f4f6fa;
 }
-.m06-tabs .t-tabs__content {
-  padding-left: 20px;
+
+.m06-nav__item.is-on {
+  background: #e6e9fb;
+  color: #3f51d8;
+  font-weight: 600;
+}
+
+.m06-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
 }
+
+.m06-intro {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #e3e7ee;
+  border-radius: 12px;
+  background: #fff;
+  color: #5b6474;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.m06-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.m06-ver {
+  font-weight: 600;
+}
+
+.m06-ops {
+  display: inline-flex;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.m06-ops a {
+  color: #3f51d8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m06-ops a.is-danger {
+  color: #b42318;
+}
+
+.m06-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e3e7ee;
+  border-radius: 16px;
+  background: #fff;
+}
+

@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
@@ -223,7 +224,7 @@ export function MembersPage() {
   const { can } = useSession()
   return (
     <Card title='用户与会员'>
-      <Tabs defaultValue='lookup'>
+      <CrumbTabs defaultValue='lookup'>
         <Tabs.TabPanel value='lookup' label='查找'>
           <MemberLookup />
         </Tabs.TabPanel>
@@ -237,7 +238,7 @@ export function MembersPage() {
             <AutomationPanel />
           </Tabs.TabPanel>
         )}
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

@@ -1,4 +1,6 @@
-import { Card, Tabs } from 'tdesign-react'
+import { useState, type ReactNode } from 'react'
+import { Card } from 'tdesign-react'
+import { useCrumb } from '../../crumb'
 import { Coupons } from './Coupons'
 import { Holidays } from './Holidays'
 import { MembershipProducts } from './Members'
@@ -16,56 +18,43 @@ import { WalletRules } from './WalletRules'
 import './rules.css'
 
 /** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）。 */
+const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
+  { value: 'pricing', label: '价格版本', el: <PricingVersions /> },
+  { value: 'holidays', label: '节假日', el: <Holidays /> },
+  { value: 'promotions', label: '自动优惠', el: <Promotions /> },
+  { value: 'coupons', label: '优惠券', el: <Coupons /> },
+  { value: 'members', label: '会员产品', el: <MembershipProducts /> },
+  { value: 'wallet', label: '储值与会员规则', el: <WalletRules /> },
+  { value: 'products', label: '商品', el: <Products /> },
+  { value: 'vouchers', label: '团购券', el: <Vouchers /> },
+  { value: 'school', label: '校历', el: <SchoolRules /> },
+  { value: 'reservations', label: '预约与拼团', el: <ReservationRules /> },
+  { value: 'rentals', label: '租借', el: <RentalRules /> },
+  { value: 'showcase', label: '桌游库', el: <ShowcaseRules /> },
+  { value: 'inspections', label: '配件检查', el: <InspectionRules /> },
+  { value: 'operations', label: '运营', el: <OperationRules /> }
+]
+
 export function RulesPage() {
+  const [tab, setTab] = useState('pricing')
+  const cur = SECTIONS.find((x) => x.value === tab) ?? SECTIONS[0]
+  useCrumb(cur.label)
+  // 定稿 M-06：左边白色分类卡（选中项浅主色底），右边是分类内容；版本按生效时间发布的说明放在内容上方
   return (
     <Card title='规则配置中心' className='m06'>
-      <p className='m06-intro'>
-        规则按版本生效：新版本从生效时间起用于新的计费和核销；已经开始计时的玩家仍按开始时的版本结账。
-      </p>
-      <Tabs defaultValue='pricing' placement='left' className='m06-tabs'>
-        <Tabs.TabPanel value='pricing' label='价格版本'>
-          <PricingVersions />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='holidays' label='节假日'>
-          <Holidays />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='promotions' label='自动优惠'>
-          <Promotions />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='coupons' label='优惠券'>
-          <Coupons />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='members' label='会员产品'>
-          <MembershipProducts />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='wallet' label='储值与会员规则'>
-          <WalletRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='products' label='商品'>
-          <Products />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='vouchers' label='团购券'>
-          <Vouchers />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='school' label='校历'>
-          <SchoolRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='reservations' label='预约与拼团'>
-          <ReservationRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='rentals' label='租借'>
-          <RentalRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='showcase' label='桌游库'>
-          <ShowcaseRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='inspections' label='配件检查'>
-          <InspectionRules />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='operations' label='运营'>
-          <OperationRules />
-        </Tabs.TabPanel>
-      </Tabs>
+      <div className='m06-layout'>
+        <nav className='m06-nav'>
+          {SECTIONS.map((x) => (
+            <span key={x.value} className={`m06-nav__item${x.value === tab ? ' is-on' : ''}`} onClick={() => setTab(x.value)}>
+              {x.label}
+            </span>
+          ))}
+        </nav>
+        <div className='m06-main'>
+          <p className='m06-intro'>规则按版本发布：新版本从生效时间起用于新的计费和核销；已经开始计时的玩家仍按开始时的版本结账。</p>
+          <div className='m06-panel'>{cur.el}</div>
+        </div>
+      </div>
     </Card>
   )
 }

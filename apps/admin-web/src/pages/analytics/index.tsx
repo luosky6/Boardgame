@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Card, DateRangePicker, Space, Table, Tabs, Tag, Typography } from 'tdesign-react'
@@ -82,7 +83,7 @@ function Metrics() {
 export function AnalyticsPage() {
   return (
     <Card title='运营分析'>
-      <Tabs defaultValue='ops'>
+      <CrumbTabs defaultValue='ops'>
         <Tabs.TabPanel value='ops' label='运营' destroyOnHide>
           <OpsReport />
         </Tabs.TabPanel>
@@ -104,7 +105,7 @@ export function AnalyticsPage() {
         <Tabs.TabPanel value='metrics' label='指标字典' destroyOnHide>
           <Metrics />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

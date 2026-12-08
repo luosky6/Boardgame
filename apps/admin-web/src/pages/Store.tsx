@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import {
@@ -43,7 +44,7 @@ const hm = (t: string) => t.slice(0, 5)
 export function StorePage() {
   return (
     <Card title='门店'>
-      <Tabs defaultValue='store'>
+      <CrumbTabs defaultValue='store'>
         <Tabs.TabPanel value='store' label='门店与营业时间'>
           <StoreForm />
         </Tabs.TabPanel>
@@ -59,7 +60,7 @@ export function StorePage() {
         <Tabs.TabPanel value='layout' label='地图编辑器' destroyOnHide>
           <LayoutEditor />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

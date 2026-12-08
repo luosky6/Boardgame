@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -37,7 +38,7 @@ const useRoles = () =>
 export function StaffPage() {
   return (
     <Card title='员工'>
-      <Tabs defaultValue='staff'>
+      <CrumbTabs defaultValue='staff'>
         <Tabs.TabPanel value='staff' label='员工'>
           <StaffList />
         </Tabs.TabPanel>
@@ -50,7 +51,7 @@ export function StaffPage() {
         <Tabs.TabPanel value='roles' label='角色与权限'>
           <Roles />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

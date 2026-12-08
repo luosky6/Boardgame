@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../../components/CrumbTabs'
 import { Card, Tabs } from 'tdesign-react'
 import { Payments, Refunds } from './Lists'
 import { Orders } from './Orders'
@@ -8,7 +9,7 @@ import { DailyReportPage } from './Report'
 export function FinancePage() {
   return (
     <Card title='财务'>
-      <Tabs defaultValue='orders'>
+      <CrumbTabs defaultValue='orders'>
         <Tabs.TabPanel value='orders' label='订单'>
           <Orders />
         </Tabs.TabPanel>
@@ -24,7 +25,7 @@ export function FinancePage() {
         <Tabs.TabPanel value='report' label='收入日报'>
           <DailyReportPage />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

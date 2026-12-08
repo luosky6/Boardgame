@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../../components/CrumbTabs'
 import { Card, Tabs } from 'tdesign-react'
 import { Copies } from './Copies'
 import { ImportPanel } from './Import'
@@ -8,7 +9,7 @@ import { Vocabulary } from './Vocabulary'
 export function GamesPage() {
   return (
     <Card title='桌游'>
-      <Tabs defaultValue='titles'>
+      <CrumbTabs defaultValue='titles'>
         <Tabs.TabPanel value='titles' label='作品'>
           <Titles />
         </Tabs.TabPanel>
@@ -21,7 +22,7 @@ export function GamesPage() {
         <Tabs.TabPanel value='import' label='批量导入'>
           <ImportPanel />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }

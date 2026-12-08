@@ -155,29 +155,43 @@ export function PricingVersions() {
     ).join('；')
 
   return (
-    <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
-      <Space>
-        <Button onClick={() => setForm(toForm(undefined, typeIds))}>新建草稿</Button>
-        <Typography.Text theme='secondary'>
-          金额由后端按价格版本计算；同一时间只有一个版本生效，发布新版本时上一个自动截止。
-        </Typography.Text>
-      </Space>
+    <Space direction='vertical' style={{ width: '100%' }}>
+      <div className='m06-toolbar'>
+        <Typography.Text theme='secondary'>金额由后端按价格版本计算；同一时间只有一个版本生效，发布新版本时上一个自动截止。</Typography.Text>
+        <Button theme='primary' onClick={() => setForm(toForm(undefined, typeIds))}>
+          ＋ 新建版本
+        </Button>
+      </div>
       <Table
         rowKey='id'
         data={data}
         columns={[
-          { colKey: 'version_no', title: '#', width: 50 },
-          { colKey: 'name', title: '名称', width: 160 },
+          {
+            colKey: 'name',
+            title: '版本',
+            width: 220,
+            ellipsis: true,
+            cell: ({ row }) => (
+              <span className='m06-ver'>
+                v{row.version_no} {row.name}
+              </span>
+            )
+          },
           {
             colKey: 'status',
             title: '状态',
             width: 90,
-            cell: ({ row }) => <Tag theme={STATUS[row.status]?.theme}>{STATUS[row.status]?.text ?? row.status}</Tag>
+            cell: ({ row }) => (
+              <Tag theme={STATUS[row.status]?.theme} variant='light' shape='round'>
+                {STATUS[row.status]?.text ?? row.status}
+              </Tag>
+            )
           },
           {
             colKey: 'effective_from',
-            title: '生效区间',
-            width: 300,
+            title: '生效时间',
+            width: 230,
+            ellipsis: true,
             cell: ({ row }) =>
               row.effective_from ? `${fmtTime(row.effective_from)} ~ ${row.effective_to ? fmtTime(row.effective_to) : '至今'}` : '—'
           },
@@ -185,28 +199,22 @@ export function PricingVersions() {
           {
             colKey: 'op',
             title: '操作',
-            width: 220,
+            width: 170,
             cell: ({ row }) => (
-              <Space>
+              <span className='m06-ops'>
                 {row.status === 'DRAFT' && (
                   <>
-                    <Button variant='text' onClick={() => setForm(toForm(row, typeIds))}>
-                      编辑
-                    </Button>
-                    <Button variant='text' theme='primary' onClick={() => (setPublishing(row), setEffective(''))}>
-                      发布
-                    </Button>
+                    <a onClick={() => setForm(toForm(row, typeIds))}>编辑</a>
+                    <a onClick={() => (setPublishing(row), setEffective(''))}>发布</a>
                   </>
                 )}
-                <Button variant='text' onClick={() => copy.mutate(row.id)}>
-                  复制
-                </Button>
+                <a onClick={() => copy.mutate(row.id)}>复制</a>
                 {row.status === 'PUBLISHED' && (
-                  <Button variant='text' theme='danger' onClick={() => retire.mutate(row.id)}>
+                  <a className='is-danger' onClick={() => retire.mutate(row.id)}>
                     停用
-                  </Button>
+                  </a>
                 )}
-              </Space>
+              </span>
             )
           }
         ]}

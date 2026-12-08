@@ -16,7 +16,6 @@ import {
   byLayer,
   Cell,
   elementStyle,
-  FloorTabs,
   type FloorLevel,
   type LayoutElement,
 } from "../../components/FloorMap";
@@ -318,19 +317,23 @@ export function LayoutEditor() {
     <div className="m04">
       <div className="m04-bar">
         <Space align="center" breakLine>
-          <FloorTabs
-            floors={floors.length > 1 ? floors : []}
-            value={level}
-            onChange={setLevel}
-          />
-          <Button
-            size="small"
-            variant="outline"
-            disabled={floors.length >= MAX_FLOORS}
-            onClick={addFloor}
-          >
-            加一层
-          </Button>
+          <span className="m04-floors">
+            {floors.map((f) => (
+              <span
+                key={f.code}
+                className={`m04-floors__chip${f.code === level ? " is-on" : ""}`}
+                onClick={() => setLevel(f.code)}
+              >
+                {f.name ? `${f.code} ${f.name}` : f.code}
+              </span>
+            ))}
+            <span
+              className={`m04-floors__add${floors.length >= MAX_FLOORS ? " is-off" : ""}`}
+              onClick={() => floors.length < MAX_FLOORS && addFloor()}
+            >
+              ＋ 新增楼层
+            </span>
+          </span>
           <Input
             size="small"
             style={{ width: 120 }}
@@ -460,9 +463,12 @@ export function LayoutEditor() {
           </div>
         </div>
 
-        <div className="m04-panel">
-          <div className="m04-panel__title">
-            {cur ? `${KIND_TEXT[cur.kind]} ${text(cur)}` : "未选中"}
+        <div className="m04-panel m04-inspect">
+          <div className="m04-inspect__head">
+            <span className="m04-inspect__title">
+              {cur ? `${KIND_TEXT[cur.kind]}${text(cur) ? ` · ${text(cur)}` : ""}` : "未选中"}
+            </span>
+            {cur && <span className="m04-inspect__pill">已选中</span>}
           </div>
           {!cur && (
             <Typography.Text theme="secondary">
@@ -474,7 +480,7 @@ export function LayoutEditor() {
               <div className="m04-fields">
                 {(["x", "y", "w", "h"] as const).map((k) => (
                   <label key={k} className="m04-field">
-                    <span>{{ x: "左", y: "上", w: "宽", h: "高" }[k]}</span>
+                    <span>{{ x: "位置 X", y: "位置 Y", w: "宽", h: "深" }[k]}</span>
                     <InputNumber
                       size="small"
                       theme="normal"
@@ -554,9 +560,10 @@ export function LayoutEditor() {
                 </Typography.Text>
               )}
               <Button
-                size="small"
+                className="m04-inspect__del"
                 theme="danger"
                 variant="outline"
+                block
                 onClick={() => remove(cur.key)}
               >
                 删除

@@ -1,3 +1,4 @@
+import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -451,7 +452,7 @@ export function DevicesPage() {
   const manage = can('iot.manage')
   return (
     <Card title='设备'>
-      <Tabs defaultValue='devices'>
+      <CrumbTabs defaultValue='devices'>
         <Tabs.TabPanel value='devices' label='设备与端口'>
           <Devices manage={manage} />
         </Tabs.TabPanel>
@@ -470,7 +471,7 @@ export function DevicesPage() {
         <Tabs.TabPanel value='settings' label='设置'>
           <SettingsForm manage={manage} />
         </Tabs.TabPanel>
-      </Tabs>
+      </CrumbTabs>
     </Card>
   )
 }
