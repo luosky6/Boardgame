@@ -281,3 +281,26 @@ async def tablemates(session: AsyncSession, user_id: uuid.UUID) -> Tablemates | 
     return Tablemates(
         mine.table_session_id, tuple(Tablemate(u, label) for u, label in rows.all() if u)
     )
+
+
+@dataclass(frozen=True)
+class SeatSpan:
+    seat_id: uuid.UUID
+    table_session_id: uuid.UUID  # 最终所在的桌位会话
+    started_at: datetime
+    end_at: datetime | None  # 计费截止；还在计时为空
+
+
+async def seat_spans(session: AsyncSession, seat_ids: list[uuid.UUID]) -> list[SeatSpan]:
+    """这些玩家的计时区间和所在桌位会话（S17 回本分摊用；被移除的不返回）。"""
+    if not seat_ids:
+        return []
+    rows = await session.execute(
+        select(
+            Seat.id,
+            Seat.table_session_id,
+            Seat.started_at,
+            func.coalesce(Seat.billing_end_at, Seat.closed_at),
+        ).where(Seat.id.in_(seat_ids), Seat.status != REMOVED)
+    )
+    return [SeatSpan(*r) for r in rows.all()]

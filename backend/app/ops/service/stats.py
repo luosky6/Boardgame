@@ -1,5 +1,6 @@
 """OPS 给 DAT 的只读统计接口（S9a spec §6）。"""
 
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -122,3 +123,19 @@ async def unmet_counts(session: AsyncSession, first: date, last: date) -> dict[s
         .group_by(UnmetDemand.kind)
     )
     return {k: n for k, n in rows.all()}
+
+
+async def unmet_by_title(session: AsyncSession, first: date, last: date) -> dict[uuid.UUID, int]:
+    """营业日在区间内、指明了作品的"想玩但没空闲"登记，按作品计数（S17 采购建议）。"""
+    rows = await session.execute(
+        select(UnmetDemand.title_id, func.count())
+        .where(
+            UnmetDemand.store_id == current_store_id(),
+            UnmetDemand.kind == "GAME_UNAVAILABLE",
+            UnmetDemand.title_id.is_not(None),
+            UnmetDemand.business_day >= first,
+            UnmetDemand.business_day <= last,
+        )
+        .group_by(UnmetDemand.title_id)
+    )
+    return {t: int(n) for t, n in rows.all() if t}

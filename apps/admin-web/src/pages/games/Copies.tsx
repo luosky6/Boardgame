@@ -7,6 +7,8 @@ import { Qr, qrDataUrl } from '../../components/Qr'
 import { fmtTime, useWrite } from '../common'
 import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
 import { MaintenanceSection, ManifestSection, PlacementHistory } from './Upkeep'
+import { PurchaseDialog, PurchaseSection } from './Purchase'
+import { useSession } from '../../session'
 import { useQuery } from '@tanstack/react-query'
 
 const PAGE = 200
@@ -20,7 +22,11 @@ export function Copies() {
   const [applied, setApplied] = useState({ q: '', status: '' as CopyStatus | '', shelf: '' })
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string>()
+  const [picked, setPicked] = useState<string[]>([])
+  const [buying, setBuying] = useState(false)
   const { data: layers = [] } = useLayers()
+  const { can } = useSession()
+  const pricing = can('gam.catalog.manage')
 
   const list = useInfiniteQuery({
     queryKey: ['gam', 'copies', applied],
@@ -68,12 +74,20 @@ export function Copies() {
         <Button theme='primary' onClick={() => setAdding(true)}>
           入库
         </Button>
+        {pricing && (
+          <Button variant='outline' disabled={!picked.length} onClick={() => setBuying(true)}>
+            设置采购信息{picked.length ? `（${picked.length}）` : ''}
+          </Button>
+        )}
       </Space>
       <Table
         rowKey='id'
         loading={list.isLoading}
         data={rows}
+        selectedRowKeys={picked}
+        onSelectChange={(keys) => setPicked(keys.map(String))}
         columns={[
+          ...(pricing ? [{ colKey: 'row-select', type: 'multiple' as const, width: 46 }] : []),
           { colKey: 'code', title: '编号', width: 200 },
           { colKey: 'title_name', title: '作品' },
           { colKey: 'edition_name', title: '版本', cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
@@ -98,6 +112,15 @@ export function Copies() {
         </Button>
       )}
       {adding && <AddCopies onClose={() => setAdding(false)} />}
+      {buying && (
+        <PurchaseDialog
+          copyIds={picked}
+          onClose={() => {
+            setBuying(false)
+            setPicked([])
+          }}
+        />
+      )}
       <Drawer className='detail-drawer' visible={!!openId} size='640px' header='库存详情' footer={false} onClose={() => setOpenId(undefined)}>
         {openId && <CopyPanel id={openId} />}
       </Drawer>
@@ -188,6 +211,7 @@ function CopyPanel({ id }: { id: string }) {
   const [next, setNext] = useState<{ status: ManualStatus; reason: string }>()
   const [epc, setEpc] = useState('')
   const [issued, setIssued] = useState<TagIssued>()
+  const { can } = useSession()
 
   const update = useWrite(
     (x: CopyDetail) =>
@@ -273,6 +297,7 @@ function CopyPanel({ id }: { id: string }) {
         </Section>
       )}
 
+      {can('gam.catalog.manage') && <PurchaseSection copyId={c.id} />}
       <ManifestSection copy={c} />
       <MaintenanceSection copy={c} />
 

@@ -779,3 +779,25 @@ class InspectionOut(BaseModel):
     missing: list[str]
     note: str | None
     manifest: list[ManifestItem]
+
+
+# ---------- 采购信息（S17，GAM-16） ----------
+
+PurchaseChannel = Literal["ONLINE", "STORE", "CROWDFUND", "SECONDHAND", "GIFT", "OTHER"]
+
+
+class CopyPurchaseOut(BaseModel):
+    copy_id: uuid.UUID
+    code: str
+    purchase_price_fen: int | None = None  # 空表示未知
+    purchased_on: date | None = None
+    purchase_channel: PurchaseChannel | None = None
+
+
+class CopyPurchaseIn(BaseModel):
+    """只改请求里给出的字段；给 null 表示清空。"""
+
+    copy_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    purchase_price_fen: int | None = Field(default=None, ge=0, le=100_000_000)
+    purchased_on: date | None = None
+    purchase_channel: PurchaseChannel | None = None

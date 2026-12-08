@@ -45,12 +45,14 @@ from app.ses.service.reservation_links import (
 )
 from app.ses.service.stats import (
     Binding,
+    SeatSpan,
     SeatStat,
     SessionStat,
     Tablemate,
     Tablemates,
     VisitSummary,
     first_bound_days,
+    seat_spans,
     session_bindings,
     stat_seats,
     stat_table_sessions,
@@ -61,6 +63,8 @@ from app.ses.service.stats import (
 )
 
 __all__ = [
+    "SeatSpan",
+    "seat_spans",
     "Tablemate",
     "Tablemates",
     "tablemates",

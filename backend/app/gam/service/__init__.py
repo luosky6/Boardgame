@@ -37,6 +37,17 @@ from app.gam.service.placements import (
     reshelve,
     to_reshelve_count,
 )
+from app.gam.service.purchase import (
+    PurchaseCopyStat,
+    TitleStockStat,
+    get_purchase,
+    last_rented_at,
+    purchase_copies,
+    rental_copies,
+    set_purchase,
+    title_stock,
+    wish_counts,
+)
 from app.gam.service.rentals import RentalStats
 from app.gam.service.rentals import stats as rental_stats
 from app.gam.service.stats import (
@@ -55,6 +66,15 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "PurchaseCopyStat",
+    "TitleStockStat",
+    "get_purchase",
+    "last_rented_at",
+    "purchase_copies",
+    "rental_copies",
+    "set_purchase",
+    "title_stock",
+    "wish_counts",
     "RentalStats",
     "rental_stats",
     "floor",

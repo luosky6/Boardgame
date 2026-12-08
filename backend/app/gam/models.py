@@ -226,6 +226,10 @@ class EditionRelation(Base):
     kind: Mapped[str] = mapped_column(String(24))
 
 
+# 采购渠道（S17）：网店 / 实体店 / 众筹 / 二手 / 赠送 / 其他
+PURCHASE_CHANNELS = ("ONLINE", "STORE", "CROWDFUND", "SECONDHAND", "GIFT", "OTHER")
+
+
 class Asset(Base):
     """资产统称：凭证挂在资产上（assets.md §2）。"""
 
@@ -251,6 +255,13 @@ class GameCopy(Base):
         CheckConstraint(_in("status", COPY_STATUSES), name="status"),
         Index("ix_game_copy_edition", "edition_id"),
         Index("ix_game_copy_status", "status"),
+        CheckConstraint(
+            "purchase_price_fen IS NULL OR purchase_price_fen >= 0", name="purchase_price"
+        ),
+        CheckConstraint(
+            f"purchase_channel IS NULL OR {_in('purchase_channel', PURCHASE_CHANNELS)}",
+            name="purchase_channel",
+        ),
         {"schema": SCHEMA},
     )
 
@@ -260,6 +271,10 @@ class GameCopy(Base):
     home_shelf_zone_id: Mapped[uuid.UUID | None]
     note: Mapped[str | None] = mapped_column(String(200))
     version: Mapped[int] = mapped_column(server_default="1")
+    # 采购信息（S17，GAM-16）：空表示未知，不当作 0；只对有 gam.catalog.manage 的人可见
+    purchase_price_fen: Mapped[int | None]
+    purchased_on: Mapped[date | None]
+    purchase_channel: Mapped[str | None] = mapped_column(String(16))
 
 
 class TagCredential(Base):

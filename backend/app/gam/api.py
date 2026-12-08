@@ -23,6 +23,8 @@ from app.gam.schemas import (
     CopyIn,
     CopyOut,
     CopyPublic,
+    CopyPurchaseIn,
+    CopyPurchaseOut,
     CopyStatus,
     CopyStatusIn,
     CopyUpdate,
@@ -523,6 +525,32 @@ async def create_copies(
         fn=do,
     )
     return [CopyOut.model_validate(c) for c in data["items"]]
+
+
+@router.get("/copies/{copy_id}/purchase")
+async def get_purchase(copy_id: uuid.UUID, session: DbSession, _: Catalog) -> CopyPurchaseOut:
+    """一份库存的采购信息（S17，GAM-16）。"""
+    return await service.get_purchase(session, copy_id)
+
+
+@router.put("/copies/purchase")
+async def set_purchase(
+    body: CopyPurchaseIn, session: DbSession, principal: Catalog, key: IdemKey
+) -> list[CopyPurchaseOut]:
+    """批量设置采购信息：只改给出的字段，给 null 表示清空（S17 spec §2）。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.set_purchase(session, body, actor=principal)
+        return 200, {"items": [c.model_dump(mode="json") for c in out]}
+
+    _, data = await idempotency.run(
+        session,
+        scope=_scope("copy.purchase", principal),
+        key=key,
+        body=body.model_dump(mode="json", exclude_unset=True),
+        fn=do,
+    )
+    return [CopyPurchaseOut.model_validate(c) for c in data["items"]]
 
 
 @router.put("/copies/{copy_id}", response_model=CopyDetail)

@@ -1,0 +1,75 @@
+/* 桌游回本页（S17）：沿用 detail.css 的卡片、数字格和胶囊 */
+.payback {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.payback-sum {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+}
+
+.payback-advice-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.payback-advice-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.payback-advice-head .t-button {
+  margin-left: auto;
+}
+
+.payback-advice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.payback-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.payback-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+  border-top: 1px solid #eef0f4;
+}
+
+.payback-list li:first-child {
+  border-top: 0;
+}
+
+.payback-list b {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.payback-list b small {
+  margin-left: 6px;
+  font-weight: 400;
+  color: #8a93a3;
+}
+
+.payback-list span {
+  font-size: 12px;
+  color: #5b6474;
+}

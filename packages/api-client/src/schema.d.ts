@@ -307,6 +307,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/payback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Payback
+         * @description 桌游回本（S17，DAT-12）：开业累计，桌费按在桌时长分摊、租金直接归属。
+         */
+        get: operations["get_payback_api_v1_dat_payback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/purchase-advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Purchase Advice
+         * @description 采购建议（S17）：热门补货、新购、闲置处理。
+         */
+        get: operations["get_purchase_advice_api_v1_dat_purchase_advice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dat/purchase-advice/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Purchase Advice Settings */
+        get: operations["get_purchase_advice_settings_api_v1_dat_purchase_advice_settings_get"];
+        /**
+         * Put Purchase Advice Settings
+         * @description 修改采购建议阈值（整份覆盖，自然幂等）。
+         */
+        put: operations["put_purchase_advice_settings_api_v1_dat_purchase_advice_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/quality/daily": {
         parameters: {
             query?: never;
@@ -511,6 +572,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/copies/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Purchase
+         * @description 批量设置采购信息：只改给出的字段，给 null 表示清空（S17 spec §2）。
+         */
+        put: operations["set_purchase_api_v1_gam_copies_purchase_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/copies/reshelve": {
         parameters: {
             query?: never;
@@ -637,6 +718,26 @@ export interface paths {
          * @description 登记在桌或改桌。店员（gam.placement.manage）可选任何开台的桌；顾客只能登记到自己所在的桌。
          */
         post: operations["place_api_v1_gam_copies__copy_id__place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/copies/{copy_id}/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Purchase
+         * @description 一份库存的采购信息（S17，GAM-16）。
+         */
+        get: operations["get_purchase_api_v1_gam_copies__copy_id__purchase_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5572,6 +5673,22 @@ export interface components {
             /** Zone */
             zone: string | null;
         };
+        /** BuyAdvice */
+        BuyAdvice: {
+            /** Demand */
+            demand: number;
+            /** Name */
+            name: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Unmet */
+            unmet: number;
+            /** Wishes */
+            wishes: number;
+        };
         /** CampaignIn */
         CampaignIn: {
             /** Ends On */
@@ -6371,6 +6488,36 @@ export interface components {
             title_id: string;
             /** Title Name */
             title_name: string;
+        };
+        /**
+         * CopyPurchaseIn
+         * @description 只改请求里给出的字段；给 null 表示清空。
+         */
+        CopyPurchaseIn: {
+            /** Copy Ids */
+            copy_ids: string[];
+            /** Purchase Channel */
+            purchase_channel?: ("ONLINE" | "STORE" | "CROWDFUND" | "SECONDHAND" | "GIFT" | "OTHER") | null;
+            /** Purchase Price Fen */
+            purchase_price_fen?: number | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+        };
+        /** CopyPurchaseOut */
+        CopyPurchaseOut: {
+            /** Code */
+            code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Purchase Channel */
+            purchase_channel?: ("ONLINE" | "STORE" | "CROWDFUND" | "SECONDHAND" | "GIFT" | "OTHER") | null;
+            /** Purchase Price Fen */
+            purchase_price_fen?: number | null;
+            /** Purchased On */
+            purchased_on?: string | null;
         };
         /** CopyStatusIn */
         CopyStatusIn: {
@@ -7409,6 +7556,34 @@ export interface components {
         IdentityCodeResolveIn: {
             /** Text */
             text: string;
+        };
+        /** IdleAdvice */
+        IdleAdvice: {
+            /** Code */
+            code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Last Played At */
+            last_played_at: string | null;
+            /** Name */
+            name: string;
+            /** Purchase Price Fen */
+            purchase_price_fen: number | null;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Suggestion */
+            suggestion: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
         };
         /** IdleCopy */
         IdleCopy: {
@@ -8958,6 +9133,81 @@ export interface components {
             /** Wallet Price Fen */
             wallet_price_fen: number;
         };
+        /** PaybackCopy */
+        PaybackCopy: {
+            /** Code */
+            code: string;
+            /**
+             * Copy Id
+             * Format: uuid
+             */
+            copy_id: string;
+            /** Cost Per Play Fen */
+            cost_per_play_fen: number | null;
+            /** Income Fen */
+            income_fen: number;
+            /** Last Played At */
+            last_played_at: string | null;
+            /** Payback */
+            payback: number | null;
+            /** Plays */
+            plays: number;
+            /** Purchase Channel */
+            purchase_channel: string | null;
+            /** Purchase Price Fen */
+            purchase_price_fen: number | null;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Rental Fen */
+            rental_fen: number;
+            /** Status */
+            status: string;
+            /** Table Fee Fen */
+            table_fee_fen: number;
+        };
+        /** PaybackReport */
+        PaybackReport: {
+            /** Titles */
+            titles: components["schemas"]["PaybackTitle"][];
+            /** Total Cost Fen */
+            total_cost_fen: number;
+            /** Total Income Fen */
+            total_income_fen: number;
+            /** Unattributed Fee Fen */
+            unattributed_fee_fen: number;
+            /** Unpriced Copies */
+            unpriced_copies: number;
+        };
+        /** PaybackTitle */
+        PaybackTitle: {
+            /** Copies */
+            copies: number;
+            /** Cost Fen */
+            cost_fen: number;
+            /** Cost Per Play Fen */
+            cost_per_play_fen: number | null;
+            /** Income Fen */
+            income_fen: number;
+            /** Items */
+            items: components["schemas"]["PaybackCopy"][];
+            /** Last Played At */
+            last_played_at: string | null;
+            /** Name */
+            name: string;
+            /** Payback */
+            payback: number | null;
+            /** Plays */
+            plays: number;
+            /** Priced Copies */
+            priced_copies: number;
+            /** Priced Income Fen */
+            priced_income_fen: number;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
         /** PaymentOut */
         PaymentOut: {
             /** Amount Fen */
@@ -9481,6 +9731,54 @@ export interface components {
             effective_from: string;
             /** Version */
             version: number;
+        };
+        /** PurchaseAdvice */
+        PurchaseAdvice: {
+            /** Buy */
+            buy: components["schemas"]["BuyAdvice"][];
+            /** Idle */
+            idle: components["schemas"]["IdleAdvice"][];
+            /** Restock */
+            restock: components["schemas"]["RestockAdvice"][];
+            settings: components["schemas"]["PurchaseAdviceSettings"];
+            /**
+             * Window First
+             * Format: date
+             */
+            window_first: string;
+            /**
+             * Window Last
+             * Format: date
+             */
+            window_last: string;
+        };
+        /** PurchaseAdviceSettings */
+        PurchaseAdviceSettings: {
+            /**
+             * Buy Min Demand
+             * @default 2
+             */
+            buy_min_demand: number;
+            /**
+             * Hot Plays Per Copy
+             * @default 8
+             */
+            hot_plays_per_copy: number;
+            /**
+             * Hot Unmet
+             * @default 2
+             */
+            hot_unmet: number;
+            /**
+             * Idle Days
+             * @default 60
+             */
+            idle_days: number;
+            /**
+             * Window Days
+             * @default 90
+             */
+            window_days: number;
         };
         /** Quality */
         Quality: {
@@ -10428,6 +10726,28 @@ export interface components {
         ReshelveOut: {
             /** Reshelved */
             reshelved: number;
+        };
+        /** RestockAdvice */
+        RestockAdvice: {
+            /** Copies */
+            copies: number;
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+            /** Plays Per Copy */
+            plays_per_copy: number;
+            /** Score */
+            score: number;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Unmet */
+            unmet: number;
+            /** Wishes */
+            wishes: number;
         };
         /** RetryIn */
         RetryIn: {
@@ -13145,6 +13465,99 @@ export interface operations {
             };
         };
     };
+    get_payback_api_v1_dat_payback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaybackReport"];
+                };
+            };
+        };
+    };
+    get_purchase_advice_api_v1_dat_purchase_advice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseAdvice"];
+                };
+            };
+        };
+    };
+    get_purchase_advice_settings_api_v1_dat_purchase_advice_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseAdviceSettings"];
+                };
+            };
+        };
+    };
+    put_purchase_advice_settings_api_v1_dat_purchase_advice_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseAdviceSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseAdviceSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     quality_daily_api_v1_dat_quality_daily_get: {
         parameters: {
             query: {
@@ -13655,6 +14068,41 @@ export interface operations {
             };
         };
     };
+    set_purchase_api_v1_gam_copies_purchase_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyPurchaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyPurchaseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reshelve_api_v1_gam_copies_reshelve_post: {
         parameters: {
             query?: never;
@@ -13907,6 +14355,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_purchase_api_v1_gam_copies__copy_id__purchase_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyPurchaseOut"];
                 };
             };
             /** @description Validation Error */

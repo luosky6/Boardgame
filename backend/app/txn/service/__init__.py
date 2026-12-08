@@ -52,11 +52,15 @@ from app.txn.service.reports import daily as daily_report
 from app.txn.service.reports import hourly as hourly_revenue
 from app.txn.service.stats import (
     OrderStat,
+    rental_fee_income,
+    seat_time_fees,
     spend_by_user,
     stat_orders,
 )
 
 __all__ = [
+    "rental_fee_income",
+    "seat_time_fees",
     "OrderStat",
     "spend_by_user",
     "issue_coupon_system",

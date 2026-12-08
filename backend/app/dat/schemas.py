@@ -621,3 +621,92 @@ class Forecast(BaseModel):
     mae_visits: float | None  # 回测不足 7 天为空
     mae_revenue_fen: int | None
     days: list[ForecastDay]
+
+
+# ---------- 回本与采购建议（S17，DAT-12） ----------
+
+
+class PaybackCopy(BaseModel):
+    copy_id: uuid.UUID
+    code: str
+    status: str
+    purchase_price_fen: int | None  # 空表示未知
+    purchased_on: date | None
+    purchase_channel: str | None
+    plays: int
+    table_fee_fen: int  # 分摊到的桌费
+    rental_fen: int  # 租金、逾期费、赔偿
+    income_fen: int
+    payback: float | None  # 收入 ÷ 采购价；未知或为 0 时为空
+    cost_per_play_fen: int | None
+    last_played_at: datetime | None
+
+
+class PaybackTitle(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    copies: int
+    priced_copies: int  # 已知采购价的盒数
+    cost_fen: int  # 已知采购价之和
+    plays: int
+    income_fen: int
+    priced_income_fen: int  # 已知采购价那几盒的收入（回本进度的分子）
+    payback: float | None
+    cost_per_play_fen: int | None
+    last_played_at: datetime | None
+    items: list[PaybackCopy]
+
+
+class PaybackReport(BaseModel):
+    titles: list[PaybackTitle]
+    total_cost_fen: int
+    total_income_fen: int
+    unattributed_fee_fen: int  # 桌上没有桌游时段的桌费（不归属任何桌游）
+    unpriced_copies: int
+
+
+class PurchaseAdviceSettings(BaseModel):
+    window_days: int = Field(default=90, ge=7, le=730)
+    hot_plays_per_copy: int = Field(default=8, ge=1, le=1000)
+    hot_unmet: int = Field(default=2, ge=1, le=1000)
+    buy_min_demand: int = Field(default=2, ge=1, le=1000)
+    idle_days: int = Field(default=60, ge=7, le=730)
+
+
+class RestockAdvice(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    copies: int
+    plays: int  # 窗口内
+    plays_per_copy: float
+    unmet: int
+    wishes: int
+    score: float
+
+
+class BuyAdvice(BaseModel):
+    title_id: uuid.UUID
+    name: str
+    wishes: int
+    unmet: int
+    demand: int
+
+
+class IdleAdvice(BaseModel):
+    copy_id: uuid.UUID
+    code: str
+    title_id: uuid.UUID
+    name: str
+    purchase_price_fen: int | None
+    since: date  # 采购日期，未填为登记日期
+    last_played_at: datetime | None
+    suggestion: str
+
+
+class PurchaseAdvice(BaseModel):
+    settings: PurchaseAdviceSettings
+    window_first: date
+    window_last: date
+    restock: list[RestockAdvice]
+    buy: list[BuyAdvice]
+    idle: list[IdleAdvice]

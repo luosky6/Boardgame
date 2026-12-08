@@ -9,6 +9,7 @@ import { ChannelsPage } from './Channels'
 import { ExternalPage } from './External'
 import { ForecastPage } from './Forecast'
 import { OpsReport } from './Ops'
+import { PaybackPage } from './Payback'
 
 const APP: Record<string, string> = { 'miniapp-customer': '顾客端', 'miniapp-staff': '店员端', 'admin-web': '后台' }
 const CATEGORY: Record<string, string> = { REVENUE: '营收', TRAFFIC: '客流与桌位', GAMES: '桌游', LIVE: '实时', QUALITY: '质量', OPS: '运营', MARKETING: '获客' }
@@ -95,6 +96,9 @@ export function AnalyticsPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='forecast' label='经营预测' destroyOnHide>
           <ForecastPage />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='payback' label='桌游回本' destroyOnHide>
+          <PaybackPage />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='registrations' label='登记'>
           <RegistrationsPage embedded />

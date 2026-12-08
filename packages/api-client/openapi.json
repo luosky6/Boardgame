@@ -1251,6 +1251,40 @@
         "title": "BoardTable",
         "type": "object"
       },
+      "BuyAdvice": {
+        "properties": {
+          "demand": {
+            "title": "Demand",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "unmet": {
+            "title": "Unmet",
+            "type": "integer"
+          },
+          "wishes": {
+            "title": "Wishes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "wishes",
+          "unmet",
+          "demand"
+        ],
+        "title": "BuyAdvice",
+        "type": "object"
+      },
       "CampaignIn": {
         "additionalProperties": false,
         "properties": {
@@ -3282,6 +3316,131 @@
           "language"
         ],
         "title": "CopyPublic",
+        "type": "object"
+      },
+      "CopyPurchaseIn": {
+        "description": "只改请求里给出的字段；给 null 表示清空。",
+        "properties": {
+          "copy_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Copy Ids",
+            "type": "array"
+          },
+          "purchase_channel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ONLINE",
+                  "STORE",
+                  "CROWDFUND",
+                  "SECONDHAND",
+                  "GIFT",
+                  "OTHER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Channel"
+          },
+          "purchase_price_fen": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price Fen"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          }
+        },
+        "required": [
+          "copy_ids"
+        ],
+        "title": "CopyPurchaseIn",
+        "type": "object"
+      },
+      "CopyPurchaseOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "purchase_channel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ONLINE",
+                  "STORE",
+                  "CROWDFUND",
+                  "SECONDHAND",
+                  "GIFT",
+                  "OTHER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Channel"
+          },
+          "purchase_price_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price Fen"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          }
+        },
+        "required": [
+          "copy_id",
+          "code"
+        ],
+        "title": "CopyPurchaseOut",
         "type": "object"
       },
       "CopyStatusIn": {
@@ -5747,6 +5906,72 @@
           "text"
         ],
         "title": "IdentityCodeResolveIn",
+        "type": "object"
+      },
+      "IdleAdvice": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "last_played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purchase_price_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price Fen"
+          },
+          "since": {
+            "format": "date",
+            "title": "Since",
+            "type": "string"
+          },
+          "suggestion": {
+            "title": "Suggestion",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copy_id",
+          "code",
+          "title_id",
+          "name",
+          "purchase_price_fen",
+          "since",
+          "last_played_at",
+          "suggestion"
+        ],
+        "title": "IdleAdvice",
         "type": "object"
       },
       "IdleCopy": {
@@ -9578,6 +9803,254 @@
         "title": "PayOrderOut",
         "type": "object"
       },
+      "PaybackCopy": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "copy_id": {
+            "format": "uuid",
+            "title": "Copy Id",
+            "type": "string"
+          },
+          "cost_per_play_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Play Fen"
+          },
+          "income_fen": {
+            "title": "Income Fen",
+            "type": "integer"
+          },
+          "last_played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played At"
+          },
+          "payback": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "purchase_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Channel"
+          },
+          "purchase_price_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price Fen"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "rental_fen": {
+            "title": "Rental Fen",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "table_fee_fen": {
+            "title": "Table Fee Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "copy_id",
+          "code",
+          "status",
+          "purchase_price_fen",
+          "purchased_on",
+          "purchase_channel",
+          "plays",
+          "table_fee_fen",
+          "rental_fen",
+          "income_fen",
+          "payback",
+          "cost_per_play_fen",
+          "last_played_at"
+        ],
+        "title": "PaybackCopy",
+        "type": "object"
+      },
+      "PaybackReport": {
+        "properties": {
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/PaybackTitle"
+            },
+            "title": "Titles",
+            "type": "array"
+          },
+          "total_cost_fen": {
+            "title": "Total Cost Fen",
+            "type": "integer"
+          },
+          "total_income_fen": {
+            "title": "Total Income Fen",
+            "type": "integer"
+          },
+          "unattributed_fee_fen": {
+            "title": "Unattributed Fee Fen",
+            "type": "integer"
+          },
+          "unpriced_copies": {
+            "title": "Unpriced Copies",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "titles",
+          "total_cost_fen",
+          "total_income_fen",
+          "unattributed_fee_fen",
+          "unpriced_copies"
+        ],
+        "title": "PaybackReport",
+        "type": "object"
+      },
+      "PaybackTitle": {
+        "properties": {
+          "copies": {
+            "title": "Copies",
+            "type": "integer"
+          },
+          "cost_fen": {
+            "title": "Cost Fen",
+            "type": "integer"
+          },
+          "cost_per_play_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Play Fen"
+          },
+          "income_fen": {
+            "title": "Income Fen",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaybackCopy"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "last_played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payback": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "priced_copies": {
+            "title": "Priced Copies",
+            "type": "integer"
+          },
+          "priced_income_fen": {
+            "title": "Priced Income Fen",
+            "type": "integer"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "copies",
+          "priced_copies",
+          "cost_fen",
+          "plays",
+          "income_fen",
+          "priced_income_fen",
+          "payback",
+          "cost_per_play_fen",
+          "last_played_at",
+          "items"
+        ],
+        "title": "PaybackTitle",
+        "type": "object"
+      },
       "PaymentOut": {
         "properties": {
           "amount_fen": {
@@ -10864,6 +11337,95 @@
           "version"
         ],
         "title": "PublishIn",
+        "type": "object"
+      },
+      "PurchaseAdvice": {
+        "properties": {
+          "buy": {
+            "items": {
+              "$ref": "#/components/schemas/BuyAdvice"
+            },
+            "title": "Buy",
+            "type": "array"
+          },
+          "idle": {
+            "items": {
+              "$ref": "#/components/schemas/IdleAdvice"
+            },
+            "title": "Idle",
+            "type": "array"
+          },
+          "restock": {
+            "items": {
+              "$ref": "#/components/schemas/RestockAdvice"
+            },
+            "title": "Restock",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/PurchaseAdviceSettings"
+          },
+          "window_first": {
+            "format": "date",
+            "title": "Window First",
+            "type": "string"
+          },
+          "window_last": {
+            "format": "date",
+            "title": "Window Last",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settings",
+          "window_first",
+          "window_last",
+          "restock",
+          "buy",
+          "idle"
+        ],
+        "title": "PurchaseAdvice",
+        "type": "object"
+      },
+      "PurchaseAdviceSettings": {
+        "properties": {
+          "buy_min_demand": {
+            "default": 2,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Buy Min Demand",
+            "type": "integer"
+          },
+          "hot_plays_per_copy": {
+            "default": 8,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Hot Plays Per Copy",
+            "type": "integer"
+          },
+          "hot_unmet": {
+            "default": 2,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Hot Unmet",
+            "type": "integer"
+          },
+          "idle_days": {
+            "default": 60,
+            "maximum": 730.0,
+            "minimum": 7.0,
+            "title": "Idle Days",
+            "type": "integer"
+          },
+          "window_days": {
+            "default": 90,
+            "maximum": 730.0,
+            "minimum": 7.0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "PurchaseAdviceSettings",
         "type": "object"
       },
       "Quality": {
@@ -13393,6 +13955,55 @@
           "reshelved"
         ],
         "title": "ReshelveOut",
+        "type": "object"
+      },
+      "RestockAdvice": {
+        "properties": {
+          "copies": {
+            "title": "Copies",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "plays_per_copy": {
+            "title": "Plays Per Copy",
+            "type": "number"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "unmet": {
+            "title": "Unmet",
+            "type": "integer"
+          },
+          "wishes": {
+            "title": "Wishes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "copies",
+          "plays",
+          "plays_per_copy",
+          "unmet",
+          "wishes",
+          "score"
+        ],
+        "title": "RestockAdvice",
         "type": "object"
       },
       "RetryIn": {
@@ -19848,6 +20459,111 @@
         ]
       }
     },
+    "/api/v1/dat/payback": {
+      "get": {
+        "description": "桌游回本（S17，DAT-12）：开业累计，桌费按在桌时长分摊、租金直接归属。",
+        "operationId": "get_payback_api_v1_dat_payback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaybackReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Payback",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/purchase-advice": {
+      "get": {
+        "description": "采购建议（S17）：热门补货、新购、闲置处理。",
+        "operationId": "get_purchase_advice_api_v1_dat_purchase_advice_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAdvice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Purchase Advice",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/purchase-advice/settings": {
+      "get": {
+        "operationId": "get_purchase_advice_settings_api_v1_dat_purchase_advice_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAdviceSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Purchase Advice Settings",
+        "tags": [
+          "dat"
+        ]
+      },
+      "put": {
+        "description": "修改采购建议阈值（整份覆盖，自然幂等）。",
+        "operationId": "put_purchase_advice_settings_api_v1_dat_purchase_advice_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseAdviceSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAdviceSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Purchase Advice Settings",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
     "/api/v1/dat/quality/daily": {
       "get": {
         "operationId": "quality_daily_api_v1_dat_quality_daily_get",
@@ -20765,6 +21481,71 @@
         ]
       }
     },
+    "/api/v1/gam/copies/purchase": {
+      "put": {
+        "description": "批量设置采购信息：只改给出的字段，给 null 表示清空（S17 spec §2）。",
+        "operationId": "set_purchase_api_v1_gam_copies_purchase_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyPurchaseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CopyPurchaseOut"
+                  },
+                  "title": "Response Set Purchase Api V1 Gam Copies Purchase Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Purchase",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/copies/reshelve": {
       "post": {
         "description": "归位（只有店员，R30）：在桌、待归位 → 在架；可批量。",
@@ -21209,6 +21990,50 @@
           }
         },
         "summary": "Place",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/copies/{copy_id}/purchase": {
+      "get": {
+        "description": "一份库存的采购信息（S17，GAM-16）。",
+        "operationId": "get_purchase_api_v1_gam_copies__copy_id__purchase_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "copy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Copy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyPurchaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Purchase",
         "tags": [
           "gam"
         ]

@@ -30,7 +30,10 @@ from app.dat.schemas import (
     MetricDef,
     OpsReport,
     Overview,
+    PaybackReport,
     PersonalStats,
+    PurchaseAdvice,
+    PurchaseAdviceSettings,
     QualityDaily,
     QualityIssueOut,
     QualityKind,
@@ -55,6 +58,7 @@ from app.dat.service import (
     forecast,
     ops_report,
     overview,
+    payback,
     personal,
     quality,
     tracking,
@@ -324,6 +328,31 @@ async def get_forecast(
 ) -> Forecast:
     """经营预测（S15，DAT-10）：未来 N 天每天的人次、经营收入预测与回测误差；仅供参考。"""
     return await forecast.forecast(session, days)
+
+
+@router.get("/payback")
+async def get_payback(session: DbSession, _: Reporter) -> PaybackReport:
+    """桌游回本（S17，DAT-12）：开业累计，桌费按在桌时长分摊、租金直接归属。"""
+    return await payback.payback(session)
+
+
+@router.get("/purchase-advice")
+async def get_purchase_advice(session: DbSession, _: Reporter) -> PurchaseAdvice:
+    """采购建议（S17）：热门补货、新购、闲置处理。"""
+    return await payback.advice(session)
+
+
+@router.get("/purchase-advice/settings")
+async def get_purchase_advice_settings(session: DbSession, _: Reporter) -> PurchaseAdviceSettings:
+    return await payback.get_settings(session)
+
+
+@router.put("/purchase-advice/settings")
+async def put_purchase_advice_settings(
+    session: DbSession, actor: Configurer, body: PurchaseAdviceSettings
+) -> PurchaseAdviceSettings:
+    """修改采购建议阈值（整份覆盖，自然幂等）。"""
+    return await payback.put_settings(session, body, actor=actor)
 
 
 @router.get("/weather")

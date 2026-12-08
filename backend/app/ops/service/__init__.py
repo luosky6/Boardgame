@@ -11,10 +11,12 @@ from app.ops.service.stats import (
     reshelve_minutes,
     stat_exceptions,
     stat_tickets,
+    unmet_by_title,
     unmet_counts,
 )
 
 __all__ = [
+    "unmet_by_title",
     "ExceptionStat",
     "TicketStat",
     "stat_exceptions",
