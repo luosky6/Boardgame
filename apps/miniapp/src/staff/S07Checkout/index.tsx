@@ -190,7 +190,7 @@ export default function S07Checkout() {
       <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>收款核销</Text>
         <View className='icon-btn' onClick={lookup}>
-          <Icon name='scan' size={18} />
+          <Icon name='scan' size={36} />
         </View>
       </View>
       {member && (

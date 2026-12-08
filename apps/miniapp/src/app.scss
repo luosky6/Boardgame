@@ -3,6 +3,8 @@ body {
   background: var(--color-bg-page);
   color: var(--color-text-primary);
   font-size: var(--font-size-md);
+  /* 定稿字体 Noto Sans SC；没装时退到系统中文字体 */
+  font-family: 'Noto Sans SC', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 .page {
@@ -1234,31 +1236,42 @@ html.layout-framed body {
   box-sizing: border-box;
 }
 
-/* H5 导航栏按定稿（C03Rating / Upcoming 页头）：白底 48px 高；左侧 44px 点击区里 20px、2px 粗的折线返回箭头
-   （直接打开没有上一页时是同样线条的小房子，回首页）；标题 17px 中粗居中 #111827。单位是设计稿 px（×2）。 */
+/* H5 导航栏按定稿（FinalCustomer / FinalStaff 二级页面页头）：不是单独的白条，和页面同底色；
+   左边距 18px，22px、线宽 1.8、#5B6474 的折线返回箭头，间隔 6px 接 18px 粗体左对齐标题（#111827，Noto Sans SC）。
+   直接打开没有上一页时箭头换成同样线条的小房子（回首页）。单位是设计稿 px（×2）。 */
 .taro-navigation-bar-show {
-  height: 96px !important;
-  padding: 0 !important;
-  background: #fff !important;
+  justify-content: flex-start !important;
+  height: 88px !important;
+  padding: 0 36px !important;
+  background: var(--color-bg-page) !important;
   color: #111827 !important;
-  font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.taro-navigation-bar-show .taro-navigation-bar-title-wrap {
+  position: static !important;
+  flex: 1;
+  justify-content: flex-start !important;
+  margin: 0 0 0 12px !important;
+  transform: none !important;
 }
 
 .taro-navigation-bar-show .taro-navigation-bar-title {
-  font-size: 34px;
-  font-weight: 600;
+  font-size: 36px;
+  font-weight: 700;
   color: #111827;
+  text-align: left;
 }
 
 .taro-navigation-bar-back-icon .taro-navigation-bar-back,
 .taro-navigation-bar-home-icon .taro-navigation-bar-home {
-  position: absolute !important;
-  top: 4px !important;
-  left: 0 !important;
+  position: static !important;
   display: flex !important;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 88px !important;
+  width: 44px !important;
   height: 88px !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -1273,17 +1286,65 @@ html.layout-framed body {
 .taro-navigation-bar-back::before,
 .taro-navigation-bar-home::before {
   content: '';
-  width: 40px;
-  height: 40px;
-  background-color: #111827;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background-color: #5b6474;
   -webkit-mask: var(--nav-icon) center / contain no-repeat;
   mask: var(--nav-icon) center / contain no-repeat;
 }
 
 .taro-navigation-bar-back {
-  --nav-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 5l-7 7 7 7'/></svg>");
+  --nav-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M15 5l-7 7 7 7'/></svg>");
 }
 
 .taro-navigation-bar-home {
-  --nav-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 11l8-7 8 7'/><path d='M6 9.5V20h12V9.5'/></svg>");
+  --nav-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 11l8-7 8 7'/><path d='M6 9.5V20h12V9.5'/></svg>");
+}
+
+/* 二级页面正文紧接页头：页头已占顶部，正文上边距收成定稿的 12px */
+body:has(.taro-navigation-bar-show) .page {
+  padding-top: 24px;
+}
+
+/* 桌游详情（定稿 C-03）：封面铺到最顶上，没有页头条；左上角 34px 白色 90% 圆钮里 20px 深色箭头 */
+body:has(.c03) .taro-navigation-bar-show {
+  position: fixed !important;
+  top: 0;
+  z-index: 600;
+  width: var(--app-w, 100%);
+  margin-left: var(--app-x, 0);
+  background: transparent !important;
+  pointer-events: none;
+}
+
+body:has(.c03) .taro-navigation-bar-show .taro-navigation-bar-title-wrap {
+  visibility: hidden;
+}
+
+body:has(.c03) .taro-navigation-bar-back,
+body:has(.c03) .taro-navigation-bar-home {
+  pointer-events: auto;
+  width: 68px !important;
+  height: 68px !important;
+  margin: 24px 0 0 -4px !important;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.15);
+}
+
+body:has(.c03) .taro-navigation-bar-back::before,
+body:has(.c03) .taro-navigation-bar-home::before {
+  width: 40px;
+  height: 40px;
+  background-color: #111827;
+}
+
+body:has(.c03) .taro-page-header-spacer,
+body:has(.c03) .c03 {
+  padding-top: 0;
+}
+
+body:has(.c03) .c03 .game-hero {
+  margin-top: 0;
 }

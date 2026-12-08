@@ -78,10 +78,10 @@ export default function C02Games() {
   return (
     <View className='page c02'>
       <View className='c02__search'>
-        <Icon name='search' size={18} />
+        <Icon name='search' size={36} />
         <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
         <View className='c02__scan' onClick={scanBox}>
-          <Icon name='scan' size={20} />
+          <Icon name='scan' size={40} />
         </View>
       </View>
       <View className='chips chips--scroll'>

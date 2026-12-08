@@ -226,7 +226,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
       {payable && !expired && !mode && (
         <View>
           <View className='option' onClick={() => setMode('qr')}>
-            <Icon name='qr' size={18} />
+            <Icon name='qr' size={36} />
             <View className='list__main'>
               <Text className='list__title'>出示订单码</Text>
               <Text className='muted'>顾客用微信扫码支付</Text>
@@ -235,7 +235,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           </View>
           {can('txn.payment.offline') && order.source_type !== 'TOPUP' && order.wallet_cap_fen > 0 && (
             <View className='option' onClick={busy ? undefined : walletPay}>
-              <Icon name='user' size={18} />
+              <Icon name='user' size={36} />
               <View className='list__main'>
                 <Text className='list__title'>扫会员码扣储值</Text>
                 <Text className='muted'>按储值支付价扣款</Text>
@@ -245,7 +245,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           )}
           {can('txn.payment.offline') && (
             <View className='option' onClick={() => (setMode('pay'), setAmount(fenToYuan(order.due_fen)))}>
-              <Icon name='coin' size={18} />
+              <Icon name='coin' size={36} />
               <View className='list__main'>
                 <Text className='list__title'>登记线下收款</Text>
                 <Text className='muted'>现金 / 店内收款码，收到后登记，记录收款人</Text>

@@ -58,110 +58,186 @@
   text-overflow: ellipsis;
 }
 
-/* C-03 头图 */
+/* C-03 头图（定稿：250px 高、模糊封面底、右上 112×146 封面、底部渐变、左下 24px 白色粗标题） */
 .game-hero {
   position: relative;
+  height: 420px;
   overflow: hidden;
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3);
-  padding: var(--space-5) var(--space-4);
-  background: #1f2430;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 24px;
+  background: #1f2433;
   color: #fff;
 }
 
 .game-hero__bg {
   position: absolute;
-  inset: -40px;
-  width: calc(100% + 80px);
-  height: calc(100% + 80px);
-  filter: blur(24px) brightness(0.55);
-}
-
-.game-hero__inner {
-  position: relative;
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-end;
+  inset: -60px;
+  width: calc(100% + 120px);
+  height: calc(100% + 120px);
+  filter: blur(36px) saturate(1.2);
+  opacity: 0.75;
 }
 
 .game-hero__cover {
-  flex: none;
-  width: 200px;
-  height: 200px;
-  border-radius: var(--radius-lg);
+  position: absolute;
+  top: 40px;
+  right: 36px;
+  width: 224px;
+  height: 292px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
 }
 
 .game-hero__cover--empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 80px;
+  font-size: 96px;
   font-weight: 700;
 }
 
+.game-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0) 35%, rgba(17, 24, 39, 0.78));
+}
+
 .game-hero__text {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 32px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 .game-hero__name {
-  font-size: var(--font-size-xl);
+  font-size: 48px;
   font-weight: 700;
+  line-height: 1.25;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .game-hero__sub {
-  opacity: 0.75;
-  font-size: var(--font-size-sm);
+  opacity: 0.8;
+  font-size: 24px;
 }
 
 .game-hero__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.game-hero__tag {
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 三格数据：三张白色小卡（12px 圆角、10/12 内边距；标签 12px 灰、数值 14px 粗） */
+.game-block {
+  margin-bottom: 24px;
 }
 
 .game-stats {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
 .game-stats__cell {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-bg-card);
 }
 
-.game-stats__cell + .game-stats__cell {
-  border-left: 1px solid var(--color-border);
+.game-stats__label {
+  color: var(--color-text-secondary);
+  font-size: 24px;
 }
 
 .game-stats__value {
+  font-size: 28px;
   font-weight: 700;
 }
 
-.game-stock {
-  display: flex;
-  gap: var(--space-3);
-  margin: var(--space-2) 0;
+.game-stats__dots {
+  color: #3f51d8;
+  letter-spacing: 4px;
 }
 
-.game-stock__cell {
-  flex: 1;
+.game-stats__mech {
+  margin-top: 16px;
+}
+
+/* 内容卡（定稿：16px 圆角、14/16 内边距、标题 15px 粗、右上胶囊） */
+.game-card__head {
   display: flex;
-  flex-direction: column;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-page);
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.game-card__title {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.game-pill {
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--color-neutral-light);
+  color: var(--color-text-secondary);
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.game-pill--ok {
+  background: #e3f4ea;
+  color: #16794c;
+}
+
+.game-stock__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+  font-size: 27px;
+}
+
+.game-stock__dot--shelf {
+  color: #16794c;
+}
+
+.game-stock__dot--table {
+  color: #3f51d8;
 }
 
 .game-stock__num {
-  font-size: var(--font-size-xl);
   font-weight: 700;
+}
+
+.game-stock__note {
+  color: var(--color-text-secondary);
+  font-size: 25px;
+}
+
+.game-stock__ed {
+  margin-top: 4px;
 }
 
 .game-link {

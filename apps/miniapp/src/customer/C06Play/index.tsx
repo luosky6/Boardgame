@@ -122,7 +122,7 @@ export default function C06Play() {
           </View>
         ))}
         <View className='c06__scan' onClick={() => scanAndOpen(false)}>
-          <Icon name='scan' size={18} />
+          <Icon name='scan' size={36} />
           <Text>扫盒子登记</Text>
         </View>
         <View className='muted'>玩完放在桌上即可，店员会归位</View>
@@ -168,7 +168,7 @@ export default function C06Play() {
       </View>
 
       <View className='c06__foot'>
-        <Icon name='qr' size={18} />
+        <Icon name='qr' size={36} />
         <Text>结账请到前台，出示会员码即可</Text>
       </View>
       <View className='btn btn--ghost' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>

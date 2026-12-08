@@ -133,7 +133,7 @@ export default function C07Pay() {
     <View className={`page c07 ${canPay ? 'page--with-bar' : ''}`}>
       {remain && (
         <View className='c07__timer'>
-          <Icon name='clock' size={16} />
+          <Icon name='clock' size={32} />
           <Text>报价已锁定，请在 {remain} 内完成支付</Text>
         </View>
       )}

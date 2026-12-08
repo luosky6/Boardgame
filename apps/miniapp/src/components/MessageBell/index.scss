@@ -49,8 +49,8 @@
    微信原生导航栏不在页面里，那边仍是页面右上角的圆形按钮。 */
 body:has(.taro-navigation-bar-show) .msg-bell {
   position: fixed;
-  top: 4px; /* 导航栏 96 高，和左侧返回箭头的 88 点击区上下对齐 */
-  right: calc(var(--app-x, 0px) + 0px);
+  top: 0; /* 页头 88 高，和左侧返回箭头的 88 点击区上下对齐 */
+  right: calc(var(--app-x, 0px) + 16px); /* 页头左右各 36 内边距，铃铛 88 点击区里 44 图标居中后右缘与之对齐 */
   z-index: 501; /* 导航栏是 500 */
   width: 88px;
   height: 88px;

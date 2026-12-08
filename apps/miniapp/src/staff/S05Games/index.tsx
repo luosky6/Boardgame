@@ -97,7 +97,7 @@ export default function S05Games() {
         <Text className='page__title'>{pick ? `登记到 ${pick.code}` : '桌游'}</Text>
       </View>
       <View className='search'>
-        <Icon name='search' size={16} />
+        <Icon name='search' size={32} />
         <Input className='search__input' placeholder='编号或作品名' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={() => load(status)} />
         {q && (
           <Text className='muted' onClick={() => load(status)}>

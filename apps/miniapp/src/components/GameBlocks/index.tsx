@@ -1,7 +1,7 @@
 import { Image, Text, View } from '@tarojs/components'
 import { clipboard, nav, toast } from '@/adapters'
 import { ROUTES } from '@/routes'
-import { players, stars, type TitleDetail } from '@/services/games'
+import { players, type TitleDetail } from '@/services/games'
 import './index.scss'
 
 /**
@@ -14,59 +14,55 @@ interface Props {
 
 /** 头图：封面模糊铺底 + 清晰封面 + 名称、别名、店员标签 */
 export function GameHero({ title }: Props) {
+  // 定稿 C-03：模糊封面铺底 + 右上封面 + 底部渐变；左下大标题与半透明标签
+  const tags = [...title.staff_tags, ...(title.kind === 'EXPANSION' ? ['扩展'] : [])]
   return (
     <View className='game-hero'>
       {title.cover_url && <Image className='game-hero__bg' src={title.cover_url} mode='aspectFill' />}
-      <View className='game-hero__inner'>
-        {title.cover_url ? (
-          <Image className='game-hero__cover' src={title.cover_url} mode='aspectFill' lazyLoad />
-        ) : (
-          <View className='game-hero__cover game-hero__cover--empty'>{title.name.slice(0, 1)}</View>
+      {title.cover_url ? (
+        <Image className='game-hero__cover' src={title.cover_url} mode='aspectFill' lazyLoad />
+      ) : (
+        <View className='game-hero__cover game-hero__cover--empty'>{title.name.slice(0, 1)}</View>
+      )}
+      <View className='game-hero__shade' />
+      <View className='game-hero__text'>
+        <Text className='game-hero__name'>{title.name}</Text>
+        {title.aliases.length > 0 && <Text className='game-hero__sub'>{title.aliases.join(' / ')}</Text>}
+        {tags.length > 0 && (
+          <View className='game-hero__tags'>
+            {tags.map((t) => (
+              <Text key={t} className='game-hero__tag'>
+                {t}
+              </Text>
+            ))}
+          </View>
         )}
-        <View className='game-hero__text'>
-          <Text className='game-hero__name'>{title.name}</Text>
-          {(title.kind === 'EXPANSION' || title.aliases.length > 0) && (
-            <Text className='game-hero__sub'>
-              {title.kind === 'EXPANSION' ? '扩展' : ''}
-              {title.kind === 'EXPANSION' && title.aliases.length ? ' · ' : ''}
-              {title.aliases.join(' / ')}
-            </Text>
-          )}
-          {title.staff_tags.length > 0 && (
-            <View className='game-hero__tags'>
-              {title.staff_tags.map((t) => (
-                <Text key={t} className='tag tag--brand'>
-                  {t}
-                </Text>
-              ))}
-            </View>
-          )}
-        </View>
       </View>
     </View>
   )
 }
 
-/** 三格数据：人数、时长、难度；机制在下方一行 */
+/** 三格数据（定稿：三张小卡，标签在上、数值在下；难度用 ●○） */
 export function GameStats({ title }: Props) {
+  const dots = '●'.repeat(title.difficulty) + '○'.repeat(5 - title.difficulty)
   return (
-    <View className='card'>
+    <View className='game-block'>
       <View className='game-stats'>
         <View className='game-stats__cell'>
+          <Text className='game-stats__label'>人数</Text>
           <Text className='game-stats__value'>{players(title)}</Text>
-          <Text className='muted'>人数</Text>
         </View>
         <View className='game-stats__cell'>
-          <Text className='game-stats__value'>{title.duration_min} 分钟</Text>
-          <Text className='muted'>时长</Text>
+          <Text className='game-stats__label'>时长</Text>
+          <Text className='game-stats__value'>约 {title.duration_min} 分钟</Text>
         </View>
         <View className='game-stats__cell'>
-          <Text className='game-stats__value'>{stars(title.difficulty)}</Text>
-          <Text className='muted'>难度</Text>
+          <Text className='game-stats__label'>难度</Text>
+          <Text className='game-stats__value game-stats__dots'>{dots}</Text>
         </View>
       </View>
       {title.mechanics.length > 0 && (
-        <View className='chips'>
+        <View className='chips game-stats__mech'>
           {title.mechanics.map((m) => (
             <Text key={m} className='chip chip--tag'>
               {m}
@@ -78,27 +74,30 @@ export function GameStats({ title }: Props) {
   )
 }
 
-/** 在店状态：几盒在架、几盒在桌（只给数量，不给编号） */
+/** 在店状态（定稿：两行圆点列表 + 右上"可用 N / 共 M 盒"；只给数量，不给编号） */
 export function GameStock({ title }: Props) {
+  const total = title.available_count + title.on_table_count
   return (
-    <View className='card'>
-      <View className='row'>
-        <Text className='card__title'>在店状态</Text>
-        <Text className={`tag ${title.available_count > 0 ? 'tag--success' : ''}`}>
-          {title.available_count > 0 ? `${title.available_count} 盒可用` : '暂无可用'}
+    <View className='card game-card'>
+      <View className='game-card__head'>
+        <Text className='game-card__title'>在店状态</Text>
+        <Text className={`game-pill ${title.available_count > 0 ? 'game-pill--ok' : ''}`}>
+          {title.available_count > 0 ? `可用 ${title.available_count} / 共 ${total} 盒` : '暂无可用'}
         </Text>
       </View>
-      <View className='game-stock'>
-        <View className='game-stock__cell'>
-          <Text className='game-stock__num'>{title.available_count}</Text>
-          <Text className='muted'>在架（盒）</Text>
-        </View>
-        <View className='game-stock__cell'>
-          <Text className='game-stock__num'>{title.on_table_count}</Text>
-          <Text className='muted'>正在桌上玩（盒）</Text>
-        </View>
+      <View className='game-stock__row'>
+        <Text>
+          <Text className='game-stock__dot game-stock__dot--shelf'>●</Text> 在架 <Text className='game-stock__num'>{title.available_count}</Text> 盒
+        </Text>
+        <Text className='game-stock__note'>{title.available_count > 0 ? '可以找店员拿' : '暂时没有在架'}</Text>
       </View>
-      {title.editions.length > 0 && <View className='muted'>版本：{title.editions.map((e) => `${e.name}（${e.language}）`).join('、')}</View>}
+      <View className='game-stock__row'>
+        <Text>
+          <Text className='game-stock__dot game-stock__dot--table'>●</Text> 在桌 <Text className='game-stock__num'>{title.on_table_count}</Text> 盒
+        </Text>
+        <Text className='game-stock__note'>{title.on_table_count > 0 ? '正在被玩' : '—'}</Text>
+      </View>
+      {title.editions.length > 0 && <View className='game-stock__note game-stock__ed'>版本：{title.editions.map((e) => `${e.name}（${e.language}）`).join('、')}</View>}
     </View>
   )
 }

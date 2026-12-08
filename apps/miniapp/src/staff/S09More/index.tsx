@@ -79,7 +79,7 @@ export default function S09More() {
           <Text className='s09__scan-title'>扫一扫</Text>
           <Text className='s09__scan-sub'>后台登录码、顾客会员码、盒子码</Text>
         </View>
-        <Icon name='chev' size={20} />
+        <Icon name='chev' size={40} />
       </View>
       <View className='s09__grid'>
         {items
@@ -87,7 +87,7 @@ export default function S09More() {
           .map((i) => (
             <View key={i.text} className='s09__cell' onClick={() => nav.to(i.url)}>
               <View className='s09__cell-icon'>
-                <Icon name={i.icon} size={24} />
+                <Icon name={i.icon} size={40} />
                 {i.badge && <Text className='s09__badge'>{i.badge}</Text>}
               </View>
               <Text>{i.text}</Text>

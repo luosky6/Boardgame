@@ -267,7 +267,7 @@ export default function S01Tables() {
 
   const quick = (text: string, icon: 'plus' | 'box' | 'coin' | 'refresh' | 'clock' | 'bell' | 'list', go: () => void, primary = false) => (
     <View className={`s01-quick ${primary ? 's01-quick--primary' : ''}`} onClick={go}>
-      <Icon name={icon} size={20} />
+      <Icon name={icon} size={40} />
       <Text>{text}</Text>
     </View>
   )
@@ -288,10 +288,10 @@ export default function S01Tables() {
         )}
         <View className='s01__views'>
           <View className={`s01__view ${view === 'map' ? 's01__view--on' : ''}`} onClick={() => setView('map')}>
-            <Icon name='map' size={16} />
+            <Icon name='map' size={32} />
           </View>
           <View className={`s01__view ${view === 'list' ? 's01__view--on' : ''}`} onClick={() => setView('list')}>
-            <Icon name='list' size={16} />
+            <Icon name='list' size={32} />
           </View>
         </View>
       </View>
