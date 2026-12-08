@@ -5,6 +5,7 @@ import { confirm, layout, nav, storage, toast, track } from '@/adapters'
 import BoardTableCard from '@/components/BoardTable'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
+import type { IconName } from '@/components/Icon/paths'
 import SeatOps, { type OpSeat } from '@/components/SeatOps'
 import Sheet from '@/components/Sheet'
 import TabBar from '@/components/TabBar'
@@ -265,7 +266,7 @@ export default function S01Tables() {
     </BoardTableCard>
   )
 
-  const quick = (text: string, icon: 'plus' | 'box' | 'coin' | 'refresh' | 'clock' | 'bell' | 'list', go: () => void, primary = false) => (
+  const quick = (text: string, icon: IconName, go: () => void, primary = false) => (
     <View className={`s01-quick ${primary ? 's01-quick--primary' : ''}`} onClick={go}>
       <Icon name={icon} size={40} />
       <Text>{text}</Text>
