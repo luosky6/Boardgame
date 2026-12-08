@@ -55,7 +55,6 @@ export default function S11Checklist() {
     <View className='page'>
       <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
-        <Text className='page__title'>每日检查</Text>
         <Text className='muted'>{today}</Text>
       </View>
       {loaded && lists.length === 0 && (

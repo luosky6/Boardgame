@@ -116,7 +116,7 @@ export default function S08Messages() {
   const ticketCard = (t: Ticket) => (
     <View
       key={t.id}
-      className={`card ${t.status === 'OPEN' ? 'card--bar' : t.status === 'IN_PROGRESS' ? 'card--bar-warn' : ''}`}
+      className={`card s08-card ${t.status === 'OPEN' ? 'card--bar' : t.status === 'IN_PROGRESS' ? 'card--bar-warn' : ''}`}
     >
       <View className='row'>
         <Text className='list__title'>
@@ -215,7 +215,7 @@ export default function S08Messages() {
   )
 
   const caseCard = (c: ExceptionCase) => (
-    <View key={c.id} className={`card ${c.status === 'OPEN' ? 'card--bar-danger' : ''}`}>
+    <View key={c.id} className={`card s08-card ${c.status === 'OPEN' ? 'card--bar-danger' : ''}`}>
       <View className='row'>
         <Text className='list__title'>
           {c.table_code ? `${c.table_code} · ` : ''}
@@ -264,7 +264,6 @@ export default function S08Messages() {
 
   return (
     <View className='page'>
-      <Text className='page__title'>消息中心</Text>
       <View className='seg seg--dark'>
         <Text className={`seg__item ${tab === 'tickets' ? 'seg__item--active' : ''}`} onClick={() => setTab('tickets')}>
           工单{view === 'open' && tickets.length ? ` ${tickets.length}` : ''}
@@ -353,9 +352,6 @@ export default function S08Messages() {
           {cases.map(caseCard)}
         </>
       )}
-      <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S09More)}>
-        返回
-      </Text>
     </View>
   )
 }

@@ -24,7 +24,6 @@ export default function C17Rentals() {
   const pay = (code: string) => nav.to(`${ROUTES.customer.C07Pay}?code=${code}`)
   return (
     <View className='page'>
-      <Text className='page__title'>我的租借</Text>
       {list.length === 0 && <View className='card muted'>还没有租借记录。想把桌游带回家玩，可以在店里找店员办理。</View>}
       {list.map((r) => (
         <View key={r.id} className={isOpen(r) ? 'card' : 'card muted'}>

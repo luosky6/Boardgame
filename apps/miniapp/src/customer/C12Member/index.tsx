@@ -69,7 +69,6 @@ export default function C12Member() {
   const discount = settings.pay_discount_pct ?? 100
   return (
     <View className='page'>
-      <Text className='page__title'>会员中心</Text>
 
       <View className='card'>
         <View className='row'>

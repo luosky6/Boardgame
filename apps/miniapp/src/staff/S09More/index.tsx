@@ -13,7 +13,6 @@ import { tablet, useRealtime, useUnread } from '@/services/notices'
 import { ops } from '@/services/ops'
 import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
-import MessageBell from '@/components/MessageBell'
 import './index.scss'
 
 /**
@@ -50,36 +49,35 @@ export default function S09More() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(loadOps, [session])
   useRealtime(['handover'], loadOps)
-  const items: { text: string; icon: IconName; url: string; badge?: string; show: boolean }[] = [
-    { text: '消息中心', icon: 'bell', url: ROUTES.staff.S08Messages, badge: unread ? `${unread}` : undefined, show: true },
-    { text: '预约与拼团', icon: 'people', url: ROUTES.staff.S10Reservations, show: can('rsv.manage') },
-    { text: '每日检查', icon: 'list', url: ROUTES.staff.S11Checklist, badge: check, show: can('ops.checklist.run') },
-    { text: '交接班', icon: 'refresh', url: ROUTES.staff.S12Handover, badge: pending ? '待接班' : undefined, show: can('ops.checklist.run') },
-    { text: '快速登记', icon: 'plus', url: ROUTES.staff.S13Register, show: can('ops.register') },
-    { text: '租借管理', icon: 'box', url: ROUTES.staff.S15Rentals, show: can('gam.rental') },
-    { text: '配件检查', icon: 'search', url: ROUTES.staff.S16Inspections, show: true },
-    { text: '我的工作记录', icon: 'clock', url: ROUTES.staff.S14Work, show: true }
+  // 定稿 S-09：两列功能卡，图标 + 名称 + 一行状态；有待办时右上角挂标记
+  const items: { text: string; icon: IconName; url: string; sub: string; badge?: string; show: boolean }[] = [
+    { text: '每日检查', icon: 'check', url: ROUTES.staff.S11Checklist, sub: check ? `已完成 ${check}` : '开店、闭店检查', show: can('ops.checklist.run') },
+    { text: '交接班', icon: 'refresh', url: ROUTES.staff.S12Handover, sub: pending ? '有待接班' : '交班、接班', badge: pending ? '待接' : undefined, show: can('ops.checklist.run') },
+    { text: '预约与拼团', icon: 'clock', url: ROUTES.staff.S10Reservations, sub: '今天的预约和拼团', show: can('rsv.manage') },
+    { text: '租借管理', icon: 'box', url: ROUTES.staff.S15Rentals, sub: '租出、归还、逾期', show: can('gam.rental') },
+    { text: '配件检查', icon: 'list', url: ROUTES.staff.S16Inspections, sub: '归还后清点配件', show: true },
+    { text: '消息中心', icon: 'bell', url: ROUTES.staff.S08Messages, sub: unread ? `${unread} 条未读` : '工单与异常', badge: unread ? `${unread}` : undefined, show: true },
+    { text: '快速登记', icon: 'plus', url: ROUTES.staff.S13Register, sub: '满桌被拒、想玩没有', show: can('ops.register') },
+    { text: '我的工作记录', icon: 'chart', url: ROUTES.staff.S14Work, sub: '工单、检查、交接', show: true }
   ]
   return (
     <View className='page s09'>
-      <MessageBell />
-      <Text className='page__title'>更多</Text>
-      {session?.staff && (
-        <View className='s09__me'>
-          <View className='s09__avatar'>{session.staff.display_name.slice(0, 1)}</View>
-          <View className='s09__who'>
-            <Text className='s09__name'>{session.staff.display_name}</Text>
-            <Text className='muted'>{session.staff.role_name}</Text>
-          </View>
-        </View>
-      )}
+      <View className='s09__head'>
+        <Text className='page__title'>更多</Text>
+        {session?.staff && (
+          <Text className='muted s09__who'>
+            {session.staff.role_name} {session.staff.display_name}
+          </Text>
+        )}
+      </View>
       <View className='s09__scan' onClick={() => scanAndOpen(true)}>
-        <Icon name='scan' size={28} />
+        <View className='s09__scan-icon'>
+          <Icon name='scan' size={40} />
+        </View>
         <View className='s09__scan-body'>
           <Text className='s09__scan-title'>扫一扫</Text>
           <Text className='s09__scan-sub'>后台登录码、顾客会员码、盒子码</Text>
         </View>
-        <Icon name='chev' size={40} />
       </View>
       <View className='s09__grid'>
         {items
@@ -87,40 +85,51 @@ export default function S09More() {
           .map((i) => (
             <View key={i.text} className='s09__cell' onClick={() => nav.to(i.url)}>
               <View className='s09__cell-icon'>
-                <Icon name={i.icon} size={40} />
-                {i.badge && <Text className='s09__badge'>{i.badge}</Text>}
+                <Icon name={i.icon} size={36} />
               </View>
-              <Text>{i.text}</Text>
+              {i.badge && <Text className='s09__badge'>{i.badge}</Text>}
+              <Text className='s09__cell-title'>{i.text}</Text>
+              <Text className='s09__cell-sub'>{i.sub}</Text>
             </View>
           ))}
       </View>
-      <View className='card'>
-        <View className='row'>
-          <Text>常驻平板模式</Text>
+      <View className='s09__list'>
+        <View className='s09__row'>
+          <Icon name='bell' size={36} />
+          <View className='s09__row-body'>
+            <Text>常驻平板模式</Text>
+            <Text className='s09__row-sub'>新工单 / 异常响提示音，只存本机</Text>
+          </View>
           <Switch
             checked={isTablet}
+            color='#16794C'
             onChange={(e) => {
               tablet.set(e.detail.value)
               setTablet(e.detail.value)
             }}
           />
         </View>
-        <View className='muted'>店里常开的那台设备打开：有新工单或异常时响提示音。</View>
-      </View>
-      <View
-        className='btn btn--ghost'
-        onClick={() => {
-          setMode('customer')
-          nav.reLaunch(homeOf('customer'))
-        }}
-      >
-        切换到顾客模式
-      </View>
-      {isManager(session?.staff) && (
-        <View className='btn btn--primary' onClick={() => openAdmin()}>
-          打开店长后台
+        <View
+          className='s09__row'
+          onClick={() => {
+            setMode('customer')
+            nav.reLaunch(homeOf('customer'))
+          }}
+        >
+          <Icon name='user' size={36} />
+          <View className='s09__row-body'>
+            <Text>切换到顾客模式</Text>
+          </View>
         </View>
-      )}
+        {isManager(session?.staff) && (
+          <View className='s09__row' onClick={() => openAdmin()}>
+            <Icon name='home' size={36} />
+            <View className='s09__row-body'>
+              <Text>打开店长后台</Text>
+            </View>
+          </View>
+        )}
+      </View>
       <HealthBadge />
       <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S09More} />
     </View>

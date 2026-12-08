@@ -38,7 +38,6 @@ export default function S14Work() {
   return (
     <View className='page'>
       <MessageBell />
-      <Text className='page__title'>我的工作记录</Text>
       <View className='seg seg--dark'>
         {[7, 30].map((n) => (
           <Text key={n} className={`seg__item ${days === n ? 'seg__item--active' : ''}`} onClick={() => load(n)}>

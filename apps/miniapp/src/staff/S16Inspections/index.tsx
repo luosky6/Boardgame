@@ -190,7 +190,6 @@ export default function S16Inspections() {
   return (
     <View className='page'>
       <MessageBell />
-      <Text className='page__title'>配件检查</Text>
       <View className='seg seg--dark'>
         {(['OPEN', 'DONE'] as View_[]).map((v) => (
           <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>

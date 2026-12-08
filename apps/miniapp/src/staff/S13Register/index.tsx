@@ -85,7 +85,6 @@ export default function S13Register() {
   return (
     <View className='page'>
       <MessageBell />
-      <Text className='page__title'>快速登记</Text>
       <View className='seg seg--dark'>
         {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
           <Text key={k} className={`seg__item ${kind === k ? 'seg__item--active' : ''}`} onClick={() => setKind(k)}>

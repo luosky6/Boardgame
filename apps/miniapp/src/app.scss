@@ -1348,3 +1348,46 @@ body:has(.c03) .c03 {
 body:has(.c03) .c03 .game-hero {
   margin-top: 0;
 }
+
+/* 定稿 S-08 消息中心：紧凑行——左边色条 + 标题 / 灰字，右边操作按钮竖排；状态由色条表示，不再另挂标签 */
+.s08-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 20px;
+  align-items: center;
+  padding: 22px 24px;
+}
+
+.s08-card > * {
+  grid-column: 1;
+}
+
+.s08-card > .row:first-child .tag {
+  display: none;
+}
+
+.s08-card .list__title {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.s08-card > .muted {
+  margin-top: 4px;
+  font-size: 24px;
+}
+
+.s08-card > button,
+.s08-card > taro-button-core {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  margin: 0;
+}
+
+.s08-card > .row--end {
+  grid-column: 2;
+  grid-row: 1 / span 8;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0;
+}

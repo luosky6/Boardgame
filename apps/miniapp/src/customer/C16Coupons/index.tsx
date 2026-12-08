@@ -35,7 +35,6 @@ export default function C16Coupons() {
   if (!list) return <View className='page muted'>加载中…</View>
   return (
     <View className='page'>
-      <Text className='page__title'>我的优惠券</Text>
       {list.length === 0 && <View className='card muted'>还没有优惠券</View>}
       {GROUPS.map(([title, match]) => {
         const items = list.filter(match)

@@ -110,7 +110,6 @@ export default function C18Matches() {
 
   return (
     <View className='page'>
-      <Text className='page__title'>我的对局</Text>
       <View className='page__hint'>自己记着玩，仅作参考，不影响任何费用和统计</View>
 
       <View className='card'>

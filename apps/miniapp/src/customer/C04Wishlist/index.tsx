@@ -31,7 +31,6 @@ export default function C04Wishlist() {
   if (!session || !list) return <View className='page muted'>加载中…</View>
   return (
     <View className='page'>
-      <Text className='page__title'>想玩清单</Text>
       <View className='muted'>
         <Text>没有在架的桌游，有人归还后会提醒你一次。</Text>
       </View>

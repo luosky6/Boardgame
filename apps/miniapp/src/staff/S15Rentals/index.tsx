@@ -173,7 +173,6 @@ export default function S15Rentals() {
   return (
     <View className='page'>
       <MessageBell />
-      <Text className='page__title'>租借管理</Text>
 
       {copy && copy.status === 'ON_SHELF' && can('gam.rental') && (
         <View className='card'>
