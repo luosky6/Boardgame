@@ -575,6 +575,14 @@ class DailyReportOut(BaseModel):
     debt_outstanding_fen: int  # 全店当前欠款余额
 
 
+class HourRevenue(BaseModel):
+    """营业日内一小时的经营收入（不含会员卡摊销，见 reports.hourly）"""
+
+    hour: int  # 当地时钟的小时 0~23（跨午夜的营业日会出现 0、1…）
+    start_at: datetime
+    revenue_fen: int
+
+
 # ---------- 自动优惠与优惠券（S10a） ----------
 
 

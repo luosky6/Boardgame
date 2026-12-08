@@ -7352,6 +7352,21 @@ export interface components {
             /** Year */
             year: number;
         };
+        /**
+         * HourRevenue
+         * @description 营业日内一小时的经营收入（不含会员卡摊销，见 reports.hourly）
+         */
+        HourRevenue: {
+            /** Hour */
+            hour: number;
+            /** Revenue Fen */
+            revenue_fen: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** IdentityCodeOut */
         IdentityCodeOut: {
             /**
@@ -8237,6 +8252,8 @@ export interface components {
             /** Discounts */
             discounts: number;
             report: components["schemas"]["DailyReport"];
+            /** Revenue Hourly */
+            revenue_hourly?: components["schemas"]["HourRevenue"][] | null;
             /** Topup */
             topup: number;
             /** Wallet Balance */

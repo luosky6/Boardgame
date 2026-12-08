@@ -109,9 +109,20 @@ async def test_traffic_quality_and_previous_period():
     async with UnitOfWork() as s:
         rep = await reports.daily(s, T0.date(), T0.date())
     assert ov.current.money.report == rep.total and ov.current.money.report.revenue_fen > 0
+    # 按小时（S16 后台定稿 M-01）：口径同日报、没有会员卡摊销时各小时加起来等于当天经营收入；
+    # 付清在 T0 + 2 小时，落在那一小时；营业日从 06:00（日切点）开始、跨午夜共 24 格
+    hourly = ov.current.money.revenue_hourly or []
+    assert len(hourly) == 24 and hourly[0].hour == 6 and hourly[-1].hour == 5
+    assert sum(h.revenue_fen for h in hourly) == rep.total.revenue_fen
+    paid = next(
+        h
+        for h in hourly
+        if h.start_at <= T0 + timedelta(minutes=120) < h.start_at + timedelta(hours=1)
+    )
+    assert paid.revenue_fen == rep.total.revenue_fen
     # 多日区间不给曲线
     multi = await _overview("2026-12-04", DAY)
-    assert multi.current.traffic.curve is None
+    assert multi.current.traffic.curve is None and multi.current.money.revenue_hourly is None
     assert [x.count for x in multi.current.traffic.daily_visits] == [1, 3]
     assert multi.current.traffic.new_customers == 2
 

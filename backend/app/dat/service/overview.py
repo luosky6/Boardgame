@@ -94,6 +94,7 @@ async def _money(session: AsyncSession, first: date, last: date) -> Money:
         topup=t.topup_principal_fen,
         debt_outstanding=rep.debt_outstanding_fen,
         wallet_balance=rep.wallet_principal_fen,
+        revenue_hourly=await txn.hourly_revenue(session, first) if first == last else None,
     )
 
 

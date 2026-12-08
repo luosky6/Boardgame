@@ -5,8 +5,10 @@
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
-from datetime import date, timedelta
+from collections.abc import Callable, Iterable
+from datetime import date, datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +46,7 @@ from app.txn.models import (
     SalesOrder,
     VoucherRedemption,
 )
-from app.txn.schemas import DailyReport, DailyReportOut
+from app.txn.schemas import DailyReport, DailyReportOut, HourRevenue
 
 MAX_DAYS = 62
 OPERATING = (SRC_CHECKOUT, SRC_PRODUCT, SRC_SEAT_DEBT, SRC_RENTAL_FEE)
@@ -110,23 +112,75 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     start, end = await store.day_bounds(session, first, last)
     day_of = await store.day_resolver(session)
     sid = current_store_id()
-    days = {
+    days: dict[Any, DailyReport] = {
         first + timedelta(days=i): DailyReport(business_day=first + timedelta(days=i))
         for i in range((last - first).days + 1)
     }
+    await _tally(
+        session,
+        days,
+        start=start,
+        end=end,
+        first=first,
+        last=last,
+        slot=day_of,
+        debt_slot=lambda bday, _created: bday,
+        amortization=day_of,
+    )
 
-    def add(day: date, field: str, amount: int) -> None:
-        rep = days.get(day)
+    # 7. 经营收入与合计
+    total = DailyReport(business_day=None)
+    for rep in days.values():
+        rep.revenue_fen = sum(getattr(rep, f) for f in _REVENUE_FIELDS)
+        for name in DailyReport.model_fields:
+            if name in ("business_day", "collected"):
+                continue
+            setattr(total, name, getattr(total, name) + getattr(rep, name))
+        for ch, v in rep.collected.items():
+            total.collected[ch] = total.collected.get(ch, 0) + v
+    principal, bonus = await mbr.wallet_totals(session)
+    debt = await session.scalar(
+        select(func.coalesce(func.sum(SalesOrder.total_fen - SalesOrder.paid_fen), 0)).where(
+            SalesOrder.store_id == sid, SalesOrder.status == OUTSTANDING
+        )
+    )
+    return DailyReportOut(
+        days=list(days.values()),
+        total=total,
+        wallet_principal_fen=principal,
+        wallet_bonus_fen=bonus,
+        debt_outstanding_fen=int(debt or 0),
+    )
+
+
+async def _tally(
+    session: AsyncSession,
+    slots: dict[Any, DailyReport],
+    *,
+    start: datetime,
+    end: datetime,
+    first: date,
+    last: date,
+    slot: Callable[[datetime], Any],
+    debt_slot: Callable[[date, datetime], Any],
+    amortization: Callable[[datetime], date] | None,
+) -> None:
+    """按口径把 [start, end) 内的订单、支付、退款、储值流水记到各个格子：日报按营业日分格，
+    按小时统计按小时分格（slot 把时刻映射到格子；落在格子外的不计）。"""
+    sid = current_store_id()
+
+    def add(key: Any, field: str, amount: int) -> None:
+        rep = slots.get(key)
         if rep is not None and amount:
             setattr(rep, field, getattr(rep, field) + amount)
 
-    def collect(day: date, channel: str, amount: int) -> None:
-        rep = days.get(day)
+    def collect(key: Any, channel: str, amount: int) -> None:
+        rep = slots.get(key)
         if rep is not None and amount:
             rep.collected[channel] = rep.collected.get(channel, 0) + amount
 
     # 1. 经营订单：结账 / 商品订单按付清时刻；欠款订单按生成那天
-    recognized: dict[uuid.UUID, date] = {}
+    recognized: dict[uuid.UUID, Any] = {}
     rows = await session.execute(
         select(SalesOrder.id, SalesOrder.paid_at).where(
             SalesOrder.store_id == sid,
@@ -137,9 +191,11 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
         )
     )
     for oid, paid_at in rows.all():
-        recognized[oid] = day_of(paid_at)
+        recognized[oid] = slot(paid_at)
     rows = await session.execute(
-        select(SalesOrder.id, SalesOrder.business_day, SalesOrder.total_fen).where(
+        select(
+            SalesOrder.id, SalesOrder.business_day, SalesOrder.created_at, SalesOrder.total_fen
+        ).where(
             SalesOrder.store_id == sid,
             SalesOrder.source_type == SRC_SEAT_DEBT,
             SalesOrder.status != VOIDED,
@@ -147,9 +203,10 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
             SalesOrder.business_day <= last,
         )
     )
-    for oid, bday, total in rows.all():
-        recognized[oid] = bday
-        add(bday, "debt_new_fen", total)
+    for oid, bday, created, total in rows.all():
+        key = debt_slot(bday, created)
+        recognized[oid] = key
+        add(key, "debt_new_fen", total)
     if recognized:
         lines = await session.execute(
             select(OrderLine.order_id, OrderLine.kind, func.sum(OrderLine.amount_fen))
@@ -165,7 +222,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     ledger = await mbr.ledger_entries(session, start, end)
     bonus_spent: dict[uuid.UUID, int] = defaultdict(int)
     for e in ledger:
-        d = day_of(e.created_at)
+        d = slot(e.created_at)
         if e.type == "TOPUP":
             add(d, "topup_principal_fen", e.amount_fen)
         elif e.type == "BONUS":
@@ -199,7 +256,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     ).all()
     settle = await _settle_prices(session, [p.id for p, src in pays if p.channel == VOUCHER])
     for p, src in pays:
-        d = day_of(p.confirmed_at)
+        d = slot(p.confirmed_at)
         collect(d, p.channel, p.amount_fen)
         if src == SRC_MEMBERSHIP:
             add(d, "membership_sales_fen", p.amount_fen)
@@ -232,7 +289,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     }
     for r, src in refs:
         assert r.completed_at is not None
-        d = day_of(r.completed_at)
+        d = slot(r.completed_at)
         collect(d, r.channel, -r.amount_fen)
         if src == SRC_MEMBERSHIP:
             add(d, "membership_sales_fen", -r.amount_fen)
@@ -244,7 +301,7 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
     for e in ledger:  # 储值退款只算退回的本金
         if e.type == "REFUND" and e.bucket == "PRINCIPAL" and e.ref_type == "PAYMENT":
             if e.ref_id in wallet_refund_payments and e.amount_fen > 0:
-                add(day_of(e.created_at), "refund_fen", -e.amount_fen)
+                add(slot(e.created_at), "refund_fen", -e.amount_fen)
 
     # 5. 没收的押金：没收当天按"已付 − 已退"计入收入（S7a spec §4.7）
     rows = await session.execute(
@@ -256,35 +313,45 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
         )
     )
     for at, amount in rows.all():
-        add(day_of(at), "deposit_forfeited_fen", int(amount))
+        add(slot(at), "deposit_forfeited_fen", int(amount))
 
-    # 6. 会员卡摊销
-    for d, amount in (await _membership_amortization(session, day_of)).items():
-        add(d, "membership_fen", amount)
+    # 6. 会员卡摊销（按天摊，没有时刻：按小时统计时不计）
+    if amortization is not None:
+        for d, amount in (await _membership_amortization(session, amortization)).items():
+            add(d, "membership_fen", amount)
 
-    # 7. 经营收入与合计
-    total = DailyReport(business_day=None)
-    for rep in days.values():
-        rep.revenue_fen = sum(getattr(rep, f) for f in _REVENUE_FIELDS)
-        for name in DailyReport.model_fields:
-            if name in ("business_day", "collected"):
-                continue
-            setattr(total, name, getattr(total, name) + getattr(rep, name))
-        for ch, v in rep.collected.items():
-            total.collected[ch] = total.collected.get(ch, 0) + v
-    principal, bonus = await mbr.wallet_totals(session)
-    debt = await session.scalar(
-        select(func.coalesce(func.sum(SalesOrder.total_fen - SalesOrder.paid_fen), 0)).where(
-            SalesOrder.store_id == sid, SalesOrder.status == OUTSTANDING
+
+async def hourly(session: AsyncSession, day: date) -> list[HourRevenue]:
+    """营业日内每小时的经营收入（M-01「今日营收 · 按小时」）：口径同日报，
+    按付清 / 收款 / 退款时刻落到小时；
+    会员卡摊销按天计、没有时刻，不计入（所以各小时加起来 = 当天经营收入 − 会员卡摊销）。"""
+    start, end = await store.day_bounds(session, day, day)
+    zone = ZoneInfo((await store.get_store(session)).timezone)
+    count = int((end - start).total_seconds() // 3600)
+    slots: dict[Any, DailyReport] = {i: DailyReport(business_day=day) for i in range(count)}
+
+    def slot(at: datetime) -> int:
+        return int((at - start).total_seconds() // 3600)
+
+    await _tally(
+        session,
+        slots,
+        start=start,
+        end=end,
+        first=day,
+        last=day,
+        slot=slot,
+        debt_slot=lambda _bday, created: slot(created),
+        amortization=None,
+    )
+    return [
+        HourRevenue(
+            hour=(start + timedelta(hours=i)).astimezone(zone).hour,
+            start_at=start + timedelta(hours=i),
+            revenue_fen=sum(getattr(rep, f) for f in _REVENUE_FIELDS),
         )
-    )
-    return DailyReportOut(
-        days=list(days.values()),
-        total=total,
-        wallet_principal_fen=principal,
-        wallet_bonus_fen=bonus,
-        debt_outstanding_fen=int(debt or 0),
-    )
+        for i, rep in slots.items()
+    ]
 
 
 async def _settle_prices(

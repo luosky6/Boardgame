@@ -1,53 +1,297 @@
-/* M-01（S14e）：左边实时桌况，右边待处理 */
+/* M-01 店铺状况（定稿 FinalAdmin）：五张指标卡；左边实时桌况，右边按小时营收和待处理 */
+.m01 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.m01-kpis {
+  display: flex;
+  gap: 12px;
+}
+
+.m01-kpi {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #e3e7ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.m01-kpi__label,
+.m01-kpi__sub {
+  overflow: hidden;
+  color: #5b6474;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.m01-kpi__sub {
+  margin-top: 2px;
+}
+
+.m01-kpi__value {
+  margin-top: 4px;
+  color: #111827;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.m01-kpi__value--brand {
+  color: #3f51d8;
+}
+
+.m01-kpi__value--warn {
+  color: #c2410c;
+}
+
 .m01-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (max-width: 1100px) {
   .m01-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .m01-kpis {
+    flex-wrap: wrap;
+  }
+
+  .m01-kpi {
+    flex-basis: 30%;
+  }
 }
 
-.m01-card {
-  border-radius: var(--radius-lg);
-}
-
-.m01-pending {
+.m01-side {
   display: flex;
   flex-direction: column;
-  max-height: 420px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.m01-panel {
+  padding: 16px;
+  border: 1px solid #e3e7ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.m01-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.m01-panel__title {
+  color: #111827;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.m01-panel__note {
+  color: #5b6474;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.m01-panel__link {
+  color: #3f51d8;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m01-panel__tools {
+  display: flex;
+  gap: 8px;
+}
+
+/* 定稿分段切换：浅灰底，选中项白底轻阴影 */
+.m01-seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: #f4f6fa;
+}
+
+.m01-seg__item {
+  padding: 4px 12px;
+  border-radius: 7px;
+  color: #5b6474;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m01-seg__item.is-on {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.m01-map {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+}
+
+.m01-map__body {
+  flex: 1;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+/* 按小时营收：柱宽撑满，柱间 8px，柱顶 4px 圆角，底线 1px */
+.m01-bars {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.m01-bars__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.m01-bars__plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 150px;
+  padding-top: 18px;
+  border-bottom: 1px solid #e3e7ee;
+}
+
+.m01-bars__bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: #3f51d8;
+}
+
+.m01-bars__col:hover .m01-bars__bar {
+  background: #2f3fb8;
+}
+
+.m01-bars__val {
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m01-bars__x {
+  margin-top: 4px;
+  color: #8a93a3;
+  font-size: 11px;
+}
+
+/* 待处理：类型胶囊 + 事项 + 右侧灰字，行间 1px 分隔 */
+.m01-pending {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.m01-pending .m01-panel__head {
+  margin-bottom: 6px;
+}
+
+.m01-pending__list {
+  max-height: 300px;
   overflow-y: auto;
 }
 
+.m01-pending__empty {
+  padding: 9px 0;
+  border-top: 1px solid #e3e7ee;
+  color: #5b6474;
+  font-size: 13px;
+}
+
 .m01-pending__row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.m01-pending__row:last-child {
-  border-bottom: none;
-}
-
-.m01-pending__row .t-tag {
-  grid-row: span 2;
-  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #e3e7ee;
 }
 
 .m01-pending__title {
-  font-weight: 600;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  font-size: 13.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .m01-pending__sub {
+  flex: none;
+  color: #5b6474;
   font-size: 12px;
+}
+
+.m01-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.m01-pill--bad {
+  background: #fde8e1;
+  color: #c2410c;
+}
+
+.m01-pill--brand {
+  background: #e6e9fb;
+  color: #3f51d8;
+}
+
+.m01-pill--warn {
+  background: #fdf1dc;
+  color: #a15c07;
+}
+
+.m01-pill--ok {
+  background: #e3f4ea;
+  color: #16794c;
+}
+
+.m01-report__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.m01-bars__empty {
+  position: absolute;
+  top: 70px;
+  left: 0;
+  right: 0;
+  color: #8a93a3;
+  font-size: 12.5px;
+  text-align: center;
 }

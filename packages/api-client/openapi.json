@@ -5690,6 +5690,31 @@
         "title": "HolidaysIn",
         "type": "object"
       },
+      "HourRevenue": {
+        "description": "营业日内一小时的经营收入（不含会员卡摊销，见 reports.hourly）",
+        "properties": {
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "revenue_fen": {
+            "title": "Revenue Fen",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hour",
+          "start_at",
+          "revenue_fen"
+        ],
+        "title": "HourRevenue",
+        "type": "object"
+      },
       "IdentityCodeOut": {
         "properties": {
           "expires_at": {
@@ -7983,6 +8008,20 @@
           },
           "report": {
             "$ref": "#/components/schemas/DailyReport"
+          },
+          "revenue_hourly": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HourRevenue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Hourly"
           },
           "topup": {
             "title": "Topup",

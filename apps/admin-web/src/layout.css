@@ -215,6 +215,21 @@ body {
   font-weight: 700;
 }
 
+/* 页面内容放进一块白色面板（定稿：白底、#E3E7EE 边线、16 圆角）；自己分好卡片的页面（M-01）不再套一层 */
 .app-content > .t-card > .t-card__body {
+  padding: 20px;
+  border: 1px solid #e3e7ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.app-content > .t-card > .t-card__body:has(> .m01) {
   padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* 页面里的页签（定稿：13.5px，选中主色加粗） */
+.app-content > .t-card > .t-card__body > .t-tabs {
+  margin-top: -8px;
 }

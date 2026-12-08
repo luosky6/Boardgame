@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.txn.service import DailyReport
+from app.txn.service import DailyReport, HourRevenue
 
 TableState = Literal["FREE", "BUSY", "CHECKOUT", "MAINTENANCE"]
 App = Literal["miniapp-customer", "miniapp-staff", "admin-web"]
@@ -88,6 +88,9 @@ class Money(BaseModel):
     topup: int
     debt_outstanding: int  # 当前值，不随区间变
     wallet_balance: int
+    revenue_hourly: list[HourRevenue] | None = (
+        None  # 只在单个营业日时给：每小时经营收入（不含会员卡摊销）
+    )
 
 
 class Traffic(BaseModel):
