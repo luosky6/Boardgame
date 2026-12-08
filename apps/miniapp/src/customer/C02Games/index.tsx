@@ -1,7 +1,7 @@
-import { Image, Input, ScrollView, Text, View } from '@tarojs/components'
+import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
-import { useState } from 'react'
-import { nav, scan, toast } from '@/adapters'
+import { useEffect, useState } from 'react'
+import { layout, nav, scan, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
@@ -55,6 +55,13 @@ export default function C02Games() {
       .catch((e) => toast(errorText(e)))
   })
 
+  // 电脑浏览器里用鼠标拖动两排横向卡片（手机、小程序直接划）
+  useEffect(() => {
+    if (!home) return
+    const offs = ['#c02-upcoming', '#c02-new'].map((sel) => layout.dragScrollX(sel))
+    return () => offs.forEach((off) => off())
+  }, [home])
+
   const all = (extra = '') => nav.to(`${ROUTES.customer.C19AllGames}${extra}`)
   const search = () => all(q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '')
   const scanBox = async () => {
@@ -98,7 +105,7 @@ export default function C02Games() {
               全部 {home.upcoming.length} 款 ›
             </Text>
           </View>
-          <ScrollView scrollX className='c02-row' enhanced showScrollbar={false}>
+          <View id='c02-upcoming' className='c02-row'>
             {home.upcoming.map((t) => (
               <MiniCard
                 key={t.id}
@@ -108,7 +115,7 @@ export default function C02Games() {
                 line={shipText(t, true)}
               />
             ))}
-          </ScrollView>
+          </View>
         </View>
       )}
 
@@ -118,11 +125,11 @@ export default function C02Games() {
             <Text className='c02-sec__title'>最新到店</Text>
             <Text className='muted'>{home.new_arrivals.length} 款新到</Text>
           </View>
-          <ScrollView scrollX className='c02-row' enhanced showScrollbar={false}>
+          <View id='c02-new' className='c02-row'>
             {home.new_arrivals.map((t) => (
               <MiniCard key={t.id} t={t} badge='新到' badgeClass='c02-badge--new' line={arrivedText(t)} />
             ))}
-          </ScrollView>
+          </View>
         </View>
       )}
 

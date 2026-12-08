@@ -67,21 +67,28 @@
 }
 
 .c02-row {
-  width: auto;
+  display: flex;
+  gap: 20px;
   margin-right: calc(-1 * var(--space-4));
-  white-space: nowrap;
+  padding-right: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.c02-row::-webkit-scrollbar {
+  display: none;
 }
 
 .c02-mini {
-  display: inline-flex;
+  display: flex;
+  flex: none;
   flex-direction: column;
   width: 296px;
-  margin-right: 20px;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-bg-card);
-  vertical-align: top;
-  white-space: normal;
 }
 
 .c02-mini__art {

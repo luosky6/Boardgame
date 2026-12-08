@@ -217,6 +217,54 @@ export const layout = {
       window.removeEventListener('mouseup', onUp)
     }
   },
+  /**
+   * 横向滚动行用鼠标拖动（只在 H5：电脑上鼠标不能像手指一样划动；小程序本来就能划，返回空操作）。
+   * 拖动超过 5px 后松手不触发点击，免得拖完误开详情。返回取消订阅。
+   */
+  dragScrollX: (selector: string): (() => void) => {
+    if (process.env.TARO_ENV !== 'h5' || typeof document === 'undefined') return () => {}
+    const el = document.querySelector(selector) as HTMLElement | null
+    if (!el) return () => {}
+    let startX = 0
+    let startLeft = 0
+    let down = false
+    let moved = false
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return
+      down = true
+      moved = false
+      startX = e.clientX
+      startLeft = el.scrollLeft
+      e.preventDefault() // 不选中文字、不拖图片
+    }
+    const onMove = (e: MouseEvent) => {
+      if (!down) return
+      const dx = e.clientX - startX
+      if (Math.abs(dx) > 5) moved = true
+      el.scrollLeft = startLeft - dx
+    }
+    const onUp = () => {
+      down = false
+    }
+    const onClick = (e: MouseEvent) => {
+      if (moved) {
+        e.stopPropagation()
+        e.preventDefault()
+        moved = false
+      }
+    }
+    el.addEventListener('mousedown', onDown)
+    el.addEventListener('click', onClick, true)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    el.style.cursor = 'grab'
+    return () => {
+      el.removeEventListener('mousedown', onDown)
+      el.removeEventListener('click', onClick, true)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  },
   measure: (selector: string): Promise<MeasuredRect[]> =>
     new Promise((resolve) => {
       Taro.createSelectorQuery()

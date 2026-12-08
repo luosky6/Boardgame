@@ -49,11 +49,11 @@
    微信原生导航栏不在页面里，那边仍是页面右上角的圆形按钮。 */
 body:has(.taro-navigation-bar-show) .msg-bell {
   position: fixed;
-  top: 0;
-  right: calc(var(--app-x, 0px) + 4px);
+  top: 4px; /* 导航栏 96 高，和左侧返回箭头的 88 点击区上下对齐 */
+  right: calc(var(--app-x, 0px) + 0px);
   z-index: 501; /* 导航栏是 500 */
-  width: 80px;
-  height: 80px;
+  width: 88px;
+  height: 88px;
   border: 0;
   border-radius: 0;
   background: transparent;
