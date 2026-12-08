@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 type Status = 'loading' | 'ready' | 'done' | 'error'
 
@@ -53,11 +54,11 @@ export default function AdminLoginConfirm() {
   }
 
   return (
-    <View className='page page--with-bar'>
+    <View className='page page--with-bar alc'>
       {/* 定稿「后台登录」：电脑图标 + 大标题 + 以谁的身份登录，下方提醒，按钮在底部 */}
       <View className='al-hero'>
         <View className='al-hero__icon'>
-          <Icon name='monitor' size={56} />
+          <Icon name='monitor' size={88} />
         </View>
         {status === 'loading' && <Text className='muted'>正在读取登录请求…</Text>}
         {status === 'ready' && (

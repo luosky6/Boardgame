@@ -143,9 +143,9 @@ test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表�
   await page.locator('.board-table:visible').first().waitFor({ state: 'detached', ...TIMEOUT })
   await page.goBack()
   await page.locator('.board-table:visible').first().waitFor(TIMEOUT)
-  // 后端健康状态只在店员端"更多"里显示（S14a 起顾客页面不再显示）
+  // "更多"页按定稿不再显示后端状态行；能打开并显示功能宫格即可
   await page.locator('.tab-bar__item').filter({ hasText: '更多' }).click(TIMEOUT)
-  await page.getByText('后端状态：正常').first().waitFor(TIMEOUT)
+  await page.getByText('每日检查').first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
   await close()
 })
@@ -846,7 +846,7 @@ test('优惠券：后台 M-06 自动优惠、优惠券分页；店长发券 → 
   await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
   await admin.page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
   await admin.page.goto(`${BASE}/admin/rules`)
-  await admin.page.getByText('自动优惠', { exact: true }).click(TIMEOUT)
+  await admin.page.getByText('促销', { exact: true }).click(TIMEOUT)
   await admin.page.getByText('新建自动优惠').first().waitFor(TIMEOUT)
   await admin.page.getByText('优惠券', { exact: true }).click(TIMEOUT)
   await admin.page.getByText(name).first().waitFor(TIMEOUT)

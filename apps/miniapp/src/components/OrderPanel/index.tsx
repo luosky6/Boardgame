@@ -33,6 +33,17 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
  * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单；
  * 核销团购券、退款（S5c）。金额全部由后端计算。
  */
+/** 明细文案里的"N 分钟"只改显示：满 1 小时写成"x 小时 y 分"（整小时只写"x 小时"） */
+function durationText(text: string): string {
+  return text.replace(/(\d+) 分钟/g, (_m, n: string) => {
+    const total = Number(n)
+    const h = Math.floor(total / 60)
+    const m = total % 60
+    if (h === 0) return `${m} 分`
+    return m === 0 ? `${h} 小时` : `${h} 小时 ${m} 分`
+  })
+}
+
 export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const [now, setNow] = useState(() => Date.now() + offset)
   const [mode, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
@@ -168,7 +179,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         </View>
         {order.lines.map((l) => (
           <View key={l.id} className='kv'>
-            <Text className='kv__k'>{l.description}</Text>
+            <Text className='kv__k'>{durationText(l.description)}</Text>
             <Text className={`kv__v ${l.amount_fen < 0 ? 'price-off' : ''}`}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
           </View>
         ))}

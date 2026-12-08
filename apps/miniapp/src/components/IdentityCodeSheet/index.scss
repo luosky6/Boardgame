@@ -15,8 +15,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: var(--space-4) var(--space-4) 48px;
-  border-radius: 32px 32px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 48px 60px;
+  border-radius: 44px 44px 0 0;
   background: var(--color-bg-card);
   box-shadow: var(--shadow-float);
 }
@@ -29,51 +33,84 @@
 
 .code-sheet__avatar {
   flex: none;
-  width: 88px;
-  height: 88px;
-  border-radius: 44px;
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
 }
 
 .code-sheet__avatar--empty {
   background: var(--color-brand-light);
   color: var(--color-brand);
-  font-size: 34px;
+  font-size: 15PX;
   font-weight: 700;
-  line-height: 88px;
+  line-height: 72px;
   text-align: center;
 }
 
 .code-sheet__handle {
   width: 72px;
-  height: 10px;
-  margin: -8px auto 24px;
-  border-radius: 5px;
-  background: var(--color-border);
+  height: 8px;
+  border-radius: 4px;
+  background: #d5d9e0;
 }
 
 .code-sheet__who {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
 }
 
 .code-sheet__name {
-  font-size: var(--font-size-lg);
-  font-weight: 600;
+  font-size: 16PX;
+  font-weight: 700;
 }
 
 .code-sheet__close {
-  padding: var(--space-2);
+  flex: none;
+  color: #8a93a3;
+  font-size: 20PX;
+  line-height: 1;
+}
+
+.code-sheet__who .muted {
+  font-size: 12PX;
+}
+
+.code-sheet__head {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.code-sheet__me {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.code-sheet__tip {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--color-bg-page);
   color: var(--color-text-secondary);
+  font-size: 12PX;
+  line-height: 1.6;
+}
+
+.code-sheet__bright {
+  color: #8a93a3;
+  font-size: 12PX;
 }
 
 .code-sheet__qr {
   display: flex;
   justify-content: center;
-  margin: var(--space-4) auto var(--space-3);
-  padding: var(--space-3);
+  margin: 0 auto;
+  padding: 28px;
   width: fit-content;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
@@ -91,7 +128,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  margin-bottom: var(--space-3);
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
 }

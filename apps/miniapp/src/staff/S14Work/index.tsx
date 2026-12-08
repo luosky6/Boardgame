@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const SHANGHAI_MS = 8 * 3600 * 1000
 
@@ -18,7 +19,7 @@ function daysAgo(n: number): string {
 /** S-14 我的工作记录（S8b spec §6）：近 7 天 / 30 天的工单、教学、检查、交接班。只读汇总，没有手工工时。 */
 export default function S14Work() {
   usePageView('S-14')
-  const { session } = useSession({ staff: true })
+  useSession({ staff: true })
   const [days, setDays] = useState(7)
   const [rep, setRep] = useState<WorkReport>()
 
@@ -34,7 +35,7 @@ export default function S14Work() {
 
   const row = rep?.rows[0]
   return (
-    <View className='page'>
+    <View className='page s14'>
       <View className='seg seg--dark'>
         {[1, 7, 30].map((n) => (
           <Text key={n} className={`seg__item ${days === n ? 'seg__item--active' : ''}`} onClick={() => load(n)}>
@@ -43,28 +44,28 @@ export default function S14Work() {
         ))}
       </View>
       <View className='stats stats--2' style={{ marginBottom: '12px' }}>
-        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+        <View className='stats__cell'>
           <Text className='stats__k'>完成工单</Text>
           <Text className='stats__v'>
             {row?.tickets_done ?? 0}
             <Text className='stats__u'>个</Text>
           </Text>
         </View>
-        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+        <View className='stats__cell'>
           <Text className='stats__k'>平均处理</Text>
           <Text className='stats__v'>
             {row?.avg_handle_minutes ?? '—'}
             {row?.avg_handle_minutes != null && <Text className='stats__u'>分钟</Text>}
           </Text>
         </View>
-        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+        <View className='stats__cell'>
           <Text className='stats__k'>检查清单勾选</Text>
           <Text className='stats__v'>
             {row?.checklist_items ?? 0}
             <Text className='stats__u'>项</Text>
           </Text>
         </View>
-        <View className='stats__cell' style={{ background: 'var(--color-bg-card)' }}>
+        <View className='stats__cell'>
           <Text className='stats__k'>交班 / 接班</Text>
           <Text className='stats__v'>
             {row?.handovers_given ?? 0} / {row?.handovers_taken ?? 0}
@@ -87,7 +88,10 @@ export default function S14Work() {
       )}
       <View className='list'>
         <View className='list__head'>
-          <Text>教学 共 {row?.teach_count ?? 0} 次</Text>
+          <View>
+            <Text className='s14__tt'>教学</Text>
+            <Text className='s14__tc'>共 {row?.teach_count ?? 0} 次</Text>
+          </View>
           <Text className='muted'>
             {row?.teach_players ?? 0} 人 · {row?.teach_minutes ?? 0} 分钟
           </Text>
@@ -95,12 +99,12 @@ export default function S14Work() {
         {row?.teach_titles.map((t) => (
           <View key={t.label} className='kv'>
             <Text className='kv__k'>{t.label}</Text>
-            <Text className='kv__v'>× {t.count}</Text>
+            <Text className='kv__v s14__count'>× {t.count}</Text>
           </View>
         ))}
       </View>
       <View className='note'>
-        {session?.staff?.display_name ?? '我'} · 教学不收费，只记工作量；工作记录来自工单和检查清单，不做手工工时。
+        教学不收费，只记工作量；工作记录来自工单和检查清单，不做手工工时。
       </View>
     </View>
   )

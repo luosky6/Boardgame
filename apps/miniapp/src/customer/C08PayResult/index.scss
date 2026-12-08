@@ -1,0 +1,28 @@
+.c08__done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 72px 0 0;
+}
+
+.c08__ok {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 64px;
+  background: #e3f4ea;
+  color: #16794c;
+}
+
+.c08__title {
+  font-size: 22PX;
+  font-weight: 700;
+}
+
+.c08__sub {
+  color: var(--color-text-secondary);
+  font-size: 14PX;
+}

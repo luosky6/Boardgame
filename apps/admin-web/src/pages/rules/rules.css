@@ -7,7 +7,7 @@
 
 .m06-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 180px minmax(0, 1fr) auto;
   gap: 16px;
   align-items: start;
 }
@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px;
+  padding: 10px;
   border: 1px solid #e3e7ee;
   border-radius: 16px;
   background: #fff;
@@ -26,7 +26,7 @@
 
 .m06-nav__item {
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #111827;
   font-size: 13px;
   cursor: pointer;
@@ -39,7 +39,7 @@
 .m06-nav__item.is-on {
   background: #e6e9fb;
   color: #3f51d8;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .m06-main {
@@ -95,3 +95,175 @@
   background: #fff;
 }
 
+
+/* 价格版本：编辑侧栏（定稿 390 宽白卡，右侧）。没有内容时整列不占位 */
+.m06-aside:empty {
+  display: none;
+}
+
+.m06-side {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 390px;
+  max-height: calc(100vh - 100px);
+  overflow: hidden;
+  padding: 18px;
+  border: 1px solid #e3e7ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: -8px 0 24px rgba(17, 24, 39, 0.06);
+}
+
+.m06-side__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.m06-side__small {
+  color: #8a93a3;
+  font-size: 11.5px;
+}
+
+.m06-side__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.m06-side__label {
+  color: #5b6474;
+  font-size: 12px;
+}
+
+.m06-side__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.m06-side__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.m06-side__field--wide {
+  grid-column: 1 / -1;
+}
+
+.m06-side__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.m06-side__type {
+  overflow: hidden;
+  border: 1px solid #e3e7ee;
+  border-radius: 12px;
+}
+
+.m06-side__type-head {
+  padding: 9px 12px;
+  background: #f4f6fa;
+  color: #5b6474;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.m06-side__type-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.m06-side__foot {
+  display: flex;
+  gap: 10px;
+  flex: none;
+  margin-top: auto;
+}
+
+.app-content .m06-side .m06-side__foot .t-button.t-button.t-button {
+  flex: 1;
+  height: 40px;
+}
+
+/* 侧栏里的输入框：高 34、圆角 9、1px #E3E7EE 边、13px */
+.m06-side .t-input,
+.m06-side .t-input-number,
+.m06-side .t-select .t-input {
+  min-height: 34px;
+  border-color: #e3e7ee;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.m06-side .t-input-number {
+  width: 100%;
+}
+
+/* 版本表：表头 #F4F6FA、12/600、#5B6474；状态徽标 11/600、内边距 2 8、圆角 999 */
+.m06-vtable.t-table th {
+  padding: 10px 16px;
+  background: #f4f6fa;
+  color: #5b6474;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.m06-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.m06-pill--DRAFT {
+  background: #fdf0dc;
+  color: #b45309;
+}
+
+.m06-pill--PUBLISHED {
+  background: #e3f4ea;
+  color: #16794c;
+}
+
+.m06-pill--RETIRED {
+  background: #eef0f4;
+  color: #5b6474;
+}
+
+.m06-vtable.t-table tr.is-editing td {
+  background: #f7f8ff;
+}
+
+.m06-vtable.t-table td {
+  padding: 12px 16px;
+  border-top: none;
+  border-bottom: 1px solid #e3e7ee;
+  font-size: 13.5px;
+}
+
+.m06-vtable.t-table tr.is-editing td,
+.m06-vtable.t-table tr.is-draft td {
+  background: #f7f8ff;
+}

@@ -8,6 +8,7 @@ import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { INSPECT_REASON, INSPECT_RESULT, inspections, type Inspection, type InspectionResult } from '@/services/inspections'
+import './index.scss'
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const RESULTS: InspectionResult[] = ['OK', 'MISSING', 'DAMAGED']
@@ -90,12 +91,13 @@ export default function S16Inspections() {
     const toggle = (n: string) => setMissing(missing.includes(n) ? missing.filter((x) => x !== n) : [...missing, n])
     const editing = cur.status === 'OPEN' && allowed
     return (
-      <View className={`page ${editing ? 'page--with-bar' : ''}`}>
+      <View className={`page s16 ${editing ? 'page--with-bar' : ''}`}>
         <View className='card bell-clear' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <Text className='cover cover--lg'>{cur.title_name.slice(0, 1)}</Text>
           <View className='list__main'>
-            <Text className='list__title'>
-              {cur.title_name} · {cur.copy_code}
+            <Text className='s16__title'>
+              {cur.title_name}
+              <Text className='s16__code'>{cur.copy_code.split('-').pop()}</Text>
             </Text>
             <Text className='muted'>
               {INSPECT_REASON[cur.reason]}（上次检查后用了 {cur.uses_at_create} 次） · {cur.shelf ?? '无货架'}
@@ -113,7 +115,6 @@ export default function S16Inspections() {
         </View>
         <View className='group'>
           <Text>配件清单{editing && result !== 'OK' ? ' · 点标记缺了哪些' : ''}</Text>
-          <Text className='muted'>生成 {fmt(cur.created_at)}</Text>
         </View>
         <View className='list'>
           {cur.manifest.length === 0 && (

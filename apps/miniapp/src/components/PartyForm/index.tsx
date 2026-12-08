@@ -89,7 +89,7 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
   )
 
   return (
-    <View className='rsv-form'>
+    <View className='rsv-form rsv-form--page'>
       <View className='card'>
         <View className='party-form__game'>
           {title?.cover_url ? (

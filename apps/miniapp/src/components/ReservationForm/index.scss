@@ -89,3 +89,36 @@
 .rsv-form__sum-main {
   font-weight: 600;
 }
+
+/* 新建预约整页（顾客端，定稿 C-10 发起预约）：日期格高 53、时段 13、过去的时段只留灰底 */
+.rsv-form--page .rsv-form__day {
+  box-sizing: border-box;
+  height: 106px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 24px;
+}
+
+.rsv-form--page .rsv-form__day-top {
+  font-size: 12PX;
+}
+
+.rsv-form--page .rsv-form__day-num {
+  font-size: 13PX;
+}
+
+.rsv-form--page .rsv-form__label {
+  font-size: 13PX;
+}
+
+.rsv-form--page .rsv-form__slot {
+  font-size: 13PX;
+}
+
+.rsv-form--page .rsv-form__slot--past {
+  text-decoration: none;
+}
+
+.rsv-form--page .rsv-form__dur {
+  font-size: 14PX;
+}

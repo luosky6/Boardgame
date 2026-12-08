@@ -94,7 +94,7 @@ export default function C20Upcoming() {
                 <Text className={`c20-badge ${transit ? 'c20-badge--transit' : 'c20-badge--cf'}`}>{ARRIVAL_BADGE[t.arrival_status ?? 'CROWDFUNDING']}</Text>
                 <Text className='c20-row__name'>{t.name}</Text>
               </View>
-              <Text className={transit ? 'c20-row__ship c20-row__ship--transit' : 'c20-row__ship'}>{shipText(t)}</Text>
+              <Text className='c20-row__ship'>{shipText(t)}</Text>
               <Text className='muted'>
                 {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
               </Text>

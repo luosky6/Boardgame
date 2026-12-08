@@ -258,7 +258,7 @@
   position: fixed;
   left: 20px;
   right: 20px;
-  bottom: 170px;
+  bottom: 164px;
   z-index: 50;
 }
 
@@ -278,7 +278,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 20px 24px;
   border-radius: 28px;
   background: var(--color-text-primary);
   color: #fff;
@@ -288,20 +288,29 @@
 .s01-pick__text {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-size-md);
+  font-size: 26px;
 }
 
 .s01-pick__btn {
-  padding: 10px 22px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  font-size: var(--font-size-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 20px;
+  border-radius: 24px;
+  border: 1px solid #e3e7ee;
+  background: #fff;
+  color: #111827;
+  font-size: 26px;
   font-weight: 600;
 }
 
 .s01-pick__btn--primary {
+  padding: 0 28px;
   border-color: var(--color-brand);
   background: var(--color-brand);
+  color: #fff;
 }
 
 .s01-pick__close {
@@ -319,8 +328,15 @@
 }
 
 .s01-sheet__title {
-  font-size: var(--font-size-xl);
+  font-size: 38px;
   font-weight: 700;
+}
+
+.s01-sheet .tag {
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .s01-sheet__seats {
@@ -351,7 +367,7 @@
   align-items: center;
   gap: 10px;
   padding: 20px 0;
-  border-radius: var(--radius-lg);
+  border-radius: 24px;
   background: var(--color-bg-page);
   color: var(--color-brand);
   font-size: var(--font-size-sm);

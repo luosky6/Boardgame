@@ -10,6 +10,7 @@ import { ApiError, call, errorText } from '@/services/api'
 import type { CopyDetail } from '@/services/games'
 import { yuan, yuanToFen } from '@/services/money'
 import { CONDITION, depositText, isOpen, RENTAL_STATUS, rentals, type Condition, type Rental, type RentalQuote, type RentalSettings } from '@/services/rentals'
+import './index.scss'
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 
@@ -177,7 +178,7 @@ export default function S15Rentals() {
   const feeDue = cur?.fee_order_id && cur.fee_status === 'OUTSTANDING'
 
   return (
-    <View className='page'>
+    <View className='page s15'>
 
       {copy && copy.status === 'ON_SHELF' && can('gam.rental') && (
         <View className='card'>
@@ -352,7 +353,7 @@ export default function S15Rentals() {
             <Text className='cover'>{r.title_name.slice(0, 1)}</Text>
             <View className='list__main'>
               <Text className='list__title'>
-                {r.title_name} <Text className='muted'>{r.copy_code}</Text>
+                {r.title_name} <Text className='s15__code'>{r.copy_code.split('-').pop()}</Text>
               </Text>
               <Text className='muted'>
                 {r.user_nickname ? `${r.user_nickname.slice(0, 1)}*` : (r.user_code ?? '')} ·{' '}

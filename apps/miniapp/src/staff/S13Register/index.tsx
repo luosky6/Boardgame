@@ -10,6 +10,7 @@ import { errorText } from '@/services/api'
 import { UNMET_TEXT, ops, type Registration, type RegistrationIn } from '@/services/ops'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
 const KIND_TEXT: Record<Kind, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', CHURN: '流失原因', OTHER: '其他' }
@@ -82,7 +83,7 @@ export default function S13Register() {
   }
 
   return (
-    <View className='page'>
+    <View className='page s13'>
       {/* 定稿 S-13：四种登记是 2×2 的大按钮，选中深色 */}
       <View className='kind-grid'>
         {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
@@ -94,7 +95,7 @@ export default function S13Register() {
       {kind !== 'OTHER' && (
         <View className='list'>
           {kind === 'TABLE_FULL' && (
-            <View className='list__row'>
+            <View className='list__row s13__count'>
               <Text className='list__main list__title'>几位客人</Text>
               <View className='stepper'>
                 <Text className='stepper__btn' onClick={() => setSize(Math.max(1, size - 1))}>
@@ -127,25 +128,22 @@ export default function S13Register() {
           )}
         </View>
       )}
-      <View className='card s13-note'>
-        <View>
-          <Input
-            className='s13-note__input'
-            placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
-            maxlength={100}
-            value={note}
-            onInput={(e) => setNote(e.detail.value)}
-          />
-        </View>
-      </View>
+      <Input
+        className='s13__note'
+        placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
+        maxlength={100}
+        value={note}
+        onInput={(e) => setNote(e.detail.value)}
+      />
       <Button type='primary' disabled={busy || undefined} onClick={submit}>
         登记
       </Button>
       <View className='group'>
-        <Text>今天的登记 · 10 分钟内可删除自己的</Text>
-        <Text className='muted' onClick={() => nav.to(ROUTES.staff.S05Games)}>
-          维修登记 → 桌游
-        </Text>
+        <Text className='s13__gtitle'>今天的登记</Text>
+        <View className='s13__ghint'>
+          <Text>10 分钟内可删除自己的</Text>
+          <Text onClick={() => nav.to(ROUTES.staff.S05Games)}>维修登记 → 桌游</Text>
+        </View>
       </View>
       <View className='list'>
         {rows.length === 0 && (

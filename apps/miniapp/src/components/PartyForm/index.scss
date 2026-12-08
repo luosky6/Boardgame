@@ -55,3 +55,13 @@
 .party-form__hint {
   text-align: center;
 }
+
+/* 发起拼团（定稿）：提示字 11.5，底栏按钮高 46 */
+.party-form__hint {
+  font-size: 11.5PX;
+}
+
+.party-form__bar .btn {
+  box-sizing: border-box;
+  height: 92px;
+}

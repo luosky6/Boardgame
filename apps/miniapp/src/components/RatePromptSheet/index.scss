@@ -6,8 +6,25 @@
 }
 
 .rate-prompt__title {
-  font-size: var(--font-size-lg);
+  font-size: 18PX;
   font-weight: 700;
+}
+
+.rate-prompt__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 关闭 ×：点击区 44×44，向右上抵消内边距 */
+.rate-prompt__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  margin: -20px -20px -20px 0;
+  color: var(--color-text-secondary);
 }
 
 .rate-prompt__row {
@@ -53,4 +70,14 @@
 
 .rate-prompt__btn {
   flex: 1;
+  box-sizing: border-box;
+  height: 92px;
+  font-size: 16PX;
+}
+
+.rate-prompt__btn--later {
+  border: 1px solid #e3e7ee;
+  background: #fff;
+  color: #111827;
+  font-weight: 400;
 }

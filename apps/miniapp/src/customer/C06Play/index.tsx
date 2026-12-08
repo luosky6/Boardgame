@@ -104,15 +104,18 @@ export default function C06Play() {
         <View className='play-elapsed'>
           <Elapsed startedAt={seat.started_at} offset={offset} withSeconds />
         </View>
-        <Text className='c06__since'>访客编号 {seat.label} · 暂时离开不影响计时；费用在前台结账时由店员核对</Text>
+        <Text className='c06__since'>从店员登记入桌时开始计时；费用在前台结账时由店员报价</Text>
       </View>
 
       <View className='card'>
         <View className='row'>
           <Text className='card__title'>本桌桌游</Text>
-          <Text className='c06__link' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
-            记一局 ›
-          </Text>
+          <View className='c06__head-right'>
+            {!!games?.games.length && <Text className='c06__count'>{games.games.length} 盒</Text>}
+            <Text className='c06__link' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
+              记一局 ›
+            </Text>
+          </View>
         </View>
         {!games?.games.length && <Text className='muted'>还没有登记。扫一下盒子上的码就能登记到本桌</Text>}
         {games?.games.map((g) => (
@@ -129,7 +132,7 @@ export default function C06Play() {
         ))}
         <View className='c06__scan' onClick={() => scanAndOpen(false)}>
           <Icon name='scan' size={36} />
-          <Text>扫盒子登记</Text>
+          <Text className='c06__scan-text'>扫盒子登记</Text>
         </View>
         <View className='muted'>玩完放在桌上即可，店员会归位</View>
       </View>
@@ -145,9 +148,11 @@ export default function C06Play() {
         {charges.map((c) => (
           <View key={c.id} className='row'>
             <Text>
-              {c.name} ×{c.qty}
+              {c.name} × {c.qty}
             </Text>
-            <Text className='muted'>挂到结账 · {yuan(c.unit_price_fen * c.qty)}</Text>
+            <Text className='muted'>
+              挂到结账 · <Text className='c06__amount'>{yuan(c.unit_price_fen * c.qty)}</Text>
+            </Text>
           </View>
         ))}
         {charges.length > 0 && <Text className='muted'>结账时一起付；要取消请找店员</Text>}

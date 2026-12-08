@@ -13,9 +13,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--color-brand);
+  background: linear-gradient(150deg, #4b5be3, #2b3699);
   color: #fff;
-  font-size: var(--font-size-xl);
+  font-size: 25PX;
   font-weight: 700;
 }
 
@@ -28,8 +28,12 @@
 }
 
 .c11__name {
-  font-size: var(--font-size-xl);
+  font-size: 20PX;
   font-weight: 700;
+}
+
+.c11__tags .tag {
+  border-radius: 999px;
 }
 
 .c11__tags {
@@ -40,6 +44,9 @@
 
 .c11__stats {
   display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 146px;
 }
 
 .c11__stat {
@@ -55,7 +62,7 @@
 }
 
 .c11__stat-value {
-  font-size: var(--font-size-lg);
+  font-size: 18PX;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -97,7 +104,7 @@
 }
 
 .c11__code-title {
-  font-size: var(--font-size-lg);
+  font-size: 15PX;
   font-weight: 700;
 }
 
@@ -113,6 +120,8 @@
 .c11__report {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 136px;
   background: var(--color-brand-light);
 }
 
@@ -140,7 +149,9 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: var(--space-3) 0;
+  box-sizing: border-box;
+  height: 94px;
+  padding: 0;
   color: var(--color-text-secondary);
 }
 

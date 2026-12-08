@@ -1,8 +1,7 @@
-import { Switch, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
-import HealthBadge from '@/components/HealthBadge'
 import Icon from '@/components/Icon'
 import type { IconName } from '@/components/Icon/paths'
 import TabBar from '@/components/TabBar'
@@ -10,9 +9,11 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
-import { ops } from '@/services/ops'
+import { CHECKLIST_KIND, ops } from '@/services/ops'
+import { rentals } from '@/services/rentals'
 import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
+import MessageBell from '@/components/MessageBell'
 import './index.scss'
 
 /**
@@ -27,20 +28,35 @@ export default function S09More() {
   const unread = useUnread(!!session?.staff)
   const [isTablet, setTablet] = useState(tablet.on())
   const [check, setCheck] = useState<string>()
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState(0)
+  const [msg, setMsg] = useState<{ tickets: number; cases: number }>()
+  const [rent, setRent] = useState<{ out: number; overdue: number }>()
   const loadOps = () => {
+    if (can('gam.rental')) {
+      rentals
+        .list('open')
+        .then((rs) => setRent({ out: rs.filter((x) => x.status === 'ACTIVE' || x.status === 'OVERDUE').length, overdue: rs.filter((x) => x.status === 'OVERDUE').length }))
+        .catch(() => undefined)
+    }
+    // 没有对应权限时接口 403，保留静态文案
+    Promise.all([ops.tickets('open'), ops.exceptions('open')])
+      .then(([t, c]) => setMsg({ tickets: t.length, cases: c.length }))
+      .catch(() => undefined)
     if (can('ops.checklist.run')) {
       ops
         .checklists()
         .then((ls) => {
-          const done = ls.reduce((n, l) => n + l.done_count, 0)
-          const all = ls.reduce((n, l) => n + l.items.length, 0)
-          setCheck(all ? `${done}/${all}` : undefined)
+          const text = ls
+            .filter((l) => l.items.length > 0)
+            .slice(0, 2)
+            .map((l) => `${CHECKLIST_KIND[l.kind]} ${l.done_count} / ${l.items.length}`)
+            .join(' · ')
+          setCheck(text || undefined)
         })
         .catch(() => undefined)
       ops
         .handovers()
-        .then((hs) => setPending(hs.some((h) => h.status === 'PENDING')))
+        .then((hs) => setPending(hs.filter((h) => h.status === 'PENDING').length))
         .catch(() => undefined)
     }
   }
@@ -51,24 +67,20 @@ export default function S09More() {
   useRealtime(['handover'], loadOps)
   // 定稿 S-09：两列功能卡，图标 + 名称 + 一行状态；有待办时右上角挂标记
   const items: { text: string; icon: IconName; url: string; sub: string; badge?: string; show: boolean }[] = [
-    { text: '每日检查', icon: 'check', url: ROUTES.staff.S11Checklist, sub: check ? `已完成 ${check}` : '开店、闭店检查', show: can('ops.checklist.run') },
-    { text: '交接班', icon: 'refresh', url: ROUTES.staff.S12Handover, sub: pending ? '有待接班' : '交班、接班', badge: pending ? '待接' : undefined, show: can('ops.checklist.run') },
+    { text: '每日检查', icon: 'check', url: ROUTES.staff.S11Checklist, sub: check ?? '开店、闭店检查', show: can('ops.checklist.run') },
+    { text: '交接班', icon: 'refresh', url: ROUTES.staff.S12Handover, sub: pending ? `待接班 ${pending} 条` : '交班、接班', badge: pending ? '待接班' : undefined, show: can('ops.checklist.run') },
     { text: '预约与拼团', icon: 'clock', url: ROUTES.staff.S10Reservations, sub: '今天的预约和拼团', show: can('rsv.manage') },
-    { text: '租借管理', icon: 'box', url: ROUTES.staff.S15Rentals, sub: '租出、归还、逾期', show: can('gam.rental') },
+    { text: '租借管理', icon: 'box', url: ROUTES.staff.S15Rentals, sub: rent ? `在外 ${rent.out} 盒` : '租出、归还、逾期', badge: rent?.overdue ? `逾期 ${rent.overdue}` : undefined, show: can('gam.rental') },
     { text: '配件检查', icon: 'list', url: ROUTES.staff.S16Inspections, sub: '归还后清点配件', show: true },
-    { text: '消息中心', icon: 'bell', url: ROUTES.staff.S08Messages, sub: unread ? `${unread} 条未读` : '工单与异常', badge: unread ? `${unread}` : undefined, show: true },
+    { text: '消息中心', icon: 'bell', url: ROUTES.staff.S08Messages, sub: msg ? `工单 ${msg.tickets} · 异常 ${msg.cases}` : unread ? `${unread} 条未读` : '工单与异常', badge: msg ? (msg.tickets + msg.cases ? `${msg.tickets + msg.cases}` : undefined) : unread ? `${unread}` : undefined, show: true },
     { text: '快速登记', icon: 'plus', url: ROUTES.staff.S13Register, sub: '满桌被拒、想玩没有', show: can('ops.register') },
     { text: '我的工作记录', icon: 'chart', url: ROUTES.staff.S14Work, sub: '工单、检查、交接', show: true }
   ]
   return (
     <View className='page s09'>
+      <MessageBell />
       <View className='s09__head'>
         <Text className='page__title'>更多</Text>
-        {session?.staff && (
-          <Text className='muted s09__who'>
-            {session.staff.role_name} {session.staff.display_name}
-          </Text>
-        )}
       </View>
       <View className='s09__scan' onClick={() => scanAndOpen(true)}>
         <View className='s09__scan-icon'>
@@ -85,7 +97,7 @@ export default function S09More() {
           .map((i) => (
             <View key={i.text} className='s09__cell' onClick={() => nav.to(i.url)}>
               <View className='s09__cell-icon'>
-                <Icon name={i.icon} size={36} />
+                <Icon name={i.icon} size={44} />
               </View>
               {i.badge && <Text className='s09__badge'>{i.badge}</Text>}
               <Text className='s09__cell-title'>{i.text}</Text>
@@ -100,14 +112,15 @@ export default function S09More() {
             <Text>常驻平板模式</Text>
             <Text className='s09__row-sub'>新工单 / 异常响提示音，只存本机</Text>
           </View>
-          <Switch
-            checked={isTablet}
-            color='#16794C'
-            onChange={(e) => {
-              tablet.set(e.detail.value)
-              setTablet(e.detail.value)
+          <View
+            className={`s09__switch ${isTablet ? 's09__switch--on' : ''}`}
+            onClick={() => {
+              tablet.set(!isTablet)
+              setTablet(!isTablet)
             }}
-          />
+          >
+            <View className='s09__switch-knob' />
+          </View>
         </View>
         <View
           className='s09__row'
@@ -130,7 +143,6 @@ export default function S09More() {
           </View>
         )}
       </View>
-      <HealthBadge />
       <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S09More} />
     </View>
   )

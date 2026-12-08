@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 type UserBrief = components['schemas']['UserBrief']
 
@@ -27,7 +28,7 @@ export default function IdentityResult() {
   }, [session, text])
 
   return (
-    <View className='page page--with-bar'>
+    <View className='page page--with-bar idr'>
       {error && <View className='card error'>{error}</View>}
       {user && (
         <>

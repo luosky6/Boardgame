@@ -10,6 +10,7 @@ import { yuan } from '@/services/money'
 import { isoToLocal } from '@/services/reserveTime'
 import { shop, type Charge, type ProductOrderResult } from '@/services/shop'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 /**
  * 店员代点单（S-03 / 桌况玩家操作进入，S5c spec §4.2）：这位玩家还没结账的点单（可取消，填原因）+ 点单。
@@ -68,7 +69,7 @@ export default function S10Order() {
   }
 
   return (
-    <View className='page page--with-bar'>
+    <View className='page page--with-bar s10o'>
       <View className='list'>
         <View className='list__head'>
           <Text>还没结账的点单</Text>

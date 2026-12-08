@@ -233,3 +233,20 @@ body {
 .app-content > .t-card > .t-card__body > .t-tabs {
   margin-top: -8px;
 }
+
+/* 定稿页面主操作按钮：高 36、圆角 12、14/600；次要按钮边线 #E3E7EE。小号、大号和文字按钮不动；弹窗在 .app-content 之外，不受影响 */
+.app-content .t-button:not(.t-size-s):not(.t-size-l):not(.t-button--variant-text):not(.t-button--variant-dashed) {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-content .t-button--variant-outline.t-button--theme-default:not(.t-size-s):not(.t-size-l) {
+  border-color: #e3e7ee;
+}
+
+.app-content .t-button--variant-base.t-button--theme-primary:not(.t-size-s):not(.t-size-l) {
+  border-color: transparent;
+}

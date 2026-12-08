@@ -1,0 +1,33 @@
+.s03-new {
+  margin-left: 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #fde8e1;
+  color: #c2410c;
+  font-size: 20px;
+}
+
+.s03-elapsed {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.s03-elapsed__time {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.s03-elapsed__arrow {
+  color: #8a93a3;
+  font-size: 30px;
+}
+
+.s03-reshelve {
+  height: 60px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  border-radius: 18px;
+  font-size: 24px;
+}

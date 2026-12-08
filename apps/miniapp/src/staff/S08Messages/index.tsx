@@ -13,6 +13,7 @@ import { EXCEPTION_TEXT, STAFF_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type Exce
 import { ses } from '@/services/ses'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 type Tab = 'tickets' | 'exceptions'
 type View_ = 'open' | 'mine' | 'all'
@@ -215,7 +216,7 @@ export default function S08Messages() {
   )
 
   const caseCard = (c: ExceptionCase) => (
-    <View key={c.id} className={`card s08-card ${c.status === 'OPEN' ? 'card--bar-danger' : ''}`}>
+    <View key={c.id} className={`card s08-card ${c.status === 'OPEN' ? 'card--bar-danger s08-card--exc' : ''}`}>
       <View className='row'>
         <Text className='list__title'>
           {c.table_code ? `${c.table_code} · ` : ''}
@@ -263,13 +264,13 @@ export default function S08Messages() {
   )
 
   return (
-    <View className='page'>
+    <View className='page s08'>
       <View className='seg seg--dark'>
         <Text className={`seg__item ${tab === 'tickets' ? 'seg__item--active' : ''}`} onClick={() => setTab('tickets')}>
           工单{view === 'open' && tickets.length ? ` ${tickets.length}` : ''}
         </Text>
         <Text className={`seg__item ${tab === 'exceptions' ? 'seg__item--active' : ''}`} onClick={() => setTab('exceptions')}>
-          异常{excView === 'open' && cases.length ? `（${cases.length}）` : ''}
+          异常{excView === 'open' && cases.length ? ` ${cases.length}` : ''}
         </Text>
       </View>
       {tab === 'tickets' && (

@@ -5,6 +5,10 @@
   gap: 12px;
 }
 
+.m04-bar > * {
+  white-space: nowrap;
+}
+
 .m04-bar {
   display: flex;
   flex-wrap: wrap;
@@ -16,8 +20,9 @@
 .m04-body {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr) 260px;
-  gap: 12px;
-  align-items: start;
+  gap: 16px;
+  height: 570px;
+  align-items: stretch;
 }
 
 /* 定稿 FinalAdmin M-04：三栏都是白卡（#E3E7EE 边线、16 圆角、16 内边距） */
@@ -26,6 +31,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px;
+  overflow-y: auto;
   border: 1px solid #e3e7ee;
   border-radius: 16px;
   background: #fff;
@@ -36,6 +42,23 @@
   color: #5b6474;
   font-size: 12px;
   font-weight: 600;
+}
+
+.m04-pal-panel {
+  gap: 2px;
+  padding: 12px;
+}
+
+.m04-pal-panel .m04-panel__title {
+  margin-top: 10px;
+  padding: 2px 8px 6px;
+  color: #5b6474;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.m04-pal-panel .m04-panel__title:first-child {
+  margin-top: 0;
 }
 
 .m04-panel__title:first-child {
@@ -53,10 +76,10 @@
 }
 
 .m04-floors__chip {
-  padding: 5px 12px;
-  border-radius: 7px;
-  color: #111827;
-  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: #5b6474;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -67,9 +90,9 @@
 }
 
 .m04-floors__add {
-  padding: 5px 10px;
+  padding: 6px 12px;
   color: #3f51d8;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -115,10 +138,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 6px;
-  border-radius: 8px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
   color: #111827;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -128,64 +153,84 @@
 
 .m04-pal__swatch {
   position: static !important;
+  box-sizing: border-box;
+  padding: 0 !important;
   flex: none;
-  width: 22px;
-  height: 16px;
+  width: 26px;
+  height: 20px;
   border-radius: 4px;
 }
 
 .m04-stage {
   position: relative;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid #e3e7ee;
   border-radius: 16px;
-  background: #f7f8fb;
+  background: #fbfcfe;
 }
 
 .m04-stage__scroll {
+  display: flex;
   overflow: auto;
-  max-height: 72vh;
-  padding: 16px;
+  height: 100%;
 }
 
 .m04-canvas {
   position: relative;
-  border: 1px solid var(--color-border);
-  background-color: #fff;
-  background-image: linear-gradient(#e9edf3 1px, transparent 1px),
-    linear-gradient(90deg, #e9edf3 1px, transparent 1px);
+  flex: none;
+  margin: auto;
+  border: 1px solid #e3e7ee;
+  background-color: #fbfcfe;
+  background-image: linear-gradient(#e3e7ee 1px, transparent 1px),
+    linear-gradient(90deg, #e3e7ee 1px, transparent 1px);
   touch-action: none;
 }
 
 .m04-zoom {
   position: absolute;
-  right: 12px;
   bottom: 12px;
+  left: 12px;
   display: flex;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-card);
-  box-shadow: var(--shadow-card);
-  font-size: 12px;
+  gap: 6px;
   user-select: none;
 }
 
 .m04-zoom span {
-  min-width: 28px;
-  padding: 4px 6px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid #e3e7ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6474;
+  font-size: 12.5px;
 }
 
 .m04-zoom span:first-child,
 .m04-zoom span:last-child {
   cursor: pointer;
-  font-size: 16px;
+}
+
+.m04-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 10px;
+  border: 1px solid #e3e7ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6474;
+  font-size: 12px;
 }
 
 .m04-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -205,4 +250,73 @@
   .m04-body {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 检查器（定稿）：输入框高 34、圆角 9、1px #E3E7EE 边、13px */
+.m04-inspect {
+  gap: 12px;
+}
+
+.m04-inspect .t-input,
+.m04-inspect .t-input-number,
+.m04-inspect .t-select .t-input {
+  min-height: 34px;
+  border-color: #e3e7ee;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.m04-inspect .t-input-number {
+  width: 100%;
+}
+
+.m04-seg {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #e3e7ee;
+  border-radius: 9px;
+}
+
+.m04-seg span {
+  flex: 1;
+  padding: 7px 0;
+  color: #5b6474;
+  font-size: 12.5px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.m04-seg span + span {
+  border-left: 1px solid #e3e7ee;
+}
+
+.m04-seg span.is-on {
+  background: #e6e9fb;
+  color: #3f51d8;
+  font-weight: 700;
+}
+
+.m04-note {
+  padding: 10px;
+  border-radius: 10px;
+  background: #f4f6fa;
+  color: #5b6474;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.app-content .m04-inspect .m04-inspect__del.t-button.t-button {
+  border-color: #f3c4b5;
+  background: #fff;
+  color: #c2410c;
+}
+
+.m04-inspect .t-input__inner,
+.m04-inspect .t-input-number .t-input__inner,
+.m04-inspect .t-select__single {
+  font-size: 13px;
+}
+
+.m04-field {
+  min-width: 0;
 }

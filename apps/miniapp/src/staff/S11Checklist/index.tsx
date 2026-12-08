@@ -6,9 +6,9 @@ import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
-import { clockText } from '@/services/timer'
 import { dayOf } from '@/services/reserveTime'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 /**
  * S-11 每日检查（S8b spec §3）：今天的开店、日常、闭店清单，逐项勾选、可写备注。
@@ -52,7 +52,7 @@ export default function S11Checklist() {
   const [, mm, dd] = dayOf(Date.now()).split('-').map(Number)
   const today = `${mm} 月 ${dd} 日`
   return (
-    <View className='page'>
+    <View className='page s11'>
       {/* 定稿 S-11：日期在页头右侧 */}
       <Text className='nav-aside'>{today}</Text>
       {loaded && lists.length === 0 && (
@@ -88,9 +88,7 @@ export default function S11Checklist() {
       {cur && (
         <>
           <View className='group'>
-            <Text>
-              {CHECKLIST_KIND[cur.kind]} · {cur.name}
-            </Text>
+            <Text>{CHECKLIST_KIND[cur.kind]}</Text>
           </View>
           <View className='list'>
             {cur.items.map((i) => {
@@ -107,7 +105,7 @@ export default function S11Checklist() {
                   <View className='list__side'>
                     {i.done && i.staff_name && (
                       <Text className='muted'>
-                        {i.staff_name} {i.updated_at ? clockText(i.updated_at) : ''}
+                        {i.staff_name}
                       </Text>
                     )}
                     <Text className='muted' onClick={() => (setNoteFor(id), setNote(i.note ?? ''))}>

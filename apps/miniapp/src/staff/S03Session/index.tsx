@@ -12,6 +12,7 @@ import { placement, type Placement } from '@/services/games'
 import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const POLL_MS = 10000
 
@@ -157,7 +158,7 @@ if (!data) return <View className='page muted'>加载中…</View>
           <Text className='head__sub error'>本桌已释放（{data.release_reason}）</Text>
         ) : (
           <Text className='head__sub'>
-            锁桌 {clockText(data.locked_at)} · {data.active_count}/{data.capacity} 人（已绑定 {members}，访客 {active.length - members}）
+            锁桌 {clockText(data.locked_at)} · {data.active_count} 人（会员 {members}，访客 {active.length - members}）
           </Text>
         )}
         {released ? (
@@ -192,7 +193,7 @@ if (!data) return <View className='page muted'>加载中…</View>
                   <View>
                     <Text className='list__title'>{s.nickname ? s.nickname : `访客 ${s.label}`}</Text>
                     {s.user_id && <Text className='tag tag--brand'>{s.label}</Text>}
-                    {fresh.includes(s.id) && <Text className='tag tag--warning'>新绑定</Text>}
+                    {fresh.includes(s.id) && <Text className='s03-new'>新绑定</Text>}
                     {s.status === 'QUOTED' && <Text className='tag tag--danger'>结账中</Text>}
                   </View>
                   <Text className='muted'>
@@ -201,7 +202,12 @@ if (!data) return <View className='page muted'>加载中…</View>
                     {s.note ? ` · 备注：${s.note}` : ''}
                   </Text>
                 </View>
-                {s.status !== 'QUOTED' && <Elapsed startedAt={s.started_at} offset={offset} />}
+                {s.status !== 'QUOTED' && (
+                  <View className='s03-elapsed'>
+                    <Elapsed className='s03-elapsed__time' startedAt={s.started_at} offset={offset} />
+                    <Text className='s03-elapsed__arrow'>›</Text>
+                  </View>
+                )}
               </View>
             )
           })}
@@ -248,9 +254,6 @@ if (!data) return <View className='page muted'>加载中…</View>
         <View className='list'>
           <View className='list__head'>
             <Text>本桌桌游</Text>
-            <Text className='muted' onClick={() => nav.to(`${ROUTES.staff.S05Games}?pick=${data.table_id}&code=${data.table_code}`)}>
-              登记桌游
-            </Text>
           </View>
           {games.length === 0 && (
             <View className='list__row'>
@@ -265,7 +268,7 @@ if (!data) return <View className='page muted'>加载中…</View>
                 <Text className='muted'>{g.copy_code}</Text>
               </View>
               {can('gam.reshelve') && (
-                <Text className='btn btn--ghost btn--small' onClick={() => reshelve(g)}>
+                <Text className='btn btn--ghost btn--small s03-reshelve' onClick={() => reshelve(g)}>
                   归位
                 </Text>
               )}

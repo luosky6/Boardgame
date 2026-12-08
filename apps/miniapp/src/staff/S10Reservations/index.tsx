@@ -7,10 +7,12 @@ import ReservationForm, { type FormValues, type TableChoice } from '@/components
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { dayOf, isoToLocal, minutesText, slotText } from '@/services/reserveTime'
+import { dayOf, isoToLocal, minutesText } from '@/services/reserveTime'
 import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
+import Icon from '@/components/Icon'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const DAYS = 15
 
@@ -114,7 +116,7 @@ export default function S10Reservations() {
     r.status === 'CONFIRMED' && r.deposit_status === 'PAID' ? '已付押金' : RSV_STATUS[r.status]
 
   return (
-    <View className='page'>
+    <View className='page s10'>
       {creating && settings && (
         <ReservationForm settings={settings} staff tables={tables} busy={busy} submitText='确认代建' onSubmit={create} onCancel={() => setCreating(false)} />
       )}
@@ -219,7 +221,7 @@ export default function S10Reservations() {
               {r.note && <View className='muted'>备注：{r.note}</View>}
               {r.cancel_reason && <View className='muted'>取消原因：{r.cancel_reason}</View>}
               <View className='row s10-rsv__foot'>
-                <Text className='muted'>{r.held_table_code ? `预留 ${r.held_table_code} · ${slotText(r.start_at, r.end_at).slice(6)}` : `未指定桌位 · ${slotText(r.start_at, r.end_at).slice(6)}`}</Text>
+                <Text className='muted'>{r.held_table_code ? `预留 ${r.held_table_code}` : '未指定桌位'}</Text>
                 {ACTIVE(r) && cancelling !== r.id && (
                   <View className='row s10-rsv__ops'>
                     <Text className='btn btn--ghost btn--small' onClick={() => (setCreating(false), setEditing(r.id))}>
@@ -254,8 +256,9 @@ export default function S10Reservations() {
           )
         )}
       {!creating && settings && (
-        <View className='fab' onClick={() => (setEditing(undefined), setCreating(true))}>
-          <Text>＋ 代客预约</Text>
+        <View className='fab s10__fab' onClick={() => (setEditing(undefined), setCreating(true))}>
+          <Icon name='plus' size={32} />
+          <Text>代客预约</Text>
         </View>
       )}
     </View>

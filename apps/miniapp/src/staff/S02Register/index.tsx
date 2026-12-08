@@ -33,6 +33,10 @@ export default function S02Register() {
   const [linked, setLinked] = useState<Reservation>()
   const [linkedParty, setLinkedParty] = useState<Party>()
 
+  useDidShow(() => {
+    if (code) nav.setTitle(`入桌登记 · ${code}`)
+  })
+
   // 没有 ses.seat.add 时接口 403，按没有预约处理
   useDidShow(() => {
     rsv
@@ -85,10 +89,9 @@ export default function S02Register() {
   return (
     <View className='page page--with-bar'>
       <View className='head'>
-        <Text className='page__title'>入桌登记 · {code}</Text>
+        <Text className='head__sub'>{capacity > 0 ? `${capacity} 人桌 · ` : ''}登记即锁桌</Text>
         <Text className='tag tag--success'>空闲</Text>
       </View>
-      <Text className='head__sub'>{capacity > 0 ? `${capacity} 人桌 · ` : ''}登记即锁桌</Text>
       <View className='list'>
         <View className='list__row'>
           <View className='list__main'>
@@ -186,12 +189,9 @@ export default function S02Register() {
           <Text className='muted'>
             {count} 人 · 会员 {Math.min(codes.length, count)}、访客 {Math.max(0, count - codes.length)}
           </Text>
-          <Text className='muted' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
-            返回
-          </Text>
         </View>
         <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={() => submit()}>
-          确认登记 {count} 位，开始计时
+          确认登记，开始计时
         </Button>
       </View>
     </View>

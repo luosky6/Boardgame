@@ -11,9 +11,23 @@ import { yuan } from '@/services/money'
 import { inspections } from '@/services/inspections'
 import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const TAG_KIND = { NFC: 'NFC', QR: '二维码', UHF: 'UHF' } as const
 const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+
+const TZ = 'Asia/Shanghai'
+const dayOf = (d: Date) => d.toLocaleDateString('zh-CN', { timeZone: TZ })
+/** 只显示 hh:mm；不是今天的加 MM/DD */
+const shortTime = (iso: string) => {
+  const d = new Date(iso)
+  const hm = d.toLocaleTimeString('zh-CN', { timeZone: TZ, hour12: false, hour: '2-digit', minute: '2-digit' })
+  if (dayOf(d) === dayOf(new Date())) return hm
+  const md = d.toLocaleDateString('zh-CN', { timeZone: TZ, month: '2-digit', day: '2-digit' }).replace(/-/g, '/')
+  return `${md} ${hm}`
+}
+const locAction = (type: string, code?: string | null) =>
+  type === 'TABLE' ? `登记到 ${code ?? ''}`.trim() : type === 'SHELF' ? '归位' : (code ?? type)
 
 const END_REASON: Record<string, string> = {
   MOVED: '改桌',
@@ -151,10 +165,10 @@ export default function S06Copy() {
         on: () => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)
       })
     if (can('gam.copy.status') && (copy.status === 'ON_SHELF' || copy.status === 'INSPECTION'))
-      ops.push({ key: 'inspect', label: '配件检查', cls: 'btn--ghost', on: inspect })
+      ops.push({ key: 'inspect', label: '发起配件检查', cls: 'btn--ghost s06__long', on: inspect })
   }
   return (
-    <View className='page'>
+    <View className='page s06'>
       {error && (
         <View className='card center'>
           <Text className='error'>{error}</Text>
@@ -165,7 +179,7 @@ export default function S06Copy() {
           <View className='card bell-clear' style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <Cover name={copy.title_name} url={copy.title_cover_url} large />
             <View className='list__main'>
-              <Text className='page__title' style={{ marginBottom: 0 }}>
+              <Text className='page__title s06__title'>
                 {copy.title_name}
               </Text>
               <Text className='muted'>
@@ -197,7 +211,7 @@ export default function S06Copy() {
               <Text className='kv__v'>{copy.manifest?.items.length ? `${copy.manifest.items.length} 项` : '还没有录入'}</Text>
             </View>
             <View className='kv'>
-              <Text className='kv__k'>在桌记录</Text>
+              <Text className='kv__k'>累计在桌</Text>
               <Text className='kv__v'>{copy.placements?.length ?? 0} 次</Text>
             </View>
             {copy.note && (
@@ -255,12 +269,18 @@ export default function S06Copy() {
             </View>
             <View style={{ paddingTop: '8px' }}>
               {copy.locations.length === 0 && <Text className='muted'>暂无</Text>}
-              {copy.locations.map((l) => (
-                <View key={`${l.location_id}-${l.from_at}`} className='timeline__item'>
-                  <Text className='timeline__title'>
-                    {fmt(l.from_at)} · {l.location_code ?? l.location_type}
-                  </Text>
-                  <Text className='muted'>{l.to_at ? `至 ${fmt(l.to_at)}` : '当前'}</Text>
+              {copy.locations.map((l, i) => (
+                <View key={`${l.location_id}-${l.from_at}`} className='s06-hist'>
+                  <View className='s06-hist__rail'>
+                    <Text className={`s06-hist__dot ${l.to_at ? '' : 's06-hist__dot--now'}`} />
+                    {i < copy.locations.length - 1 && <Text className='s06-hist__line' />}
+                  </View>
+                  <View className='s06-hist__body'>
+                    <Text className={`s06-hist__main ${l.to_at ? '' : 's06-hist__main--now'}`}>
+                      {shortTime(l.from_at)} {locAction(l.location_type, l.location_code)}
+                    </Text>
+                    <Text className='s06-hist__sub'>{l.to_at ? `至 ${shortTime(l.to_at)}` : '当前'}</Text>
+                  </View>
                 </View>
               ))}
             </View>

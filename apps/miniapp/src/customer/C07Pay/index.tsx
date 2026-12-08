@@ -36,6 +36,7 @@ export default function C07Pay() {
   const [offset, setOffset] = useState(0)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   const load = async () => {
     try {
@@ -82,6 +83,7 @@ export default function C07Pay() {
     try {
       const o = await txn.payCoupon(code, couponId)
       setOrder(o)
+      setPicking(false)
       toast(couponId ? '已使用优惠券' : '已不用优惠券')
     } catch (e) {
       toast(errorText(e))
@@ -124,6 +126,9 @@ export default function C07Pay() {
   }
   if (!order) return <View className='page muted'>加载中…</View>
   const coupons = order.coupons ?? []
+  const swap = order.coupon_changeable && coupons.length > 0
+  const isCouponLine = (d: string) => d.startsWith('优惠券')
+  const hasCouponLine = order.lines.some((l) => isCouponLine(l.description))
   const payable = (order.status === 'QUOTED' || order.status === 'OUTSTANDING') && order.due_fen > 0
   const remain = order.status === 'QUOTED' && order.paid_fen === 0 ? remainText(order.quote_expires_at, now + offset) : null
   const canPay = payable && !order.expired
@@ -148,10 +153,56 @@ export default function C07Pay() {
       <View className='card'>
         {order.lines.map((l, i) => (
           <View key={i} className='row c07__line'>
-            <Text>{l.description}</Text>
+            {isCouponLine(l.description) ? (
+              <Text>
+                {l.description.replace(/^优惠券（(.*)）$/, '优惠券 · $1')}
+                {swap && (
+                  <Text className='c07__swap' onClick={() => setPicking(!picking)}>
+                    {' '}
+                    换券 ›
+                  </Text>
+                )}
+              </Text>
+            ) : (
+              <Text>{l.description}</Text>
+            )}
             <Text className={l.amount_fen < 0 ? 'c07__off' : ''}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
           </View>
         ))}
+        {swap && !hasCouponLine && (
+          <View className='row c07__line'>
+            <Text>
+              优惠券 ·{' '}
+              <Text className='c07__swap' onClick={() => setPicking(!picking)}>
+                选券 ›
+              </Text>
+            </Text>
+            <Text className='muted'>未使用</Text>
+          </View>
+        )}
+        {swap && picking && (
+          <View className='c07__picker'>
+            {coupons.map((c) => (
+              <View
+                key={c.id}
+                className={`row c07__line ${c.off_fen > 0 ? '' : 'muted'}`}
+                onClick={() => !busy && !c.current && c.off_fen > 0 && chooseCoupon(c.id)}
+              >
+                <Text>
+                  {c.current ? '✓ ' : ''}
+                  {c.name}
+                </Text>
+                <Text className={c.current ? 'c07__off' : 'muted'}>{c.off_fen > 0 ? `可减 ${yuan(c.off_fen)}` : '这张订单用不了'}</Text>
+              </View>
+            ))}
+            {coupons.some((c) => c.current) && (
+              <View className='row c07__line' onClick={() => !busy && chooseCoupon(null)}>
+                <Text className='muted'>不用优惠券</Text>
+                <Text className='muted'>›</Text>
+              </View>
+            )}
+          </View>
+        )}
         <View className='row c07__sum'>
           <Text>{payable ? '应付' : '合计'}</Text>
           <Text className='c07__amount'>{yuan(payable ? order.due_fen : order.total_fen)}</Text>
@@ -178,30 +229,7 @@ export default function C07Pay() {
           <Text className='muted'>部分商品不能用储值支付，储值最多付原价 {yuan(order.wallet_cap_fen)}，其余请用微信支付</Text>
         )}
       </View>
-      {order.coupon_changeable && coupons.length > 0 && (
-        <View className='card'>
-          <Text className='card__title'>优惠券</Text>
-          {coupons.map((c) => (
-            <View
-              key={c.id}
-              className={`row c07__line ${c.off_fen > 0 ? '' : 'muted'}`}
-              onClick={() => !busy && !c.current && c.off_fen > 0 && chooseCoupon(c.id)}
-            >
-              <Text>
-                {c.current ? '✓ ' : ''}
-                {c.name}
-              </Text>
-              <Text className={c.current ? 'c07__off' : 'muted'}>{c.off_fen > 0 ? `可减 ${yuan(c.off_fen)}` : '这张订单用不了'}</Text>
-            </View>
-          ))}
-          {coupons.some((c) => c.current) && (
-            <View className='row c07__line' onClick={() => !busy && chooseCoupon(null)}>
-              <Text className='muted'>不用优惠券</Text>
-              <Text className='muted'>›</Text>
-            </View>
-          )}
-        </View>
-      )}
+      <Text className='c07__note'>金额以门店系统的报价为准；报价过期请让店员重新报价。付款后以系统确认为准，确认前显示&quot;处理中&quot;。</Text>
       {order.status === 'PAID' && <View className='card center c07__done'>已付清，谢谢光临</View>}
       {!canPay && (
         <View className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.customer.C01Home)}>

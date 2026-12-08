@@ -61,7 +61,7 @@
 /* C-03 头图（定稿：250px 高、模糊封面底、右上 112×146 封面、底部渐变、左下 24px 白色粗标题） */
 .game-hero {
   position: relative;
-  height: 420px;
+  height: 500px;
   overflow: hidden;
   margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 24px;
   background: #1f2433;
@@ -155,6 +155,9 @@
 .game-stats__cell {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 122px;
   gap: 4px;
   padding: 20px 24px;
   border: 1px solid var(--color-border);
@@ -242,4 +245,25 @@
 
 .game-link {
   padding: 8px 0;
+}
+
+.game-link__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.game-link__title {
+  font-size: 14PX;
+  font-weight: 600;
+}
+
+/* 机制标签（定稿 C03Upcoming）：白底、1px #E3E7EE 边、内边距 4 10、12px */
+.game-stats__mech .chip {
+  padding: 8px 20px;
+  border: 1px solid #e3e7ee;
+  background: #fff;
+  color: var(--color-text-secondary);
+  font-size: 12PX;
+  font-weight: 400;
 }

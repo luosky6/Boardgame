@@ -1,7 +1,7 @@
 import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
-import { nav, scan, toast, track } from '@/adapters'
+import { nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import { ROUTES } from '@/routes'
@@ -78,13 +78,6 @@ export default function C19AllGames() {
   const toggleMechanic = (id: string) => setMechanics((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
   const filterCount = [playerCount, maxDifficulty, maxDuration].filter(Boolean).length + mechanics.length
 
-  const scanBox = async () => {
-    const res = await scan.scan().catch(() => null)
-    if (!res?.value) return
-    // 只打开页面（硬性规则 7）：盒子码是 /g/<令牌> 链接，取最后一段交给 C-03
-    const tag = res.value.split('/g/').pop()?.split(/[?#]/)[0]
-    if (tag) nav.to(`${ROUTES.customer.C03Game}?tag=${encodeURIComponent(tag)}&via=scan`)
-  }
   const shelf = items?.reduce((n, t) => n + t.available_count, 0) ?? 0
 
   return (
@@ -92,13 +85,10 @@ export default function C19AllGames() {
       <View className='c02__search'>
         <Icon name='search' size={36} />
         <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
-        <View className='c02__scan' onClick={scanBox}>
-          <Icon name='scan' size={40} />
-        </View>
       </View>
       <View className='chips chips--scroll'>
-        <Text className={`chip ${filterCount ? 'chip--on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
-          筛选{filterCount ? `（${filterCount}）` : ''} {showFilters ? '▲' : '▼'}
+        <Text className='chip' onClick={() => setShowFilters(!showFilters)}>
+          筛选 ▾
         </Text>
         {PLAYERS.slice(0, 4).map((v) => (
           <Text key={v} className={`chip ${playerCount === v ? 'chip--on' : ''}`} onClick={() => setPlayers(playerCount === v ? undefined : v)}>
@@ -135,8 +125,8 @@ export default function C19AllGames() {
         </View>
       )}
       {items && (
-        <View className='muted c02__total'>
-          共 {items.length} 款 · 在架 {shelf} 盒
+        <View className='muted c02__total c19__total'>
+          {playerCount ? `${playerCount} 人局 · ` : ''}共 {items.length} 款 · 在架 {shelf} 盒
         </View>
       )}
       {items?.length === 0 && (
@@ -160,7 +150,7 @@ export default function C19AllGames() {
                 {t.name}
                 {t.kind === 'EXPANSION' ? '（扩展）' : ''}
               </Text>
-              <Text className='muted'>
+              <Text className='c19__meta'>
                 {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
               </Text>
             </View>

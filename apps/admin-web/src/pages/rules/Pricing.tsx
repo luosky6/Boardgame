@@ -1,19 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, DatePicker, Dialog, Input, InputNumber, MessagePlugin, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, DatePicker, Dialog, Input, InputNumber, MessagePlugin, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
-import { fmtTime, useWrite } from '../common'
+import { useWrite } from '../common'
+import { InActions, InAside } from './slots'
 
 type Version = Schemas['PricingVersionOut']
 type Config = Schemas['PricingConfig']
 type DayType = 'WORKDAY' | 'HOLIDAY'
 
-const STATUS: Record<string, { text: string; theme: 'default' | 'success' | 'warning' }> = {
-  DRAFT: { text: '草稿', theme: 'warning' },
-  PUBLISHED: { text: '已发布', theme: 'success' },
-  RETIRED: { text: '已停用', theme: 'default' }
+const STATUS: Record<string, string> = { DRAFT: '草稿', PUBLISHED: '已发布', RETIRED: '已停用' }
+
+/** 门店时区的 MM-DD（定稿"12-15 起"） */
+const mmdd = (iso: string) => {
+  const p = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso))
+  return `${p.find((x) => x.type === 'month')?.value}-${p.find((x) => x.type === 'day')?.value}`
 }
+const effectiveText = (from: string | null | undefined, to: string | null | undefined) =>
+  from ? (to ? `${mmdd(from)} ~ ${mmdd(to)}` : `${mmdd(from)} 起`) : '—'
 const DAYS: [DayType, string][] = [
   ['WORKDAY', '工作日'],
   ['HOLIDAY', '周末节假日']
@@ -156,20 +161,22 @@ export function PricingVersions() {
 
   return (
     <Space direction='vertical' style={{ width: '100%' }}>
-      <div className='m06-toolbar'>
-        <Typography.Text theme='secondary'>金额由后端按价格版本计算；同一时间只有一个版本生效，发布新版本时上一个自动截止。</Typography.Text>
+      <InActions>
         <Button theme='primary' onClick={() => setForm(toForm(undefined, typeIds))}>
           ＋ 新建版本
         </Button>
-      </div>
+      </InActions>
+      <Typography.Text theme='secondary'>金额由后端按价格版本计算；同一时间只有一个版本生效，发布新版本时上一个自动截止。</Typography.Text>
       <Table
+        className='m06-vtable'
+        rowClassName={({ row }) => (row.status === 'DRAFT' ? 'is-draft' : form?.id && form.id === row.id ? 'is-editing' : '')}
         rowKey='id'
         data={data}
         columns={[
           {
             colKey: 'name',
             title: '版本',
-            width: 220,
+            width: 150,
             ellipsis: true,
             cell: ({ row }) => (
               <span className='m06-ver'>
@@ -181,25 +188,20 @@ export function PricingVersions() {
             colKey: 'status',
             title: '状态',
             width: 90,
-            cell: ({ row }) => (
-              <Tag theme={STATUS[row.status]?.theme} variant='light' shape='round'>
-                {STATUS[row.status]?.text ?? row.status}
-              </Tag>
-            )
+            cell: ({ row }) => <span className={`m06-pill m06-pill--${row.status}`}>{STATUS[row.status] ?? row.status}</span>
           },
           {
             colKey: 'effective_from',
             title: '生效时间',
-            width: 230,
+            width: 130,
             ellipsis: true,
-            cell: ({ row }) =>
-              row.effective_from ? `${fmtTime(row.effective_from)} ~ ${row.effective_to ? fmtTime(row.effective_to) : '至今'}` : '—'
+            cell: ({ row }) => effectiveText(row.effective_from, row.effective_to)
           },
           { colKey: 'rates', title: '单价', ellipsis: true, cell: ({ row }) => rateSummary(row) },
           {
             colKey: 'op',
             title: '操作',
-            width: 170,
+            width: 160,
             cell: ({ row }) => (
               <span className='m06-ops'>
                 {row.status === 'DRAFT' && (
@@ -220,87 +222,96 @@ export function PricingVersions() {
         ]}
       />
 
-      <Dialog
-        visible={!!form}
-        width={760}
-        header={form?.id ? '编辑价格草稿' : '新建价格草稿'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
-        onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
-        onClose={() => setForm(undefined)}
-      >
-        {form && (
-          <Space direction='vertical' style={{ width: '100%' }}>
-            <Input label='名称：' value={form.name} onChange={(v) => set({ name: String(v) })} />
-            <Space align='center'>
-              <span>起步</span>
-              <InputNumber min={0} max={1440} value={form.start_minutes} onChange={(v) => set({ start_minutes: Number(v) || 0 })} />
-              <span>分钟（不满起步按起步计）</span>
-            </Space>
-            <Space align='center'>
-              <span>超出起步</span>
-              <Select
-                style={{ width: 200 }}
-                value={form.rounding_mode}
-                onChange={(v) => set({ rounding_mode: v as Form['rounding_mode'] })}
-                options={[
-                  { value: 'MINUTE', label: '按分钟折算' },
-                  { value: 'BLOCK', label: '按 N 分钟向上取整' }
-                ]}
-              />
+      {form && (
+        <InAside>
+          <div className='m06-side'>
+            <div className='m06-side__head'>
+              <span>{form.id ? `编辑 v${data.find((v) => v.id === form.id)?.version_no ?? ''} · ${form.name}` : '新建价格草稿'}</span>
+              <span className='m06-pill m06-pill--DRAFT'>草稿</span>
+            </div>
+            <div className='m06-side__body'>
+            <div className='m06-side__field'>
+              <span className='m06-side__label'>名称</span>
+              <Input value={form.name} onChange={(v) => set({ name: String(v) })} />
+            </div>
+            <div className='m06-side__grid'>
+              <div className='m06-side__field'>
+                <span className='m06-side__label'>起步时长（分钟）</span>
+                <InputNumber theme='normal' min={0} max={1440} value={form.start_minutes} onChange={(v) => set({ start_minutes: Number(v) || 0 })} />
+                <span className='m06-side__small'>不满起步按起步计</span>
+              </div>
+              <div className='m06-side__field'>
+                <span className='m06-side__label'>超出起步</span>
+                <Select
+                  value={form.rounding_mode}
+                  onChange={(v) => set({ rounding_mode: v as Form['rounding_mode'] })}
+                  options={[
+                    { value: 'MINUTE', label: '按分钟折算' },
+                    { value: 'BLOCK', label: '按 N 分钟向上取整' }
+                  ]}
+                />
+              </div>
               {form.rounding_mode === 'BLOCK' && (
-                <>
-                  <span>N =</span>
-                  <InputNumber min={1} max={240} value={form.block_minutes} onChange={(v) => set({ block_minutes: Number(v) || 30 })} />
-                </>
+                <div className='m06-side__field'>
+                  <span className='m06-side__label'>N（分钟）</span>
+                  <InputNumber theme='normal' min={1} max={240} value={form.block_minutes} onChange={(v) => set({ block_minutes: Number(v) || 30 })} />
+                </div>
               )}
-              <span>宽限</span>
-              <InputNumber min={0} max={120} value={form.grace_minutes} onChange={(v) => set({ grace_minutes: Number(v) || 0 })} />
-              <span>分钟</span>
-            </Space>
-            <Space align='center'>
-              <span>打烊后加班费</span>
-              <Select
-                style={{ width: 160 }}
-                value={form.overtime_mode}
-                onChange={(v) => set({ overtime_mode: v as Form['overtime_mode'] })}
-                options={[
-                  { value: 'NONE', label: '不单独收（按正常时长）' },
-                  { value: 'HOURLY', label: '每小时' },
-                  { value: 'FIXED', label: '一次性加收' }
-                ]}
-              />
+              <div className='m06-side__field'>
+                <span className='m06-side__label'>取整宽限（分钟）</span>
+                <InputNumber theme='normal' min={0} max={120} value={form.grace_minutes} onChange={(v) => set({ grace_minutes: Number(v) || 0 })} />
+              </div>
+              <div className='m06-side__field'>
+                <span className='m06-side__label'>打烊后加班费</span>
+                <Select
+                  value={form.overtime_mode}
+                  onChange={(v) => set({ overtime_mode: v as Form['overtime_mode'] })}
+                  options={[
+                    { value: 'NONE', label: '不单独收（按正常时长）' },
+                    { value: 'HOURLY', label: '每小时' },
+                    { value: 'FIXED', label: '一次性加收' }
+                  ]}
+                />
+              </div>
               {form.overtime_mode !== 'NONE' && (
-                <Input style={{ width: 120 }} suffix='元' value={form.overtime} onChange={(v) => set({ overtime: String(v) })} />
+                <div className='m06-side__field'>
+                  <span className='m06-side__label'>加班费金额</span>
+                  <Input suffix='元' value={form.overtime} onChange={(v) => set({ overtime: String(v) })} />
+                </div>
               )}
-            </Space>
-            <Typography.Title level='h6'>每小时单价 / 当日封顶（元；封顶留空表示不封顶）</Typography.Title>
-            <Table
-              rowKey='id'
-              size='small'
-              data={types}
-              columns={[
-                { colKey: 'name', title: '桌型', width: 100 },
-                ...DAYS.flatMap(([d, label]) => [
-                  {
-                    colKey: `${d}-h`,
-                    title: `${label}单价`,
-                    cell: ({ row }: { row: { id: string } }) => (
-                      <Input value={form.rates[d][row.id]?.hourly ?? ''} onChange={(v) => setRate(d, row.id, { hourly: String(v) })} />
-                    )
-                  },
-                  {
-                    colKey: `${d}-c`,
-                    title: `${label}封顶`,
-                    cell: ({ row }: { row: { id: string } }) => (
-                      <Input value={form.rates[d][row.id]?.cap ?? ''} onChange={(v) => setRate(d, row.id, { cap: String(v) })} />
-                    )
-                  }
-                ])
-              ]}
-            />
-          </Space>
-        )}
-      </Dialog>
+            </div>
+            <div className='m06-side__field'>
+              <span className='m06-side__label'>每小时单价 / 当日封顶（元；封顶留空表示不封顶）</span>
+              {types.map((t) => (
+                <div key={t.id} className='m06-side__type'>
+                  <div className='m06-side__type-head'>{t.name}</div>
+                  <div className='m06-side__type-body'>
+                    {DAYS.flatMap(([d, label]) => [
+                      <div key={`${d}-h`} className='m06-side__field'>
+                        <span className='m06-side__label'>{label}单价</span>
+                        <Input value={form.rates[d][t.id]?.hourly ?? ''} onChange={(v) => setRate(d, t.id, { hourly: String(v) })} />
+                      </div>,
+                      <div key={`${d}-c`} className='m06-side__field'>
+                        <span className='m06-side__label'>{label}封顶</span>
+                        <Input value={form.rates[d][t.id]?.cap ?? ''} onChange={(v) => setRate(d, t.id, { cap: String(v) })} />
+                      </div>
+                    ])}
+                  </div>
+                </div>
+              ))}
+            </div>
+            </div>
+            <div className='m06-side__foot'>
+              <Button variant='outline' onClick={() => setForm(undefined)}>
+                取消
+              </Button>
+              <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(form, { onSuccess: () => setForm(undefined) })}>
+                保存
+              </Button>
+            </div>
+          </div>
+        </InAside>
+      )}
 
       <Dialog
         visible={!!publishing}

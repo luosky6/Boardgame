@@ -1,0 +1,144 @@
+/* M-05 作品编辑 · 到店状态（定稿 AdminArrival）：分组标题 15/600；状态按钮高 34、圆角 6；灰底说明 12 14 内边距 */
+.m05-dialog .t-dialog__footer .t-button {
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.m05-arrival {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e3e7ee;
+  color: #111827;
+}
+
+.m05-arrival__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.m05-arrival__grid {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  row-gap: 18px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.m05-arrival__label {
+  color: #5b6474;
+}
+
+.m05-arrival__modes,
+.m05-arrival__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m05-arrival__mode {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid #e3e7ee;
+  border-radius: 6px;
+  background: #fff;
+  color: #111827;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.m05-arrival__mode.is-on {
+  border-color: #3f51d8;
+  background: #e6e9fb;
+  color: #2b3699;
+  font-weight: 600;
+}
+
+.m05-arrival__seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: #e3e7ee;
+}
+
+.m05-arrival__seg button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5b6474;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.m05-arrival__seg button.is-on {
+  background: #fff;
+  color: #111827;
+  font-weight: 600;
+}
+
+.m05-arrival .t-input {
+  min-height: 34px;
+  padding: 0 10px;
+  border-color: #e3e7ee;
+  border-radius: 6px;
+}
+
+.m05-arrival__hint {
+  color: #5b6474;
+  font-size: 13px;
+}
+
+.m05-arrival__note {
+  margin-top: -8px;
+  color: #5b6474;
+  font-size: 13px;
+}
+
+.m05-arrival__muted {
+  color: #8a93a3;
+  font-size: 13px;
+}
+
+.m05-arrival__box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #f4f6fa;
+  color: #5b6474;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.m05-dialog .t-dialog__header {
+  flex: 1;
+}
+
+.m05-dialog__title {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.m05-dialog__crumb {
+  color: #5b6474;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.m05-dialog .t-dialog__footer .t-button--variant-outline {
+  border-color: #e3e7ee;
+}

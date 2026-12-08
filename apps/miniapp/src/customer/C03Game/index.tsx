@@ -3,6 +3,7 @@ import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
 import { GameExpansions, GameHero, GameRules, GameStats, GameStock } from '@/components/GameBlocks'
+import Icon from '@/components/Icon'
 import RateStars, { STAR_WORDS } from '@/components/RateStars'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
@@ -151,10 +152,13 @@ export default function C03Game() {
         <View>
           {!arrived && (
             <View className={`c03__upcoming ${title.arrival_status === 'IN_TRANSIT' ? 'c03__upcoming--transit' : ''}`}>
-              <Text className='c03__upcoming-title'>{title.arrival_status === 'IN_TRANSIT' ? '在路上 · 已发货，快到了' : shipText(title)}</Text>
-              <Text className='c03__upcoming-note'>
-                {title.arrival_status === 'IN_TRANSIT' ? '到店上架后就能借用。' : '本店已参与众筹，到店上架后才能借用。发货时间以出版方为准。'}
-              </Text>
+              <Icon name='calendar' size={40} />
+              <View className='c03__upcoming-text'>
+                <Text className='c03__upcoming-title'>{title.arrival_status === 'IN_TRANSIT' ? '在路上 · 已发货，快到了' : shipText(title)}</Text>
+                <Text className='c03__upcoming-note'>
+                  {title.arrival_status === 'IN_TRANSIT' ? '到店上架后就能借用。' : '本店已参与众筹，到店上架后才能借用。发货时间以出版方为准。'}
+                </Text>
+              </View>
             </View>
           )}
           <GameStats title={title} />
@@ -171,12 +175,12 @@ export default function C03Game() {
       {title && (
         <View className='bottom-bar c03__bar'>
           <View className={`c03__wish ${title.in_wishlist ? 'c03__wish--on' : ''}`} onClick={() => !busy && toggleWish()}>
-            <Text className='c03__heart'>{title.in_wishlist ? '♥' : '♡'}</Text>
+            <Icon name='heart' size={36} />
             <Text>{title.in_wishlist ? '已想玩' : arrived ? '想玩' : '想玩，到店通知我'}</Text>
           </View>
           {box && seat && placeable && !warning ? (
             <View className={`btn btn--primary c03__main ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && placeMine()}>
-              {busy ? '登记中…' : `登记到我的桌（${seat.table_code}）`}
+              {busy ? '登记中…' : `登记到我的桌 · ${seat.table_code}`}
             </View>
           ) : (
             <View className='btn btn--soft c03__main' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>
@@ -204,7 +208,7 @@ function RatingCard({ title, busy, onRate }: { title: TitleDetail; busy: boolean
           <Text className='c03-rate__hint'>{hint}</Text>
         </View>
         <RateStars value={mine} disabled={busy || !title.can_rate} onChange={onRate} />
-        <Text className='c03-rate__hint'>玩过才能打分，可以随时改，再点同一颗星撤销；只显示平均分，不显示谁打了几分。</Text>
+        <Text className='c03-rate__hint'>玩过才能打分，可以随时改；只显示平均分，不显示谁打了几分。</Text>
       </View>
       <View className='card c03-rate'>
         <View className='c03-rate__head'>

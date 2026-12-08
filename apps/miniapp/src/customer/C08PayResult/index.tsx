@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
+import Icon from '@/components/Icon'
 import RatePromptSheet from '@/components/RatePromptSheet'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -9,6 +10,7 @@ import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { txn, type PaymentStatus } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 const POLL_MS = 2000
 const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会关闭这笔支付
@@ -54,10 +56,19 @@ export default function C08PayResult() {
       {error && <View className='card error'>{error}</View>}
       {!status && !error && <View className='card muted'>正在确认…</View>}
       {status?.status === 'INITIATED' && <View className='card'>正在等待支付平台确认，请稍候…</View>}
-      {confirmed && (
+      {confirmed && status.order_status === 'PAID' && (
+        <View className='c08__done'>
+          <View className='c08__ok'>
+            <Icon name='check' size={64} />
+          </View>
+          <Text className='c08__title'>已付清，欢迎下次再来</Text>
+          <Text className='c08__sub'>本次支付 {yuan(status.amount_fen)}</Text>
+        </View>
+      )}
+      {confirmed && status.order_status !== 'PAID' && (
         <View className='card'>
           <Text className='card__title'>支付成功 {yuan(status.amount_fen)}</Text>
-          <Text className='muted'>{status.order_status === 'PAID' ? '订单已付清' : '订单还有未付金额'}</Text>
+          <Text className='muted'>订单还有未付金额</Text>
         </View>
       )}
       {closed && <View className='card error'>这笔支付没有完成。如已扣款，请联系店员核对。</View>}

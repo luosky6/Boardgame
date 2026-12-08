@@ -12,6 +12,7 @@ import { call, errorText } from '@/services/api'
 import { COPY_STATUS, placement, query, type CopyOut, type CopyStatus } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
+import './index.scss'
 
 const TABS: CopyStatus[] = ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE', 'INSPECTION', 'MAINTENANCE']
 const PAGE = 100
@@ -91,7 +92,7 @@ export default function S05Games() {
   const tabs = pick ? (['ON_SHELF', 'TO_RESHELVE', 'ON_TABLE'] as CopyStatus[]) : TABS
   const picking = !pick && reshelvable && can('gam.reshelve')
   return (
-    <View className='page'>
+    <View className='page s05'>
       <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
         <Text className='page__title'>{pick ? `登记到 ${pick.code}` : '桌游'}</Text>
@@ -164,7 +165,7 @@ export default function S05Games() {
         <View className='dock'>
           <Text>已选 {chosen.length} 盒</Text>
           <Button size='mini' type='primary' onClick={reshelve}>
-            归位（{chosen.length}）
+            批量归位
           </Button>
         </View>
       )}

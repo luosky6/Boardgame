@@ -15,21 +15,27 @@
 }
 
 .c03__wish {
+  flex: none;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  min-width: 96px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 254px;
+  padding: 0 24px;
+  height: 96px;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: 14PX;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .c03__wish--on {
   color: var(--color-danger);
-}
-
-.c03__heart {
-  font-size: var(--font-size-xl);
-  line-height: 1.1;
 }
 
 .c03__main {
@@ -39,13 +45,13 @@
 /* S16 即将到店提示与评分 */
 .c03__upcoming {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 24px;
   margin-bottom: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
+  padding: 28px;
+  border-radius: 24px;
   background: var(--color-warning-light);
-  color: var(--color-warning);
+  color: #b45309;
 }
 
 .c03__upcoming--transit {
@@ -53,16 +59,37 @@
   color: var(--color-brand);
 }
 
+.c03__upcoming-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .c03__upcoming-title {
-  font-size: var(--font-size-md);
+  font-size: 15PX;
   font-weight: 700;
 }
 
 .c03__upcoming-note {
-  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-size: 13PX;
+  line-height: 1.5;
 }
 
 /* 定稿 C03Rating：白卡 14px 内边距、12px 圆角、卡间 12px；标题 15px 粗；说明 12px #5B6474 */
+.card.c03-rate {
+  padding: 28px;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+}
+
+.c03-rate .card__title {
+  margin: 0;
+  font-size: 15PX;
+  font-weight: 700;
+}
+
 .c03-rate {
   display: flex;
   flex-direction: column;

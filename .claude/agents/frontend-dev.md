@@ -25,6 +25,13 @@ model: sonnet
 - 不提交、不推送、不改 git 配置；这些由主 agent 做。
 - 不要改任务单"不可改"范围里的文件。
 
+## 覆盖组件库样式的坑
+
+- TDesign 组件的 `className` 加在根元素上，比如 `.t-table`、`.t-input`。所以 `.x .t-table` 这种后代选择器匹配不到，要写成复合选择器 `.x.t-table`。
+- Taro H5 自带的 `.taro_router > .taro_page` 优先级更高，覆盖页面容器样式时要写得比它更具体。
+- 小程序的内联 `style` 不经过 px 换算，字号和间距一律写在 scss 里。
+- 改完后要在浏览器里用 `getComputedStyle` 确认样式真的生效，再回执“完成”。
+
 ## 回执（最后一条消息必须是这个格式）
 
 ```

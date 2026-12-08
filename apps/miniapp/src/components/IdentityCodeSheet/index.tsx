@@ -67,18 +67,23 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
         {/* 定稿：顶部拖动条，点遮罩关闭 */}
         <View className='code-sheet__handle' onClick={onClose} />
         <View className='code-sheet__head'>
-          {user?.avatar_url ? (
-            <Image className='code-sheet__avatar' src={user.avatar_url} mode='aspectFill' />
-          ) : (
-            <Text className='code-sheet__avatar code-sheet__avatar--empty'>{user ? displayName(user).slice(0, 1) : ''}</Text>
-          )}
-          <View className='code-sheet__who'>
-            <Text className='code-sheet__name'>{user ? displayName(user) : ' '}</Text>
-            <Text className='muted'>
-              {card ? `${card.product_name} · ${membershipStateText(card.state)}` : '普通用户'}
-              {member?.wallet.total_fen ? ` · 储值 ${yuan(member.wallet.total_fen)}` : ''}
-            </Text>
+          <View className='code-sheet__me'>
+            {user?.avatar_url ? (
+              <Image className='code-sheet__avatar' src={user.avatar_url} mode='aspectFill' />
+            ) : (
+              <Text className='code-sheet__avatar code-sheet__avatar--empty'>{user ? displayName(user).slice(0, 1) : ''}</Text>
+            )}
+            <View className='code-sheet__who'>
+              <Text className='code-sheet__name'>{user ? displayName(user) : ' '}</Text>
+              <Text className='muted'>
+                {card ? `${card.product_name} · ${membershipStateText(card.state)}` : '普通用户'}
+                {member?.wallet.total_fen ? ` · 储值 ${yuan(member.wallet.total_fen)}` : ''}
+              </Text>
+            </View>
           </View>
+          <Text className='code-sheet__close' onClick={onClose}>
+            ×
+          </Text>
         </View>
         <View className='code-sheet__qr'>
           {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>正在生成…</View>}
@@ -87,9 +92,10 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
           <Icon name='refresh' size={28} />
           <Text>动态码{code ? ` · ${secondsLeft(code.expires_at, now)} 秒后自动刷新，截图无效` : ''}</Text>
         </View>
-        <View className='note'>
+        <View className='code-sheet__tip'>
           <Text>结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。</Text>
         </View>
+        <Text className='code-sheet__bright'>打开时屏幕自动调亮</Text>
       </View>
     </View>
   )

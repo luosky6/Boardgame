@@ -1,4 +1,4 @@
-import { Button, Input, Text, View } from "@tarojs/components";
+import { Button, Text, Textarea, View } from "@tarojs/components";
 import { useDidShow } from "@tarojs/taro";
 import { useCallback, useState } from "react";
 import { confirm, toast, track } from "@/adapters";
@@ -17,6 +17,7 @@ import {
 } from "@/services/ops";
 import { clockText, dayText } from "@/services/timer";
 import { usePageView } from "@/hooks/usePageView";
+import "./index.scss";
 
 function Summary({
   s,
@@ -127,7 +128,7 @@ export default function S12Handover() {
   const history = list.filter((h) => h.status !== "PENDING");
 
   return (
-    <View className={`page ${pending ? "" : "page--with-bar"}`}>
+    <View className={`page s12 ${pending ? "" : "page--with-bar"}`}>
       {pending ? (
         <>
           <View className='card card--bar-warn'>
@@ -176,15 +177,14 @@ export default function S12Handover() {
       ) : (
         <>
           {preview && <Summary s={preview} />}
-          <View className='card'>
-            <Input
-              className='field'
-              placeholder='交班备注（最多 200 字，不要写个人资料）'
-              maxlength={200}
-              value={note}
-              onInput={(e) => setNote(e.detail.value)}
-            />
-          </View>
+          <Textarea
+            className='s12__note'
+            placeholder='交班备注 · 最多 200 字，不要写个人资料'
+            placeholderClass='s12__ph'
+            maxlength={200}
+            value={note}
+            onInput={(e) => setNote(e.detail.value)}
+          />
           <View className='note'>
             交班后，你手上处理中的工单会转给接班人。全店同时只有一条待接班。不排班、不打卡。
           </View>
@@ -216,7 +216,7 @@ export default function S12Handover() {
           <View key={h.id} className='list__row'>
             <View className='list__main'>
               <Text className='list__title'>
-                {dayText(h.created_at)} {clockText(h.created_at)} {h.from_name}{" "}
+                {dayText(h.created_at).replace("-", "/")} {clockText(h.created_at)} {h.from_name}{" "}
                 → {h.status === "ACKNOWLEDGED" ? h.to_name : "（已撤回）"}
               </Text>
               <Text className='muted'>

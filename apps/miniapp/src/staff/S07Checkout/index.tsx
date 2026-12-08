@@ -16,6 +16,7 @@ import { clockOffset, clockText } from '@/services/timer'
 import { ORDER_STATUS, txn, type Order, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
+import './index.scss'
 
 const POLL_MS = 5000
 
@@ -105,9 +106,12 @@ export default function S07Checkout() {
     const paid = order.status === 'PAID'
     const STEPS = ['选玩家', '截止', '报价', '收款']
     const tables = [...new Set(checkout?.seats.map((x) => x.table_code) ?? [])]
+    const endAt = checkout?.seats[0]?.billing_end_at
+    // 截止时间就是此刻（报价刚生成）时标"现在"；只是显示判断
+    const isNow = !!endAt && Math.abs(new Date(endAt).getTime() - (Date.now() + offset)) < 90000
     const showBar = open && can('ses.checkout.assist') && unpaid
     return (
-      <View className={`page ${showBar ? 'page--with-bar' : ''}`}>
+      <View className={`page s07 ${showBar ? 'page--with-bar' : ''}`}>
         <MessageBell />
         <Text className='page__title'>{checkout ? '收款核销' : '订单'}</Text>
         {checkout && (
@@ -142,19 +146,8 @@ export default function S07Checkout() {
             </View>
             <Text className='muted' style={{ display: 'block', padding: '8px 0 12px' }}>
               {tables.length > 1 ? `跨桌：${tables.join('、')}` : tables[0]}
-              {checkout.seats[0]?.billing_end_at ? ` · 截止 ${clockText(checkout.seats[0].billing_end_at)}` : ''}
+              {endAt ? ` · 截止 ${clockText(endAt)}${isNow ? '（现在）' : ''}` : ''}
             </Text>
-            {checkout.seats.map((x) => (
-              <View key={x.seat_id} className='kv'>
-                <Text className='kv__k'>
-                  {x.table_code} {x.label}
-                </Text>
-                <Text className='kv__v muted'>
-                  {clockText(x.started_at)} – {x.billing_end_at ? clockText(x.billing_end_at) : ''}
-                  {x.end_reason ? `（${x.end_reason}）` : ''}
-                </Text>
-              </View>
-            ))}
             {checkout.status === 'OPEN' && paid && <Text className='muted'>已付清，正在结束玩家…</Text>}
           </View>
         )}
@@ -176,9 +169,6 @@ export default function S07Checkout() {
             </Button>
           </View>
         )}
-        <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S07Checkout)}>
-          返回
-        </Text>
       </View>
     )
   }
@@ -202,7 +192,6 @@ export default function S07Checkout() {
           onClose={() => (setMember(undefined), setDebts(undefined))}
         />
       )}
-      <View className='note'>在桌况里选中玩家点“结账”发起；这里是还没付清的结账单。右上扫会员码看顾客的会员卡、余额和欠款。</View>
       <View className='group'>
         <Text>进行中的结账</Text>
       </View>

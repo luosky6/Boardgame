@@ -1,7 +1,7 @@
 import { Image, Text, View } from '@tarojs/components'
 import { clipboard, nav, toast } from '@/adapters'
 import { ROUTES } from '@/routes'
-import { players, type TitleDetail } from '@/services/games'
+import type { TitleDetail } from '@/services/games'
 import './index.scss'
 
 /**
@@ -11,6 +11,11 @@ import './index.scss'
 interface Props {
   title: TitleDetail
 }
+
+const playersText = (t: { min_players: number; max_players: number }) =>
+  t.min_players === t.max_players ? `${t.min_players} 人` : `${t.min_players}–${t.max_players} 人`
+/** 只有一个版本时并入标题（"璀璨宝石 · 中文版"）；多个版本仍在在店状态里列出 */
+const oneEdition = (t: TitleDetail) => (t.editions.length === 1 ? t.editions[0] : undefined)
 
 /** 头图：封面模糊铺底 + 清晰封面 + 名称、别名、店员标签 */
 export function GameHero({ title }: Props) {
@@ -26,7 +31,7 @@ export function GameHero({ title }: Props) {
       )}
       <View className='game-hero__shade' />
       <View className='game-hero__text'>
-        <Text className='game-hero__name'>{title.name}</Text>
+        <Text className='game-hero__name'>{oneEdition(title) ? `${title.name} · ${oneEdition(title)!.name}` : title.name}</Text>
         {title.aliases.length > 0 && <Text className='game-hero__sub'>{title.aliases.join(' / ')}</Text>}
         {tags.length > 0 && (
           <View className='game-hero__tags'>
@@ -50,11 +55,11 @@ export function GameStats({ title }: Props) {
       <View className='game-stats'>
         <View className='game-stats__cell'>
           <Text className='game-stats__label'>人数</Text>
-          <Text className='game-stats__value'>{players(title)}</Text>
+          <Text className='game-stats__value'>{playersText(title)}</Text>
         </View>
         <View className='game-stats__cell'>
           <Text className='game-stats__label'>时长</Text>
-          <Text className='game-stats__value'>约 {title.duration_min} 分钟</Text>
+          <Text className='game-stats__value'>{`约 ${title.duration_min} 分钟`}</Text>
         </View>
         <View className='game-stats__cell'>
           <Text className='game-stats__label'>难度</Text>
@@ -97,7 +102,7 @@ export function GameStock({ title }: Props) {
         </Text>
         <Text className='game-stock__note'>{title.on_table_count > 0 ? '正在被玩' : '—'}</Text>
       </View>
-      {title.editions.length > 0 && <View className='game-stock__note game-stock__ed'>版本：{title.editions.map((e) => `${e.name}（${e.language}）`).join('、')}</View>}
+      {title.editions.length > 1 && <View className='game-stock__note game-stock__ed'>版本：{title.editions.map((e) => `${e.name}（${e.language}）`).join('、')}</View>}
     </View>
   )
 }
@@ -129,16 +134,19 @@ export function GameExpansions({ title }: Props) {
   if (!title.base && title.expansions.length === 0) return null
   return (
     <View className='card'>
-      <Text className='card__title'>扩展与基础作品</Text>
       {title.base && (
         <View className='row game-link' onClick={() => open(title.base!.id)}>
-          <Text>基础作品：{title.base.name}</Text>
+          <View className='game-link__body'>
+            <Text className='game-link__title'>基础作品 · {title.base.name}</Text>
+          </View>
           <Text className='muted'>›</Text>
         </View>
       )}
       {title.expansions.map((e) => (
         <View key={e.id} className='row game-link' onClick={() => open(e.id)}>
-          <Text>扩展：{e.name}</Text>
+          <View className='game-link__body'>
+            <Text className='game-link__title'>扩展 · {e.name}</Text>
+          </View>
           <Text className='muted'>›</Text>
         </View>
       ))}

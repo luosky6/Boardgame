@@ -25,7 +25,7 @@
 .c06__table {
   padding: 4px 16px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.18);
   font-weight: 700;
 }
 
@@ -83,11 +83,31 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-sizing: border-box;
+  height: 76px;
   margin: var(--space-2) 0;
-  padding: var(--space-2);
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-brand);
+  border-radius: 24px;
+  background: #e6e9fb;
+  color: #3f51d8;
+  font-size: 14PX;
+  font-weight: 600;
+}
+
+.c06__head-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.c06__count {
+  color: var(--color-text-secondary);
+  font-size: 12PX;
+}
+
+.c06__amount {
+  color: var(--color-text-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .c06__calls {

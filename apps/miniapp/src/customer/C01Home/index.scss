@@ -23,7 +23,7 @@
 
 .home__stats {
   display: flex;
-  gap: var(--space-2);
+  gap: 20px;
   margin-bottom: var(--space-3);
 }
 
@@ -31,6 +31,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 128px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -88,8 +91,13 @@
   padding: 10px 20px;
   border-radius: 18px;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-size: 12PX;
+  font-weight: 400;
+}
+
+.home__fcode {
+  font-size: 13PX;
+  font-weight: 700;
 }
 
 .home__floor--on {
@@ -107,7 +115,7 @@
 }
 
 .home__floor--on .home__free {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: var(--color-bg-card);
 }
 
@@ -147,13 +155,13 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  font-size: 18PX;
+  font-size: 19PX;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .home__playing-sub {
-  font-size: var(--font-size-sm);
+  font-size: 11.5PX;
   font-weight: 400;
   opacity: 0.85;
 }
@@ -169,8 +177,10 @@
   font-weight: 600;
 }
 
-/* 在桌时页面底部留出浮条的位置 */
-.home {
+/* 在桌时页面底部留出浮条的位置；首页内容左右留白 20 */
+.page.home {
+  padding-left: 40px;
+  padding-right: 40px;
   padding-bottom: 280px;
 }
 

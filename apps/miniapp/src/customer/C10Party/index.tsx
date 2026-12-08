@@ -101,7 +101,7 @@ export default function C10Party() {
   return (
     <View className='page c10'>
       {/* 定稿 C-10：页标题 + 通栏深色分段 */}
-      <Text className='page__title'>组局</Text>
+      <Text className='page__title c10__title'>组局</Text>
       <View className='seg seg--dark c10__seg'>
         <Text className={`seg__item ${tab === 'reserve' ? 'seg__item--active' : ''}`} onClick={() => setTab('reserve')}>
           预约
@@ -151,7 +151,6 @@ export default function C10Party() {
             <PartyCard key={p.id} party={p} onClick={() => openParty(p)} />
           ))}
           <View className='c10__fab' onClick={() => nav.to(ROUTES.customer.PartyNew)}>
-            <Text className='c10__fab-plus'>+</Text>
             <Text>发起拼团</Text>
           </View>
         </>

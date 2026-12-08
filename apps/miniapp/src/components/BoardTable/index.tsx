@@ -1,6 +1,7 @@
 import { Text, View } from '@tarojs/components'
 import { layout } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
+import Icon from '@/components/Icon'
 import { isNewSeat, seatName, type BoardSeat, type BoardTable as Table } from '@/services/ses'
 import { tableTone } from '@/services/staffMap'
 import { clockText, shadeLevels } from '@/services/timer'
@@ -68,19 +69,31 @@ export default function BoardTable({ table: t, offset, selectedIds, box, focus, 
         </View>
       )}
       <View className='board-table__foot'>
-        {t.locked_at && <Elapsed className='board-table__time' startedAt={t.locked_at} offset={offset} />}
+        {t.locked_at && (
+          <View className='board-table__timer'>
+            <Icon name='clock' size={20} />
+            <Elapsed className='board-table__time' startedAt={t.locked_at} offset={offset} />
+          </View>
+        )}
         {!t.session_id && t.held && (
           <Text className='board-table__held'>
             已预定 {clockText(t.held.start_at)} · {t.held.party_size} 人
           </Text>
         )}
         {tone === 'off' && <Text className='board-table__held'>停用中</Text>}
-        {canPlus && (
+        {canPlus && tone !== 'free' && (
           <Text className='board-table__plus' onClick={(e) => (e.stopPropagation(), onPlus())}>
             +1
           </Text>
         )}
       </View>
+      {canPlus && tone === 'free' && (
+        <View className='board-table__enter-wrap'>
+          <Text className='board-table__enter' onClick={(e) => (e.stopPropagation(), onPlus())}>
+            入桌
+          </Text>
+        </View>
+      )}
       {children}
     </View>
   )

@@ -60,6 +60,7 @@ export default defineAppConfig({
   ],
   window: {
     backgroundTextStyle: 'light',
+    backgroundColor: '#F4F6FA',
     navigationBarBackgroundColor: '#fff',
     navigationBarTitleText: '桌游店',
     navigationBarTextStyle: 'black'

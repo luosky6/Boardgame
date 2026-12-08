@@ -145,11 +145,11 @@ export default function C11Me() {
           <Text className='muted'>储值余额</Text>
         </View>
         <View className='c11__stat' onClick={() => nav.to(ROUTES.customer.C16Coupons)}>
-          <Text className='c11__stat-value'>{coupons ?? '—'}</Text>
-          <Text className='muted'>可用优惠券</Text>
+          <Text className='c11__stat-value'>{coupons === undefined ? '—' : `${coupons} 张`}</Text>
+          <Text className='muted'>优惠券</Text>
         </View>
         <View className='c11__stat' onClick={() => nav.to(ROUTES.customer.C14Data)}>
-          <Text className='c11__stat-value'>{monthVisits ?? '—'}</Text>
+          <Text className='c11__stat-value'>{monthVisits === undefined ? '—' : `${monthVisits} 次`}</Text>
           <Text className='muted'>本月到店</Text>
         </View>
       </View>

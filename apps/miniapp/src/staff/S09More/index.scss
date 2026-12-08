@@ -15,9 +15,11 @@
   align-items: center;
   gap: 24px;
   margin-bottom: var(--space-3);
-  padding: 28px;
+  box-sizing: border-box;
+  height: 144px;
+  padding: 0 28px;
   border-radius: 32px;
-  background: #111827;
+  background: linear-gradient(150deg, #111827, #2a3140);
   color: #fff;
 }
 
@@ -35,12 +37,12 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .s09__scan-title {
   font-weight: 700;
-  font-size: 34px;
+  font-size: 30px;
 }
 
 .s09__scan-sub {
@@ -51,7 +53,7 @@
 .s09__grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  gap: 16px;
   margin-bottom: var(--space-3);
 }
 
@@ -59,8 +61,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  height: 188px;
   gap: 4px;
-  padding: 24px 28px;
+  padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: 28px;
   background: var(--color-bg-card);
@@ -68,18 +72,18 @@
 
 .s09__cell-icon {
   display: flex;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   color: var(--color-brand);
 }
 
 .s09__cell-title {
-  font-weight: 700;
-  font-size: 30px;
+  font-weight: 600;
+  font-size: 28px;
 }
 
 .s09__cell-sub {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: 23px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,15 +91,15 @@
 
 .s09__badge {
   position: absolute;
-  top: 24px;
-  right: 24px;
-  padding: 0 14px;
+  top: 20px;
+  right: 20px;
+  padding: 4px 16px;
   border-radius: 999px;
-  background: #fdecea;
-  color: var(--color-danger);
+  background: #fde8e1;
+  color: #c2410c;
   font-size: 22px;
   font-weight: 600;
-  line-height: 40px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -111,7 +115,7 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 28px;
+  padding: 24px 28px;
   color: var(--color-text-secondary);
 
   & + & {
@@ -124,11 +128,40 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: var(--color-text);
-  font-size: 30px;
+  color: #111827;
+  font-size: 28px;
+  font-weight: 400;
 }
 
 .s09__row-sub {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  color: #8a93a3;
+  font-size: 23px;
+}
+
+.s09__switch {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 52px;
+  border-radius: 999px;
+  background: #c5cbd6;
+}
+
+.s09__switch--on {
+  background: #16794c;
+}
+
+.s09__switch-knob {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.s09__switch--on .s09__switch-knob {
+  left: auto;
+  right: 6px;
 }

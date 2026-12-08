@@ -112,7 +112,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   )
 
   return (
-    <View className='rsv-form'>
+    <View className={`rsv-form ${page ? 'rsv-form--page' : ''}`}>
       <View className='chips chips--scroll rsv-form__days'>
         {days.map((d, i) => {
           const c = dayChip(d, i)
@@ -126,7 +126,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
       </View>
 
       <View className='card'>
-        <Text className='muted'>开始时间</Text>
+        <Text className='muted rsv-form__label'>开始时间</Text>
         <View className='rsv-form__slots'>
           {slots.map((s) => (
             <Text
@@ -147,7 +147,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         <Picker mode='selector' range={durations.map(minutesText)} value={durIndex} onChange={(e) => setMinutes(durations[Number(e.detail.value)])}>
           <View className='form-row'>
             <Text>时长</Text>
-            <Text className='muted'>{minutesText(minutes)} ›</Text>
+            <Text className='muted rsv-form__dur'>{minutesText(minutes)} ›</Text>
           </View>
         </Picker>
         <View className='form-row'>
@@ -229,7 +229,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         <View className='bottom-bar'>
           <View className='rsv-form__sum'>
             <Text className='muted'>{summary}</Text>
-            <Text className='rsv-form__sum-main'>{wish.length ? `想玩 ${wish.length} 款` : minutesText(minutes)}</Text>
+            <Text className='rsv-form__sum-main'>想玩 {wish.length} 款</Text>
           </View>
           {submitBtn}
         </View>

@@ -1,0 +1,28 @@
+.s08 .seg__item {
+  font-size: 28px;
+}
+
+.s08 .s08-card {
+  padding: 22px 24px;
+  border-radius: 24px;
+}
+
+.s08 .s08-card .list__title {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.s08 .s08-card--exc {
+  border: 1PX solid #f3c4b5;
+}
+
+.s08 .s08-card button,
+.s08 .s08-card taro-button-core {
+  box-sizing: border-box;
+  height: 60px;
+  line-height: 58px;
+  padding: 0 24px;
+  border-radius: 18px;
+  font-size: 24px;
+  font-weight: 600;
+}

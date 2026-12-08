@@ -88,12 +88,19 @@ export default function StoreMap3D({
     { level, tilt, width: box.width || 330, height, picked, spin }
   )
 
+  // 桌号气泡 / 平面图桌号也能点：包里的气泡只带短编号，按短编号找桌（楼层签不走这里）
+  const byShort = new Map(floor.tables.map((t) => [t.short_code, t]))
+  const pick = (code: string) => {
+    const t = byShort.get(code)
+    return t && onTable ? () => !dragged.current && onTable(t) : undefined
+  }
+
   const draw = (p: Piece) => {
     if (p.chip) {
       const { code, text, bg, size, num } = p.chip
       if (num)
         return (
-          <View key={p.key} className='m3__num' style={{ ...p.style, color: num.color, fontSize: `${size}px` }}>
+          <View key={p.key} className='m3__num' style={{ ...p.style, color: num.color, fontSize: `${size}px`, pointerEvents: 'auto' }} onClick={pick(code)}>
             <Text>{code}</Text>
           </View>
         )
@@ -105,7 +112,11 @@ export default function StoreMap3D({
         )
       return (
         <View key={p.key} className='m3__pin' style={p.style}>
-          <View className='m3__chip' style={{ background: bg, fontSize: `${size ?? 10}px` }}>
+          <View
+            className='m3__chip'
+            style={{ background: bg, fontSize: `${size ?? 10}px`, ...(pick(code) ? { pointerEvents: 'auto' as const } : {}) }}
+            onClick={pick(code)}
+          >
             {code && <Text className='m3__chip-code'>{code}</Text>}
             {text && <Text>{text}</Text>}
           </View>
@@ -179,7 +190,9 @@ export default function StoreMap3D({
           {r.tag && (
             <View className='m3__pin' style={r.tag.style}>
               <View className='m3__chip m3__chip--floor' style={{ background: r.tag.bg }}>
-                <Text className='m3__chip-code'>{r.tag.code}</Text>
+                <Text className='m3__chip-code' style={{ fontWeight: 900 }}>
+                  {r.tag.code}
+                </Text>
                 <Text>{r.tag.text}</Text>
               </View>
               <View className='m3__tip' style={{ borderTopColor: r.tag.bg }} />

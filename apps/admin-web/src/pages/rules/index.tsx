@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Card } from 'tdesign-react'
 import { useCrumb } from '../../crumb'
 import { Coupons } from './Coupons'
@@ -15,33 +15,39 @@ import { ShowcaseRules } from './Showcase'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
+import { SlotContext } from './slots'
 import './rules.css'
 
 /** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）。 */
 const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
   { value: 'pricing', label: '价格版本', el: <PricingVersions /> },
-  { value: 'holidays', label: '节假日', el: <Holidays /> },
-  { value: 'promotions', label: '自动优惠', el: <Promotions /> },
+  { value: 'holidays', label: '节假日日历', el: <Holidays /> },
+  { value: 'promotions', label: '促销', el: <Promotions /> },
   { value: 'coupons', label: '优惠券', el: <Coupons /> },
-  { value: 'members', label: '会员产品', el: <MembershipProducts /> },
+  { value: 'members', label: '会员产品与权益', el: <MembershipProducts /> },
   { value: 'wallet', label: '储值与会员规则', el: <WalletRules /> },
-  { value: 'products', label: '商品', el: <Products /> },
-  { value: 'vouchers', label: '团购券', el: <Vouchers /> },
+  { value: 'products', label: '商品与分类', el: <Products /> },
+  { value: 'vouchers', label: '团购券类型', el: <Vouchers /> },
   { value: 'school', label: '校历', el: <SchoolRules /> },
   { value: 'reservations', label: '预约与拼团', el: <ReservationRules /> },
   { value: 'rentals', label: '租借', el: <RentalRules /> },
   { value: 'showcase', label: '桌游库', el: <ShowcaseRules /> },
   { value: 'inspections', label: '配件检查', el: <InspectionRules /> },
-  { value: 'operations', label: '运营', el: <OperationRules /> }
+  { value: 'operations', label: '各类阈值', el: <OperationRules /> }
 ]
 
 export function RulesPage() {
   const [tab, setTab] = useState('pricing')
+  // 挂载点用稳定的 setter 当 ref（内联箭头函数每次渲染都是新 ref，会无限重渲染）
+  const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null)
+  const [asideEl, setAsideEl] = useState<HTMLElement | null>(null)
+  const slots = useMemo(() => ({ actions: actionsEl, aside: asideEl }), [actionsEl, asideEl])
   const cur = SECTIONS.find((x) => x.value === tab) ?? SECTIONS[0]
   useCrumb(cur.label)
   // 定稿 M-06：左边白色分类卡（选中项浅主色底），右边是分类内容；版本按生效时间发布的说明放在内容上方
   return (
-    <Card title='规则配置中心' className='m06'>
+    <Card title='规则配置中心' className='m06' actions={<span ref={setActionsEl} />}>
+     <SlotContext.Provider value={slots}>
       <div className='m06-layout'>
         <nav className='m06-nav'>
           {SECTIONS.map((x) => (
@@ -51,10 +57,16 @@ export function RulesPage() {
           ))}
         </nav>
         <div className='m06-main'>
-          <p className='m06-intro'>规则按版本发布：新版本从生效时间起用于新的计费和核销；已经开始计时的玩家仍按开始时的版本结账。</p>
+          <p className='m06-intro'>
+            {tab === 'pricing'
+              ? '规则按版本发布：改价格先建草稿，设好生效时间再发布；已经开始计时的玩家仍按开始时的版本结账。'
+              : '规则按版本发布：新版本从生效时间起用于新的计费和核销；已经开始计时的玩家仍按开始时的版本结账。'}
+          </p>
           <div className='m06-panel'>{cur.el}</div>
         </div>
+        <div className='m06-aside' ref={setAsideEl} />
       </div>
+     </SlotContext.Provider>
     </Card>
   )
 }

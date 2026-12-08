@@ -1,25 +1,27 @@
 .c20__tabs {
   display: flex;
-  gap: 8px;
+  gap: 0;
   margin-bottom: var(--space-3);
   padding: 6px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-bg-card);
+  border: 0;
+  border-radius: 20px;
+  background: #e3e7ee;
 }
 
 .c20__tab {
   flex: 1;
-  padding: 14px 0;
-  border-radius: 999px;
+  box-sizing: border-box;
+  height: 64px;
+  line-height: 64px;
+  border-radius: 16px;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: 14PX;
   text-align: center;
 }
 
 .c20__tab--on {
-  background: var(--color-brand);
-  color: #fff;
+  background: #fff;
+  color: #111827;
   font-weight: 600;
 }
 
@@ -28,13 +30,14 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
+  border-radius: 24px;
 }
 
 .c20-row__cover {
   flex: none;
-  width: 152px;
-  height: 152px;
-  border-radius: var(--radius-md);
+  width: 144px;
+  height: 144px;
+  border-radius: 16px;
   background: var(--color-neutral-light);
 }
 
@@ -64,26 +67,30 @@
 
 .c20-row__name {
   overflow: hidden;
-  font-size: var(--font-size-md);
+  font-size: 15PX;
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .c20-row__ship {
-  color: var(--color-warning);
-  font-weight: 600;
+  color: #111827;
+  font-size: 13PX;
+  font-weight: 400;
 }
 
-.c20-row__ship--transit {
-  color: var(--color-brand);
+.c20-row__body .muted {
+  overflow: hidden;
+  font-size: 12PX;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .c20-badge {
   flex: none;
-  padding: 2px 12px;
+  padding: 2px 16px;
   border-radius: 999px;
-  font-size: var(--font-size-xs);
+  font-size: 12PX;
   font-weight: 600;
 }
 
@@ -103,17 +110,19 @@
   border: 2px solid var(--color-brand);
   border-radius: 999px;
   color: var(--color-brand);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-size: 13PX;
+  font-weight: 400;
 }
 
 .c20-wish--on {
-  border-color: var(--color-brand-light);
-  background: var(--color-brand-light);
+  border-color: #e6e9fb;
+  background: #e6e9fb;
+  color: #2b3699;
 }
 
 .c20__note {
-  margin-top: var(--space-3);
-  text-align: center;
-  font-size: var(--font-size-sm);
+  margin-top: 32px;
+  text-align: left;
+  font-size: 12PX;
+  line-height: 1.6;
 }

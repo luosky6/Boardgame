@@ -39,7 +39,7 @@ type El = LayoutElement & {
   rotation: number;
 };
 
-const CELL = 22;
+const CELL = 18;
 const KIND_TEXT: Record<Kind, string> = {
   TABLE: "桌位",
   SHELF: "货架",
@@ -104,10 +104,16 @@ export function LayoutEditor() {
     queryKey: ["tables"],
     queryFn: () => unwrap(api.GET("/api/v1/str/tables")),
   });
+  const { data: types = [] } = useQuery({
+    queryKey: ["table-types"],
+    queryFn: () => unwrap(api.GET("/api/v1/str/table-types")),
+  });
   const { data: shelves = [] } = useQuery({
     queryKey: ["shelves"],
     queryFn: () => unwrap(api.GET("/api/v1/str/shelves")),
   });
+  const cols = layout.data?.cols ?? 40;
+  const rows = layout.data?.rows ?? 24;
   const [els, setEls] = useState<El[]>([]);
   const [floors, setFloors] = useState<FloorLevel[]>([]);
   const [level, setLevel] = useState("1F");
@@ -116,9 +122,36 @@ export function LayoutEditor() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const cell = Math.round(CELL * zoom);
+  // 画布铺满舞台：基础格宽 = 舞台能放下整张图的最大整数格宽（不超过 CELL 的两倍），再乘缩放；元素坐标仍以格为单位
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>();
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      setStageSize({ w: el.clientWidth, h: el.clientHeight }),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const baseCell = stageSize
+    ? clamp(
+        Math.floor(Math.min(stageSize.w / cols, stageSize.h / rows)),
+        8,
+        CELL * 2,
+      )
+    : CELL;
+  const cell = Math.max(4, Math.round(baseCell * zoom));
   const drag = useRef<
-    { key: number; px: number; py: number; x: number; y: number } | undefined
+    | {
+        key: number;
+        px: number;
+        py: number;
+        x: number;
+        y: number;
+        axis?: "x" | "y";
+      }
+    | undefined
   >(undefined);
 
   const load = (data: NonNullable<typeof layout.data>) => {
@@ -144,8 +177,6 @@ export function LayoutEditor() {
     if (layout.data) load(layout.data);
   }, [layout.data]);
 
-  const cols = layout.data?.cols ?? 40;
-  const rows = layout.data?.rows ?? 24;
   const cur = els.find((e) => e.key === selected);
   const update = (key: number, patch: Partial<El>) => {
     setEls((list) =>
@@ -215,11 +246,15 @@ export function LayoutEditor() {
     setLevel(floors.find((f) => f.code !== level)?.code ?? "1F");
     setDirty(true);
   };
+  // 顾客端首页地址：环境变量 VITE_CUSTOMER_HOME_URL；没配置时用同源的 /m/（make up 下 Nginx 挂在这里）。开发环境（make dev）在 .env.development 里写 VITE_CUSTOMER_HOME_URL=http://localhost:10086/m/
+  const customerHome = (import.meta.env.VITE_CUSTOMER_HOME_URL as string | undefined) || "/m/";
   const onLevel = els.filter((e) => e.floor === level);
 
   const placed = new Set(els.map((e) => e.ref_id).filter(Boolean));
   const tableName = new Map(tables.map((t) => [t.id, t.short_code]));
   const shelfName = new Map(shelves.map((s) => [s.id, s.name || s.code]));
+  const typeName = (refId: string | null | undefined) =>
+    types.find((t) => t.id === tables.find((x) => x.id === refId)?.table_type_id)?.name;
   const text = (e: El) =>
     (e.kind === "TABLE"
       ? tableName.get(e.ref_id ?? "")
@@ -242,8 +277,17 @@ export function LayoutEditor() {
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    const x = d.x + Math.round((e.clientX - d.px) / cell);
-    const y = d.y + Math.round((e.clientY - d.py) / cell);
+    let dx = e.clientX - d.px;
+    let dy = e.clientY - d.py;
+    // 按住 Shift 只沿一个方向：按起拖后位移较大的那个轴锁定，松开 Shift 解除
+    if (e.shiftKey) {
+      if (!d.axis && (dx !== 0 || dy !== 0))
+        d.axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+      if (d.axis === "x") dy = 0;
+      if (d.axis === "y") dx = 0;
+    } else d.axis = undefined;
+    const x = d.x + Math.round(dx / cell);
+    const y = d.y + Math.round(dy / cell);
     const el = els.find((i) => i.key === d.key);
     if (el && (el.x !== x || el.y !== y)) update(d.key, { x, y });
   };
@@ -316,7 +360,7 @@ export function LayoutEditor() {
   return (
     <div className="m04">
       <div className="m04-bar">
-        <Space align="center" breakLine>
+        <Space align="center" size={4}>
           <span className="m04-floors">
             {floors.map((f) => (
               <span
@@ -336,7 +380,7 @@ export function LayoutEditor() {
           </span>
           <Input
             size="small"
-            style={{ width: 120 }}
+            style={{ width: 96 }}
             maxlength={16}
             placeholder={`${level} 的名称`}
             value={floors[floorIndex]?.name ?? ""}
@@ -377,6 +421,12 @@ export function LayoutEditor() {
           </Typography.Text>
           <Button
             variant="outline"
+            onClick={() => window.open(customerHome, "_blank", "noopener")}
+          >
+            预览顾客首页
+          </Button>
+          <Button
+            variant="outline"
             disabled={!dirty}
             onClick={() => layout.refetch().then((r) => r.data && load(r.data))}
           >
@@ -389,7 +439,7 @@ export function LayoutEditor() {
       </div>
 
       <div className="m04-body">
-        <div className="m04-panel">
+        <div className="m04-panel m04-pal-panel">
           <div className="m04-panel__title">桌位（绑定桌位资料）</div>
           {freeTables.length === 0 && (
             <Typography.Text theme="secondary">桌位都已摆放</Typography.Text>
@@ -418,7 +468,7 @@ export function LayoutEditor() {
           </Typography.Text>
         </div>
 
-        <div className="m04-stage">
+        <div className="m04-stage" ref={stageRef}>
           <div className="m04-stage__scroll">
             <div
               className="m04-canvas"
@@ -461,12 +511,15 @@ export function LayoutEditor() {
             <span>{Math.round(zoom * 100)}%</span>
             <span onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.25).toFixed(2)))}>+</span>
           </div>
+          <div className="m04-hint">拖动吸附到网格 · 按住 Shift 只沿一个方向移动</div>
         </div>
 
         <div className="m04-panel m04-inspect">
           <div className="m04-inspect__head">
             <span className="m04-inspect__title">
-              {cur ? `${KIND_TEXT[cur.kind]}${text(cur) ? ` · ${text(cur)}` : ""}` : "未选中"}
+              {cur
+                ? `${cur.kind === "TABLE" ? (typeName(cur.ref_id) ?? KIND_TEXT.TABLE) : KIND_TEXT[cur.kind]}${text(cur) ? ` · ${text(cur)}` : ""}`
+                : "未选中"}
             </span>
             {cur && <span className="m04-inspect__pill">已选中</span>}
           </div>
@@ -484,6 +537,7 @@ export function LayoutEditor() {
                     <InputNumber
                       size="small"
                       theme="normal"
+                      suffix="格"
                       value={cur[k]}
                       min={k === "w" || k === "h" ? 1 : 0}
                       onChange={(v) => update(cur.key, { [k]: Number(v) })}
@@ -519,21 +573,21 @@ export function LayoutEditor() {
               )}
               <div className="m04-field m04-field--wide">
                 <span>旋转</span>
-                <Radio.Group
-                  variant="default-filled"
-                  size="small"
-                  value={[0, 90, 180, 270].includes(cur.rotation) ? cur.rotation : -1}
-                  onChange={(v) => Number(v) >= 0 && update(cur.key, { rotation: Number(v) })}
-                >
+                <div className="m04-seg" role="radiogroup" aria-label="旋转">
                   {[0, 90, 180, 270].map((d) => (
-                    <Radio.Button key={d} value={d}>
+                    <span
+                      key={d}
+                      role="radio"
+                      aria-checked={cur.rotation === d}
+                      className={cur.rotation === d ? "is-on" : ""}
+                      onClick={() => update(cur.key, { rotation: d })}
+                    >
                       {d}°
-                    </Radio.Button>
+                    </span>
                   ))}
-                </Radio.Group>
+                </div>
                 <Select
                   size="small"
-                  style={{ width: 90 }}
                   value={cur.rotation}
                   options={ROTATIONS.map((d) => ({ label: `${d}°`, value: d }))}
                   onChange={(v) => update(cur.key, { rotation: Number(v) })}
@@ -555,9 +609,9 @@ export function LayoutEditor() {
                 />
               )}
               {cur.kind === "TABLE" && (
-                <Typography.Text theme="secondary">
-                  座位数、桌型从桌位资料读取，在「桌位」页签里改。
-                </Typography.Text>
+                <div className="m04-note">
+                  座位数、桌型从桌位资料读取，在「门店 › 桌位」里改。
+                </div>
               )}
               <Button
                 className="m04-inspect__del"

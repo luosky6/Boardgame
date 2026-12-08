@@ -29,3 +29,79 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+
+/* 全部桌游（AllGames 定稿）：搜索 40 高圆角 20；胶囊 32 高；卡片圆角 12、封面 150、角标在封面左上 */
+.c19 .c02__search {
+  box-sizing: border-box;
+  height: 80px;
+  padding: 0 28px;
+  border-radius: 40px;
+}
+
+.c19 .c02__input {
+  font-size: 15PX;
+}
+
+.c02.c19 .chip {
+  padding: 0 24px;
+}
+
+.c02.c19 .chip.chip--on {
+  border: 1px solid #3f51d8;
+  background: #e6e9fb;
+  color: #2b3699;
+  font-weight: 400;
+}
+
+.c19__total {
+  color: var(--color-text-secondary);
+  font-size: 13PX;
+}
+
+.c19 .c02__grid {
+  gap: 20px;
+}
+
+.c19 .game-item {
+  border-radius: 24px;
+}
+
+.c19 .game-item__cover {
+  height: 300px;
+}
+
+.c19 .game-item__cover--empty {
+  font-size: 48px;
+}
+
+.c19 .game-item__avail {
+  top: 16px;
+  left: 16px;
+  padding: 4px 16px;
+  border-radius: 20px;
+  background: #16794c;
+  color: #fff;
+  font-size: 12PX;
+  font-weight: 400;
+}
+
+.c19 .game-item__avail--none {
+  background: rgba(17, 24, 39, 0.6);
+}
+
+.c19 .game-item__body {
+  gap: 4px;
+  padding: 16px 20px 20px;
+  color: var(--color-text-secondary);
+  font-size: 12PX;
+}
+
+.c19 .game-item__name {
+  color: #111827;
+  font-size: 15PX;
+}
+
+.c19__meta {
+  color: var(--color-text-secondary);
+  font-size: 12PX;
+}

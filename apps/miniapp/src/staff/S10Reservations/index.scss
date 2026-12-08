@@ -1,0 +1,44 @@
+.s10 .days {
+  gap: 16px;
+}
+
+.s10 .days__item {
+  box-sizing: border-box;
+  width: 108px;
+  min-width: 108px;
+  padding: 12px 0;
+}
+
+.s10 .days__v {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.s10 .s10-rsv {
+  padding: 28px 32px;
+  border-radius: 32px;
+}
+
+.s10 .s10-rsv__title {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.s10 .s10-rsv__time {
+  margin-right: 14px;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.s10 .s10-rsv__ops .btn {
+  height: 60px;
+  padding: 0 24px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+
+.s10 .s10__fab {
+  height: 92px;
+  box-sizing: border-box;
+  padding: 0 36px;
+}

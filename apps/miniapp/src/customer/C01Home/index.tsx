@@ -147,12 +147,12 @@ export default function C01Home() {
           {multi && (
             <View className='home__floors'>
               <Text className={`home__floor ${shownLevel === 'all' ? 'home__floor--on' : ''}`} onClick={() => setLevel('all')}>
-                全店
+                <Text className='home__fcode'>全店</Text>
               </Text>
               {floors.map((f) => (
                 <Text key={f.code} className={`home__floor ${shownLevel === f.code ? 'home__floor--on' : ''}`} onClick={() => setLevel(f.code)}>
-                  {f.code}
-                  {f.name ? ` ${f.name}` : ''}
+                  <Text className='home__fcode'>{f.code}</Text>
+                  {f.name ? <Text className='home__fname'> {f.name} </Text> : ' '}
                   <Text className='home__free'> 空 {free[f.code] ?? 0}</Text>
                 </Text>
               ))}
@@ -203,7 +203,7 @@ export default function C01Home() {
           <View className='home__dot' />
           <View className='home__playing-body'>
             <Text className='home__playing-sub'>
-              在桌 · {seat.table_code} · {seat.label}
+              在桌 · {seat.table_code} · {clockText(seat.started_at)} 开始
             </Text>
             <Elapsed startedAt={seat.started_at} offset={offset} />
           </View>
@@ -220,7 +220,7 @@ export default function C01Home() {
             <View className='row'>
               <View>
                 <View className='home__sheet-title'>
-                  {picked.code}
+                  {picked.short_code}
                   {picked.name ? ` · ${picked.name}` : ''} · {picked.capacity} 人桌
                 </View>
                 {where && (
@@ -248,7 +248,7 @@ export default function C01Home() {
                   nav.to(ROUTES.customer.ReserveNew)
                 }}
               >
-                去预约
+                预约这张桌
               </View>
             </View>
           </>

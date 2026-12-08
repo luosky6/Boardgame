@@ -93,11 +93,11 @@
 
 .showcase__mode--on {
   border-color: #3f51d8;
-  background: #eef0fd;
+  background: #e6e9fb;
 }
 
 .showcase__mode--on .showcase__mode-name {
-  color: #3f51d8;
+  color: #2b3699;
 }
 
 .showcase__picks {
@@ -114,10 +114,16 @@
   padding: 0 10px;
   border: 1px solid #e3e7ee;
   border-radius: 6px;
+  cursor: grab;
+}
+
+.showcase__grip {
+  flex: none;
+  color: #8a93a3;
 }
 
 .showcase__pick-code {
-  width: 72px;
+  width: 56px;
   color: #5b6474;
 }
 
@@ -136,10 +142,6 @@
   cursor: pointer;
 }
 
-.showcase__pick button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
 
 .showcase__add {
   align-self: flex-start;
@@ -161,4 +163,27 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+/* 下拉和输入框：高 34、圆角 6、边 #E3E7EE */
+.showcase .t-input,
+.showcase .t-input-number,
+.showcase .t-select .t-input {
+  min-height: 34px;
+  border-color: #e3e7ee;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.showcase .t-input {
+  padding: 0 10px;
+}
+
+/* 取消 / 保存：高 34、内边距 0 18、圆角 6 */
+.app-content .showcase .showcase__actions .t-button.t-button.t-button {
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 400;
 }

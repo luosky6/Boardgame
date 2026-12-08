@@ -1,6 +1,7 @@
 import { Image, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 import { storage, toast, track } from '@/adapters'
+import Icon from '@/components/Icon'
 import RateStars from '@/components/RateStars'
 import Sheet from '@/components/Sheet'
 import { errorText } from '@/services/api'
@@ -59,7 +60,12 @@ export default function RatePromptSheet({ when }: { when: boolean }) {
     <Sheet open={!!prompt} onClose={close}>
       {prompt && (
         <View className='rate-prompt'>
-          <Text className='rate-prompt__title'>今天玩得怎么样？</Text>
+          <View className='rate-prompt__head'>
+            <Text className='rate-prompt__title'>今天玩得怎么样？</Text>
+            <View className='rate-prompt__close' onClick={close}>
+              <Icon name='close' size={36} />
+            </View>
+          </View>
           <Text className='muted'>给本次在桌上玩过的桌游打个分，帮其他顾客挑游戏</Text>
           {prompt.titles.map((t) => (
             <View key={t.id} className='rate-prompt__row'>
@@ -75,7 +81,7 @@ export default function RatePromptSheet({ when }: { when: boolean }) {
             </View>
           ))}
           <View className='rate-prompt__actions'>
-            <View className='btn btn--soft rate-prompt__btn' onClick={close}>
+            <View className='btn btn--ghost rate-prompt__btn rate-prompt__btn--later' onClick={close}>
               下次再说
             </View>
             <View className={`btn btn--primary rate-prompt__btn ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && submit()}>

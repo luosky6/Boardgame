@@ -63,10 +63,12 @@ export default function ProductPicker({ seatId, onDone }: Props) {
           </Text>
         ))}
       </View>
-      <Text className='muted' style={{ display: 'block', margin: '8px 0' }}>
-        {timingText(current.pay_timing)}
-      </Text>
-      <View className='prods'>
+      {current.pay_timing === 'IMMEDIATE' && (
+        <Text className='muted' style={{ display: 'block', margin: '8px 0' }}>
+          {timingText(current.pay_timing)}
+        </Text>
+      )}
+      <View className='prods prods--picker'>
         {current.products.map((p) => (
           <View key={p.id} className='prod row'>
             <Text className='list__title'>{p.name}</Text>
@@ -75,13 +77,13 @@ export default function ProductPicker({ seatId, onDone }: Props) {
               <View className='qty'>
                 {cart[p.id] ? (
                   <>
-                    <View className='qty__btn' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1))}>
+                    <View className='qty__btn qty__btn--minus' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1))}>
                       −
                     </View>
-                    <Text>{cart[p.id]}</Text>
+                    <Text className='qty__num'>{cart[p.id]}</Text>
                   </>
                 ) : null}
-                <View className='qty__btn qty__btn--plus' onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1))}>
+                <View className={`qty__btn qty__btn--plus ${cart[p.id] ? 'qty__btn--on' : ''}`} onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1))}>
                   +
                 </View>
               </View>
@@ -93,12 +95,12 @@ export default function ProductPicker({ seatId, onDone }: Props) {
       <View className='bottom-bar'>
         <View className='list__main'>
           <Text className='muted'>本次 {count} 件</Text>
-          <Text className='list__title' style={{ fontSize: '20px' }}>
+          <Text className='list__title list__title--lg'>
             {yuan(cartTotal(cart, products))}
           </Text>
         </View>
-        <Button type='primary' loading={busy || undefined} disabled={busy || !count || undefined} onClick={submit}>
-          提交点单
+        <Button className='picker-submit' type='primary' loading={busy || undefined} disabled={busy || !count || undefined} onClick={submit}>
+          {seatId ? '记到结账' : '提交点单'}
         </Button>
       </View>
     </View>

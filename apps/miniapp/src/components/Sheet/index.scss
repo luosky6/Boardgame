@@ -7,7 +7,7 @@
 .sheet__mask {
   position: absolute;
   inset: 0;
-  background: rgba(17, 24, 39, 0.45);
+  background: rgba(17, 24, 39, 0.18);
 }
 
 .sheet__panel {
@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-5) 56px;
+  padding: 20px 36px 52px;
   border-radius: 40px 40px 0 0;
   background: var(--color-bg-card);
   box-shadow: var(--shadow-float);

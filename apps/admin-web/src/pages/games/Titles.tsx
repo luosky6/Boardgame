@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
   Button,
@@ -8,7 +9,6 @@ import {
   Input,
   InputNumber,
   Popconfirm,
-  Radio,
   Select,
   Space,
   Table,
@@ -18,6 +18,7 @@ import {
 } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
+import './arrival.css'
 import { players, RELATION, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
 
 type Kind = TitleBrief['kind']
@@ -209,7 +210,15 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
     <Dialog
       visible
       width={640}
-      header={f.id ? `编辑 ${f.code}` : '新增作品'}
+      className='m05-dialog'
+      header={
+        <span className='m05-dialog__title'>
+          <span>{f.id ? `编辑作品 · ${f.code} ${initial.name}` : '新增作品'}</span>
+          <span className='m05-dialog__crumb'>桌游 › 作品</span>
+        </span>
+      }
+      confirmBtn='保存'
+      cancelBtn={{ content: '取消', variant: 'outline' }}
       onClose={onClose}
       confirmLoading={save.isPending}
       onConfirm={() => save.mutate(f, { onSuccess: onClose })}
@@ -266,50 +275,80 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
   )
 }
 
-/** 到店状态（S16 spec §2）：众筹中可填预计发货（到月或到日）；已到店可填到店日期 */
+/** 到店状态（S16 spec §2，定稿 AdminArrival）：众筹中可填预计发货（到月或到日，日期清空等于不填）；到店日期可改可清空 */
 function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) => void }) {
+  const { data: showcase } = useQuery({ queryKey: ['showcase-settings'], queryFn: () => unwrap(api.GET('/api/v1/gam/showcase-settings')) })
+  // 日期精度只有到月 / 到日；日期为空时存"不填"，精度只记在界面上
+  const [mode, setMode] = useState<'MONTH' | 'DAY'>(f.ship_precision === 'MONTH' ? 'MONTH' : 'DAY')
+  const pickMode = (m: 'MONTH' | 'DAY') => {
+    setMode(m)
+    if (!f.ship_on) return
+    set({ ship_precision: m, ship_on: m === 'MONTH' ? `${f.ship_on.slice(0, 7)}-01` : f.ship_on })
+  }
+  const newDays = showcase?.new_days ?? 30
   return (
-    <div style={{ borderTop: '1px solid var(--td-component-stroke)', paddingTop: 12, marginTop: 4 }}>
-      <Space direction='vertical' style={{ width: '100%' }}>
-        <Typography.Text strong>到店状态</Typography.Text>
-        <Radio.Group variant='default-filled' value={f.arrival_status} onChange={(v) => set({ arrival_status: v as Arrival })}>
+    <div className='m05-arrival'>
+      <h2 className='m05-arrival__title'>到店状态</h2>
+      <div className='m05-arrival__grid'>
+        <span className='m05-arrival__label'>状态</span>
+        <div role='radiogroup' aria-label='到店状态' className='m05-arrival__modes'>
           {(Object.keys(ARRIVAL) as Arrival[]).map((k) => (
-            <Radio.Button key={k} value={k}>
+            <button
+              key={k}
+              type='button'
+              role='radio'
+              aria-checked={f.arrival_status === k}
+              className={`m05-arrival__mode${f.arrival_status === k ? ' is-on' : ''}`}
+              onClick={() => set({ arrival_status: k })}
+            >
               {ARRIVAL[k]}
-            </Radio.Button>
+            </button>
           ))}
-        </Radio.Group>
+        </div>
+
         {f.arrival_status === 'CROWDFUNDING' && (
-          <Space align='center'>
-            <span>预计发货：</span>
-            <Radio.Group value={f.ship_precision} onChange={(v) => set({ ship_precision: v as ShipPrecision })}>
-              <Radio value='NONE'>不填</Radio>
-              <Radio value='MONTH'>到月</Radio>
-              <Radio value='DAY'>到日</Radio>
-            </Radio.Group>
-            {f.ship_precision !== 'NONE' && (
+          <>
+            <span className='m05-arrival__label'>预计发货</span>
+            <div className='m05-arrival__line'>
+              <div role='radiogroup' aria-label='日期精度' className='m05-arrival__seg'>
+                {(['MONTH', 'DAY'] as const).map((m) => (
+                  <button key={m} type='button' role='radio' aria-checked={mode === m} className={mode === m ? 'is-on' : ''} onClick={() => pickMode(m)}>
+                    {m === 'MONTH' ? '到月' : '到日'}
+                  </button>
+                ))}
+              </div>
               <DatePicker
-                mode={f.ship_precision === 'MONTH' ? 'month' : 'date'}
-                format={f.ship_precision === 'MONTH' ? 'YYYY 年 M 月' : 'YYYY-MM-DD'}
+                style={{ width: 140 }}
+                clearable
+                mode={mode === 'MONTH' ? 'month' : 'date'}
+                format={mode === 'MONTH' ? 'YYYY 年 M 月' : 'YYYY-MM-DD'}
                 valueType='YYYY-MM-DD'
                 value={f.ship_on}
-                onChange={(v) => set({ ship_on: String(v ?? '') })}
+                onChange={(v) => {
+                  const on = v ? String(v) : ''
+                  set({ ship_on: on, ship_precision: on ? mode : 'NONE' })
+                }}
               />
-            )}
-          </Space>
+              <span className='m05-arrival__hint'>可不填</span>
+            </div>
+            <span />
+            <span className='m05-arrival__note'>
+              有具体日期显示"预计 2027 年 3 月 15 日发货"；只知道月份选"到月"，显示"预计 2027 年 3 月发货"；不填只显示"众筹中"。
+            </span>
+          </>
         )}
-        {f.arrival_status === 'ARRIVED' && (
-          <Space align='center'>
-            <span>到店日期：</span>
-            <DatePicker valueType='YYYY-MM-DD' value={f.arrived_on} clearable onChange={(v) => set({ arrived_on: String(v ?? '') })} />
-          </Space>
-        )}
-        <Typography.Text theme='secondary'>
-          {f.arrival_status === 'ARRIVED'
-            ? '到店日期在最近 30 天内（可在规则 · 桌游库里改）的作品显示在顾客端"最新到店"。登记第一盒库存时自动记当天。'
-            : '即将到店的作品不进顾客端完整列表，只显示在"即将到店"；顾客可以加入想玩，到店上架后提醒。登记库存时自动改为已到店。'}
-        </Typography.Text>
-      </Space>
+
+        <span className='m05-arrival__label'>到店日期</span>
+        <div className='m05-arrival__line'>
+          <DatePicker style={{ width: 140 }} valueType='YYYY-MM-DD' value={f.arrived_on} clearable onChange={(v) => set({ arrived_on: String(v ?? '') })} />
+          <span className='m05-arrival__muted'>登记第一盒库存时自动记为当天，并自动改为"已到店"；也可以手动改</span>
+        </div>
+      </div>
+      <div className='m05-arrival__box'>
+        <span>· 众筹中、在路上的作品不出现在"全部桌游"列表，只在"即将到店"里显示，顾客可以加入想玩。</span>
+        <span>· 到店日期在最近 {newDays} 天内的作品显示在"最新到店"（天数在 M-06 规则里可改）。</span>
+        <span>· 批量导入的旧库存不算新到，不填到店日期。</span>
+      </div>
     </div>
   )
 }

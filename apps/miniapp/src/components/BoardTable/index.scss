@@ -102,6 +102,30 @@
   font-size: 22px;
 }
 
+.board-table__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 空闲桌中间的"入桌"按钮（定稿：高 30、圆角 9、12/600、内边距 0 10） */
+.board-table__enter-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.board-table__enter {
+  display: inline-flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 20px;
+  border-radius: 18px;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 600;
+}
+
 .board-seats {
   display: flex;
   flex-wrap: wrap;
