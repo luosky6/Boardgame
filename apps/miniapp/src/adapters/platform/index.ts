@@ -12,6 +12,8 @@ export const nav = {
   redirect: (url: string) => Taro.redirectTo({ url }),
   reLaunch: (url: string) => Taro.reLaunch({ url }),
   back: () => Taro.navigateBack(),
+  /** 改当前页顶栏标题（定稿：会话详情的顶栏就是「T2 · 4 人方桌」） */
+  setTitle: (title: string) => Taro.setNavigationBarTitle({ title }),
   /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */
   backOr: (fallback: string) => (Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback })),
   /** 离开小程序去一个网页（店长后台）。H5 直接跳转；小程序里打不开外部网页，复制网址让用户去电脑浏览器打开 */

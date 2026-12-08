@@ -141,6 +141,10 @@ export default function S03Session() {
     }
   }
 
+  useEffect(() => {
+    if (data) void nav.setTitle(data.table_code)
+  }, [data])
+
   const label = (seatId: string) => data?.seats.find((s) => s.id === seatId)?.label ?? ''
 
 if (!data) return <View className='page muted'>加载中…</View>
@@ -149,8 +153,15 @@ if (!data) return <View className='page muted'>加载中…</View>
   return (
     <View className='page'>
       <MessageBell />
-      <View className='head'>
-        <Text className='page__title'>{data.table_code}</Text>
+      {/* 定稿 S-03：顶栏标题就是桌号（见下方 setTitle），这里一行说明 + 右侧状态胶囊 */}
+      <View className='head s03-head'>
+        {released ? (
+          <Text className='head__sub error'>本桌已释放（{data.release_reason}）</Text>
+        ) : (
+          <Text className='head__sub'>
+            锁桌 {clockText(data.locked_at)} · {data.active_count}/{data.capacity} 人（已绑定 {members}，访客 {active.length - members}）
+          </Text>
+        )}
         {released ? (
           <Text className='tag'>已释放</Text>
         ) : data.over_capacity ? (
@@ -159,13 +170,6 @@ if (!data) return <View className='page muted'>加载中…</View>
           <Text className='tag tag--brand'>使用中</Text>
         )}
       </View>
-      {released ? (
-        <Text className='head__sub error'>本桌已释放（{data.release_reason}）</Text>
-      ) : (
-        <Text className='head__sub'>
-          锁桌 {clockText(data.locked_at)} · {data.active_count}/{data.capacity} 人（已绑定 {members}，访客 {active.length - members}）
-        </Text>
-      )}
       {active.length > 0 && (
         <View className='list'>
           <View className='list__head'>

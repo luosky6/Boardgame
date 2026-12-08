@@ -8,28 +8,23 @@
   justify-content: center;
   width: 80px;
   height: 80px;
-  border-radius: 50%;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary); /* 定稿 S-01：扁平的线性铃铛，不加圆形底 */
 }
 
 .msg-bell__badge {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  min-width: 36px;
-  height: 36px;
+  top: 4px;
+  right: 4px;
+  min-width: 34px;
+  height: 34px;
   padding: 0 8px;
   box-sizing: border-box;
   border-radius: 999px;
-  border: 3px solid var(--color-bg-card);
-  background: var(--color-danger);
+  background: #c2410c;
   color: #fff;
   font-size: 20px;
   font-weight: 700;
-  line-height: 30px;
+  line-height: 34px;
   text-align: center;
 }
 

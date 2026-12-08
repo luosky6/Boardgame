@@ -43,7 +43,7 @@ interface Drag {
  */
 export default function S01Tables() {
   usePageView('S-01')
-  const { session, can } = useSession({ staff: true })
+  const { can } = useSession({ staff: true })
   const [board, setBoard] = useState<Board>()
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<PickedSeat[]>([])
@@ -295,11 +295,6 @@ export default function S01Tables() {
           </View>
         </View>
       </View>
-      {session?.staff && (
-        <Text className='muted s01__who'>
-          {session.staff.display_name} · {session.staff.role_name}
-        </Text>
-      )}
       <View className='s01__stats'>
         <View className='s01__stat'>
           <Text className='muted'>在店</Text>
@@ -425,6 +420,11 @@ export default function S01Tables() {
             <View className='s01-sheet__grid'>
               {canPlus(sheetTable) && quick('加人', 'plus', () => (setSheet(undefined), plusOne(sheetTable)))}
               {quick('登记桌游', 'box', () => nav.to(`${ROUTES.staff.S05Games}?pick=${sheetTable.table_id}&code=${sheetTable.code}`))}
+              {quick('点单', 'cup', () => {
+                // 定稿 S-01 点桌：一位玩家直接代点；多位进会话详情选人
+                const only = sheetTable.seats.length === 1 ? sheetTable.seats[0] : undefined
+                nav.to(only ? `${ROUTES.staff.S10Order}?seat=${only.id}&label=${encodeURIComponent(seatName(only))}` : `${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`)
+              })}
               {quick('换 / 合 / 拆', 'refresh', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
               {quick('改开始时间', 'clock', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
               {quick('呼叫记录', 'bell', () => nav.to(ROUTES.staff.S08Messages))}

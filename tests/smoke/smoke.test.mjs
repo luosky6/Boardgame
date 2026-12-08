@@ -184,13 +184,12 @@ test('桌位标签：/t/<令牌> 打开 C-05；更换标签后旧链接提示失
   await close()
 })
 
-test('桌游库：C-02 按人数筛选后打开 C-03 详情', async () => {
+test('桌游库：C-02 首页点「4 人局」进全部桌游（C-19）后打开 C-03 详情', async () => {
   const { page, errors, close } = await newPage()
   await page.goto(`${BASE}/m/#/customer/C02Games/index`)
-  await page.getByText('盒可用').first().waitFor(TIMEOUT)
-  await page.getByText('筛选').first().click(TIMEOUT)
-  await page.getByText('4人', { exact: true }).first().click(TIMEOUT)
-  const first = page.locator('.game-item').first()
+  await page.getByText('4 人局', { exact: true }).first().click(TIMEOUT)
+  // S16：桌游库首页的快捷人数进完整列表；页面栈里藏着的上一页不算
+  const first = page.locator('.game-item:visible').first()
   await first.waitFor(TIMEOUT)
   await first.click()
   await page.getByText('在店状态').first().waitFor(TIMEOUT)
