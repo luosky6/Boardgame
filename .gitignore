@@ -30,3 +30,6 @@ backups/
 # 集石抓取的测试数据（简介和图片链接，版权属于原作者 / 集石）：只留本机，不进仓库
 backend/seeds/data/gstone/
 backend/seeds/data/gstone-catalog.csv
+
+# UI 定稿画布的本地快照（主 agent 从设计画布拉取，见 docs/architecture/agent-collaboration.md §7）
+.ui-final/

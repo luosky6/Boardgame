@@ -14,7 +14,8 @@ model: sonnet
 - 扫码 / NFC 只用来打开页面，不直接触发入桌、付费、结账。
 - 小程序 ESLint 要求 JSX 属性用单引号；不要对 tsx 跑 prettier。
 - 新增非 tab 页面在 `index.config.ts` 里设 `navigationStyle: 'default'`（H5 返回按钮）。
-- 样式用 `packages/design-tokens` 的变量；界面以 `docs/ui/` 的定稿为准。
+- 样式用 `packages/design-tokens` 的变量。界面以 UI 定稿为准：动手前先在 `.ui-final/` 里 Grep 对应页面的标题，读那一段的结构和行内样式，照着做，不要凭印象。
+- 收到 ui-checker 的"前端可改"清单时，逐条改到清单给的值，回执里逐条写"已改 / 没改（原因）"。觉得某条不该改（比如和规格冲突），写进"待定"，不要跳过。
 
 完成前至少跑：相关前端测试（`node --test apps/<应用>/test/*.test.mjs`）和 `make lint`（含 tsc），结果写进回执。不需要自己开浏览器核验，那是 ui-checker 的事。
 
