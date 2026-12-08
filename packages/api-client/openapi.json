@@ -6843,6 +6843,44 @@
         "title": "LedgerOut",
         "type": "object"
       },
+      "LibraryHome": {
+        "properties": {
+          "new_arrivals": {
+            "items": {
+              "$ref": "#/components/schemas/TitleBrief"
+            },
+            "title": "New Arrivals",
+            "type": "array"
+          },
+          "showcase": {
+            "$ref": "#/components/schemas/Showcase"
+          },
+          "total_available": {
+            "title": "Total Available",
+            "type": "integer"
+          },
+          "total_titles": {
+            "title": "Total Titles",
+            "type": "integer"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/TitleBrief"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "upcoming",
+          "new_arrivals",
+          "showcase",
+          "total_titles",
+          "total_available"
+        ],
+        "title": "LibraryHome",
+        "type": "object"
+      },
       "Live": {
         "properties": {
           "by_state": {
@@ -11077,6 +11115,76 @@
         "title": "Rate",
         "type": "object"
       },
+      "RateIn": {
+        "properties": {
+          "stars": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars"
+        ],
+        "title": "RateIn",
+        "type": "object"
+      },
+      "RatePrompt": {
+        "properties": {
+          "table_session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Session Id"
+          },
+          "titles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TitleBrief"
+            },
+            "title": "Titles",
+            "type": "array"
+          }
+        },
+        "title": "RatePrompt",
+        "type": "object"
+      },
+      "RatingSummary": {
+        "properties": {
+          "avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "dist": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dist",
+            "type": "array"
+          }
+        },
+        "title": "RatingSummary",
+        "type": "object"
+      },
       "Ratio": {
         "description": "比率：分母为 0 时 value 为空。",
         "properties": {
@@ -14540,6 +14648,115 @@
         "title": "ShelfOut",
         "type": "object"
       },
+      "Showcase": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShowcaseItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "strategy": {
+            "enum": [
+              "PLAYS",
+              "POPULAR",
+              "RATING",
+              "MANUAL"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "strategy",
+          "window_days",
+          "items"
+        ],
+        "title": "Showcase",
+        "type": "object"
+      },
+      "ShowcaseItem": {
+        "properties": {
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "plays": {
+            "default": 0,
+            "title": "Plays",
+            "type": "integer"
+          },
+          "title": {
+            "$ref": "#/components/schemas/TitleBrief"
+          },
+          "wishers": {
+            "default": 0,
+            "title": "Wishers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ShowcaseItem",
+        "type": "object"
+      },
+      "ShowcaseSettings": {
+        "properties": {
+          "count": {
+            "default": 6,
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "manual_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Manual Ids",
+            "type": "array"
+          },
+          "new_days": {
+            "default": 30,
+            "maximum": 180.0,
+            "minimum": 1.0,
+            "title": "New Days",
+            "type": "integer"
+          },
+          "strategy": {
+            "default": "PLAYS",
+            "enum": [
+              "PLAYS",
+              "POPULAR",
+              "RATING",
+              "MANUAL"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "window_days": {
+            "default": 30,
+            "enum": [
+              7,
+              30,
+              90
+            ],
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "ShowcaseSettings",
+        "type": "object"
+      },
       "SlotCount": {
         "properties": {
           "count": {
@@ -16270,6 +16487,28 @@
       },
       "TitleBrief": {
         "properties": {
+          "arrival_status": {
+            "default": "ARRIVED",
+            "enum": [
+              "ARRIVED",
+              "CROWDFUNDING",
+              "IN_TRANSIT"
+            ],
+            "title": "Arrival Status",
+            "type": "string"
+          },
+          "arrived_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived On"
+          },
           "available_count": {
             "default": 0,
             "title": "Available Count",
@@ -16352,6 +16591,49 @@
             "title": "On Table Count",
             "type": "integer"
           },
+          "rating_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Avg"
+          },
+          "rating_count": {
+            "default": 0,
+            "title": "Rating Count",
+            "type": "integer"
+          },
+          "ship_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship On"
+          },
+          "ship_precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONTH",
+                  "DAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Precision"
+          },
           "staff_tags": {
             "default": [],
             "items": {
@@ -16410,6 +16692,28 @@
             "title": "Aliases",
             "type": "array"
           },
+          "arrival_status": {
+            "default": "ARRIVED",
+            "enum": [
+              "ARRIVED",
+              "CROWDFUNDING",
+              "IN_TRANSIT"
+            ],
+            "title": "Arrival Status",
+            "type": "string"
+          },
+          "arrived_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived On"
+          },
           "available_count": {
             "default": 0,
             "title": "Available Count",
@@ -16436,6 +16740,11 @@
               }
             ],
             "title": "Base Title Id"
+          },
+          "can_rate": {
+            "default": false,
+            "title": "Can Rate",
+            "type": "boolean"
           },
           "code": {
             "title": "Code",
@@ -16512,6 +16821,17 @@
             "title": "Min Players",
             "type": "integer"
           },
+          "my_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Rating"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -16519,6 +16839,25 @@
           "on_table_count": {
             "default": 0,
             "title": "On Table Count",
+            "type": "integer"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/RatingSummary"
+          },
+          "rating_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Avg"
+          },
+          "rating_count": {
+            "default": 0,
+            "title": "Rating Count",
             "type": "integer"
           },
           "relations": {
@@ -16538,6 +16877,33 @@
               }
             ],
             "title": "Rules Summary"
+          },
+          "ship_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship On"
+          },
+          "ship_precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONTH",
+                  "DAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Precision"
           },
           "staff_tags": {
             "default": [],
@@ -16603,6 +16969,28 @@
             "maxItems": 10,
             "title": "Aliases",
             "type": "array"
+          },
+          "arrival_status": {
+            "default": "ARRIVED",
+            "enum": [
+              "ARRIVED",
+              "CROWDFUNDING",
+              "IN_TRANSIT"
+            ],
+            "title": "Arrival Status",
+            "type": "string"
+          },
+          "arrived_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived On"
           },
           "base_title_id": {
             "anyOf": [
@@ -16697,6 +17085,33 @@
             ],
             "title": "Rules Summary"
           },
+          "ship_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship On"
+          },
+          "ship_precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONTH",
+                  "DAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Precision"
+          },
           "term_ids": {
             "items": {
               "format": "uuid",
@@ -16766,6 +17181,28 @@
             "title": "Aliases",
             "type": "array"
           },
+          "arrival_status": {
+            "default": "ARRIVED",
+            "enum": [
+              "ARRIVED",
+              "CROWDFUNDING",
+              "IN_TRANSIT"
+            ],
+            "title": "Arrival Status",
+            "type": "string"
+          },
+          "arrived_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived On"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -16824,6 +17261,33 @@
               }
             ],
             "title": "Rules Summary"
+          },
+          "ship_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship On"
+          },
+          "ship_precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONTH",
+                  "DAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Precision"
           },
           "term_ids": {
             "items": {
@@ -21488,6 +21952,28 @@
         ]
       }
     },
+    "/api/v1/gam/library-home": {
+      "get": {
+        "description": "桌游库首页（C-02，S16）：即将到店、最新到店、首页展示。",
+        "operationId": "library_home_api_v1_gam_library_home_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryHome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Library Home",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/maintenance/{record_id}": {
       "patch": {
         "operationId": "update_maintenance_api_v1_gam_maintenance__record_id__patch",
@@ -21749,6 +22235,28 @@
           }
         },
         "summary": "My Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/rate-prompt": {
+      "get": {
+        "description": "结账后打分候选：最近一次（12 小时内）结束的桌位会话里玩过、还没打分的作品。",
+        "operationId": "rate_prompt_api_v1_gam_me_rate_prompt_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatePrompt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rate Prompt",
         "tags": [
           "gam"
         ]
@@ -22503,6 +23011,86 @@
         ]
       }
     },
+    "/api/v1/gam/showcase-settings": {
+      "get": {
+        "description": "桌游库首页展示设置（M-06 规则 · 桌游库，S16）。",
+        "operationId": "get_showcase_settings_api_v1_gam_showcase_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcaseSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Showcase Settings",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "operationId": "put_showcase_settings_api_v1_gam_showcase_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowcaseSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcaseSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Showcase Settings",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/tags/{tag_id}/revoke": {
       "post": {
         "operationId": "revoke_tag_api_v1_gam_tags__tag_id__revoke_post",
@@ -22916,6 +23504,87 @@
           }
         },
         "summary": "Update Title",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/titles/{title_id}/my-rating": {
+      "delete": {
+        "operationId": "unrate_title_api_v1_gam_titles__title_id__my_rating_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unrate Title",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "description": "顾客打分（S16）：玩过才能打，改分以最后一次为准。",
+        "operationId": "rate_title_api_v1_gam_titles__title_id__my_rating_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rate Title",
         "tags": [
           "gam"
         ]

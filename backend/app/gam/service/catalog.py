@@ -3,18 +3,21 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import date
 from typing import Any
 
 from sqlalchemy import and_, delete, exists, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import codes
 from app.gam.models import (
+    ARRIVED,
     BASE,
     EXPANSION,
     MECHANIC,
@@ -26,6 +29,7 @@ from app.gam.models import (
     GameCopy,
     GameEdition,
     GameTitle,
+    TitleRating,
     TitleTerm,
     VocabularyTerm,
 )
@@ -33,6 +37,7 @@ from app.gam.schemas import (
     EditionIn,
     EditionOut,
     EditionUpdate,
+    RatingSummary,
     RelationIn,
     RelationOut,
     TermIn,
@@ -224,6 +229,8 @@ async def update_title(
     before = (await get_title(session, row.id)).model_dump(mode="json")
     fields = data.model_dump(exclude={"version", "term_ids"})
     fields["tutorial_links"] = [link.model_dump() for link in data.tutorial_links]
+    if row.arrival_status != ARRIVED and data.arrival_status == ARRIVED and not data.arrived_on:
+        fields["arrived_on"] = today()  # 改为已到店且没填日期：记当天（S16 §2）
     for k, v in fields.items():
         setattr(row, k, v)
     row.version += 1
@@ -289,11 +296,43 @@ async def on_table_counts(
     return {tid: n for tid, n in rows.tuples()}
 
 
+RATING_MIN_COUNT = 3  # 评分人数不足时不显示平均分（S16 §4，open-questions）
+
+
+def today() -> date:
+    """上海日期（到店日期用）。"""
+    return clock.now().astimezone(clock.DISPLAY_TZ).date()
+
+
+async def rating_summaries(
+    session: AsyncSession, title_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, RatingSummary]:
+    """每个作品的评分汇总：平均分（人数 ≥ 3 时）、人数、1~5 星分布。"""
+    out: dict[uuid.UUID, RatingSummary] = {}
+    if not title_ids:
+        return out
+    rows = await session.execute(
+        select(TitleRating.title_id, TitleRating.stars, func.count())
+        .where(TitleRating.title_id.in_(title_ids))
+        .group_by(TitleRating.title_id, TitleRating.stars)
+    )
+    for tid, stars, n in rows.tuples():
+        summary = out.setdefault(tid, RatingSummary())
+        summary.dist[stars - 1] = n
+        summary.count += n
+    for summary in out.values():
+        if summary.count >= RATING_MIN_COUNT:
+            total = sum((i + 1) * n for i, n in enumerate(summary.dist))
+            summary.avg = round(total / summary.count, 1)
+    return out
+
+
 async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBrief]:
     ids = [r.id for r in rows]
     terms = await _terms_by_title(session, ids)
     counts = await available_counts(session, ids)
     on_table = await on_table_counts(session, ids)
+    ratings = await rating_summaries(session, ids)
     out = []
     for r in rows:
         brief = TitleBrief.model_validate(r)
@@ -301,8 +340,17 @@ async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBri
         brief.staff_tags = [t.name for t in terms[r.id] if t.kind == STAFF_TAG]
         brief.available_count = counts.get(r.id, 0)
         brief.on_table_count = on_table.get(r.id, 0)
+        rating = ratings.get(r.id)
+        if rating:
+            brief.rating_avg = rating.avg
+            brief.rating_count = rating.count
         out.append(brief)
     return out
+
+
+async def briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBrief]:
+    """作品行 → 列表项（GAM 内部其他 service 用）。"""
+    return await _briefs(session, rows)
 
 
 def _like(q: str) -> str:
@@ -320,9 +368,10 @@ async def search_titles(
     mechanic_ids: list[uuid.UUID] | None = None,
     kind: str | None = None,
     include_unlisted: bool = False,
+    include_upcoming: bool = True,
     limit: int = 500,
 ) -> list[TitleBrief]:
-    """作品搜索与筛选（C-02、后台）。机制多选时要求全部满足。"""
+    """作品搜索与筛选（C-02、后台）。机制多选时要求全部满足；顾客不看即将到店的（S16）。"""
     stmt = select(GameTitle).where(GameTitle.store_id == current_store_id())
     if q and q.strip():
         like = _like(q.strip())
@@ -347,6 +396,8 @@ async def search_titles(
         stmt = stmt.where(GameTitle.kind == kind)
     if not include_unlisted:
         stmt = stmt.where(GameTitle.listed.is_(True))
+    if not include_upcoming:
+        stmt = stmt.where(GameTitle.arrival_status == ARRIVED)
     rows = list(await session.scalars(stmt.order_by(GameTitle.code).limit(limit)))
     return await _briefs(session, rows)
 
@@ -399,8 +450,10 @@ async def get_title(
     term_ids = list(
         await session.scalars(select(TitleTerm.term_id).where(TitleTerm.title_id == row.id))
     )
+    rating = (await rating_summaries(session, [row.id])).get(row.id) or RatingSummary()
     return TitleDetail(
         **brief.model_dump(),
+        rating=rating,
         aliases=list(row.aliases or []),
         rules_summary=row.rules_summary,
         tutorial_links=[TutorialLink.model_validate(x) for x in row.tutorial_links or []],

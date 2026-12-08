@@ -7,7 +7,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.gam.service import matches, rentals, wishlist
+from app.gam.service import matches, ratings, rentals, wishlist
 from app.gam.service.placements import on_table_released
 from app.plt.service.events import Event, subscribe
 
@@ -25,9 +25,10 @@ async def table_released(session: AsyncSession, event: Event) -> None:
 
 @subscribe("gam.wishlist", "USER_DELETED")
 async def user_deleted(session: AsyncSession, event: Event) -> None:
-    """注销：删除想玩清单（privacy.md）。"""
+    """注销：删除想玩清单、对局参与、评分（privacy.md）。"""
     await wishlist.delete_user(session, uuid.UUID(event.payload["user_id"]))
     await matches.delete_user(session, uuid.UUID(event.payload["user_id"]))
+    await ratings.delete_user(session, uuid.UUID(event.payload["user_id"]))
 
 
 @subscribe("gam.rental", "ORDER_PAID")

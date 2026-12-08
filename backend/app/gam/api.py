@@ -38,6 +38,7 @@ from app.gam.schemas import (
     InspectionCompleteIn,
     InspectionOut,
     InspectionSettings,
+    LibraryHome,
     MaintenanceIn,
     MaintenanceOut,
     MaintenanceUpdate,
@@ -52,6 +53,8 @@ from app.gam.schemas import (
     PlaceIn,
     PlacementOut,
     PlaceOut,
+    RateIn,
+    RatePrompt,
     RelationIn,
     RelationOut,
     RentalCancelIn,
@@ -64,6 +67,7 @@ from app.gam.schemas import (
     RentalSettings,
     ReshelveIn,
     ReshelveOut,
+    ShowcaseSettings,
     TermIn,
     TermKind,
     TermOut,
@@ -75,7 +79,7 @@ from app.gam.schemas import (
     TitleUpdate,
     WishOut,
 )
-from app.gam.service import inspections, matches, rentals, wishlist
+from app.gam.service import inspections, matches, ratings, rentals, showcase, wishlist
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -121,7 +125,14 @@ async def search_titles(
         mechanic_ids=mechanic,
         kind=kind,
         include_unlisted=_sees_unlisted(principal),
+        include_upcoming=_sees_unlisted(principal),
     )
+
+
+@router.get("/library-home")
+async def library_home(session: DbSession) -> LibraryHome:
+    """桌游库首页（C-02，S16）：即将到店、最新到店、首页展示。"""
+    return await showcase.library_home(session)
 
 
 @router.get("/titles/{title_id}")
@@ -132,7 +143,32 @@ async def get_title(
     out = await service.get_title(session, title_id, include_unlisted=_sees_unlisted(principal))
     if principal is not None and principal.user_id is not None:
         out.in_wishlist = await wishlist.contains(session, principal.user_id, title_id)
+        out.my_rating = await ratings.my_rating(session, principal.user_id, title_id)
+        out.can_rate = await ratings.can_rate(session, principal.user_id, title_id)
     return out
+
+
+@router.put("/titles/{title_id}/my-rating", status_code=204)
+async def rate_title(
+    title_id: uuid.UUID, body: RateIn, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    """顾客打分（S16）：玩过才能打，改分以最后一次为准。"""
+    await ratings.rate(session, _me(principal), title_id, body.stars)
+    return Response(status_code=204)
+
+
+@router.delete("/titles/{title_id}/my-rating", status_code=204)
+async def unrate_title(
+    title_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    await ratings.unrate(session, _me(principal), title_id)
+    return Response(status_code=204)
+
+
+@router.get("/me/rate-prompt")
+async def rate_prompt(session: DbSession, principal: CurrentPrincipal) -> RatePrompt:
+    """结账后打分候选：最近一次（12 小时内）结束的桌位会话里玩过、还没打分的作品。"""
+    return await ratings.rate_prompt(session, _me(principal))
 
 
 @router.get("/floor")
@@ -792,6 +828,29 @@ async def put_inspection_settings(
         key,
         body.model_dump(mode="json"),
         lambda: inspections.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/showcase-settings", dependencies=[require_staff()])
+async def get_showcase_settings(session: DbSession) -> ShowcaseSettings:
+    """桌游库首页展示设置（M-06 规则 · 桌游库，S16）。"""
+    return await showcase.get_settings(session)
+
+
+@router.put("/showcase-settings", response_model=ShowcaseSettings)
+async def put_showcase_settings(
+    body: ShowcaseSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await showcase.put_settings(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("showcase.settings", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
     )
 
 

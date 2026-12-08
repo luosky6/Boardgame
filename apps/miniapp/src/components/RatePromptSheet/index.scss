@@ -1,0 +1,56 @@
+.rate-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.rate-prompt__title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.rate-prompt__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.rate-prompt__cover {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-light);
+}
+
+.rate-prompt__cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-placeholder);
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.rate-prompt__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rate-prompt__name {
+  font-weight: 700;
+}
+
+.rate-prompt__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.rate-prompt__btn {
+  flex: 1;
+}

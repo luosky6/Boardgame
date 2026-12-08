@@ -9,12 +9,13 @@ import { Promotions } from './Promotions'
 import { InspectionRules } from './Inspections'
 import { RentalRules } from './Rentals'
 import { SchoolRules } from './School'
+import { ShowcaseRules } from './Showcase'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
 import './rules.css'
 
-/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）。 */
+/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）。 */
 export function RulesPage() {
   return (
     <Card title='M-06 规则配置中心' className='m06'>
@@ -54,6 +55,9 @@ export function RulesPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='rentals' label='租借'>
           <RentalRules />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='showcase' label='桌游库'>
+          <ShowcaseRules />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='inspections' label='配件检查'>
           <InspectionRules />

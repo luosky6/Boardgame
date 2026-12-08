@@ -18,6 +18,7 @@ from app.core.store import current_store_id
 from app.core.tokens import hash_token, new_token
 from app.gam import codes
 from app.gam.models import (
+    ARRIVED,
     END_MAINTENANCE,
     GAME_COPY,
     INSPECTION,
@@ -390,6 +391,39 @@ async def next_copy_number(session: AsyncSession, edition: GameEdition) -> int:
     return codes.max_number(existing, codes.copy_re(edition.code)) + 1
 
 
+async def _arrive(session: AsyncSession, title_id: uuid.UUID, *, actor: Principal) -> None:
+    """店员登记库存即到店（S16 §2）：即将到店的改为已到店；从没有过库存、也没有到店日期的
+    记到店日期为当天。批量导入不走这里（导入的是旧库存，不算新到）。"""
+    title = await session.get(GameTitle, title_id, with_for_update=True)
+    assert title is not None
+    if title.arrival_status == ARRIVED:
+        if title.arrived_on is not None:
+            return
+        had_copies = await session.scalar(
+            select(GameCopy.asset_id)
+            .join(GameEdition, GameEdition.id == GameCopy.edition_id)
+            .where(GameEdition.title_id == title_id)
+            .limit(1)
+        )
+        if had_copies is not None:
+            return
+    before = {"arrival_status": title.arrival_status, "arrived_on": None}
+    title.arrival_status = ARRIVED
+    title.ship_on = None
+    title.ship_precision = None
+    title.arrived_on = clock.now().astimezone(clock.DISPLAY_TZ).date()
+    title.version += 1
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.title.arrive",
+        target_type="title",
+        target_id=title.id,
+        before=before,
+        after={"arrival_status": ARRIVED, "arrived_on": title.arrived_on.isoformat()},
+    )
+
+
 async def create_copies(session: AsyncSession, data: CopyIn, *, actor: Principal) -> list[CopyOut]:
     edition = await session.get(GameEdition, data.edition_id)
     if edition is None or edition.store_id != current_store_id():
@@ -398,6 +432,7 @@ async def create_copies(session: AsyncSession, data: CopyIn, *, actor: Principal
         await check_shelf_layer(session, data.home_shelf_zone_id)
     await codes.lock(session, current_store_id())
     now = clock.now()
+    await _arrive(session, edition.title_id, actor=actor)
     if data.code:
         codes.check_format(data.code, codes.copy_re(edition.code), codes.copy_code(edition.code, 1))
         new_codes = [data.code]

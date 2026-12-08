@@ -3,9 +3,11 @@ import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
 import { GameExpansions, GameHero, GameRules, GameStats, GameStock } from '@/components/GameBlocks'
+import RateStars, { STAR_WORDS } from '@/components/RateStars'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
-import { COPY_STATUS, gam, placement, type CopyPublic, type TitleDetail } from '@/services/games'
+import { ratingText, shipText } from '@/services/arrival'
+import { COPY_STATUS, gam, library, placement, type CopyPublic, type TitleDetail } from '@/services/games'
 import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
 import { ses, type MySeat } from '@/services/ses'
@@ -21,6 +23,7 @@ import './index.scss'
  * S8b：没有在架库存时显示"想玩"，点后记一条未满足需求（同一天同一款只记一次；需要登录）。
  * S10b：所有作品都能加入 / 移出想玩清单（C-04）；没有在架库存时加入的同时照旧记未满足需求。
  * S14c：头图 + 三格数据 + 在店状态（在架 / 在桌盒数，不显示编号）；底部固定"想玩"与"登记到我的桌"。
+ * S16：即将到店的作品显示众筹 / 在路上提示，不显示在店状态；评分卡（平均分人数 ≥ 3 才显示、分布、我的评分，玩过才能打）。
  */
 export default function C03Game() {
   const { params } = useRouter()
@@ -32,6 +35,7 @@ export default function C03Game() {
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
+  const arrived = (title?.arrival_status ?? 'ARRIVED') === 'ARRIVED'
 
   useEffect(() => {
     const run = async () => {
@@ -77,6 +81,22 @@ export default function C03Game() {
       setBusy(false)
     }
   }
+  const rate = async (stars: number) => {
+    if (!title || busy) return
+    if (!(await loadSession().catch(() => null))) return nav.to(ROUTES.customer.C15Login)
+    setBusy(true)
+    try {
+      if (stars === title.my_rating) await library.unrate(title.id)
+      else await library.rate(title.id, stars)
+      track.track('title_rate', { title_id: title.id, stars: stars === title.my_rating ? 0 : stars })
+      setTitle(await call<TitleDetail>(`/api/v1/gam/titles/${title.id}`))
+      toast(stars === title.my_rating ? '已撤销评分' : '已打分，谢谢')
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
   const toggleWish = async () => {
     if (!title) return
     if (!(await loadSession().catch(() => null))) return nav.to(ROUTES.customer.C15Login)
@@ -87,8 +107,8 @@ export default function C03Game() {
       if (on) {
         await gam.wish(title.id)
         // 没有在架库存：同时记一条未满足需求（S8b，同一天同一款只记一次）
-        if (title.available_count === 0) await ops.want(title.id).catch(() => undefined)
-        toast(title.available_count === 0 ? '已加入想玩清单，有货时提醒你' : '已加入想玩清单')
+        if (title.available_count === 0 && arrived) await ops.want(title.id).catch(() => undefined)
+        toast(!arrived ? '已加入想玩，到店上架时通知你' : title.available_count === 0 ? '已加入想玩清单，有货时提醒你' : '已加入想玩清单')
       } else {
         await gam.unwish(title.id)
         toast('已移出想玩清单')
@@ -129,11 +149,20 @@ export default function C03Game() {
       )}
       {title && (
         <View>
+          {!arrived && (
+            <View className={`c03__upcoming ${title.arrival_status === 'IN_TRANSIT' ? 'c03__upcoming--transit' : ''}`}>
+              <Text className='c03__upcoming-title'>{title.arrival_status === 'IN_TRANSIT' ? '在路上 · 已发货，快到了' : shipText(title)}</Text>
+              <Text className='c03__upcoming-note'>
+                {title.arrival_status === 'IN_TRANSIT' ? '到店上架后就能借用。' : '本店已参与众筹，到店上架后才能借用。发货时间以出版方为准。'}
+              </Text>
+            </View>
+          )}
           <GameStats title={title} />
-          <GameStock title={title} />
-          {title.available_count === 0 && (
+          {arrived && <GameStock title={title} />}
+          {arrived && title.available_count === 0 && (
             <View className='note'>这款现在没有在架的。点“想玩”加入清单，有人归还后提醒你，店里也会考虑补货。</View>
           )}
+          {arrived && <RatingCard title={title} busy={busy} onRate={rate} />}
           <GameRules title={title} />
           <GameExpansions title={title} />
         </View>
@@ -143,7 +172,7 @@ export default function C03Game() {
         <View className='bottom-bar c03__bar'>
           <View className={`c03__wish ${title.in_wishlist ? 'c03__wish--on' : ''}`} onClick={() => !busy && toggleWish()}>
             <Text className='c03__heart'>{title.in_wishlist ? '♥' : '♡'}</Text>
-            <Text>{title.in_wishlist ? '已想玩' : '想玩'}</Text>
+            <Text>{title.in_wishlist ? '已想玩' : arrived ? '想玩' : '想玩，到店通知我'}</Text>
           </View>
           {box && seat && placeable && !warning ? (
             <View className={`btn btn--primary c03__main ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && placeMine()}>
@@ -156,6 +185,49 @@ export default function C03Game() {
           )}
         </View>
       )}
+    </View>
+  )
+}
+
+/** 评分（S16，定稿 C03Rating）：「我的评分」与「评分分布」两张卡；平均分（人数 ≥ 3）大号显示在分布卡标题旁；不显示谁打了几分 */
+function RatingCard({ title, busy, onRate }: { title: TitleDetail; busy: boolean; onRate: (stars: number) => void }) {
+  const r = title.rating ?? { avg: null, count: 0, dist: [0, 0, 0, 0, 0] }
+  const dist = r.dist ?? [0, 0, 0, 0, 0]
+  const total = Math.max(1, r.count ?? 0)
+  const mine = title.my_rating ?? 0
+  const hint = mine ? `${mine} 星 · ${STAR_WORDS[mine]}` : title.can_rate ? '点星星打分' : '玩过才能打分'
+  return (
+    <View>
+      <View className='card c03-rate'>
+        <View className='c03-rate__head'>
+          <Text className='card__title'>我的评分</Text>
+          <Text className='c03-rate__hint'>{hint}</Text>
+        </View>
+        <RateStars value={mine} disabled={busy || !title.can_rate} onChange={onRate} />
+        <Text className='c03-rate__hint'>玩过才能打分，可以随时改，再点同一颗星撤销；只显示平均分，不显示谁打了几分。</Text>
+      </View>
+      <View className='card c03-rate'>
+        <View className='c03-rate__head'>
+          <Text className='card__title'>评分分布</Text>
+          {r.avg != null ? (
+            <View className='c03-rate__avg'>
+              <Text className='c03-rate__avg-num'>{r.avg.toFixed(1)}</Text>
+              <Text className='c03-rate__hint'>/ 5 · {r.count} 人评分</Text>
+            </View>
+          ) : (
+            <Text className='c03-rate__hint'>{ratingText(r)}</Text>
+          )}
+        </View>
+        {[5, 4, 3, 2, 1].map((k) => (
+          <View key={k} className='c03-dist'>
+            <Text className='c03-dist__k'>{k} 星</Text>
+            <View className='c03-dist__bar'>
+              <View className='c03-dist__fill' style={{ width: `${(dist[k - 1] / total) * 100}%` }} />
+            </View>
+            <Text className='c03-dist__n'>{dist[k - 1]}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   )
 }

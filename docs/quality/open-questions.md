@@ -79,3 +79,8 @@
 | 141 | S14h | 演示地图升级的识别 | 只认元素与 S10b 演示地图完全一致（种类、桌位、标签、位置、尺寸）且只有 1F 的地图；差一处都不升级 | `seeds/__init__.py` `_is_s10b_demo` |
 | 142 | S14h | 地图旋转的灵敏度和是否记住转角 | 横向每拖 1px 转 0.45°（手机全屏宽一划约 160°），拖过 6px 才算拖动；转角不存本机，刷新回到定稿视角；只转水平角，不调俯仰 | `packages/store-map` `spinGesture`、`SPIN_PER_PX` |
 | 143 | S14h | 有人座位的颜色与店员桌况图的压缩下限 | 用户改为不画人、只用座位颜色：有人座位深靛蓝 `#4F5FD8`（靠背 `#3A48B8`），空座位浅灰；店员桌况图目标宽 686（750 减页边距），空白段每格最少 2 单位，桌最小 200×184 | `packages/store-map` `SEAT_ON`、`services/staffMap.ts` |
+| 144 | S16 | 人气的算法 | 统计周期内想玩加入数 × 2 + 游玩次数；依据行显示当前想玩人数 | `gam/service/showcase.py` `POPULAR_WISH_WEIGHT` |
+| 145 | S16 | 结账后打分的时间窗 | 只问本人 12 小时内结束的最近一次桌位会话；同一会话只弹一次（本机记录，换手机会再弹一次） | `gam/service/ratings.py` `PROMPT_WINDOW`、`components/RatePromptSheet` |
+| 146 | S16 | 显示平均分的最少人数 | 3 人；不足时显示「评分人数不足」，分布照常 | `gam/service/catalog.py` `RATING_MIN_COUNT` |
+| 147 | S16 | 自动到店的条件 | 店员登记库存时：即将到店的改为已到店并记当天；已到店但从没有库存也没有到店日期的记当天；批量导入不改 | `gam/service/copies.py` `_arrive` |
+| 148 | S16 | 「玩过」的认定 | 本人当前绑定的玩家所在桌位会话里有该作品的在桌记录（更正类不算），或参与过该作品的对局记录；被移除的玩家不算 | `gam/service/ratings.py` `played_titles` |

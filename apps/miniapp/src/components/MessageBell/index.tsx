@@ -13,7 +13,7 @@ export default function MessageBell() {
   const unread = useUnread(true)
   return (
     <View className='msg-bell' onClick={() => nav.to(ROUTES.staff.S08Messages)}>
-      <Icon name='bell' size={22} />
+      <Icon name='bell' size={44} />
       {unread > 0 && <Text className='msg-bell__badge'>{unread > 99 ? '99+' : unread}</Text>}
     </View>
   )

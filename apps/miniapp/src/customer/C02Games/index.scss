@@ -29,3 +29,126 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+
+/* S16 首页三段 */
+.c02-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.c02-sec__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.c02-sec__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.c02-sec__title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.c02-sec__sub {
+  font-size: var(--font-size-sm);
+}
+
+.c02-sec__more {
+  padding: 8px 0 8px 16px;
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+}
+
+.c02-row {
+  width: auto;
+  margin-right: calc(-1 * var(--space-4));
+  white-space: nowrap;
+}
+
+.c02-mini {
+  display: inline-flex;
+  flex-direction: column;
+  width: 296px;
+  margin-right: 20px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+  vertical-align: top;
+  white-space: normal;
+}
+
+.c02-mini__art {
+  position: relative;
+}
+
+.c02-mini__cover {
+  display: block;
+  width: 100%;
+  height: 208px;
+  background: var(--color-neutral-light);
+}
+
+.c02-mini__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px 20px;
+}
+
+.c02-mini__name {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.c02-mini__line {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.c02-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.c02-badge--cf {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.c02-badge--transit {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.c02-badge--new {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.c02-metric {
+  color: var(--color-brand);
+}
+
+.c02-all {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

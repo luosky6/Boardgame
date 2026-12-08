@@ -36,7 +36,8 @@
 | `coupon_select` | 手动更换优惠券 |
 | `game_search` | 桌游库搜索（只记筛选条件和结果数，不记搜索的原文） |
 | `game_detail_view` | 进入桌游详情（props：title_id、来源） |
-| `wishlist_toggle` | 加入或取消想玩 |
+| `wishlist_toggle` | 加入或取消想玩（C-03、即将到店页） |
+| `title_rate` | 顾客打分或撤销（props：title_id、stars，0 为撤销；C-03、结账后打分弹窗）；S16 |
 | `placement_start` | 点击登记在桌（props：扫码还是列表选择） |
 | `service_call_click` | 呼叫服务（props：类型） |
 | `reservation_start` / `party_join_click` | 开始创建预约 / 点击加入拼团 |

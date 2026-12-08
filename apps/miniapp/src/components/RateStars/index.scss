@@ -1,0 +1,35 @@
+/* 定稿 C03Rating：点击区 44px、星 32px、间距 6px（设计稿 ×2） */
+.rate-stars {
+  display: flex;
+  gap: 12px;
+}
+
+.rate-stars__hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+}
+
+.rate-stars__star {
+  width: 64px;
+  height: 64px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* 结账后弹窗里的小号：点击区 36px、星 26px */
+.rate-stars--md .rate-stars__hit {
+  width: 72px;
+  height: 72px;
+}
+
+.rate-stars--md .rate-stars__star {
+  width: 52px;
+  height: 52px;
+}
+
+.rate-stars--off .rate-stars__star {
+  opacity: 0.5;
+}

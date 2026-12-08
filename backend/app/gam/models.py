@@ -35,6 +35,15 @@ COMPATIBLE_WITH = "COMPATIBLE_WITH"
 LANGUAGE_VARIANT_OF = "LANGUAGE_VARIANT_OF"
 RELATION_KINDS = (REQUIRES, COMPATIBLE_WITH, LANGUAGE_VARIANT_OF)
 
+# 到店状态（S16，GAM-14）
+ARRIVED = "ARRIVED"
+CROWDFUNDING = "CROWDFUNDING"
+IN_TRANSIT = "IN_TRANSIT"
+ARRIVAL_STATUSES = (ARRIVED, CROWDFUNDING, IN_TRANSIT)
+UPCOMING = (CROWDFUNDING, IN_TRANSIT)
+SHIP_MONTH = "MONTH"
+SHIP_DAY = "DAY"
+
 # 库存状态（state-machines §4；ON_TABLE / TO_RESHELVE 在 S6 加入）
 ON_SHELF = "ON_SHELF"
 INSPECTION = "INSPECTION"
@@ -91,6 +100,12 @@ class GameTitle(Base):
         CheckConstraint("difficulty BETWEEN 1 AND 5", name="difficulty"),
         CheckConstraint("min_players >= 1 AND min_players <= max_players", name="players"),
         CheckConstraint("duration_min > 0", name="duration"),
+        CheckConstraint(_in("arrival_status", ARRIVAL_STATUSES), name="arrival_status"),
+        CheckConstraint(
+            f"ship_precision IS NULL OR {_in('ship_precision', (SHIP_MONTH, SHIP_DAY))}",
+            name="ship_precision",
+        ),
+        CheckConstraint("(ship_on IS NULL) = (ship_precision IS NULL)", name="ship"),
         Index("ix_game_title_base", "base_title_id"),
         {"schema": SCHEMA},
     )
@@ -115,8 +130,32 @@ class GameTitle(Base):
         JSONB, server_default=text("'[]'::jsonb")
     )
     listed: Mapped[bool] = mapped_column(server_default=text("true"))
+    # 到店状态（S16）：众筹中可填预计发货（到月时存当月 1 日）；到店日期是上海日期
+    arrival_status: Mapped[str] = mapped_column(String(16), server_default=ARRIVED)
+    ship_on: Mapped[date | None] = mapped_column(Date)
+    ship_precision: Mapped[str | None] = mapped_column(String(8))
+    arrived_on: Mapped[date | None] = mapped_column(Date)
     version: Mapped[int] = mapped_column(server_default="1")
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+
+
+class TitleRating(Base):
+    """顾客评分（S16，GAM-15）：每人每款一个分，可改可撤销；用户只存 ID，不建跨模块外键。"""
+
+    __tablename__ = "title_rating"
+    __table_args__ = (
+        UniqueConstraint("store_id", "title_id", "user_id"),
+        CheckConstraint("stars BETWEEN 1 AND 5", name="stars"),
+        Index("ix_title_rating_user", "user_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    title_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_title.id"))
+    user_id: Mapped[uuid.UUID]
+    stars: Mapped[int]
+    updated_at: Mapped[datetime]
 
 
 class VocabularyTerm(Base):

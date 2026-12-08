@@ -903,6 +903,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/library-home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Home
+         * @description 桌游库首页（C-02，S16）：即将到店、最新到店、首页展示。
+         */
+        get: operations["library_home_api_v1_gam_library_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/maintenance/{record_id}": {
         parameters: {
             query?: never;
@@ -997,6 +1017,26 @@ export interface paths {
          * @description 我所在桌的在桌桌游（C-06）；不在计时返回空。
          */
         get: operations["my_placements_api_v1_gam_me_placements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/me/rate-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Prompt
+         * @description 结账后打分候选：最近一次（12 小时内）结束的桌位会话里玩过、还没打分的作品。
+         */
+        get: operations["rate_prompt_api_v1_gam_me_rate_prompt_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1233,6 +1273,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/showcase-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Showcase Settings
+         * @description 桌游库首页展示设置（M-06 规则 · 桌游库，S16）。
+         */
+        get: operations["get_showcase_settings_api_v1_gam_showcase_settings_get"];
+        /** Put Showcase Settings */
+        put: operations["put_showcase_settings_api_v1_gam_showcase_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/tags/{tag_id}/revoke": {
         parameters: {
             query?: never;
@@ -1307,6 +1368,27 @@ export interface paths {
         put: operations["update_title_api_v1_gam_titles__title_id__put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/titles/{title_id}/my-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate Title
+         * @description 顾客打分（S16）：玩过才能打，改分以最后一次为准。
+         */
+        put: operations["rate_title_api_v1_gam_titles__title_id__my_rating_put"];
+        post?: never;
+        /** Unrate Title */
+        delete: operations["unrate_title_api_v1_gam_titles__title_id__my_rating_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7720,6 +7802,18 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** LibraryHome */
+        LibraryHome: {
+            /** New Arrivals */
+            new_arrivals: components["schemas"]["TitleBrief"][];
+            showcase: components["schemas"]["Showcase"];
+            /** Total Available */
+            total_available: number;
+            /** Total Titles */
+            total_titles: number;
+            /** Upcoming */
+            upcoming: components["schemas"]["TitleBrief"][];
+        };
         /** Live */
         Live: {
             /** By State */
@@ -9447,6 +9541,33 @@ export interface components {
             /** Hourly Fen */
             hourly_fen: number;
         };
+        /** RateIn */
+        RateIn: {
+            /** Stars */
+            stars: number;
+        };
+        /** RatePrompt */
+        RatePrompt: {
+            /** Table Session Id */
+            table_session_id?: string | null;
+            /**
+             * Titles
+             * @default []
+             */
+            titles: components["schemas"]["TitleBrief"][];
+        };
+        /** RatingSummary */
+        RatingSummary: {
+            /** Avg */
+            avg?: number | null;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /** Dist */
+            dist?: number[];
+        };
         /**
          * Ratio
          * @description 比率：分母为 0 时 value 为空。
@@ -10791,6 +10912,64 @@ export interface components {
             /** Parent Id */
             parent_id: string | null;
         };
+        /** Showcase */
+        Showcase: {
+            /** Items */
+            items: components["schemas"]["ShowcaseItem"][];
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "PLAYS" | "POPULAR" | "RATING" | "MANUAL";
+            /** Window Days */
+            window_days: number;
+        };
+        /** ShowcaseItem */
+        ShowcaseItem: {
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Plays
+             * @default 0
+             */
+            plays: number;
+            title: components["schemas"]["TitleBrief"];
+            /**
+             * Wishers
+             * @default 0
+             */
+            wishers: number;
+        };
+        /** ShowcaseSettings */
+        ShowcaseSettings: {
+            /**
+             * Count
+             * @default 6
+             */
+            count: number;
+            /** Manual Ids */
+            manual_ids?: string[];
+            /**
+             * New Days
+             * @default 30
+             */
+            new_days: number;
+            /**
+             * Strategy
+             * @default PLAYS
+             * @enum {string}
+             */
+            strategy: "PLAYS" | "POPULAR" | "RATING" | "MANUAL";
+            /**
+             * Window Days
+             * @default 30
+             * @enum {integer}
+             */
+            window_days: 7 | 30 | 90;
+        };
         /** SlotCount */
         SlotCount: {
             /** Count */
@@ -11488,6 +11667,14 @@ export interface components {
         /** TitleBrief */
         TitleBrief: {
             /**
+             * Arrival Status
+             * @default ARRIVED
+             * @enum {string}
+             */
+            arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
+            /** Arrived On */
+            arrived_on?: string | null;
+            /**
              * Available Count
              * @default 0
              */
@@ -11530,6 +11717,17 @@ export interface components {
              * @default 0
              */
             on_table_count: number;
+            /** Rating Avg */
+            rating_avg?: number | null;
+            /**
+             * Rating Count
+             * @default 0
+             */
+            rating_count: number;
+            /** Ship On */
+            ship_on?: string | null;
+            /** Ship Precision */
+            ship_precision?: ("MONTH" | "DAY") | null;
             /**
              * Staff Tags
              * @default []
@@ -11553,6 +11751,14 @@ export interface components {
             /** Aliases */
             aliases: string[];
             /**
+             * Arrival Status
+             * @default ARRIVED
+             * @enum {string}
+             */
+            arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
+            /** Arrived On */
+            arrived_on?: string | null;
+            /**
              * Available Count
              * @default 0
              */
@@ -11560,6 +11766,11 @@ export interface components {
             base: components["schemas"]["app__gam__schemas__TitleRef"] | null;
             /** Base Title Id */
             base_title_id: string | null;
+            /**
+             * Can Rate
+             * @default false
+             */
+            can_rate: boolean;
             /** Code */
             code: string;
             /** Cover Url */
@@ -11598,6 +11809,8 @@ export interface components {
             mechanics: string[];
             /** Min Players */
             min_players: number;
+            /** My Rating */
+            my_rating?: number | null;
             /** Name */
             name: string;
             /**
@@ -11605,10 +11818,22 @@ export interface components {
              * @default 0
              */
             on_table_count: number;
+            rating?: components["schemas"]["RatingSummary"];
+            /** Rating Avg */
+            rating_avg?: number | null;
+            /**
+             * Rating Count
+             * @default 0
+             */
+            rating_count: number;
             /** Relations */
             relations: components["schemas"]["RelationOut"][];
             /** Rules Summary */
             rules_summary: string | null;
+            /** Ship On */
+            ship_on?: string | null;
+            /** Ship Precision */
+            ship_precision?: ("MONTH" | "DAY") | null;
             /**
              * Staff Tags
              * @default []
@@ -11625,6 +11850,14 @@ export interface components {
         TitleIn: {
             /** Aliases */
             aliases?: string[];
+            /**
+             * Arrival Status
+             * @default ARRIVED
+             * @enum {string}
+             */
+            arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
+            /** Arrived On */
+            arrived_on?: string | null;
             /** Base Title Id */
             base_title_id?: string | null;
             /** Code */
@@ -11654,6 +11887,10 @@ export interface components {
             name: string;
             /** Rules Summary */
             rules_summary?: string | null;
+            /** Ship On */
+            ship_on?: string | null;
+            /** Ship Precision */
+            ship_precision?: ("MONTH" | "DAY") | null;
             /** Term Ids */
             term_ids?: string[];
             /** Tutorial Links */
@@ -11677,6 +11914,14 @@ export interface components {
         TitleUpdate: {
             /** Aliases */
             aliases?: string[];
+            /**
+             * Arrival Status
+             * @default ARRIVED
+             * @enum {string}
+             */
+            arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
+            /** Arrived On */
+            arrived_on?: string | null;
             /** Cover Url */
             cover_url?: string | null;
             /** Difficulty */
@@ -11696,6 +11941,10 @@ export interface components {
             name: string;
             /** Rules Summary */
             rules_summary?: string | null;
+            /** Ship On */
+            ship_on?: string | null;
+            /** Ship Precision */
+            ship_precision?: ("MONTH" | "DAY") | null;
             /** Term Ids */
             term_ids?: string[];
             /** Tutorial Links */
@@ -14085,6 +14334,26 @@ export interface operations {
             };
         };
     };
+    library_home_api_v1_gam_library_home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryHome"];
+                };
+            };
+        };
+    };
     update_maintenance_api_v1_gam_maintenance__record_id__patch: {
         parameters: {
             query?: never;
@@ -14275,6 +14544,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyTableGames"];
+                };
+            };
+        };
+    };
+    rate_prompt_api_v1_gam_me_rate_prompt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatePrompt"];
                 };
             };
         };
@@ -14740,6 +15029,61 @@ export interface operations {
             };
         };
     };
+    get_showcase_settings_api_v1_gam_showcase_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowcaseSettings"];
+                };
+            };
+        };
+    };
+    put_showcase_settings_api_v1_gam_showcase_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowcaseSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowcaseSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     revoke_tag_api_v1_gam_tags__tag_id__revoke_post: {
         parameters: {
             query?: never;
@@ -14936,6 +15280,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TitleDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_title_api_v1_gam_titles__title_id__my_rating_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unrate_title_api_v1_gam_titles__title_id__my_rating_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

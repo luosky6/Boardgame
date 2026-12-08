@@ -21,6 +21,9 @@ CopyStatus = Literal[
 ManualStatus = Literal["ON_SHELF", "INSPECTION", "MAINTENANCE", "RETIRED"]
 MaintKind = Literal["REPAIR", "PARTS", "CLEAN", "OTHER"]
 TagKind = Literal["NFC", "QR", "UHF"]
+ArrivalStatus = Literal["ARRIVED", "CROWDFUNDING", "IN_TRANSIT"]  # S16 到店状态
+ShipPrecision = Literal["MONTH", "DAY"]
+ShowcaseStrategy = Literal["PLAYS", "POPULAR", "RATING", "MANUAL"]
 
 
 class _Out(BaseModel):
@@ -70,11 +73,29 @@ class _TitleFields(BaseModel):
     tutorial_links: list[TutorialLink] = Field(default_factory=list, max_length=10)
     listed: bool = True
     term_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+    # 到店状态（S16 spec §2）：预计发货只用于众筹中；到月时存当月 1 日
+    arrival_status: ArrivalStatus = "ARRIVED"
+    ship_on: date | None = None
+    ship_precision: ShipPrecision | None = None
+    arrived_on: date | None = None
 
     @model_validator(mode="after")
     def _players(self) -> _TitleFields:
         if self.min_players > self.max_players:
             raise ValueError("人数下限不能大于上限")
+        return self
+
+    @model_validator(mode="after")
+    def _arrival(self) -> _TitleFields:
+        if self.arrival_status != "CROWDFUNDING" or self.ship_on is None:
+            self.ship_on = None
+            self.ship_precision = None
+        else:
+            self.ship_precision = self.ship_precision or "DAY"
+            if self.ship_precision == "MONTH":
+                self.ship_on = self.ship_on.replace(day=1)
+        if self.arrival_status != "ARRIVED":
+            self.arrived_on = None
         return self
 
 
@@ -110,6 +131,12 @@ class TitleBrief(_Out):
     staff_tags: list[str] = []
     available_count: int = 0  # 在架盒数
     on_table_count: int = 0  # 在桌盒数（S14c）
+    arrival_status: ArrivalStatus = "ARRIVED"
+    ship_on: date | None = None
+    ship_precision: ShipPrecision | None = None
+    arrived_on: date | None = None
+    rating_avg: float | None = None  # 评分人数不足 3 时为空（S16 §4）
+    rating_count: int = 0
 
 
 class EditionOut(_Out):
@@ -131,6 +158,12 @@ class RelationOut(BaseModel):
     kind: RelationKind
 
 
+class RatingSummary(BaseModel):
+    avg: float | None = None
+    count: int = 0
+    dist: list[int] = Field(default_factory=lambda: [0, 0, 0, 0, 0])  # 1~5 星各多少人
+
+
 class TitleDetail(TitleBrief):
     aliases: list[str]
     rules_summary: str | None
@@ -142,6 +175,50 @@ class TitleDetail(TitleBrief):
     editions: list[EditionOut]
     relations: list[RelationOut]
     in_wishlist: bool = False  # 当前顾客是否已加入想玩清单（S10b）
+    rating: RatingSummary = Field(default_factory=RatingSummary)
+    my_rating: int | None = None  # 当前顾客的评分（S16）
+    can_rate: bool = False  # 当前顾客玩过、可以打分
+
+
+# ---------- 评分与首页（S16） ----------
+
+
+class RateIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+class RatePrompt(BaseModel):
+    table_session_id: uuid.UUID | None = None
+    titles: list[TitleBrief] = []
+
+
+class ShowcaseSettings(BaseModel):
+    strategy: ShowcaseStrategy = "PLAYS"
+    window_days: Literal[7, 30, 90] = 30
+    count: int = Field(default=6, ge=2, le=20)
+    manual_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    new_days: int = Field(default=30, ge=1, le=180)
+
+
+class ShowcaseItem(BaseModel):
+    title: TitleBrief
+    pinned: bool = False  # 店长手动推荐
+    plays: int = 0  # 周期内游玩次数
+    wishers: int = 0  # 当前想玩人数
+
+
+class Showcase(BaseModel):
+    strategy: ShowcaseStrategy
+    window_days: int
+    items: list[ShowcaseItem]
+
+
+class LibraryHome(BaseModel):
+    upcoming: list[TitleBrief]
+    new_arrivals: list[TitleBrief]
+    showcase: Showcase
+    total_titles: int  # 顾客可见（已上架、已到店）的作品数
+    total_available: int  # 其中有在架的
 
 
 # ---------- 版本与关系 ----------

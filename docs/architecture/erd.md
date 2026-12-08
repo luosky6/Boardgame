@@ -69,7 +69,7 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `game_title` | code(G0001 / G0001-E01), **kind(BASE/EXPANSION), base_title_id**, name, aliases[], difficulty(1~5 整数), min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), listed(是否在顾客端显示), version | 作品；**扩展也是作品**，挂在基础作品下（扩展不能再挂扩展）（S3 Q1）；详情页区块的数据来源（见 ui/information-architecture §4） |
+| `game_title` | code(G0001 / G0001-E01), **kind(BASE/EXPANSION), base_title_id**, name, aliases[], difficulty(1~5 整数), min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), listed(是否在顾客端显示), **arrival_status(ARRIVED/CROWDFUNDING/IN_TRANSIT), ship_on, ship_precision(MONTH/DAY), arrived_on**（S16，迁移 0043）, version | 作品；即将到店（众筹中、在路上）的不进顾客作品列表，只在「即将到店」；**扩展也是作品**，挂在基础作品下（扩展不能再挂扩展）（S3 Q1）；详情页区块的数据来源（见 ui/information-architecture §4） |
 | `vocabulary_term` / `title_term` | kind(MECHANIC/STAFF_TAG), name, sort, active / title_id, term_id | 机制和店员推荐标签只能从词表选（S3 Q4）；唯一 (kind, name) |
 | `game_edition` | title_id, code(G0001-V01 / G0001-E01-V01), name, language, publisher, version | 版本（S3 去掉 is_expansion，扩展改由作品表达） |
 | `edition_relation` | from_edition_id, to_edition_id, kind(REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 版本之间的关系，不靠编号前缀推断；不允许成环。扩展属于哪个基础作品由 `game_title.base_title_id` 表达（S3） |
@@ -84,6 +84,7 @@
 | `wishlist` | store_id, user_id, title_id, created_at, available_notified, notified_at | 想玩清单（S10b，GAM-12）。唯一 (store_id, user_id, title_id)；每人最多 50 款；`available_notified` 表示这一轮"有货"已经提醒过（或加入时就有货），没货时清除；两次提醒至少间隔 24 小时。注销时删除 |
 | `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
 | `rental` | store_id, copy_id(FK game_copy), user_id, **status**(PENDING/ACTIVE/OVERDUE/RETURNED/CANCELLED/LOST), days, note, deposit_fen, deposit_order_id, rented_at, started_at, due_at, reminded_at, returned_at, condition(OK/MISSING/DAMAGED), condition_note, rent_fen, overdue_fen, damage_fen, fee_order_id, cancel_reason, created_by, returned_by, status_at, version | S12b。部分唯一 (copy_id) WHERE 未结束；索引 (user_id, status)、(store_id, status, due_at)。押金不另建账本：押金订单（TXN，来源 RENTAL_DEPOSIT）就是记录 |
+| `title_rating` | store_id, title_id(FK game_title), user_id(IAM，不建外键), stars(1~5), updated_at | 顾客评分（S16，GAM-15，迁移 0043）。唯一 (store_id, title_id, user_id)，改分覆盖；玩过才能打；人数 ≥ 3 才显示平均分；注销时删除；只作参考，不进经营指标 |
 | `game_match` | store_id, title_id(FK game_title), business_day, players(1~20), duration_minutes, note, created_by(可空：记录人注销且还有其他参与者), table_session_id(SES，可空，不建外键), deleted_at, created_at | S13c（迁移 0037）。顾客自愿填写，仅作参考，不进经营指标；记录人删除为软删除 |
 | `match_participant` | match_id(FK), user_id, result(WIN/LOSE/DRAW/NONE), score, is_recorder | S13c。主键 (match_id, user_id)；索引 (user_id)；注销时删除 |
 | `inspection_task` | store_id, copy_id(FK game_copy), reason(USAGE/AGE/MANUAL), status(OPEN/DONE/CANCELLED), uses_at_create, created_at, created_by, closed_at, closed_by, result(OK/MISSING/DAMAGED), missing(jsonb 配件名), note | S13c。部分唯一 (copy_id) WHERE status='OPEN'；索引 (copy_id, closed_at)。配置 `gam.inspection` |

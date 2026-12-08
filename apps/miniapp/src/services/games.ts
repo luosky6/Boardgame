@@ -89,3 +89,15 @@ export const gam = {
   wish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'PUT' }),
   unwish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'DELETE' })
 }
+
+export type LibraryHome = components['schemas']['LibraryHome']
+export type ShowcaseItem = components['schemas']['ShowcaseItem']
+export type RatePrompt = components['schemas']['RatePrompt']
+
+/** 桌游库首页与顾客评分（S16） */
+export const library = {
+  home: () => call<LibraryHome>('/api/v1/gam/library-home'),
+  rate: (titleId: string, n: number) => call<void>(`/api/v1/gam/titles/${titleId}/my-rating`, { method: 'PUT', body: { stars: n } }),
+  unrate: (titleId: string) => call<void>(`/api/v1/gam/titles/${titleId}/my-rating`, { method: 'DELETE' }),
+  ratePrompt: () => call<RatePrompt>('/api/v1/gam/me/rate-prompt')
+}

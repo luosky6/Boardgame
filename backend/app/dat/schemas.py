@@ -32,6 +32,7 @@ EVENT_NAMES = frozenset(
         "report_share",
         "staff_action",
         "channel_open",  # S13a：通过渠道链接打开（props.channel）
+        "title_rate",  # S16：顾客打分（props.title_id、stars，0 为撤销）
     }
 )
 

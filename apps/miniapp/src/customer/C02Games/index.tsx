@@ -1,82 +1,62 @@
-import { Image, Input, Text, View } from '@tarojs/components'
+import { Image, Input, ScrollView, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
-import { useCallback, useEffect, useState } from 'react'
-import { nav, scan, toast, track } from '@/adapters'
+import { useState } from 'react'
+import { nav, scan, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
-import { call, errorText } from '@/services/api'
-import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
+import { errorText } from '@/services/api'
+import { arrivedText, metricText, shipText, showcaseHeading } from '@/services/arrival'
+import { library, players, stars, type LibraryHome, type TitleBrief } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
-const PLAYERS = [2, 3, 4, 5, 6, 8]
-const DIFFICULTY = [1, 2, 3, 4]
-const DURATION = [30, 60, 90, 120]
+const QUICK_PLAYERS = [2, 3, 4]
 
-/** 单选筛选条：再点一次取消 */
-function Chips<T extends number>(props: { label: string; values: T[]; value?: T; text: (v: T) => string; onChange: (v?: T) => void }) {
+function Cover({ t, className }: { t: TitleBrief; className: string }) {
+  return t.cover_url ? (
+    <Image className={className} src={t.cover_url} mode='aspectFill' lazyLoad />
+  ) : (
+    <View className={`${className} game-item__cover--empty`}>{t.name.slice(0, 1)}</View>
+  )
+}
+
+/** 横向滑动的小卡片（即将到店、最新到店） */
+function MiniCard({ t, badge, badgeClass, line }: { t: TitleBrief; badge: string; badgeClass: string; line: string }) {
   return (
-    <View className='chips'>
-      <Text className='muted'>{props.label}</Text>
-      {props.values.map((v) => (
-        <Text key={v} className={`chip ${props.value === v ? 'chip--on' : ''}`} onClick={() => props.onChange(props.value === v ? undefined : v)}>
-          {props.text(v)}
-        </Text>
-      ))}
+    <View className='c02-mini' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
+      <View className='c02-mini__art'>
+        <Cover t={t} className='c02-mini__cover' />
+        <Text className={`c02-badge ${badgeClass}`}>{badge}</Text>
+      </View>
+      <View className='c02-mini__body'>
+        <Text className='c02-mini__name'>{t.name}</Text>
+        <Text className='c02-mini__line'>{line}</Text>
+      </View>
     </View>
   )
 }
 
 /**
- * C-02 桌游库（S3 基础版）：搜索（名称、别名、编号）；筛选人数、难度上限、时长上限、机制（多选需全部满足）；
- * 每款显示"几盒可用"（只算在架）。不需要登录。S14c：双列封面网格、快捷人数筛选、扫盒子码（只打开 C-03）。
+ * C-02 桌游库首页（S16）：搜索与快捷筛选（进入"全部桌游"并带上条件）；即将到店、最新到店两段横向卡片；
+ * 首页展示按店长设置的策略（游玩次数 / 人气 / 评分 / 手动）。没有数据的段整段不显示。不需要登录。
+ * S14c 起的扫盒子码保留（只打开 C-03）。
  */
 export default function C02Games() {
   usePageView('C-02')
   const [q, setQ] = useState('')
-  const [playerCount, setPlayers] = useState<number>()
-  const [maxDifficulty, setDifficulty] = useState<number>()
-  const [maxDuration, setDuration] = useState<number>()
-  const [mechanics, setMechanics] = useState<string[]>([])
-  const [terms, setTerms] = useState<Term[]>([])
-  const [items, setItems] = useState<TitleBrief[]>()
-  const [showFilters, setShowFilters] = useState(false)
-
-  const load = useCallback(async () => {
-    try {
-      const path =
-        '/api/v1/gam/titles' +
-        query({ q: q.trim() || undefined, players: playerCount, max_difficulty: maxDifficulty, max_duration: maxDuration, mechanic: mechanics })
-      const found = await call<TitleBrief[]>(path)
-      setItems(found)
-      // 只记筛选条件和结果数，不记搜索原文（tracking.md §3）
-      track.track('game_search', {
-        has_query: !!q.trim(),
-        players: playerCount ?? null,
-        max_difficulty: maxDifficulty ?? null,
-        max_duration: maxDuration ?? null,
-        mechanics: mechanics.length,
-        results: found.length
-      })
-    } catch (e) {
-      toast(errorText(e))
-    }
-  }, [q, playerCount, maxDifficulty, maxDuration, mechanics])
+  const [home, setHome] = useState<LibraryHome>()
 
   useDidShow(() => {
-    call<Term[]>('/api/v1/gam/vocabulary?kind=MECHANIC')
-      .then((ts) => setTerms(ts.filter((t) => t.active)))
-      .catch(() => undefined)
+    library
+      .home()
+      .then(setHome)
+      .catch((e) => toast(errorText(e)))
   })
-  // 筛选变化立即查询；搜索框在确认时查询
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => void load(), [playerCount, maxDifficulty, maxDuration, mechanics])
 
-  const toggleMechanic = (id: string) => setMechanics((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
-  const filterCount = [playerCount, maxDifficulty, maxDuration].filter(Boolean).length + mechanics.length
-
+  const all = (extra = '') => nav.to(`${ROUTES.customer.C19AllGames}${extra}`)
+  const search = () => all(q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '')
   const scanBox = async () => {
     const res = await scan.scan().catch(() => null)
     if (!res?.value) return
@@ -84,88 +64,113 @@ export default function C02Games() {
     const tag = res.value.split('/g/').pop()?.split(/[?#]/)[0]
     if (tag) nav.to(`${ROUTES.customer.C03Game}?tag=${encodeURIComponent(tag)}&via=scan`)
   }
-  const shelf = items?.reduce((n, t) => n + t.available_count, 0) ?? 0
+
+  const show = home?.showcase
+  const heading = show ? showcaseHeading(show.strategy, show.window_days) : undefined
 
   return (
     <View className='page c02'>
       <View className='c02__search'>
         <Icon name='search' size={18} />
-        <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
+        <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
         <View className='c02__scan' onClick={scanBox}>
           <Icon name='scan' size={20} />
         </View>
       </View>
       <View className='chips chips--scroll'>
-        <Text className={`chip ${filterCount ? 'chip--on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
-          筛选{filterCount ? `（${filterCount}）` : ''} {showFilters ? '▲' : '▼'}
+        <Text className='chip' onClick={() => all('?filters=1')}>
+          筛选 ▾
         </Text>
-        {PLAYERS.slice(0, 4).map((v) => (
-          <Text key={v} className={`chip ${playerCount === v ? 'chip--on' : ''}`} onClick={() => setPlayers(playerCount === v ? undefined : v)}>
+        {QUICK_PLAYERS.map((v) => (
+          <Text key={v} className='chip' onClick={() => all(`?players=${v}`)}>
             {v} 人局
           </Text>
         ))}
-        {filterCount > 0 && (
-          <Text
-            className='chip'
-            onClick={() => {
-              setPlayers(undefined)
-              setDifficulty(undefined)
-              setDuration(undefined)
-              setMechanics([])
-            }}
-          >
-            清除
-          </Text>
-        )}
       </View>
-      {showFilters && (
-        <View className='card'>
-          <Chips label='人数' values={PLAYERS} value={playerCount} text={(v) => `${v}人`} onChange={setPlayers} />
-          <Chips label='难度≤' values={DIFFICULTY} value={maxDifficulty} text={(v) => `${v}`} onChange={setDifficulty} />
-          <Chips label='时长≤' values={DURATION} value={maxDuration} text={(v) => `${v}分`} onChange={setDuration} />
-          <View className='chips'>
-            <Text className='muted'>机制</Text>
-            {terms.map((t) => (
-              <Text key={t.id} className={`chip ${mechanics.includes(t.id) ? 'chip--on' : ''}`} onClick={() => toggleMechanic(t.id)}>
-                {t.name}
-              </Text>
-            ))}
-          </View>
-        </View>
-      )}
-      {items && (
-        <View className='muted c02__total'>
-          共 {items.length} 款 · 在架 {shelf} 盒
-        </View>
-      )}
-      {items?.length === 0 && (
-        <View className='card center muted'>
-          <Text>没有符合条件的桌游</Text>
-        </View>
-      )}
-      <View className='c02__grid'>
-        {items?.map((t) => (
-          <View key={t.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
-            {t.cover_url ? (
-              <Image className='game-item__cover' src={t.cover_url} mode='aspectFill' lazyLoad />
-            ) : (
-              <View className='game-item__cover game-item__cover--empty'>{t.name.slice(0, 1)}</View>
-            )}
-            <Text className={`game-item__avail ${t.available_count > 0 ? '' : 'game-item__avail--none'}`}>
-              {t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}
+
+      {!home && <View className='center muted'>加载中…</View>}
+
+      {home && home.upcoming.length > 0 && (
+        <View className='c02-sec'>
+          <View className='c02-sec__head'>
+            <Text className='c02-sec__title'>即将到店</Text>
+            <Text className='c02-sec__more' onClick={() => nav.to(ROUTES.customer.C20Upcoming)}>
+              全部 {home.upcoming.length} 款 ›
             </Text>
-            <View className='game-item__body'>
-              <Text className='game-item__name'>
-                {t.name}
-                {t.kind === 'EXPANSION' ? '（扩展）' : ''}
-              </Text>
+          </View>
+          <ScrollView scrollX className='c02-row' enhanced showScrollbar={false}>
+            {home.upcoming.map((t) => (
+              <MiniCard
+                key={t.id}
+                t={t}
+                badge={t.arrival_status === 'IN_TRANSIT' ? '在路上' : '众筹中'}
+                badgeClass={t.arrival_status === 'IN_TRANSIT' ? 'c02-badge--transit' : 'c02-badge--cf'}
+                line={shipText(t, true)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {home && home.new_arrivals.length > 0 && (
+        <View className='c02-sec'>
+          <View className='c02-sec__head'>
+            <Text className='c02-sec__title'>最新到店</Text>
+            <Text className='muted'>{home.new_arrivals.length} 款新到</Text>
+          </View>
+          <ScrollView scrollX className='c02-row' enhanced showScrollbar={false}>
+            {home.new_arrivals.map((t) => (
+              <MiniCard key={t.id} t={t} badge='新到' badgeClass='c02-badge--new' line={arrivedText(t)} />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {home && show && heading && (
+        <View className='c02-sec'>
+          <View className='c02-sec__head'>
+            <View className='c02-sec__titles'>
+              <Text className='c02-sec__title'>{show.items.length ? heading.title : '全部桌游'}</Text>
+              {show.items.length > 0 && <Text className='muted c02-sec__sub'>{heading.sub}</Text>}
+            </View>
+            <Text className='c02-sec__more' onClick={() => all()}>
+              全部 {home.total_titles} 款 ›
+            </Text>
+          </View>
+          {show.items.length === 0 ? (
+            <View className='card c02-all' onClick={() => all()}>
+              <Text className='card__title'>浏览全部 {home.total_titles} 款桌游</Text>
               <Text className='muted'>
-                {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+                {home.total_available} 款有在架 · 可按人数、难度、时长、机制筛选 ›
               </Text>
             </View>
-          </View>
-        ))}
-      </View>
+          ) : (
+            <View className='c02__grid'>
+              {show.items.map((item) => {
+                const t = item.title
+                return (
+                  <View key={t.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
+                    <Cover t={t} className='game-item__cover' />
+                    <Text className={`game-item__avail ${t.available_count > 0 ? '' : 'game-item__avail--none'}`}>
+                      {t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}
+                    </Text>
+                    <View className='game-item__body'>
+                      <Text className='game-item__name'>
+                        {t.name}
+                        {t.kind === 'EXPANSION' ? '（扩展）' : ''}
+                      </Text>
+                      <Text className='muted'>
+                        {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+                      </Text>
+                      <Text className='c02-metric'>{metricText(item, show.strategy, show.window_days)}</Text>
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+          )}
+        </View>
+      )}
       <TabBar tabs={CUSTOMER_TABS} current={ROUTES.customer.C02Games} />
     </View>
   )

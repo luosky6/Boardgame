@@ -22,6 +22,8 @@ export default defineAppConfig({
         'C16Coupons/index',
         'C17Rentals/index',
         'C18Matches/index',
+        'C19AllGames/index',
+        'C20Upcoming/index',
         'C05Table/index',
         'C06Play/index',
         'C07Pay/index',

@@ -1,5 +1,5 @@
 .msg-bell {
-  position: fixed;
+  position: absolute; /* 跟页面一起滚动，不悬浮 */
   top: 24px;
   right: calc(var(--app-x, 0px) + 24px);
   z-index: 60;
@@ -43,4 +43,36 @@
 /* 没有页头的页面，首张卡片右侧让位 */
 .bell-clear {
   padding-right: 104px;
+}
+
+/* H5 二级页面有导航栏（返回箭头那一栏）时，铃铛并进这一栏的右侧：扁平图标，和返回箭头同一控件块。
+   微信原生导航栏不在页面里，那边仍是页面右上角的圆形按钮。 */
+body:has(.taro-navigation-bar-show) .msg-bell {
+  position: fixed;
+  top: 0;
+  right: calc(var(--app-x, 0px) + 4px);
+  z-index: 501; /* 导航栏是 500 */
+  width: 80px;
+  height: 80px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body:has(.taro-navigation-bar-show) .msg-bell__badge {
+  top: 6px;
+  right: 2px;
+}
+
+body:has(.taro-navigation-bar-show) .msg-bell ~ .head,
+body:has(.taro-navigation-bar-show) .msg-bell ~ .s01__head,
+body:has(.taro-navigation-bar-show) .msg-bell ~ .page__title,
+body:has(.taro-navigation-bar-show) .bell-clear {
+  padding-right: 0;
+}
+
+/* Taro H5 的页面容器 z-index: 0 自成层叠，会被导航栏（z 500）盖住；挂铃铛的页面取消它，铃铛才能浮在导航栏上 */
+body:has(.taro-navigation-bar-show) .taro_page:has(.msg-bell) {
+  z-index: auto;
 }

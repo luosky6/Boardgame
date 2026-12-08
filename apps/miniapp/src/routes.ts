@@ -27,6 +27,10 @@ export const ROUTES = {
     C17Rentals: '/customer/C17Rentals/index',
     /** 我的对局（S13c，仅作参考） */
     C18Matches: '/customer/C18Matches/index',
+    /** 全部桌游（S16，原 C-02 完整列表；C-02 首页进入） */
+    C19AllGames: '/customer/C19AllGames/index',
+    /** 即将到店（S16，C-02 首页进入） */
+    C20Upcoming: '/customer/C20Upcoming/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',

@@ -2,11 +2,13 @@ import { useState } from 'react'
 import {
   Button,
   Checkbox,
+  DatePicker,
   Dialog,
   Drawer,
   Input,
   InputNumber,
   Popconfirm,
+  Radio,
   Select,
   Space,
   Table,
@@ -19,6 +21,8 @@ import { useWrite } from '../common'
 import { players, RELATION, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
 
 type Kind = TitleBrief['kind']
+type Arrival = NonNullable<TitleBrief['arrival_status']>
+type ShipPrecision = 'NONE' | 'MONTH' | 'DAY'
 type RelationKind = keyof typeof RELATION
 
 interface TitleForm {
@@ -38,6 +42,10 @@ interface TitleForm {
   tutorial_links: string
   listed: boolean
   term_ids: string[]
+  arrival_status: Arrival
+  ship_precision: ShipPrecision
+  ship_on: string
+  arrived_on: string
 }
 
 const EMPTY: TitleForm = {
@@ -53,8 +61,14 @@ const EMPTY: TitleForm = {
   rules_summary: '',
   tutorial_links: '',
   listed: true,
-  term_ids: []
+  term_ids: [],
+  arrival_status: 'ARRIVED',
+  ship_precision: 'NONE',
+  ship_on: '',
+  arrived_on: ''
 }
+
+export const ARRIVAL: Record<Arrival, string> = { ARRIVED: '已到店', CROWDFUNDING: '众筹中', IN_TRANSIT: '在路上' }
 
 const fromDetail = (t: TitleDetail): TitleForm => ({
   id: t.id,
@@ -72,7 +86,11 @@ const fromDetail = (t: TitleDetail): TitleForm => ({
   rules_summary: t.rules_summary ?? '',
   tutorial_links: t.tutorial_links.map((l) => `${l.title} | ${l.url}`).join('\n'),
   listed: t.listed,
-  term_ids: t.term_ids
+  term_ids: t.term_ids,
+  arrival_status: t.arrival_status ?? 'ARRIVED',
+  ship_precision: t.ship_precision ?? 'NONE',
+  ship_on: t.ship_on ?? '',
+  arrived_on: t.arrived_on ?? ''
 })
 
 function body(f: TitleForm) {
@@ -91,7 +109,11 @@ function body(f: TitleForm) {
       .filter(([t, u]) => t && u)
       .map(([title, url]) => ({ title, url })),
     listed: f.listed,
-    term_ids: f.term_ids
+    term_ids: f.term_ids,
+    arrival_status: f.arrival_status,
+    ship_on: f.arrival_status === 'CROWDFUNDING' && f.ship_precision !== 'NONE' && f.ship_on ? f.ship_on : null,
+    ship_precision: f.arrival_status === 'CROWDFUNDING' && f.ship_precision !== 'NONE' && f.ship_on ? f.ship_precision : null,
+    arrived_on: f.arrival_status === 'ARRIVED' && f.arrived_on ? f.arrived_on : null
   }
 }
 
@@ -125,6 +147,11 @@ export function Titles() {
                 {row.name}
                 {row.kind === 'EXPANSION' && <Tag size='small'>扩展</Tag>}
                 {!row.listed && <Tag size='small' theme='warning'>未上架</Tag>}
+                {row.arrival_status && row.arrival_status !== 'ARRIVED' && (
+                  <Tag size='small' theme={row.arrival_status === 'CROWDFUNDING' ? 'warning' : 'primary'} variant='light'>
+                    {ARRIVAL[row.arrival_status]}
+                  </Tag>
+                )}
               </Space>
             )
           },
@@ -233,8 +260,57 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         <Checkbox checked={f.listed} onChange={(v) => set({ listed: !!v })}>
           在顾客端上架
         </Checkbox>
+        <ArrivalFields f={f} set={set} />
       </Space>
     </Dialog>
+  )
+}
+
+/** 到店状态（S16 spec §2）：众筹中可填预计发货（到月或到日）；已到店可填到店日期 */
+function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) => void }) {
+  return (
+    <div style={{ borderTop: '1px solid var(--td-component-stroke)', paddingTop: 12, marginTop: 4 }}>
+      <Space direction='vertical' style={{ width: '100%' }}>
+        <Typography.Text strong>到店状态</Typography.Text>
+        <Radio.Group variant='default-filled' value={f.arrival_status} onChange={(v) => set({ arrival_status: v as Arrival })}>
+          {(Object.keys(ARRIVAL) as Arrival[]).map((k) => (
+            <Radio.Button key={k} value={k}>
+              {ARRIVAL[k]}
+            </Radio.Button>
+          ))}
+        </Radio.Group>
+        {f.arrival_status === 'CROWDFUNDING' && (
+          <Space align='center'>
+            <span>预计发货：</span>
+            <Radio.Group value={f.ship_precision} onChange={(v) => set({ ship_precision: v as ShipPrecision })}>
+              <Radio value='NONE'>不填</Radio>
+              <Radio value='MONTH'>到月</Radio>
+              <Radio value='DAY'>到日</Radio>
+            </Radio.Group>
+            {f.ship_precision !== 'NONE' && (
+              <DatePicker
+                mode={f.ship_precision === 'MONTH' ? 'month' : 'date'}
+                format={f.ship_precision === 'MONTH' ? 'YYYY 年 M 月' : 'YYYY-MM-DD'}
+                valueType='YYYY-MM-DD'
+                value={f.ship_on}
+                onChange={(v) => set({ ship_on: String(v ?? '') })}
+              />
+            )}
+          </Space>
+        )}
+        {f.arrival_status === 'ARRIVED' && (
+          <Space align='center'>
+            <span>到店日期：</span>
+            <DatePicker valueType='YYYY-MM-DD' value={f.arrived_on} clearable onChange={(v) => set({ arrived_on: String(v ?? '') })} />
+          </Space>
+        )}
+        <Typography.Text theme='secondary'>
+          {f.arrival_status === 'ARRIVED'
+            ? '到店日期在最近 30 天内（可在规则 · 桌游库里改）的作品显示在顾客端"最新到店"。登记第一盒库存时自动记当天。'
+            : '即将到店的作品不进顾客端完整列表，只显示在"即将到店"；顾客可以加入想玩，到店上架后提醒。登记库存时自动改为已到店。'}
+        </Typography.Text>
+      </Space>
+    </div>
   )
 }
 
@@ -287,7 +363,11 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
       {t.cover_url && <img src={t.cover_url} alt='封面' style={{ maxWidth: 240, maxHeight: 240, objectFit: 'contain' }} />}
       {t.aliases.length > 0 && <Typography.Text theme='secondary'>别名：{t.aliases.join(' / ')}</Typography.Text>}
       <Typography.Text theme='secondary'>
-        {players(t)} 人 · {t.duration_min} 分钟 · 难度 {t.difficulty} · 在架 {t.available_count} 盒
+        {ARRIVAL[t.arrival_status ?? 'ARRIVED']}
+        {t.arrival_status === 'ARRIVED' && t.arrived_on ? `（${t.arrived_on} 到店）` : ''}
+        {t.ship_on ? `（预计 ${t.ship_precision === 'MONTH' ? t.ship_on.slice(0, 7) : t.ship_on} 发货）` : ''} · {players(t)} 人 · {t.duration_min}{' '}
+        分钟 · 难度 {t.difficulty} · 在架 {t.available_count} 盒
+        {t.rating?.count ? ` · 评分 ${t.rating.avg ?? '人数不足'}（${t.rating.count} 人）` : ''}
         {t.mechanics.length ? ` · ${t.mechanics.join('、')}` : ''}
         {t.staff_tags.length ? ` · 标签：${t.staff_tags.join('、')}` : ''}
       </Typography.Text>

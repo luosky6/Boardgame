@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
+import RatePromptSheet from '@/components/RatePromptSheet'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -14,6 +15,7 @@ const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会
 
 /**
  * C-08 支付结果：轮询后端，以服务端收到并验签的回调为准（客户端"成功"只用来跳到这里）。
+ * S16：订单付清后弹出结账后打分（有本次玩过、还没打分的桌游时）。
  */
 export default function C08PayResult() {
   usePageView('C-08')
@@ -66,6 +68,7 @@ export default function C08PayResult() {
           回到首页
         </Button>
       </View>
+      <RatePromptSheet when={confirmed && status?.order_status === 'PAID'} />
     </View>
   )
 }
