@@ -28,6 +28,7 @@
 - **遇到规格没覆盖、或者与规格冲突的情况，先停下来问用户，不要自己决定业务规则。** 带 ？ 或 ◐ 标记的规则只能做成可配置的占位。
 - **技术选型的变化要写 ADR**（模板在 `docs/templates/adr.md`）。业务规则的变化要写进 `docs/domain/`，并在 SPEC 的第 14 节登记。
 - **提交信息必须引用需求 ID 或切片编号**，例如 `SES-04: 顾客按编号绑定接口`。
+- **多 agent 协作**：主 agent 负责协调和验收，按职责派 subagent（`.claude/agents/`），按任务难度选模型。任务单和回执格式、切片流程、验收证据见 `docs/architecture/agent-collaboration.md`。小改动由主 agent 直接做。
 
 ## 硬性规则（不得违反）
 
