@@ -357,6 +357,15 @@ export default function S01Tables() {
               <Text>{text}</Text>
             </View>
           ))}
+          {/* 定稿外：席位按同桌入座先后分深浅，图例沿用图例行的样式 */}
+          <View className='s01-legend__item'>
+            <View className='s01-legend__shades'>
+              <Text className='s01-legend__shade s01-legend__shade--1' />
+              <Text className='s01-legend__shade s01-legend__shade--2' />
+              <Text className='s01-legend__shade s01-legend__shade--3' />
+            </View>
+            <Text>同桌越早入座越深</Text>
+          </View>
         </View>
       )}
       {showMap && unplaced.length > 0 && <Text className='card__title'>没摆进地图的桌</Text>}

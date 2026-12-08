@@ -166,9 +166,10 @@ export default function C02Games() {
                         {t.name}
                         {t.kind === 'EXPANSION' ? '（扩展）' : ''}
                       </Text>
-                      <Text className='muted'>
-                        {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+                      <Text className='muted c02-line'>
+                        {players(t)} · {t.duration_min} 分钟
                       </Text>
+                      <Text className='muted c02-line c02-stars'>{stars(t.difficulty)}</Text>
                       <Text className='c02-metric'>{metricText(item, show.strategy, show.window_days)}</Text>
                     </View>
                   </View>

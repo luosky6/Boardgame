@@ -46,12 +46,17 @@ export default function S09More() {
       ops
         .checklists()
         .then((ls) => {
-          const text = ls
-            .filter((l) => l.items.length > 0)
-            .slice(0, 2)
-            .map((l) => `${CHECKLIST_KIND[l.kind]} ${l.done_count} / ${l.items.length}`)
-            .join(' · ')
-          setCheck(text || undefined)
+          // 定稿口径：当前阶段（第一个没做完的）进度 + 下一阶段；全部做完显示已完成
+          const order = ['OPEN', 'DAILY', 'CLOSE']
+          const lists = ls.filter((l) => l.items.length > 0).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+          const at = lists.findIndex((l) => l.done_count < l.items.length)
+          if (!lists.length) return setCheck(undefined)
+          if (at < 0) return setCheck('今天的检查都完成了')
+          const cur = lists[at]
+          const next = lists[at + 1]
+          const parts = [`${CHECKLIST_KIND[cur.kind]} ${cur.done_count} / ${cur.items.length}`]
+          if (next) parts.push(next.done_count ? `${CHECKLIST_KIND[next.kind]} ${next.done_count} / ${next.items.length}` : `${CHECKLIST_KIND[next.kind]}未开始`)
+          setCheck(parts.join(' · '))
         })
         .catch(() => undefined)
       ops

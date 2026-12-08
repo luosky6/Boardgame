@@ -97,7 +97,7 @@ export default function C19AllGames() {
         ))}
         {filterCount > 0 && (
           <Text
-            className='chip'
+            className='chip chip--clear'
             onClick={() => {
               setPlayers(undefined)
               setDifficulty(undefined)
@@ -150,9 +150,10 @@ export default function C19AllGames() {
                 {t.name}
                 {t.kind === 'EXPANSION' ? '（扩展）' : ''}
               </Text>
-              <Text className='c19__meta'>
-                {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+              <Text className='c19__meta c02-line'>
+                {players(t)} · {t.duration_min} 分钟
               </Text>
+              <Text className='c19__meta c02-line c02-stars'>{stars(t.difficulty)}</Text>
             </View>
           </View>
         ))}

@@ -125,6 +125,7 @@ export default function S12Handover() {
   };
 
   const pending = list.find((h) => h.status === "PENDING");
+  const [openId, setOpenId] = useState<string>();
   const history = list.filter((h) => h.status !== "PENDING");
 
   return (
@@ -213,19 +214,24 @@ export default function S12Handover() {
           </View>
         )}
         {history.map((h) => (
-          <View key={h.id} className='list__row'>
+          // 定稿口径：一行状态 + 转交工单数；点开再看异常、检查项和备注
+          <View key={h.id} className='list__row' onClick={() => setOpenId(openId === h.id ? undefined : h.id)}>
             <View className='list__main'>
               <Text className='list__title'>
                 {dayText(h.created_at).replace("-", "/")} {clockText(h.created_at)} {h.from_name}{" "}
                 → {h.status === "ACKNOWLEDGED" ? h.to_name : "（已撤回）"}
               </Text>
               <Text className='muted'>
-                交班时：工单 {h.summary.tickets.length} · 异常{" "}
-                {h.summary.exceptions.length} · 检查项{" "}
-                {h.summary.checklist.length}
-                {h.note ? ` · 备注：${h.note}` : ""}
+                {h.status === "ACKNOWLEDGED" ? "已接班" : "已撤回"} · 转交工单 {h.summary.tickets.length} 个
               </Text>
+              {openId === h.id && (
+                <Text className='muted'>
+                  异常 {h.summary.exceptions.length} · 检查项 {h.summary.checklist.length}
+                  {h.note ? ` · 备注：${h.note}` : ""}
+                </Text>
+              )}
             </View>
+            <Text className='muted'>{openId === h.id ? "收起" : "›"}</Text>
           </View>
         ))}
       </View>

@@ -133,9 +133,30 @@ export default function S07Checkout() {
               <Text>
                 结账玩家 · {checkout.seats.length} 位
               </Text>
-              <Text className={`tag ${checkout.status === 'COMPLETED' ? 'tag--success' : checkout.status === 'CANCELLED' ? '' : 'tag--warning'}`}>
-                {checkout.status === 'COMPLETED' ? '已完成' : checkout.status === 'CANCELLED' ? '已取消' : '结账中'}
-              </Text>
+              {showBar ? (
+                // 增减（定稿）：作废本次报价、玩家回到计时，回桌况重新选人；后端不支持原地改人
+                <Text
+                  className='s07__adjust'
+                  onClick={async () => {
+                    if (busy || !(await confirm('增减结账玩家', '本次报价作废，玩家回到计时中（开始时间不变），回去重新选人。'))) return
+                    setBusy(true)
+                    try {
+                      await ses.cancelCheckout(checkout.id)
+                      nav.backOr(ROUTES.staff.S01Tables)
+                    } catch (e) {
+                      toast(errorText(e))
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  增减
+                </Text>
+              ) : (
+                <Text className={`tag ${checkout.status === 'COMPLETED' ? 'tag--success' : checkout.status === 'CANCELLED' ? '' : 'tag--warning'}`}>
+                  {checkout.status === 'COMPLETED' ? '已完成' : checkout.status === 'CANCELLED' ? '已取消' : '结账中'}
+                </Text>
+              )}
             </View>
             <View className='chips' style={{ marginTop: 0 }}>
               {checkout.seats.map((x) => (

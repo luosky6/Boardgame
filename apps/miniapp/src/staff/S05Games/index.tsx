@@ -114,12 +114,7 @@ export default function S05Games() {
           </Text>
         ))}
       </View>
-      {!pick && todo > 0 && status !== 'TO_RESHELVE' && (
-        <View className='note note--warn' style={{ marginTop: '12px' }} onClick={() => switchTo('TO_RESHELVE')}>
-          <Text>待办：{todo} 盒桌游待归位 ›</Text>
-        </View>
-      )}
-      {picking && items.length > 0 && (
+      {picking && status === 'TO_RESHELVE' && items.length > 0 && (
         <View className='note note--warn' style={{ marginTop: '12px' }}>
           <Text>点选后可批量归位；看单盒详情请扫盒子码或点名称。</Text>
         </View>

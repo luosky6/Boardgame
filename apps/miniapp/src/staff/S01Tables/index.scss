@@ -213,6 +213,29 @@
   border-color: var(--color-danger);
 }
 
+.s01-legend__shades {
+  display: flex;
+  gap: 2px;
+}
+
+.s01-legend__shade {
+  width: 14px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.s01-legend__shade--1 {
+  background: var(--color-brand-light);
+}
+
+.s01-legend__shade--2 {
+  background: #c9cff6;
+}
+
+.s01-legend__shade--3 {
+  background: #a9b2ef;
+}
+
 .s01-legend__dot--off {
   border: 4px dashed #9aa3b2;
 }

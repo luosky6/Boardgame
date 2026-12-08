@@ -248,7 +248,6 @@ if (!data) return <View className='page muted'>加载中…</View>
           ))}
         </View>
       )}
-      {selected.length === 0 && !released && active.length > 0 && <View className='note'>点玩家选中后可结账、修正开始时间、绑定或移除。</View>}
       <SeatOps seats={opSeats} can={can} offset={offset} onDone={() => (setSelected([]), load())} />
       {!released && can('gam.placement.manage') && (
         <View className='list'>

@@ -31,3 +31,13 @@
   border-radius: 4px;
   background: var(--color-border);
 }
+
+.sheet--dim .sheet__mask {
+  background: rgba(17, 24, 39, 0.45);
+}
+
+.sheet--dim .sheet__panel {
+  gap: 28px;
+  padding: 40px 32px 56px;
+  box-shadow: none;
+}

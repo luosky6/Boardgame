@@ -463,9 +463,6 @@ export function LayoutEditor() {
           {(["DESK", "PLANT", "LABEL"] as Kind[]).map((k) =>
             palette(k, KIND_TEXT[k], () => add(k)),
           )}
-          <Typography.Text theme="secondary" className="m04-panel__hint">
-            点一项加到当前楼层；在画布上拖动移动，吸附到网格。没摆到地图上的桌位，顾客首页会在地图下方按列表显示。
-          </Typography.Text>
         </div>
 
         <div className="m04-stage" ref={stageRef}>

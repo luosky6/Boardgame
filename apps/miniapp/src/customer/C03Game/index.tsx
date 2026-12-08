@@ -174,6 +174,17 @@ export default function C03Game() {
       {!title && !error && <View className='center muted'>加载中…</View>}
       {title && (
         <View className='bottom-bar c03__bar'>
+          {!arrived ? (
+            // 即将到店（定稿 C03Upcoming）：只有一个整宽主按钮，返回用页头
+            <View
+              className={`btn ${title.in_wishlist ? 'btn--soft' : 'btn--primary'} c03__main c03__main--wish ${busy ? 'btn--disabled' : ''}`}
+              onClick={() => !busy && toggleWish()}
+            >
+              <Icon name='heart' size={36} />
+              <Text>{title.in_wishlist ? '已想玩 · 到店会通知你' : '想玩，到店通知我'}</Text>
+            </View>
+          ) : (
+          <>
           <View className={`c03__wish ${title.in_wishlist ? 'c03__wish--on' : ''}`} onClick={() => !busy && toggleWish()}>
             <Icon name='heart' size={36} />
             <Text>{title.in_wishlist ? '已想玩' : arrived ? '想玩' : '想玩，到店通知我'}</Text>
@@ -186,6 +197,8 @@ export default function C03Game() {
             <View className='btn btn--soft c03__main' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>
               返回桌游库
             </View>
+          )}
+          </>
           )}
         </View>
       )}

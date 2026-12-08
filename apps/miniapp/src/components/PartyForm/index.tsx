@@ -30,8 +30,12 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
     return out
   }, [settings.min_minutes, settings.max_minutes])
 
-  const [day, setDay] = useState(days[Math.min(1, days.length - 1)])
-  const [time, setTime] = useState('19:00')
+  // 默认今天（定稿）；今天已没有可选时段时顺延到明天
+  const [day, setDay] = useState(() => (slotsOf(days[0], now).some((s) => !s.past) ? days[0] : days[Math.min(1, days.length - 1)]))
+  const [time, setTime] = useState(() => {
+    const free = slotsOf(day ?? days[0], now).filter((s) => !s.past)
+    return free.find((s) => s.time >= '19:00')?.time ?? free[0]?.time ?? '19:00'
+  })
   const [minutes, setMinutes] = useState(settings.default_minutes)
   const [lo, setLo] = useState(4)
   const [hi, setHi] = useState(Math.min(6, settings.party_max_size))
@@ -44,7 +48,9 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
   const [intro, setIntro] = useState('')
 
   const durIndex = Math.max(0, durations.indexOf(minutes))
-  const slots = slotsOf(day, now)
+  const freeSlots = slotsOf(day, now).filter((s) => !s.past)
+  const timeIndex = Math.max(0, freeSlots.findIndex((s) => s.time === time))
+  const timeText = `${day === days[0] ? (time >= '18:00' ? '今晚 ' : '今天 ') : ''}${time}`
 
   const search = async () => {
     try {
@@ -140,7 +146,12 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
         {days.map((d, i) => {
           const c = dayChip(d, i)
           return (
-            <View key={d} className={`rsv-form__day ${d === day ? 'rsv-form__day--on' : ''}`} onClick={() => setDay(d)}>
+            <View key={d} className={`rsv-form__day ${d === day ? 'rsv-form__day--on' : ''}`} onClick={() => {
+                setDay(d)
+                const free = slotsOf(d, now).filter((x) => !x.past)
+                if (!free.some((x) => x.time === time) && free[0]) setTime(free[0].time)
+              }}
+            >
               <Text className='rsv-form__day-top'>{c.top}</Text>
               <Text className='rsv-form__day-num'>{c.bottom}</Text>
             </View>
@@ -148,22 +159,14 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
         })}
       </View>
 
-      <View className='card'>
-        <Text className='muted'>开始时间</Text>
-        <View className='rsv-form__slots'>
-          {slots.map((s) => (
-            <Text
-              key={s.time}
-              className={`rsv-form__slot ${s.time === time ? 'rsv-form__slot--on' : ''} ${s.past ? 'rsv-form__slot--past' : ''}`}
-              onClick={() => !s.past && setTime(s.time)}
-            >
-              {s.time}
-            </Text>
-          ))}
-        </View>
-      </View>
-
       <View className='card rsv-form__fields'>
+        {/* 开始时间（定稿）：一行选择器，只列当天还没过的半点时段 */}
+        <Picker mode='selector' range={freeSlots.map((s) => s.time)} value={timeIndex} onChange={(e) => setTime(freeSlots[Number(e.detail.value)]?.time ?? time)}>
+          <View className='form-row'>
+            <Text>开始时间</Text>
+            <Text className='muted'>{freeSlots.length ? `${timeText} ›` : '当天已没有可选时段'}</Text>
+          </View>
+        </Picker>
         <Picker mode='selector' range={durations.map(minutesText)} value={durIndex} onChange={(e) => setMinutes(durations[Number(e.detail.value)])}>
           <View className='form-row'>
             <Text>时长</Text>

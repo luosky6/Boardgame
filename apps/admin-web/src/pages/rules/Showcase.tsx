@@ -10,9 +10,9 @@ type Settings = Schemas['ShowcaseSettings']
 type Strategy = NonNullable<Settings['strategy']>
 
 const STRATEGIES: { key: Strategy; name: string; desc: string }[] = [
-  { key: 'PLAYS', name: '游玩次数', desc: '统计周期内上桌次数最多' },
-  { key: 'POPULAR', name: '人气', desc: '想玩加入数 × 2 + 游玩次数' },
-  { key: 'RATING', name: '评分', desc: '评分人数 ≥ 3 的按平均分' },
+  { key: 'PLAYS', name: '游玩次数', desc: '到桌次数，周期内最多' },
+  { key: 'POPULAR', name: '人气', desc: '想玩、到桌次数综合' },
+  { key: 'RATING', name: '评分', desc: '顾客打分平均分（不少于 3 人评分）' },
   { key: 'MANUAL', name: '店长手动', desc: '只显示下面选定的作品' }
 ]
 

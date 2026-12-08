@@ -57,7 +57,7 @@ export default function RatePromptSheet({ when }: { when: boolean }) {
   }
 
   return (
-    <Sheet open={!!prompt} onClose={close}>
+    <Sheet dim open={!!prompt} onClose={close}>
       {prompt && (
         <View className='rate-prompt'>
           <View className='rate-prompt__head'>

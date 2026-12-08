@@ -21,3 +21,24 @@
   font-size: 22px;
   font-weight: 600;
 }
+
+/* 结账玩家卡：标题 15/700；右上“增减”小按钮（与定稿小按钮同形） */
+.s07 .list__head > Text:first-child,
+.s07 .list__head > .taro-text:first-child {
+  font-size: 15PX;
+  font-weight: 700;
+}
+
+.s07__adjust {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 24px;
+  border: 1PX solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-bg-card);
+  color: var(--color-brand);
+  font-size: 13PX;
+  font-weight: 600;
+}

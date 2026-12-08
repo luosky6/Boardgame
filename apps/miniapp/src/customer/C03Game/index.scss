@@ -42,6 +42,21 @@
   flex: 1;
 }
 
+/* 底栏按钮按 S16 定稿：高 46、圆角 23、字 16 */
+.c03__bar .btn,
+.c03__bar .c03__wish {
+  height: 92px;
+  border-radius: 46px;
+  font-size: 16PX;
+}
+
+.c03__main--wish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* S16 即将到店提示与评分 */
 .c03__upcoming {
   display: flex;

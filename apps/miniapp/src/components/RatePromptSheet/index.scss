@@ -38,7 +38,7 @@
   flex: none;
   width: 112px;
   height: 112px;
-  border-radius: var(--radius-md);
+  border-radius: 16px;
   background: var(--color-neutral-light);
 }
 
@@ -64,7 +64,7 @@
 
 .rate-prompt__actions {
   display: flex;
-  gap: var(--space-3);
+  gap: 20px;
   margin-top: var(--space-2);
 }
 
@@ -72,6 +72,7 @@
   flex: 1;
   box-sizing: border-box;
   height: 92px;
+  border-radius: 46px;
   font-size: 16PX;
 }
 

@@ -192,3 +192,30 @@
 .c02:not(.c19) .game-item__avail--none {
   background: rgba(17, 24, 39, 0.6);
 }
+
+/* 副标题两行：人数 · 时长一行，难度星级单独一行；都单行不折 */
+.c02-line {
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.c02-stars {
+  letter-spacing: 1px;
+}
+
+/* 可用角标（定稿外的“暂无可用”与“N 盒可用”同形：高 18、圆角满、12/400） */
+.c02 .game-item .game-item__avail {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 16px;
+  line-height: 36px;
+}
+
+/* “清除”（定稿外）：与筛选胶囊同形，用定稿的链接蓝，不加底色 */
+.c02 .chip.chip--clear {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-brand);
+}
