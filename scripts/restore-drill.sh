@@ -7,19 +7,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . ./.env
-  set +a
-fi
+# 选环境（BG_ENV）、加载环境文件、拼出 $COMPOSE
+# shellcheck source=scripts/compose.sh
+. "$ROOT/scripts/compose.sh"
 
 DB_USER="${POSTGRES_USER:-boardgame}"
 DB_NAME="${POSTGRES_DB:-boardgame}"
-DIR="${BACKUP_DIR:-$ROOT/backups}"
+DIR="${BACKUP_DIR:-$BACKUP_PATH}"
 TARGET="${DB_NAME}_restore"
-# shellcheck source=scripts/compose.sh
-. "$ROOT/scripts/compose.sh"
 
 latest="${1:-}"
 if [ -z "$latest" ]; then

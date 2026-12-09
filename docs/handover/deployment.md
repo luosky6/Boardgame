@@ -1,17 +1,30 @@
 # 部署手册
 
-> 状态：生效 · 更新：2026-12-08 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-09 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
 
 本手册说明怎样在一台 Linux 服务器上部署系统。先部署**验收环境**，按 [manual-tests.md](manual-tests.md) 验收；正式环境还要先完成第 7 节的前置条件。
 
-## 1. 两种环境
+## 1. 三套环境
 
-| 环境 | `APP_ENV` | 平台能力 | 用途 | 访问控制 |
-|---|---|---|---|---|
-| 验收环境 | `dev` | 全部模拟实现（mock） | 演示、验收、培训 | **必须**设置站点密码 `SITE_PASSWORD`（第 3.3 节）：模拟登录可以直接选店长身份 |
-| 正式环境 | `prod` | 登录、支付必须是正式实现，否则后端拒绝启动 | 营业 | 公网 HTTPS |
+| 环境 | 用法 | 配置文件 | 后端 `APP_ENV` | 平台能力 | 用途 | 访问控制 | 默认端口 | 分支 |
+|---|---|---|---|---|---|---|---|---|
+| dev | `make up`（默认） | `.env` | `dev` | 模拟 | 本机开发、本机完整环境 | 无 | 8080；数据库 5433 | — |
+| test（验收环境） | `make up env=test` | `.env.test` | `dev` | 全部模拟（mock） | 演示、验收、培训 | **必须**设置站点密码（第 3.3 节）：模拟登录可以直接选店长身份 | 8090（HTTP），可加 HTTPS | `dev`、`test` 自动部署 |
+| prod（正式环境） | `make up env=prod` | `.env.prod` | 固定 `prod` | 登录、支付必须是正式实现，否则后端拒绝启动 | 营业 | 公网 HTTPS | 80 / 443 | `release` 自动部署 |
 
-两种环境用同一套镜像和 Compose 文件，只有 `.env` 不同。
+三套环境用同一套镜像和基础 Compose 文件，各叠加自己的环境文件（ADR 0010）：
+
+| 文件 | 内容 |
+|---|---|
+| `infra/docker-compose.yml` | 公共部分：数据库、后端、Web、自动备份 |
+| `infra/docker-compose.dev.yml` | 数据库映射宿主机 `DB_PORT`（默认 5433）并建测试库；Web 端口 |
+| `infra/docker-compose.test.yml` | 站点密码必填；数据库不对外；自动重启；Web 只有 HTTP |
+| `infra/docker-compose.prod.yml` | `APP_ENV` 固定 `prod`；站点密码清空；数据库不对外；自动重启 |
+| `infra/docker-compose.tls.yml` | HTTPS（80 跳转 + 443、挂证书）：prod 总带上；test 有域名时在 `.env.test` 设 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml` |
+
+三套环境的 Compose 项目名分别是 `boardgame`、`boardgame-test`、`boardgame-prod`，容器、数据卷、网络互不影响；备份目录分别是 `backups/`、`backups/test/`、`backups/prod/`。**同一台服务器可以同时跑 test 和 prod**（端口不同）。
+
+所有 `make` 命令都接受 `env=`，例如 `make backup env=prod`、`make logs env=test`；任意 Compose 子命令用 `make compose env=<环境> args="<子命令>"`。直接运行 `scripts/` 里的脚本时用 `BG_ENV=<环境>` 指定。
 
 ## 2. 服务器要求
 
@@ -38,20 +51,28 @@ docker compose version
 git clone <仓库地址> boardgame && cd boardgame
 ```
 
+按要部署的环境复制配置样例（两套都部署就都复制）：
+
 ```bash
-cp .env.example .env && chmod 600 .env
+cp infra/env/test.env.example .env.test && chmod 600 .env.test
 ```
 
-`.env` 不得提交到仓库，也不要发到聊天工具里。
+```bash
+cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
+```
+
+环境文件不得提交到仓库，也不要发到聊天工具里。
 
 ### 3.1 配置项
 
+下表"验收环境"指 `.env.test`，"正式环境"指 `.env.prod`。
+
 | 配置项 | 验收环境 | 正式环境 | 说明 |
 |---|---|---|---|
-| `APP_ENV` | `dev` | `prod` | `prod` 会做启动检查（第 7.4 节） |
+| `APP_ENV` | `dev` | 不用写（叠加文件固定为 `prod`） | `prod` 会做启动检查（第 7.4 节） |
 | `APP_SECRET` | 建议也设置 | **必须**，至少 32 个字符的随机值 | 加密手机号等敏感字段。**设置后不能随意更换**，否则已加密的手机号无法解密（见 [operations.md](operations.md) §7） |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | 改成随机密码 | 改成随机密码 | 数据库账号，只在第一次启动时生效（之后改要进数据库改） |
-| `DATABASE_URL` / `TEST_DATABASE_URL` | 不用改 | 不用改 | 只给本机开发用；容器里的后端由 Compose 拼出连接串 |
+| `DATABASE_URL` / `TEST_DATABASE_URL` | 不用写 | 不用写 | 只给本机开发（`.env`）用；容器里的后端由 Compose 拼出连接串 |
 | `LOG_LEVEL` | `INFO` | `INFO` | |
 | `SCHEDULER_ENABLED` | `true` | `true` | 事件分发和定时任务在后端进程内运行，单实例保持 `true` |
 | `WECHAT_APP_ID` | `mock-app` | 小程序 AppID | |
@@ -67,10 +88,11 @@ cp .env.example .env && chmod 600 .env
 | `SITE_USER` / `SITE_PASSWORD` | `boardgame` / **必须设置** | 留空 | 站点密码（第 3.3 节）。不能含冒号 |
 | `ADMIN_INITIAL_PASSWORD` | `123456` | `123456`（首次登录必须改） | 内置管理员 `admin` 的初始密码（第 5 节第 5 步）；忘记密码时重置回这个值 |
 | `TARO_APP_ADAPTER` | `mock` | — | 只影响 H5 构建；正式小程序在本机构建时设为 `weapp` |
-| `COMPOSE_FILES` | `"infra/docker-compose.yml infra/docker-compose.server.yml"` | 同左 | 叠加服务器配置（第 3.2 节） |
-| `WEB_PORT` / `WEB_TLS_PORT` | `80` / `443` | `80` / `443` | Web 对外端口 |
-| `TLS_CERT_DIR` | 证书目录 | 证书目录 | 内含 `fullchain.pem`、`privkey.pem`（第 4 节） |
-| `BACKUP_INTERVAL_HOURS` / `BACKUP_KEEP` / `BACKUP_HOST_DIR` | 默认 | 按需 | 自动备份间隔、保留份数、目录（默认仓库下 `backups/`） |
+| `WEB_PORT` / `WEB_TLS_PORT` | `8090`；用 HTTPS 时 `80` / `443` | `80` / `443` | Web 对外端口；同一台服务器上 test 和 prod 不能用同一个端口 |
+| `COMPOSE_EXTRA_FILES` | 有域名时 `infra/docker-compose.tls.yml` | 不用写 | 额外叠加的 Compose 文件（空格分隔） |
+| `TLS_CERT_DIR` | 用 HTTPS 时设置 | 证书目录 | 内含 `fullchain.pem`、`privkey.pem`（第 4 节） |
+| `BACKUP_INTERVAL_HOURS` / `BACKUP_KEEP` / `BACKUP_HOST_DIR` | 默认 | 按需 | 自动备份间隔、保留份数、目录（默认 `backups/test/`、`backups/prod/`；相对路径以 `infra/` 为起点） |
+| `COMPOSE_PROJECT_NAME` | 默认 `boardgame-test` | 默认 `boardgame-prod` | 决定数据卷名；**部署后不要改**，改了等于换一个空库 |
 | `BGG_TOKEN` | 空 | 空 | 只在开发时生成种子目录用 |
 
 生成随机值：
@@ -79,27 +101,27 @@ cp .env.example .env && chmod 600 .env
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-### 3.2 服务器叠加配置做了什么
+### 3.2 服务器上的叠加配置做了什么
 
-`infra/docker-compose.server.yml` 叠加在基础文件 `infra/docker-compose.yml` 上：
+test、prod 的叠加文件都：
 
 - 数据库不映射宿主机端口，只在 Compose 内网可达；
-- 全部服务 `restart: unless-stopped`，服务器重启后自动拉起；
-- Web 同时监听 80 和 443，80 只用于证书签发（`/.well-known/acme-challenge/`），其余跳转到 HTTPS；
-- 挂载 `TLS_CERT_DIR` 到容器的 `/etc/nginx/certs`。
+- 全部服务 `restart: unless-stopped`，服务器重启后自动拉起。
 
-Nginx 的站点路由只写在 `infra/nginx/app-locations.conf` 一处；`default.conf`（只有 HTTP，本机 `make up` 用）和 `tls.conf`（HTTPS，服务器用）都引用它。
+HTTPS 叠加文件 `docker-compose.tls.yml`：Web 同时监听 80 和 443，80 只用于证书签发（`/.well-known/acme-challenge/`），其余跳转到 HTTPS；挂载 `TLS_CERT_DIR` 到容器的 `/etc/nginx/certs`。
 
-`make` 的各个命令和 `scripts/` 里的备份、恢复脚本都按 `.env` 里的 `COMPOSE_FILES` 调用 Compose，所以设置一次即可。
+Nginx 的站点路由只写在 `infra/nginx/app-locations.conf` 一处；`default.conf`（只有 HTTP）和 `tls.conf`（HTTPS）都引用它。
+
+`make` 的各个命令和 `scripts/` 里的备份、恢复脚本按同一套规则（`Makefile` 与 `scripts/compose.sh`）选文件、项目名和备份目录，只需要给出环境。旧配置里的 `COMPOSE_FILES` 已废弃，环境文件里还有它时命令会报错（迁移见第 9 节）。
 
 ### 3.3 站点密码（验收环境）
 
-`.env` 里设置 `SITE_PASSWORD`（用户名 `SITE_USER`，默认 `boardgame`）后，打开任何页面都要先输入站点密码，没有密码的人连登录页都看不到：
+`.env.test` 里设置 `SITE_PASSWORD`（用户名 `SITE_USER`，默认 `boardgame`）后，打开任何页面都要先输入站点密码，没有密码的人连登录页都看不到：
 
 - 页面用浏览器自带的 HTTP Basic 认证弹窗；通过后页面下发一个 Cookie，接口靠这个 Cookie 放行（接口的 `Authorization` 头放的是登录令牌，不能再用 Basic）；
 - `/health`、`/ready`（监控）、`/api/v1/txn/callbacks/`（支付回调）不需要站点密码；
-- 密码文件在 Web 容器启动时生成，改密码后 `make up` 即可，所有人要重新输入；
-- 正式环境**不要**设置，顾客要能直接打开。
+- 密码文件在 Web 容器启动时生成，改密码后 `make up env=test` 即可，所有人要重新输入；
+- test 环境没设时 Compose 拒绝启动；prod 环境的叠加文件会把它清空，顾客直接打开。
 
 ## 4. HTTPS 证书
 
@@ -118,7 +140,7 @@ sudo mkdir -p /etc/boardgame/certs && sudo cp -L /etc/letsencrypt/live/<域名>/
 续期时 Web 已在运行，ACME 校验文件放在容器内 `/var/www/acme`，可以给 Web 加一个挂载，或在续期钩子里短暂停 Web 后用 standalone。续期后复制证书并重载：
 
 ```bash
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --env-file .env exec web nginx -s reload
+make compose env=prod args="exec web nginx -s reload"
 ```
 
 **只在内网验收、没有域名**：可以用自签证书（浏览器会提示不安全，小程序不能用）：
@@ -127,19 +149,19 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --
 mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=boardgame.local" -keyout certs/privkey.pem -out certs/fullchain.pem
 ```
 
-## 5. 部署验收环境
+## 5. 部署验收环境（test）
 
-1. 按第 3 节写好 `.env`：`APP_ENV=dev`，全部适配器 `mock`，`SITE_PASSWORD`，`COMPOSE_FILES`、`TLS_CERT_DIR`、`WEB_PORT=80`、`WEB_TLS_PORT=443`、`PUBLIC_BASE_URL=https://<域名>`。
+1. 按第 3 节写好 `.env.test`：全部适配器 `mock`，`SITE_PASSWORD`；有域名时加 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml`、`TLS_CERT_DIR`、`WEB_PORT=80`、`WEB_TLS_PORT=443`、`PUBLIC_BASE_URL=https://<域名>`（没有域名见第 5.1 节）。
 2. 启动（第一次构建需要几分钟）：
 
    ```bash
-   make up
+   make up env=test
    ```
 
 3. 导入种子数据（演示门店、桌位、桌游目录、演示账号、虚构价格；可以重复执行）：
 
    ```bash
-   make seed-up
+   make seed-up env=test
    ```
 
 4. 检查：
@@ -162,7 +184,7 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
 6. **内置管理员**：后台"账号密码"页签，账号 `admin`、密码 `ADMIN_INITIAL_PASSWORD`（默认 `123456`）登录，按提示改成新密码（至少 8 个字符）后进入后台。连续输错 5 次锁定 15 分钟。忘记密码：
 
    ```bash
-   docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --env-file .env exec backend python -m app.dbtools reset-admin-password
+   make compose env=test args="exec backend python -m app.dbtools reset-admin-password"
    ```
 
 7. 在后台 **系统状态（M-13）** 确认：环境 `dev`、各适配器是 `mock`、调度器运行中、最近有备份。
@@ -173,28 +195,28 @@ mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN
    ```
 
    ```bash
-   SMOKE_BASE_URL=https://<域名> make smoke
+   SMOKE_BASE_URL=https://<域名> make smoke env=test
    ```
 
-   自签证书再加 `SMOKE_IGNORE_HTTPS_ERRORS=1`；`.env` 里的站点密码会自动带上（在别的电脑上跑时设 `SMOKE_SITE_PASSWORD`）。冒烟会创建测试数据（开台、结账等），**不要对正式环境跑**。
+   自签证书再加 `SMOKE_IGNORE_HTTPS_ERRORS=1`；`.env.test` 里的站点密码会自动带上（在别的电脑上跑时设 `SMOKE_SITE_PASSWORD`）。冒烟会创建测试数据（开台、结账等），**不要对正式环境跑**。
 
 9. 恢复演练（不碰正在用的库）：
 
    ```bash
-   make restore-drill
+   make restore-drill env=test
    ```
 
 10. 按 [manual-tests.md](manual-tests.md) 逐条手工验收。
 
 ### 5.1 没有域名：只用 IP + 端口（验收环境）
 
-服务器没有域名、或 80/443 已被别的站点占用时，用无证书叠加文件 `infra/docker-compose.http.yml`（只有 HTTP，其余同 `docker-compose.server.yml`）：
+test 环境默认就是只有 HTTP（不写 `COMPOSE_EXTRA_FILES`）：
 
-- `.env` 里设 `COMPOSE_FILES="infra/docker-compose.yml infra/docker-compose.http.yml"`、`WEB_PORT=<对外端口>`、`PUBLIC_BASE_URL=http://<IP>:<端口>`，**必须**设 `SITE_PASSWORD`；不需要 `TLS_CERT_DIR`；
+- `.env.test` 里设 `WEB_PORT=<对外端口>`（默认 8090）、`PUBLIC_BASE_URL=http://<IP>:<端口>`，**必须**设 `SITE_PASSWORD`；不需要 `TLS_CERT_DIR`；
 - 云服务器的防火墙或安全组放行这个端口；
 - 站点密码和登录令牌是明文 HTTP 传输，只能用于演示验收，不能用于正式环境。
 
-**国内服务器构建镜像**：服务器访问 GitHub、ghcr.io、PyPI、npm 官方源往往很慢或失败。`.env` 里加下面几项，构建时改走国内镜像站（不设则用官方源；Python 包仍按 `uv.lock` 的哈希校验）：
+**国内服务器构建镜像**：服务器访问 GitHub、ghcr.io、PyPI、npm 官方源往往很慢或失败。环境文件里加下面几项，构建时改走国内镜像站（不设则用官方源；Python 包仍按 `uv.lock` 的哈希校验）：
 
 | 配置项 | 示例（腾讯云） | 说明 |
 |---|---|---|
@@ -206,14 +228,35 @@ Docker Hub 基础镜像用 Docker 守护进程的镜像加速（腾讯云：`/et
 
 ## 6. 升级
 
+配好自动部署（第 6.1 节）后，合并到对应分支即升级。手工升级：
+
 ```bash
-git pull && make up
+git pull && make up env=<test|prod>
 ```
 
 - 后端容器启动时自动执行数据库迁移（`alembic upgrade head`），迁移失败时后端起不来，旧数据不变。
-- 升级前先手工备份一次：`make backup`。
-- 回滚：`git checkout <旧版本> && make up` 只回滚代码；**迁移不自动降级**。新版本带了迁移时，回滚要用升级前的备份恢复（[operations.md](operations.md) §4）。
+- 升级前先手工备份一次：`make backup env=<环境>`。
+- 回滚：`git checkout <旧版本> && make up env=<环境>`（或把旧提交推到对应分支）只回滚代码；**迁移不自动降级**。新版本带了迁移时，回滚要用升级前的备份恢复（[operations.md](operations.md) §4）。
 - 版本变化见 [CHANGELOG.md](../../CHANGELOG.md)。
+
+### 6.1 分支自动部署
+
+| 分支 | 部署到 | 条件 |
+|---|---|---|
+| `dev`、`test` | test 环境 | CI 全部检查（后端、前端、完整环境冒烟）通过 |
+| `release` | prod 环境 | 同上；建议在 GitHub 上给 prod 环境加人工审批 |
+| `main` 及其他 | 不部署 | 只跑检查 |
+
+做法（`.github/workflows/ci.yml` 的 `deploy` 任务）：把这次提交的代码用 rsync 同步到服务器的部署目录（不碰 `.env*`、`backups/`、`certs/`），再执行 `make up env=<环境>`；后端启动时自动迁移。服务器不需要仓库访问权限。
+
+一次性配置：
+
+1. 服务器上为每个环境准备一个部署目录（例如 `~/boardgame-test`、`~/boardgame-prod`），放好对应的环境文件（第 3 节）；部署用户在 `docker` 组里，装好 `make`、`rsync`。
+2. 生成一对部署专用的 SSH 密钥，公钥加到部署用户的 `~/.ssh/authorized_keys`。
+3. GitHub 仓库 **Settings → Environments** 新建 `test`、`prod`，分别填：
+   - 变量 `DEPLOY_HOST`（服务器地址）、`DEPLOY_USER`（部署用户）、`DEPLOY_DIR`（部署目录的绝对路径）；
+   - 密钥 `DEPLOY_SSH_KEY`（私钥全文）、`DEPLOY_KNOWN_HOSTS`（`ssh-keyscan <服务器地址>` 的输出）。
+4. 某个环境没填 `DEPLOY_HOST` 时，该环境的部署任务跳过，不算失败。prod 在正式适配器完成前起不来（第 7.4 节），在那之前不要给 prod 填部署目标。
 
 ## 7. 正式环境前置条件
 
@@ -250,11 +293,28 @@ git pull && make up
 ## 8. 卸载
 
 ```bash
-make down
+make down env=<环境>
 ```
 
 删除数据（**不可恢复**，先确认已有备份并拷出服务器）：
 
 ```bash
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --env-file .env down -v
+make compose env=<环境> args="down -v"
 ```
+
+## 9. 从旧的单环境部署迁移
+
+2026-12-09 之前的部署只有一个 `.env`，用 `COMPOSE_FILES` 叠加 `docker-compose.server.yml` 或 `docker-compose.http.yml`（这两个文件已删除）。把它迁成 test 环境、沿用原来的数据和备份：
+
+1. 先备份：旧版本代码下执行 `make backup`。
+2. 停旧环境：`docker compose -p boardgame -f infra/docker-compose.yml --env-file .env down`（不要加 `-v`）。
+3. `mv .env .env.test`，在 `.env.test` 里删掉 `COMPOSE_FILES`、把 `APP_ENV` 保持 `dev`，再加两行：
+
+   ```bash
+   COMPOSE_PROJECT_NAME=boardgame
+   BACKUP_HOST_DIR=../backups
+   ```
+
+   原来用 `docker-compose.server.yml`（HTTPS）的再加 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml`。
+4. 更新代码后 `make up env=test`，在 M-13 确认数据和备份都在。
+

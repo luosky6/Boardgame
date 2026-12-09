@@ -1,0 +1,16 @@
+# dev 环境（本机）：叠加在 docker-compose.yml 上，make 默认就是 env=dev，读 .env。见 ADR 0010。
+#   - 数据库映射到宿主机 DB_PORT（默认 5433），make dev 的热更新后端和 pytest 直连它
+#   - 数据库首次初始化时额外建测试库 boardgame_test
+#   - Web 入口 http://localhost:${WEB_PORT}（默认 8080）
+#   - 不自动重启
+
+services:
+  db:
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - ./postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+
+  web:
+    ports:
+      - "${WEB_PORT:-8080}:80"

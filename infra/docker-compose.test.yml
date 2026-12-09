@@ -1,0 +1,19 @@
+# test 环境（验收服务器）：叠加在 docker-compose.yml 上，make env=test，读 .env.test。见 ADR 0010、docs/handover/deployment.md。
+#   - 平台能力全部模拟实现，后端 APP_ENV 用 dev（APP_ENV=test 只给 pytest 用，会跳过内置管理员）
+#   - 必须设站点密码 SITE_PASSWORD：模拟登录可以直接选店长身份
+#   - 数据库不映射宿主机端口；异常退出、服务器重启后自动拉起
+#   - Web 只有 HTTP，端口 WEB_PORT（默认 8090）；有域名时 .env.test 里加 COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml 改成 HTTPS
+
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+
+  web:
+    restart: unless-stopped
+    environment:
+      SITE_PASSWORD: ${SITE_PASSWORD:?test 环境必须在 .env.test 里设置 SITE_PASSWORD}
+    ports:
+      - "${WEB_PORT:-8090}:80"

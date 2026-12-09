@@ -5,17 +5,15 @@
 #   scripts/restore.sh <备份文件> --into-live   覆盖正在用的库：先输入库名确认，自动先做一次备份，
 #                                               停后端 → pg_restore --clean → 启后端
 #
+# 环境默认 dev；服务器上写在前面：BG_ENV=prod scripts/restore.sh <文件> --into-live（ADR 0010）
 # 用 Compose 里 db 容器自带的 pg_restore；没有 docker 组权限时 DOCKER="sudo docker"。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . ./.env
-  set +a
-fi
+# 选环境（BG_ENV）、加载环境文件、拼出 $COMPOSE
+# shellcheck source=scripts/compose.sh
+. "$ROOT/scripts/compose.sh"
 
 FILE="${1:-}"
 MODE="${2:-}"
@@ -26,8 +24,6 @@ fi
 
 DB_USER="${POSTGRES_USER:-boardgame}"
 DB_NAME="${POSTGRES_DB:-boardgame}"
-# shellcheck source=scripts/compose.sh
-. "$ROOT/scripts/compose.sh"
 psql_db() { $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d postgres -q -c "$1"; }
 
 # 先确认文件是有效的备份

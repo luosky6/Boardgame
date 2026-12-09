@@ -1,9 +1,10 @@
 # S1-AC-14：每次推送和 PR 自动检查。各 job 对应的验收用例见 docs/slices/S1/plan.md §7。
 name: CI
 
+# 分支与环境（ADR 0010）：dev、test 分支检查通过后部署到 test 环境；release 分支部署到 prod 环境。
 on:
   push:
-    branches: [main]
+    branches: [main, dev, test, release]
   pull_request:
 
 concurrency:
@@ -124,11 +125,11 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @boardgame/smoke
       - run: pnpm --filter @boardgame/smoke exec playwright install --with-deps chromium
       - name: 导入种子数据（门店、桌位、演示账号）
-        run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+        run: make seed-up
       - name: 冒烟测试（S1-AC-01，S2 登录与桌位标签，S11-AC-10 站点密码）
         run: make smoke
       - name: 种子数据重复导入（S1-AC-11）
-        run: docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python -m seeds
+        run: make seed-up
       - name: 自动备份服务已写出备份（S9c）
         run: |
           for i in $(seq 1 20); do ls backups/boardgame-*.dump >/dev/null 2>&1 && break; sleep 3; done
@@ -138,6 +139,53 @@ jobs:
         run: make restore-drill
       - name: 失败时输出日志
         if: failure()
-        run: docker compose -f infra/docker-compose.yml --env-file .env logs --tail=200
+        run: make compose args="logs --tail=200"
       - if: always()
-        run: docker compose -f infra/docker-compose.yml --env-file .env down -v
+        run: make compose args="down -v"
+
+  # 自动部署（ADR 0010）：全部检查通过后，把这次提交的代码同步到服务器并 make up env=<环境>。
+  # 在 GitHub 仓库 Settings → Environments 建 test、prod 两个环境（prod 建议加审批），各自配置：
+  #   变量 DEPLOY_HOST、DEPLOY_USER、DEPLOY_DIR（服务器上的部署目录，里面放好 .env.<环境>）
+  #   密钥 DEPLOY_SSH_KEY（部署用私钥）、DEPLOY_KNOWN_HOSTS（ssh-keyscan <主机> 的输出）
+  # 没配 DEPLOY_HOST 时跳过部署。
+  deploy:
+    name: 部署到 ${{ github.ref_name == 'release' && 'prod' || 'test' }}
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, e2e]
+    if: github.event_name == 'push' && contains(fromJSON('["dev","test","release"]'), github.ref_name)
+    environment: ${{ github.ref_name == 'release' && 'prod' || 'test' }}
+    concurrency:
+      group: deploy-${{ github.ref_name == 'release' && 'prod' || 'test' }}
+      cancel-in-progress: false
+    env:
+      TARGET_ENV: ${{ github.ref_name == 'release' && 'prod' || 'test' }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+    steps:
+      - name: 未配置部署目标时跳过
+        if: env.DEPLOY_HOST == ''
+        run: echo "环境 ${TARGET_ENV} 没有配置 DEPLOY_HOST，跳过部署"
+      - uses: actions/checkout@v5
+        if: env.DEPLOY_HOST != ''
+      - name: 配置 SSH
+        if: env.DEPLOY_HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: 同步代码（保留服务器上的环境文件、备份、证书）
+        if: env.DEPLOY_HOST != ''
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" \
+            --exclude=/.git/ --exclude=/.env --exclude=/.env.test --exclude=/.env.prod \
+            --exclude=/backups/ --exclude=/certs/ --exclude=node_modules/ \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/"
+      - name: 启动（make up env=${{ env.TARGET_ENV }}，后端启动时自动迁移）
+        if: env.DEPLOY_HOST != ''
+        run: |
+          ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '$DEPLOY_DIR' && make up env=$TARGET_ENV && make compose env=$TARGET_ENV args='ps'"

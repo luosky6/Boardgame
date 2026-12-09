@@ -1,6 +1,9 @@
-# 完整环境：PostgreSQL + 后端 + Nginx（托管小程序 H5 和后台，反向代理后端）。见 ADR 0007。
-# 本机开发只需要 db（make dev-db）；make up 启动全部服务，入口 http://localhost:8080
-# 服务器上叠加 docker-compose.server.yml（.env 里设 COMPOSE_FILES，见 docs/handover/deployment.md）
+# 基础文件：PostgreSQL + 后端 + Nginx（托管小程序 H5 和后台，反向代理后端）。见 ADR 0007、0010。
+# 不单独使用：总是叠加一个环境文件 docker-compose.<dev|test|prod>.yml，由 make env=<环境> 拼好（Makefile、scripts/compose.sh）。
+#   dev  本机：数据库映射 5433、建测试库，入口 http://localhost:8080
+#   test 验收服务器：站点密码必填、自动重启，HTTP（可再叠加 docker-compose.tls.yml）
+#   prod 正式服务器：APP_ENV 固定 prod、自动重启、HTTPS
+# 端口只在环境文件里声明；三套环境的项目名不同（boardgame / boardgame-test / boardgame-prod），数据卷互不影响。
 name: boardgame
 
 services:
@@ -10,11 +13,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-boardgame}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boardgame}
       POSTGRES_DB: ${POSTGRES_DB:-boardgame}
-    ports:
-      - "5433:5432"
     volumes:
       - db-data:/var/lib/postgresql
-      - ./postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-boardgame}"]
       interval: 3s
@@ -72,13 +72,11 @@ services:
     environment:
       SITE_USER: ${SITE_USER:-boardgame}
       SITE_PASSWORD: ${SITE_PASSWORD:-}
-    ports:
-      - "${WEB_PORT:-8080}:80"
     depends_on:
       backend:
         condition: service_healthy
 
-  # 自动备份（S9c，DAT-06）：make up 通过 --profile backup 启动；冒烟等临时环境不启动
+  # 自动备份（S9c，DAT-06）：make up 通过 --profile backup 启动；备份目录按环境分开（BACKUP_HOST_DIR，Makefile 给默认值）
   backup:
     image: postgres:18
     profiles: ["backup"]

@@ -26,6 +26,8 @@ cp .env.example .env
 make up
 ```
 
+这是本机的 dev 环境。服务器上的验收环境（test）和正式环境（prod）用 `make up env=test`、`make up env=prod`，配置和分支自动部署见 [deployment.md](docs/handover/deployment.md)。
+
 启动后打开：
 
 | 地址 | 内容 |

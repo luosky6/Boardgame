@@ -1,0 +1,18 @@
+# prod 环境（正式服务器）：叠加在 docker-compose.yml 和 docker-compose.tls.yml 上，make env=prod，读 .env.prod。见 ADR 0010、docs/handover/deployment.md §7。
+#   - 后端 APP_ENV 固定为 prod（不读 .env.prod）：启动检查拒绝模拟登录、模拟支付和弱密钥
+#   - 不设站点密码，顾客直接打开；必须 HTTPS（docker-compose.tls.yml）
+#   - 数据库不映射宿主机端口；异常退出、服务器重启后自动拉起
+
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+
+  web:
+    restart: unless-stopped
+    environment:
+      SITE_PASSWORD: ""

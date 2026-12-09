@@ -24,7 +24,7 @@ make verify
 第一次使用需要建测试库：
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env exec db createdb -U boardgame boardgame_test
+make compose args="exec db createdb -U boardgame boardgame_test"
 ```
 
 ## 2. 后端测试

@@ -2,6 +2,13 @@
 
 按开发切片记录交付内容。需求 ID 和验收场景（AC）见 [SPEC.md](SPEC.md)；每个切片的细节见 `docs/slices/<切片>/`。规格本身的变更记在 SPEC 的变更记录一节。
 
+## PLT 三套部署环境与分支自动部署（2026-12-09）
+
+- Docker Compose 分成 dev / test / prod 三套（ADR 0010）：基础文件 + 每个环境一个叠加文件，HTTPS 单独一个叠加文件。`make <命令> env=dev|test|prod`，默认 dev；各环境读 `.env` / `.env.test` / `.env.prod`，样例在 `infra/env/`。三套环境的项目名、数据卷、备份目录、端口互相独立，一台服务器可以同时跑 test 和 prod。
+- test 环境站点密码必填；prod 环境后端固定 `APP_ENV=prod`、必须 HTTPS。
+- 分支自动部署：`dev`、`test` 分支 CI 通过后部署到 test，`release` 分支部署到 prod（GitHub Environments 里配置目标，没配置时跳过）。
+- 删除 `docker-compose.server.yml`、`docker-compose.http.yml` 和 `COMPOSE_FILES`；旧服务器的迁移步骤见 deployment.md §9。
+
 ## S18 积分与徽章（2026-12-09）
 
 - 积分：消费（每 1 元得 N 分，按实付金额；充值、押金、租借不算）、到店（每营业日一次）、给玩过的作品打分（每款一次，每天有上限）、邀请新朋友（对方第一次消费后邀请人得分）都能得积分，每项可单独开关、改数值。退款按比例扣回。积分有独立的只追加账本，不是资金。

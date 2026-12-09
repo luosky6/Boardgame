@@ -2,19 +2,35 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
--include .env
+# 三套环境（ADR 0010）：make <命令> env=dev|test|prod，默认 dev。
+#   dev  读 .env，      项目名 boardgame，      本机开发和本机完整环境
+#   test 读 .env.test， 项目名 boardgame-test， 验收服务器（站点密码必填）
+#   prod 读 .env.prod， 项目名 boardgame-prod， 正式服务器（HTTPS）
+# 同一台服务器可以同时跑 test 和 prod：容器、数据卷、备份目录、端口都分开。
+env ?= dev
+ifeq ($(filter $(env),dev test prod),)
+$(error env 只能是 dev、test、prod)
+endif
+ENV_FILE := $(if $(filter dev,$(env)),.env,.env.$(env))
+-include $(ENV_FILE)
 export
-
-# 服务器上在 .env 里设 COMPOSE_FILES="infra/docker-compose.yml infra/docker-compose.server.yml"（S11）
-COMPOSE_FILES ?= infra/docker-compose.yml
-COMPOSE := docker compose $(foreach f,$(subst ",,$(COMPOSE_FILES)),-f $(f)) --env-file .env
+ifdef COMPOSE_FILES
+$(error $(ENV_FILE) 里的 COMPOSE_FILES 已废弃：删掉它，改用 env=dev|test|prod（见 docs/handover/deployment.md §3）)
+endif
+BG_ENV := $(env)
+COMPOSE_PROJECT_NAME ?= $(if $(filter dev,$(env)),boardgame,boardgame-$(env))
+WEB_PORT ?= $(if $(filter dev,$(env)),8080,$(if $(filter test,$(env)),8090,80))
+# 备份目录：相对 infra/ 的路径或绝对路径；dev 用仓库下 backups/，test、prod 各用 backups/<环境>/
+BACKUP_HOST_DIR ?= $(if $(filter dev,$(env)),../backups,../backups/$(env))
+BACKUP_PATH := $(if $(filter /%,$(BACKUP_HOST_DIR)),$(BACKUP_HOST_DIR),infra/$(BACKUP_HOST_DIR))
+COMPOSE_FILE_LIST := infra/docker-compose.yml infra/docker-compose.$(env).yml \
+	$(if $(filter prod,$(env)),infra/docker-compose.tls.yml) $(subst ",,$(COMPOSE_EXTRA_FILES))
+COMPOSE := docker compose -p $(COMPOSE_PROJECT_NAME) $(foreach f,$(COMPOSE_FILE_LIST),-f $(f)) --env-file $(ENV_FILE)
 BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend lint-docs verify weapp backup restore-drill reset smoke
-
-WEB_PORT ?= 8080
+        lint-frontend lint-docs verify weapp backup restore-drill reset smoke compose env-check
 
 help: ## 列出全部命令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -23,12 +39,18 @@ install: ## 安装后端和前端依赖
 	cd backend && uv sync
 	pnpm install
 
-up: ## 用 Docker Compose 启动完整环境（含自动备份），入口 http://localhost:8080
-	@mkdir -p backups && chmod 750 backups
+env-check:
+	@test -f $(ENV_FILE) || (echo "缺少 $(ENV_FILE)：dev 用 cp .env.example .env，test / prod 用 cp infra/env/$(env).env.example $(ENV_FILE)" && exit 1)
+
+up: env-check ## 启动完整环境（含自动备份）；env=test / prod 用于服务器，默认 dev 入口 http://localhost:8080
+	@mkdir -p $(BACKUP_PATH) && chmod 750 $(BACKUP_PATH)
 	BACKUP_UID=$${BACKUP_UID:-$$(id -u)} BACKUP_GID=$${BACKUP_GID:-$$(id -g)} $(COMPOSE) --profile backup up -d --build
 
-down: ## 停止完整环境
+down: ## 停止完整环境（数据保留）
 	$(COMPOSE) --profile backup down
+
+compose: env-check ## 对当前环境执行任意 Compose 子命令：make compose env=test args="ps"
+	$(COMPOSE) --profile backup $(args)
 
 logs: ## 查看完整环境的日志
 	$(COMPOSE) logs -f --tail=100

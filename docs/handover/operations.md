@@ -1,8 +1,8 @@
 # 运维手册
 
-> 状态：生效 · 更新：2026-12-07 · 关联需求：PLT-04、DAT-06、M6 · SPEC：§11.2 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-09 · 关联需求：PLT-04、DAT-06、M6 · SPEC：§11.2 · 切片：[S11](../slices/S11/spec.md)
 
-日常运维都在服务器的仓库目录下执行（`.env` 已按 [deployment.md](deployment.md) 配好 `COMPOSE_FILES`）。
+日常运维都在服务器的部署目录下执行，环境文件已按 [deployment.md](deployment.md) 配好。所有命令都要带上环境：`env=prod`（正式）或 `env=test`（验收），下文以 `env=prod` 为例；直接运行 `scripts/` 里的脚本时写 `BG_ENV=prod`。
 
 ## 1. 日常检查（每天开店前）
 
@@ -26,11 +26,11 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 
 | 操作 | 命令 |
 |---|---|
-| 启动 / 重新构建 | `make up` |
-| 停止 | `make down` |
-| 查看日志 | `make logs` |
-| 看容器状态 | `docker compose -f infra/docker-compose.yml -f infra/docker-compose.server.yml --env-file .env ps` |
-| 只重启后端 | 同上前缀 + `restart backend` |
+| 启动 / 重新构建 | `make up env=prod` |
+| 停止 | `make down env=prod` |
+| 查看日志 | `make logs env=prod` |
+| 看容器状态 | `make compose env=prod args="ps"` |
+| 只重启后端 | `make compose env=prod args="restart backend"` |
 
 服务都设置了自动重启，服务器重启后不用手动启动。
 
@@ -48,14 +48,14 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 
 ## 4. 备份与恢复
 
-- **自动备份**：`make up` 会启动 `backup` 服务，每 `BACKUP_INTERVAL_HOURS`（默认 24）小时 `pg_dump` 一次到 `backups/`（或 `BACKUP_HOST_DIR`），保留最新 `BACKUP_KEEP`（默认 14）份，写完会校验能否读出。
-- **手动备份**（升级前必做）：`make backup`。
+- **自动备份**：`make up` 会启动 `backup` 服务，每 `BACKUP_INTERVAL_HOURS`（默认 24）小时 `pg_dump` 一次到该环境的备份目录（`backups/prod/`、`backups/test/`，或 `BACKUP_HOST_DIR`），保留最新 `BACKUP_KEEP`（默认 14）份，写完会校验能否读出。
+- **手动备份**（升级前必做）：`make backup env=prod`。
 - **异地保存**：备份目录只在本机，**接手方必须把它定期同步到另一台机器或对象存储**并加密（[open-questions](../quality/open-questions.md) #67）。备份含个人资料（手机号已加密，但仍按个人资料处理）。
-- **恢复演练**（每月一次）：`make restore-drill`。恢复到临时库并核验，不碰正在用的库。
+- **恢复演练**（每月一次）：`make restore-drill env=prod`。恢复到临时库并核验，不碰正在用的库。
 - **真正恢复**（覆盖正在用的库，会先自动备份当前库，并要求输入库名确认）：
 
   ```bash
-  ./scripts/restore.sh backups/<文件> --into-live
+  BG_ENV=prod ./scripts/restore.sh backups/prod/<文件> --into-live
   ```
 
   只能恢复与当前代码迁移版本一致或更旧的备份；更旧的备份恢复后，后端重启时会自动执行迁移。
@@ -87,19 +87,19 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 
 ## 6. 升级与回滚
 
-见 [deployment.md](deployment.md) §6。要点：先 `make backup`；`git pull && make up`；迁移失败时后端起不来但数据不变；带迁移的版本回滚要恢复升级前的备份。
+见 [deployment.md](deployment.md) §6。要点：先 `make backup env=prod`；推到对应分支自动部署，或 `git pull && make up env=prod`；迁移失败时后端起不来但数据不变；带迁移的版本回滚要恢复升级前的备份。
 
 ## 7. 密钥与配置变更
 
 | 配置 | 能否更换 | 说明 |
 |---|---|---|
 | `APP_SECRET` | **不能随意更换** | 加密已保存的手机号。更换前需要写迁移脚本用旧密钥解密、新密钥重新加密；直接换会导致手机号无法解密 |
-| 内置管理员 `admin` 的密码 | 随时 | 忘记或泄露时重置：`docker compose ... exec backend python -m app.dbtools reset-admin-password`，恢复为 `ADMIN_INITIAL_PASSWORD` 并要求下次登录改密码（记审计） |
+| 内置管理员 `admin` 的密码 | 随时 | 忘记或泄露时重置：`make compose env=prod args="exec backend python -m app.dbtools reset-admin-password"`，恢复为 `ADMIN_INITIAL_PASSWORD` 并要求下次登录改密码（记审计） |
 | 员工的账号密码 | 随时 | 店长在 M-09 对该员工"重置密码"，设临时密码，对方下次登录必须修改；旧的后台登录立即失效 |
-| `SITE_PASSWORD`（验收环境） | 可以 | 改 `.env` 后 `make up`，所有人重新输入；不能含冒号 |
-| `POSTGRES_PASSWORD` | 可以，但要两处改 | 先在数据库里 `ALTER USER` 改密码，再改 `.env` 并 `make up` |
-| `PUBLIC_BASE_URL`（换域名） | 可以 | 改完 `make up`，然后在 M-04 **重新发放全部桌位标签**并重新打印；小程序后台的扫码规则、服务器域名一起改 |
-| 微信、支付、群机器人密钥 | 可以 | 改 `.env` 后 `make up`；旧密钥在对应平台作废 |
+| `SITE_PASSWORD`（验收环境） | 可以 | 改 `.env.test` 后 `make up env=test`，所有人重新输入；不能含冒号 |
+| `POSTGRES_PASSWORD` | 可以，但要两处改 | 先在数据库里 `ALTER USER` 改密码，再改环境文件并 `make up env=prod` |
+| `PUBLIC_BASE_URL`（换域名） | 可以 | 改完 `make up env=prod`，然后在 M-04 **重新发放全部桌位标签**并重新打印；小程序后台的扫码规则、服务器域名一起改 |
+| 微信、支付、群机器人密钥 | 可以 | 改 `.env.prod` 后 `make up env=prod`；旧密钥在对应平台作废 |
 | 价格、会员、优惠等业务规则 | 在后台改 | M-06 发布新版本，已有订单和已购权益按原版本执行 |
 
 ## 8. 常见故障
@@ -108,7 +108,7 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 |---|---|---|
 | 后台提示"密码错误次数过多" | M-12 审计 `iam.admin.password_locked` | 等 15 分钟；员工账号由店长在 M-09 重置密码，`admin` 用重置命令（第 7 节） |
 | 验收环境所有接口都是 401 | 浏览器是否输过站点密码 | 刷新页面重新输入站点密码（改过 `SITE_PASSWORD` 后旧 Cookie 失效） |
-| 页面打不开 | `docker compose ... ps`；`/health` | 容器没起来看 `make logs`；证书过期见 deployment.md §4 |
+| 页面打不开 | `make compose env=prod args="ps"`；`/health` | 容器没起来看 `make logs env=prod`；证书过期见 deployment.md §4 |
 | 后端反复重启 | `make logs` 里最后的错误 | 迁移失败（数据与迁移不符，联系开发）；`prod` 启动检查失败（按提示补 `.env`） |
 | 店员端桌况不实时 | 浏览器网络面板 `/api/v1/plt/stream` | Nginx 不能缓冲 SSE（已配置）；外层再有代理时同样要关缓冲、加长超时 |
 | 支付后一直"处理中" | M-08 该支付状态；日志里回调的请求 ID | 回调地址不可达或验签失败；适配器的 `query` 会主动查单兜底 |
