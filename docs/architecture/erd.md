@@ -142,7 +142,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `points_redemption` | store_id, reward_id(FK), user_id, name, kind, cost, code（6 位，商品类）, status(ISSUED/PENDING/USED/CANCELLED/EXPIRED), coupon_id, expires_at, used_by, created_at, closed_at | S18。兑换单；取消、过期退回积分（键 `RETURN:<兑换单>`） |
 | `user_badge` | user_id, badge_code, awarded_at | S18。唯一 (user_id, badge_code)；获得后永久保留；注销时删除 |
 
-配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；`mbr.points`（积分获得、过期、兑换单保留天数，S18）；`mbr.badges`（徽章定义，S18）；TXN 的 `txn.member_pricing`（会员价按谁算）。
+配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；`mbr.points`（积分获得、过期、兑换单保留天数，S18）；`mbr.badges`（徽章定义，含可选的素材名 `icon`，S18）；TXN 的 `txn.member_pricing`（会员价按谁算）。
 
 ## 7. RSV 预约与组局
 

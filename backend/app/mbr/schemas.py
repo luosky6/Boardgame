@@ -316,6 +316,8 @@ class BadgeDef(BaseModel):
     kind: BadgeKind
     threshold: int = Field(ge=1, le=10000)
     mechanic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
+    # 徽章素材名（packages/badge-art）；空或前端不认识时按类型用默认素材
+    icon: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,23}$")] | None = None
     active: bool = False
 
     @model_validator(mode="after")
@@ -427,6 +429,7 @@ class BadgeOut(BaseModel):
     kind: str
     threshold: int
     mechanic: str | None
+    icon: str | None = None
     progress: int
     awarded_at: datetime | None
 

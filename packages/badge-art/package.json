@@ -1,0 +1,15 @@
+{
+  "name": "@boardgame/badge-art",
+  "version": "0.1.0",
+  "private": true,
+  "description": "徽章素材库（S18）：与定稿线性图标同规格（24×24、1.8 描边、圆角端点）的徽章图形，顾客端 C-22 与后台徽章设置共用。纯 TypeScript，只放形状，颜色由样式决定。",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

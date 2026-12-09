@@ -311,7 +311,8 @@
 - 组件库用 NutUI React Taro，套用 TDesign 主题变量。新增的非标签页要在 `index.config.ts` 里设置 `navigationStyle: 'default'`。
 - 内联 `style` 不经过 px 换算，所以字号和间距写在 scss 里；行内的尺寸用 `layout.px()` 换算。
 - 通用样式类：`.card`、`.tag--brand/success/warning/danger`、`.seg`、`.sec`、`.note`。图标用 `components/Icon`，颜色跟随文字。
-- 先复用 `src/components/` 里的现成件，例如 `Sheet`、`Cover`、`RateStars`、`QrCode`、`PlaceholderPage`。
+- 先复用 `src/components/` 里的现成件，例如 `Sheet`、`Cover`、`RateStars`、`QrCode`、`PlaceholderPage`、`BadgeMedal`。
+- 徽章图形只从徽章素材库 `@boardgame/badge-art` 取，不在页面里另画；新增素材的规格见[设计规范](docs/ui/design-system.md) §1。
 - 改动必须能编译成微信小程序产物（`make weapp`）。
 
 **店长后台**（`apps/admin-web`，React + Vite + TS + TDesign React）：

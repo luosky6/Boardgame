@@ -24,42 +24,68 @@ SETTINGS_KEY = "mbr.badges"
 
 DEFAULT_BADGES = [
     BadgeDef(
-        code="FIRST_VISIT", name="初来乍到", description="第一次到店", kind="VISITS", threshold=1
+        code="FIRST_VISIT",
+        icon="door",
+        name="初来乍到",
+        description="欢迎第一次来玩",
+        kind="VISITS",
+        threshold=1,
     ),
-    BadgeDef(code="REGULAR", name="常客", description="到店 20 天", kind="VISITS", threshold=20),
     BadgeDef(
-        code="OLD_FRIEND", name="老朋友", description="到店 50 天", kind="VISITS", threshold=50
+        code="REGULAR",
+        icon="stamp",
+        name="常客",
+        description="常来常往",
+        kind="VISITS",
+        threshold=20,
+    ),
+    BadgeDef(
+        code="OLD_FRIEND",
+        icon="home",
+        name="老朋友",
+        description="店里的老朋友",
+        kind="VISITS",
+        threshold=50,
     ),
     BadgeDef(
         code="EXPLORER",
+        icon="meeple",
         name="见多识广",
-        description="玩过 10 款桌游",
+        description="什么都想试一试",
         kind="TITLES_PLAYED",
         threshold=10,
     ),
     BadgeDef(
         code="ENCYCLOPEDIA",
+        icon="boxes",
         name="桌游百科",
-        description="玩过 50 款桌游",
+        description="店里的桌游玩了个遍",
         kind="TITLES_PLAYED",
         threshold=50,
     ),
     BadgeDef(
         code="DETECTIVE",
+        icon="magnifier",
         name="推理达人",
-        description="玩过 5 款指定机制的桌游",
+        description="擅长找出真相",
         kind="MECHANIC",
         threshold=5,
     ),
     BadgeDef(
         code="TEAMMATE",
+        icon="rings",
         name="合作伙伴",
-        description="玩过 5 款指定机制的桌游",
+        description="一起赢才是真的赢",
         kind="MECHANIC",
         threshold=5,
     ),
     BadgeDef(
-        code="CRITIC", name="点评家", description="给 10 款桌游打过分", kind="RATINGS", threshold=10
+        code="CRITIC",
+        icon="comment",
+        name="点评家",
+        description="帮大家挑到好游戏",
+        kind="RATINGS",
+        threshold=10,
     ),
 ]
 
@@ -155,6 +181,7 @@ async def check(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeOut]:
             kind=d.kind,
             threshold=d.threshold,
             mechanic=d.mechanic,
+            icon=d.icon,
             progress=min(_value(d, progress), d.threshold),
             awarded_at=got.get(d.code),
         )

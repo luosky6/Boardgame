@@ -26,6 +26,7 @@
     "@babel/runtime": "^7.24.4",
     "@boardgame/api-client": "workspace:*",
     "@boardgame/design-tokens": "workspace:*",
+    "@boardgame/badge-art": "workspace:*",
     "@boardgame/store-map": "workspace:*",
     "@fontsource/noto-sans-sc": "^5.3.2",
     "@tarojs/components": "4.3.3",

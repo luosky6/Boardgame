@@ -5796,6 +5796,8 @@ export interface components {
              * @default
              */
             description: string;
+            /** Icon */
+            icon?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -5816,6 +5818,8 @@ export interface components {
             code: string;
             /** Description */
             description: string;
+            /** Icon */
+            icon?: string | null;
             /** Kind */
             kind: string;
             /** Mechanic */

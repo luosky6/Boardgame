@@ -1,4 +1,30 @@
-/* C-22 我的徽章（S18）：两列卡片；未获得的图标置灰，下方进度条 */
+/* C-22 我的徽章（S18）：总览卡（数值样式同 C-21 余额卡）+ 两列徽章卡；进度条尺寸同 C-03 评分分布条 */
+.c22__sum {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.c22__sum-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.c22__sum-value {
+  font-size: var(--font-size-amount);
+  font-weight: 700;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.c22__sum-total {
+  font-size: var(--font-size-md);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
 .c22__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -17,24 +43,18 @@
   text-align: center;
 }
 
-.c22__icon {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-neutral-light);
-  color: var(--color-text-placeholder);
-}
-
-.c22__icon--on {
-  background: var(--color-brand-light);
-  color: var(--color-brand);
+.c22__badge--on {
+  outline: 2px solid var(--color-brand-light);
 }
 
 .c22__name {
+  margin-top: var(--space-1);
   font-weight: 600;
+}
+
+.c22__cond {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }
 
 .c22__desc {
@@ -43,13 +63,22 @@
 
 .c22__bar {
   width: 100%;
-  height: 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-neutral-light);
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-border);
   overflow: hidden;
 }
 
 .c22__bar-fill {
-  height: 100%;
+  height: 12px;
   background: var(--color-brand);
+}
+
+.c22__num {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.c22 .note {
+  margin-top: var(--space-4);
 }

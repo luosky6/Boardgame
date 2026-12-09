@@ -4,6 +4,8 @@ import { Button, Checkbox, Dialog, Input, InputNumber, Radio, Select, Space, Swi
 import { api, unwrap, type Schemas } from '../../api'
 import { useTerms } from '../games/shared'
 import { useWrite } from '../common'
+import { artOf, BADGE_ART, badgeArtUri, DEFAULT_ART_BY_KIND, type BadgeArtName } from '@boardgame/badge-art'
+import './points.css'
 
 type Settings = Schemas['PointsSettings']
 type Reward = Schemas['RewardOut']
@@ -22,6 +24,16 @@ const EARN: { on: keyof Settings; num: keyof Settings; label: string; suffix: st
 const EXPIRY: Record<string, string> = { ROLLING: '获得后 N 个月过期', YEAR_END: '每年 12 月 31 日清零', NEVER: '永不过期' }
 export const BADGE_KIND: Record<string, string> = { TITLES_PLAYED: '玩过的作品数', VISITS: '到店天数', MECHANIC: '玩过某机制的作品数', RATINGS: '评分次数' }
 const KIND_UNIT: Record<string, string> = { TITLES_PLAYED: '款', VISITS: '天', MECHANIC: '款', RATINGS: '次' }
+
+/** 徽章圆章：素材来自 @boardgame/badge-art（与顾客端 C-22 同一套） */
+function Medal({ art, size = 36, off = false }: { art: BadgeArtName; size?: number; off?: boolean }) {
+  const uri = badgeArtUri(art)
+  return (
+    <span className={`medal${off ? ' medal--off' : ''}`} style={{ width: size, height: size }} title={BADGE_ART[art].label}>
+      <span className='medal__art' style={{ width: size * 0.56, height: size * 0.56, WebkitMaskImage: uri, maskImage: uri }} />
+    </span>
+  )
+}
 
 /** 积分与徽章（S18，MBR-11/12）：积分规则、兑换项、徽章定义。默认全部关闭；改规则不影响已发放的积分和已获得的徽章。 */
 export function PointsRules() {
@@ -238,7 +250,7 @@ function Badges() {
       <div>
         <Button
           variant='outline'
-          onClick={() => setForm({ index: -1, code: '', name: '', description: '', kind: 'TITLES_PLAYED', threshold: 10, mechanic: null, active: true })}
+          onClick={() => setForm({ index: -1, code: '', name: '', description: '', kind: 'TITLES_PLAYED', threshold: 10, mechanic: null, icon: null, active: true })}
         >
           新建徽章
         </Button>
@@ -249,6 +261,7 @@ function Badges() {
         data={badges}
         empty='还没有徽章'
         columns={[
+          { colKey: 'icon', title: '', width: 56, cell: ({ row }) => <Medal art={artOf(row.icon, row.kind)} off={!row.active} /> },
           { colKey: 'name', title: '名称', width: 120 },
           { colKey: 'description', title: '说明' },
           {
@@ -305,7 +318,7 @@ function Badges() {
               />
               {form.kind === 'MECHANIC' && (
                 <Select
-                  style={{ width: 160 }}
+                  style={{ width: 130 }}
                   placeholder='选择机制'
                   value={form.mechanic ?? undefined}
                   onChange={(v) => setForm({ ...form, mechanic: v as string })}
@@ -313,7 +326,8 @@ function Badges() {
                 />
               )}
               <InputNumber
-                style={{ width: 140 }}
+                theme='normal'
+                style={{ width: 110 }}
                 min={1}
                 max={10000}
                 suffix={KIND_UNIT[form.kind]}
@@ -321,6 +335,20 @@ function Badges() {
                 onChange={(v) => setForm({ ...form, threshold: Number(v) || 1 })}
               />
             </Space>
+            <Typography.Text theme='secondary'>图案（不选时按类型用默认图案：{BADGE_ART[DEFAULT_ART_BY_KIND[form.kind] ?? 'star'].label}）</Typography.Text>
+            <div className='art-picker'>
+              {(Object.keys(BADGE_ART) as BadgeArtName[]).map((name) => (
+                <span
+                  key={name}
+                  className={`art-picker__item${artOf(form.icon, form.kind) === name ? ' is-on' : ''}`}
+                  title={BADGE_ART[name].hint}
+                  onClick={() => setForm({ ...form, icon: name })}
+                >
+                  <Medal art={name} size={32} off={artOf(form.icon, form.kind) !== name} />
+                  {BADGE_ART[name].label}
+                </span>
+              ))}
+            </div>
             <Checkbox checked={form.active ?? false} onChange={(v) => setForm({ ...form, active: v })}>
               在用（停用后顾客看不到，也不再发放）
             </Checkbox>

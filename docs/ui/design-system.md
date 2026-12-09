@@ -18,6 +18,8 @@
 | 间距 / 圆角 | `space-1` ~ `space-6`、`radius-sm/md/lg/xl` |
 | 阴影 | `shadow-card`（卡片）、`shadow-float`（弹层）、`shadow-brand`（主色凸起按钮） |
 
+**徽章素材库（S18）**：`packages/badge-art`（`@boardgame/badge-art`），顾客端 C-22 和后台徽章设置共用。规格同线性图标（24×24、描边 1.8、圆角端点、无填充，只放形状）；外形统一是圆章：已获得为浅主色底 + 主色描边，未获得为浅灰底、图形置灰。新增素材只加不删、不改名（徽章定义里存的是素材名），并写清楚适合什么徽章；不自带颜色。
+
 **小程序通用件（S14a）**：样式类 `.card`、`.tag--brand/success/warning/danger`、`.seg`（分段切换）、`.sec`（分区标题）、`.note`（说明条）；图标用 `components/Icon`（SVG 遮罩 + `currentColor`，跟随文字颜色）；行内样式的尺寸用 `layout.px()` 换算。
 
 ## 2. 三端的风格差异

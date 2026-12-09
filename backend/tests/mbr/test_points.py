@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from app.core import clock
@@ -279,6 +280,19 @@ async def test_badges_kept():
         got = {b.code: b for b in await badges.check(s, alice.user_id)}
         n = await s.scalar(select(func.count()).where(UserBadge.user_id == alice.user_id))
     assert "FIRST_VISIT" not in got and n == 1
+
+
+async def test_badge_art():
+    """S18-AC-07：徽章可以选素材，顾客看到的徽章带素材名；预置徽章都配了素材；素材名格式不对时拒绝。"""
+    await setup_pricing()
+    assert all(d.icon for d in badges.DEFAULT_BADGES)
+    await _badges(CRITIC={"icon": "comment"})
+    alice = await customer("alice")
+    async with UnitOfWork() as s:
+        got = {b.code: b for b in await badges.check(s, alice.user_id)}
+    assert got["CRITIC"].icon == "comment" and got["FIRST_VISIT"].icon is None
+    with pytest.raises(ValidationError):
+        BadgeDef(code="X1", name="x", kind="VISITS", threshold=1, icon="Bad Name!")
 
 
 async def test_permissions():

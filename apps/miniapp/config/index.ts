@@ -5,8 +5,8 @@ import devConfig from './dev'
 import prodConfig from './prod'
 
 // Taro 配置说明：https://docs.taro.zone/docs/config
-/** 两端共用的门店地图（S14h），直接引用源码 */
-const SHARED = path.resolve(__dirname, '../../../packages/store-map')
+/** 两端共用的门店地图（S14h）、徽章素材库（S18），直接引用源码 */
+const SHARED = [path.resolve(__dirname, '../../../packages/store-map'), path.resolve(__dirname, '../../../packages/badge-art')]
 
 export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig: UserConfigExport<'webpack5'> = {
@@ -38,7 +38,7 @@ export default defineConfig<'webpack5'>(async (merge) => {
     cache: { enable: false },
     mini: {
       // 工作区里的源码包（TypeScript）也要编译
-      compile: { include: [SHARED] },
+      compile: { include: SHARED },
       postcss: {
         pxtransform: { enable: true, config: {} },
         cssModules: { enable: false, config: { namingPattern: 'module', generateScopedName: '[name]__[local]___[hash:base64:5]' } }
@@ -48,7 +48,7 @@ export default defineConfig<'webpack5'>(async (merge) => {
       }
     },
     h5: {
-      compile: { include: [SHARED] },
+      compile: { include: SHARED },
       // H5 由 Nginx 挂在 /m/ 下（见 infra/nginx），开发时也用同一路径
       publicPath: '/m/',
       staticDirectory: 'static',
