@@ -3,10 +3,10 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # 三套环境（ADR 0010）：make <命令> env=dev|test|prod，默认 dev。
-#   dev  读 .env，      项目名 boardgame，      本机开发和本机完整环境
+#   dev  读 .env，      项目名 boardgame，      本机开发，或服务器上的开发环境
 #   test 读 .env.test， 项目名 boardgame-test， 验收服务器（站点密码必填）
 #   prod 读 .env.prod， 项目名 boardgame-prod， 正式服务器（HTTPS）
-# 同一台服务器可以同时跑 test 和 prod：容器、数据卷、备份目录、端口都分开。
+# 同一台服务器可以同时跑三套（各一个部署目录）：容器、数据卷、备份目录、端口都分开。
 env ?= dev
 ifeq ($(filter $(env),dev test prod),)
 $(error env 只能是 dev、test、prod)

@@ -8,8 +8,8 @@
 
 | 环境 | 用法 | 配置文件 | 后端 `APP_ENV` | 平台能力 | 用途 | 访问控制 | 默认端口 | 分支 |
 |---|---|---|---|---|---|---|---|---|
-| dev | `make up`（默认） | `.env` | `dev` | 模拟 | 本机开发、本机完整环境 | 无 | 8080；数据库 5433 | — |
-| test（验收环境） | `make up env=test` | `.env.test` | `dev` | 全部模拟（mock） | 演示、验收、培训 | **必须**设置站点密码（第 3.3 节）：模拟登录可以直接选店长身份 | 8090（HTTP），可加 HTTPS | `dev`、`test` 自动部署 |
+| dev | `make up`（默认） | `.env` | `dev` | 全部模拟（mock） | 本机开发；服务器上的开发环境 | 本机无；服务器上**必须**设站点密码 | 8080；数据库 127.0.0.1:5433 | `dev` 自动部署 |
+| test（验收环境） | `make up env=test` | `.env.test` | `dev` | 全部模拟（mock） | 演示、验收、培训 | **必须**设置站点密码（第 3.3 节）：模拟登录可以直接选店长身份 | 8090（HTTP），可加 HTTPS | `test` 自动部署 |
 | prod（正式环境） | `make up env=prod` | `.env.prod` | 固定 `prod` | 登录、支付必须是正式实现，否则后端拒绝启动 | 营业 | 公网 HTTPS | 80 / 443 | `release` 自动部署 |
 
 三套环境用同一套镜像和基础 Compose 文件，各叠加自己的环境文件（ADR 0010）：
@@ -17,12 +17,12 @@
 | 文件 | 内容 |
 |---|---|
 | `infra/docker-compose.yml` | 公共部分：数据库、后端、Web、自动备份 |
-| `infra/docker-compose.dev.yml` | 数据库映射宿主机 `DB_PORT`（默认 5433）并建测试库；Web 端口 |
+| `infra/docker-compose.dev.yml` | 数据库映射宿主机 `127.0.0.1:DB_PORT`（默认 5433，外网连不到）并建测试库；Web 端口；重启策略 `RESTART_POLICY`（本机默认 `no`，服务器上设 `unless-stopped`） |
 | `infra/docker-compose.test.yml` | 站点密码必填；数据库不对外；自动重启；Web 只有 HTTP |
 | `infra/docker-compose.prod.yml` | `APP_ENV` 固定 `prod`；站点密码清空；数据库不对外；自动重启 |
 | `infra/docker-compose.tls.yml` | HTTPS（80 跳转 + 443、挂证书）：prod 总带上；test 有域名时在 `.env.test` 设 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml` |
 
-三套环境的 Compose 项目名分别是 `boardgame`、`boardgame-test`、`boardgame-prod`，容器、数据卷、网络互不影响；备份目录分别是 `backups/`、`backups/test/`、`backups/prod/`。**同一台服务器可以同时跑 test 和 prod**（端口不同）。
+三套环境的 Compose 项目名分别是 `boardgame`、`boardgame-test`、`boardgame-prod`，容器、数据卷、网络互不影响；备份目录分别是 `backups/`、`backups/test/`、`backups/prod/`。**同一台服务器可以同时跑三套**：每套一个部署目录，端口不同。服务器上跑 dev 时，`.env` 照 `.env.example` 写，另设 `SITE_PASSWORD`、`WEB_PORT`、`PUBLIC_BASE_URL` 和 `RESTART_POLICY=unless-stopped`。
 
 所有 `make` 命令都接受 `env=`，例如 `make backup env=prod`、`make logs env=test`；任意 Compose 子命令用 `make compose env=<环境> args="<子命令>"`。直接运行 `scripts/` 里的脚本时用 `BG_ENV=<环境>` 指定。
 
@@ -88,7 +88,7 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `SITE_USER` / `SITE_PASSWORD` | `boardgame` / **必须设置** | 留空 | 站点密码（第 3.3 节）。不能含冒号 |
 | `ADMIN_INITIAL_PASSWORD` | `123456` | `123456`（首次登录必须改） | 内置管理员 `admin` 的初始密码（第 5 节第 5 步）；忘记密码时重置回这个值 |
 | `TARO_APP_ADAPTER` | `mock` | — | 只影响 H5 构建；正式小程序在本机构建时设为 `weapp` |
-| `WEB_PORT` / `WEB_TLS_PORT` | `8090`；用 HTTPS 时 `80` / `443` | `80` / `443` | Web 对外端口；同一台服务器上 test 和 prod 不能用同一个端口 |
+| `WEB_PORT` / `WEB_TLS_PORT` | `8090`；用 HTTPS 时 `80` / `443` | `80` / `443` | Web 对外端口；同一台服务器上的几套环境不能用同一个端口 |
 | `COMPOSE_EXTRA_FILES` | 有域名时 `infra/docker-compose.tls.yml` | 不用写 | 额外叠加的 Compose 文件（空格分隔） |
 | `TLS_CERT_DIR` | 用 HTTPS 时设置 | 证书目录 | 内含 `fullchain.pem`、`privkey.pem`（第 4 节） |
 | `BACKUP_INTERVAL_HOURS` / `BACKUP_KEEP` / `BACKUP_HOST_DIR` | 默认 | 按需 | 自动备份间隔、保留份数、目录（默认 `backups/test/`、`backups/prod/`；相对路径以 `infra/` 为起点） |
@@ -243,7 +243,8 @@ git pull && make up env=<test|prod>
 
 | 分支 | 部署到 | 条件 |
 |---|---|---|
-| `dev`、`test` | test 环境 | CI 全部检查（后端、前端、完整环境冒烟）通过 |
+| `dev` | dev 环境 | CI 全部检查（后端、前端、完整环境冒烟）通过 |
+| `test` | test 环境 | 同上 |
 | `release` | prod 环境 | 同上；建议在 GitHub 上给 prod 环境加人工审批 |
 | `main` 及其他 | 不部署 | 只跑检查 |
 
@@ -251,9 +252,9 @@ git pull && make up env=<test|prod>
 
 一次性配置：
 
-1. 服务器上为每个环境准备一个部署目录（例如 `~/boardgame-test`、`~/boardgame-prod`），放好对应的环境文件（第 3 节）；部署用户在 `docker` 组里，装好 `make`、`rsync`。
+1. 服务器上为每个环境准备一个部署目录（例如 `~/boardgame`、`~/boardgame-test`、`~/boardgame-prod`），放好对应的环境文件（第 3 节）；部署用户在 `docker` 组里，装好 `make`、`rsync`。
 2. 生成一对部署专用的 SSH 密钥，公钥加到部署用户的 `~/.ssh/authorized_keys`。
-3. GitHub 仓库 **Settings → Environments** 新建 `test`、`prod`，分别填：
+3. GitHub 仓库 **Settings → Environments** 新建 `dev`、`test`、`prod`，分别填：
    - 变量 `DEPLOY_HOST`（服务器地址）、`DEPLOY_USER`（部署用户）、`DEPLOY_DIR`（部署目录的绝对路径）；
    - 密钥 `DEPLOY_SSH_KEY`（私钥全文）、`DEPLOY_KNOWN_HOSTS`（`ssh-keyscan <服务器地址>` 的输出）。
 4. 某个环境没填 `DEPLOY_HOST` 时，该环境的部署任务跳过，不算失败。prod 在正式适配器完成前起不来（第 7.4 节），在那之前不要给 prod 填部署目标。
@@ -304,17 +305,11 @@ make compose env=<环境> args="down -v"
 
 ## 9. 从旧的单环境部署迁移
 
-2026-12-09 之前的部署只有一个 `.env`，用 `COMPOSE_FILES` 叠加 `docker-compose.server.yml` 或 `docker-compose.http.yml`（这两个文件已删除）。把它迁成 test 环境、沿用原来的数据和备份：
+2026-12-09 之前的部署只有一个 `.env`，用 `COMPOSE_FILES` 叠加 `docker-compose.server.yml` 或 `docker-compose.http.yml`（这两个文件已删除）。原来那套改作 **dev 环境**，数据和备份原样沿用（项目名本来就是 `boardgame`，备份目录本来就是 `backups/`）：
 
 1. 先备份：旧版本代码下执行 `make backup`。
-2. 停旧环境：`docker compose -p boardgame -f infra/docker-compose.yml --env-file .env down`（不要加 `-v`）。
-3. `mv .env .env.test`，在 `.env.test` 里删掉 `COMPOSE_FILES`、把 `APP_ENV` 保持 `dev`，再加两行：
+2. 停旧环境：旧版本代码下执行 `make down`（不要删数据卷）。
+3. 在 `.env` 里删掉 `COMPOSE_FILES`，加一行 `RESTART_POLICY=unless-stopped`；原来用 `docker-compose.server.yml`（HTTPS）的再加 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml`。
+4. 更新代码后 `make up`，在 M-13 确认数据和备份都在。
 
-   ```bash
-   COMPOSE_PROJECT_NAME=boardgame
-   BACKUP_HOST_DIR=../backups
-   ```
-
-   原来用 `docker-compose.server.yml`（HTTPS）的再加 `COMPOSE_EXTRA_FILES=infra/docker-compose.tls.yml`。
-4. 更新代码后 `make up env=test`，在 M-13 确认数据和备份都在。
-
+test、prod 另建部署目录，按第 3、5 节新部署。
