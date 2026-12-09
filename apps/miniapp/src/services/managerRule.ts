@@ -1,0 +1,21 @@
+/** 店长模式（S20）的纯函数：营业日折算、桌况格子的样式与文字，便于测试。 */
+
+/** 服务端时间 → 上海时区的日期（YYYY-MM-DD）；上海无夏令时，固定 +8 小时 */
+export function shanghaiDay(serverTime: string): string {
+  return new Date(Date.parse(serverTime) + 8 * 3600_000).toISOString().slice(0, 10)
+}
+
+export type TableState = 'FREE' | 'BUSY' | 'CHECKOUT' | 'MAINTENANCE'
+
+/** 桌况格子：样式（与桌位状态色一致）与下方的小字 */
+export function tableCell(state: string, players: number): { tone: string; note: string } {
+  if (state === 'BUSY') return { tone: 'busy', note: `${players} 人` }
+  if (state === 'CHECKOUT') return { tone: 'checkout', note: '待结账' }
+  if (state === 'MAINTENANCE') return { tone: 'off', note: '停用' }
+  return { tone: 'free', note: '空闲' }
+}
+
+/** 服务端时间 → 上海时区的时分（HH:MM） */
+export function shanghaiTime(serverTime: string): string {
+  return new Date(Date.parse(serverTime) + 8 * 3600_000).toISOString().slice(11, 16)
+}

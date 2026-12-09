@@ -7,7 +7,7 @@ import type { IconName } from '@/components/Icon/paths'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
-import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
+import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
 import { CHECKLIST_KIND, ops } from '@/services/ops'
 import { rentals } from '@/services/rentals'
@@ -141,10 +141,10 @@ export default function S09More() {
           </View>
         </View>
         {isManager(session?.staff) && (
-          <View className='s09__row' onClick={() => openAdmin()}>
-            <Icon name='home' size={36} />
+          <View className='s09__row' onClick={() => switchMode('manager')}>
+            <Icon name='chart' size={36} />
             <View className='s09__row-body'>
-              <Text>打开店长后台</Text>
+              <Text>切换到店长模式</Text>
             </View>
           </View>
         )}

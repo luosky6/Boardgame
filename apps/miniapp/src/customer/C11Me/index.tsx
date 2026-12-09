@@ -10,7 +10,7 @@ import { useSession } from '@/hooks/useSession'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
+import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
 import { dat } from '@/services/dat'
@@ -240,9 +240,9 @@ export default function C11Me() {
           </View>
         )}
         {isManager(session.staff) && (
-          <View className='c11__item' onClick={() => openAdmin()}>
-            <Icon name='monitor' size={36} />
-            <Text className='c11__item-text'>打开店长后台</Text>
+          <View className='c11__item' onClick={() => switchMode('manager')}>
+            <Icon name='chart' size={36} />
+            <Text className='c11__item-text'>切换到店长模式</Text>
             <Icon name='chev' size={28} />
           </View>
         )}

@@ -13,7 +13,7 @@ import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
 import { FLOOR_STATUS, gam, type Floor, type FloorTable } from '@/services/games'
-import { homeOf, isManager, openAdmin, setMode } from '@/services/mode'
+import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { ses, type MySeat } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import './index.scss'
@@ -193,8 +193,8 @@ export default function C01Home() {
         </View>
       )}
       {isManager(session?.staff) && (
-        <View className='home__staff muted' onClick={() => openAdmin()}>
-          <Text>打开店长后台 ›</Text>
+        <View className='home__staff muted' onClick={() => switchMode('manager')}>
+          <Text>切换到店长模式 ›</Text>
         </View>
       )}
 

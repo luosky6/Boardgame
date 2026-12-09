@@ -43,7 +43,7 @@ export default function C03Game() {
       let id = params.id
       if (params.tag) {
         const s = await loadSession().catch(() => null)
-        if (s?.staff && modeFor(true) === 'staff') {
+        if (s?.staff && modeFor(s.staff) !== 'customer') {
           nav.redirect(`${ROUTES.staff.S06Copy}?tag=${encodeURIComponent(params.tag)}`)
           return
         }

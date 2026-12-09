@@ -29,7 +29,7 @@ export default function C15Login() {
       const out = await login()
       if (params.next) nav.reLaunch(decodeURIComponent(params.next))
       else if (!out.user.nickname) setSession({ user: out.user, staff: out.staff ?? null })
-      else nav.reLaunch(homeOf(modeFor(!!out.staff)))
+      else nav.reLaunch(homeOf(modeFor(out.staff)))
     } catch (e) {
       // 取消选择身份也会走到这里
       if (e instanceof Error && /cancel/i.test(e.message)) return
@@ -134,7 +134,7 @@ export default function C15Login() {
         </Button>
       </View>
       <View className='actions'>
-        <Button onClick={() => nav.reLaunch(homeOf(modeFor(!!session.staff)))}>完成</Button>
+        <Button onClick={() => nav.reLaunch(homeOf(modeFor(session.staff)))}>完成</Button>
         <Button size='mini' onClick={() => nav.backOr(ROUTES.customer.C11Me)}>
           返回
         </Button>

@@ -1,5 +1,5 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
-import { useDidShow } from '@tarojs/taro'
+import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
@@ -36,7 +36,9 @@ const VIEW_TEXT: Record<View_, string> = { open: '待领取', mine: '我的', al
 export default function S08Messages() {
   usePageView('S-08')
   const { can } = useSession({ staff: true })
-  const [tab, setTab] = useState<Tab>('tickets')
+  // 店长模式 M-01 的异常卡片带 ?tab=exceptions 直接打开异常页（S20）
+  const { params } = useRouter()
+  const [tab, setTab] = useState<Tab>(params.tab === 'exceptions' ? 'exceptions' : 'tickets')
   const [view, setView] = useState<View_>('open')
   const [excView, setExcView] = useState<ExcView>('open')
   const [tickets, setTickets] = useState<Ticket[]>([])

@@ -1,0 +1,103 @@
+/* M-02 桌游（S20，定稿方案 A2）：搜索列表 + 底部弹层新增作品 */
+.m02 .fab {
+  bottom: 200px;
+}
+
+.m02-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.m02-link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.m02-link__input {
+  flex: 1;
+  height: 80px;
+  border: 1PX solid var(--color-brand);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-md);
+}
+
+.m02-hint {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.m02-draft {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.m02-draft__cover {
+  width: 144px;
+  height: 144px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-light);
+}
+
+.m02-draft__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.m02-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.m02-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m02-field__k {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.m02-field__v {
+  height: 80px;
+  border: 1PX solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-md);
+}
+
+.m02-summary {
+  width: 100%;
+  max-height: 240px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.m02-link taro-button-core {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+.m02-link__input {
+  min-width: 0;
+}
+
+.m02-link__input,
+.m02-field__v {
+  display: flex;
+  align-items: center;
+}

@@ -1,0 +1,122 @@
+/* M-01 今日总览（S20，定稿方案 A1）：主色大卡、待处理卡、桌况四列格子 */
+.m01__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--space-3);
+}
+
+.m01__store {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.m01-hero {
+  background: var(--color-brand);
+  color: #fff;
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.m01-hero__top {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  opacity: 0.85;
+}
+
+.m01-hero__amount {
+  font-size: 64px;
+  font-weight: 700;
+}
+
+.m01-hero__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.m01-hero__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.9;
+}
+
+.m01-hero__v {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.m01__card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.m01__link {
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+}
+
+.m01-case {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.m01-case__text {
+  flex: 1;
+  font-size: var(--font-size-md);
+}
+
+.m01-tables {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.m01-table {
+  border-radius: var(--radius-md);
+  padding: var(--space-2) 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.m01-table__code {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.m01-table__note {
+  font-size: var(--font-size-xs);
+}
+
+.m01-table--busy {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.m01-table--free {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.m01-table--checkout {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.m01-table--off {
+  background: var(--color-neutral-light);
+  color: var(--color-text-secondary);
+}

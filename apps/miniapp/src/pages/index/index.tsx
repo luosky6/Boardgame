@@ -19,7 +19,7 @@ export default function Entry() {
     rememberChannel(ch)
     rememberReferrer(ref)
     loadSession(true)
-      .then((s) => nav.reLaunch(s ? homeOf(modeFor(!!s.staff)) : ROUTES.customer.C15Login))
+      .then((s) => nav.reLaunch(s ? homeOf(modeFor(s.staff)) : ROUTES.customer.C15Login))
       .catch((e) => setError(errorText(e)))
   }, [ch, ref])
   return (

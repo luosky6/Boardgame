@@ -69,6 +69,13 @@ export const ROUTES = {
     AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
     /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */
     IdentityResult: '/staff/IdentityResult/index'
+  },
+  /** 店长模式（S20，只给店长）：M-01 今日总览 · M-02 桌游 · M-03 会员 · M-04 全部功能 */
+  manager: {
+    M01Overview: '/manager/M01Overview/index',
+    M02Games: '/manager/M02Games/index',
+    M03Members: '/manager/M03Members/index',
+    M04More: '/manager/M04More/index'
   }
 } as const
 
@@ -93,4 +100,12 @@ export const STAFF_TABS: TabItem[] = [
   { text: '桌游', icon: 'box', url: ROUTES.staff.S05Games },
   { text: '收款核销', icon: 'coin', url: ROUTES.staff.S07Checkout },
   { text: '更多', icon: 'more', url: ROUTES.staff.S09More }
+]
+
+/** 店长模式底部标签栏（S20）：总览 · 桌游 · [扫码] · 会员 · 更多 */
+export const MANAGER_TABS: TabItem[] = [
+  { text: '总览', icon: 'chart', url: ROUTES.manager.M01Overview },
+  { text: '桌游', icon: 'box', url: ROUTES.manager.M02Games },
+  { text: '会员', icon: 'people', url: ROUTES.manager.M03Members },
+  { text: '更多', icon: 'more', url: ROUTES.manager.M04More }
 ]

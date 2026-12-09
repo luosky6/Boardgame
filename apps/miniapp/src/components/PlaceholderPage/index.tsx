@@ -19,7 +19,7 @@ interface Props {
 /** 占位页：页面编号、标题、模式切换。各切片再替换成真实内容。需要登录；店员页需要店员身份。 */
 export default function PlaceholderPage({ mode, pageId, title, url, children }: Props) {
   const { session } = useSession({ staff: mode === 'staff' })
-  const other: Mode = mode === 'staff' ? 'customer' : 'staff'
+  const other: Mode = mode === 'customer' ? 'staff' : 'customer'
   const switchMode = () => {
     setMode(other)
     nav.reLaunch(homeOf(other))

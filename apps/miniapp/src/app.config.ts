@@ -59,6 +59,11 @@ export default defineAppConfig({
         'AdminLoginConfirm/index',
         'IdentityResult/index'
       ]
+    },
+    {
+      root: 'manager',
+      name: 'manager',
+      pages: ['M01Overview/index', 'M02Games/index', 'M03Members/index', 'M04More/index']
     }
   ],
   window: {

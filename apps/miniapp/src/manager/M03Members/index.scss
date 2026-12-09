@@ -1,0 +1,44 @@
+/* M-03 会员查询（S20） */
+.m03-search {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.m03-search__input {
+  flex: 1;
+  height: 80px;
+  border: 1PX solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  background: var(--color-bg-card);
+  font-size: var(--font-size-md);
+}
+
+.m03-hint {
+  font-size: var(--font-size-sm);
+}
+
+.m03-more {
+  display: block;
+  text-align: center;
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-3);
+}
+
+.m03-search taro-button-core {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+.m03-search__input {
+  min-width: 0;
+}
+
+.m03-search__input {
+  display: flex;
+  align-items: center;
+}
