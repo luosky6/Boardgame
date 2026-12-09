@@ -18502,6 +18502,121 @@
         "title": "TitleDetail",
         "type": "object"
       },
+      "TitleDraft": {
+        "description": "从集石链接生成的作品草稿（GAM-17）：只用于填表，不落库。",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "rules_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Summary"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "term_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Term Ids",
+            "type": "array"
+          },
+          "unmatched_modes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched Modes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_url",
+          "name",
+          "aliases",
+          "min_players",
+          "max_players",
+          "duration_min",
+          "difficulty",
+          "cover_url",
+          "rules_summary",
+          "publisher",
+          "term_ids",
+          "unmatched_modes"
+        ],
+        "title": "TitleDraft",
+        "type": "object"
+      },
+      "TitleDraftIn": {
+        "properties": {
+          "link": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link"
+        ],
+        "title": "TitleDraftIn",
+        "type": "object"
+      },
       "TitleIn": {
         "properties": {
           "aliases": {
@@ -25184,6 +25299,48 @@
           }
         },
         "summary": "Create Title",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/titles/draft-from-gstone": {
+      "post": {
+        "description": "粘贴集石作品链接，读出作品信息填表（GAM-17）；只读不写，店长确认后再按新增作品保存。",
+        "operationId": "title_draft_from_gstone_api_v1_gam_titles_draft_from_gstone_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Title Draft From Gstone",
         "tags": [
           "gam"
         ]

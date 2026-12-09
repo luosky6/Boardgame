@@ -1453,6 +1453,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/titles/draft-from-gstone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Title Draft From Gstone
+         * @description 粘贴集石作品链接，读出作品信息填表（GAM-17）；只读不写，店长确认后再按新增作品保存。
+         */
+        post: operations["title_draft_from_gstone_api_v1_gam_titles_draft_from_gstone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/titles/{title_id}": {
         parameters: {
             query?: never;
@@ -12824,6 +12844,41 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * TitleDraft
+         * @description 从集石链接生成的作品草稿（GAM-17）：只用于填表，不落库。
+         */
+        TitleDraft: {
+            /** Aliases */
+            aliases: string[];
+            /** Cover Url */
+            cover_url: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher: string | null;
+            /** Rules Summary */
+            rules_summary: string | null;
+            /** Source Url */
+            source_url: string;
+            /** Term Ids */
+            term_ids: string[];
+            /** Unmatched Modes */
+            unmatched_modes: string[];
+        };
+        /** TitleDraftIn */
+        TitleDraftIn: {
+            /** Link */
+            link: string;
+        };
         /** TitleIn */
         TitleIn: {
             /** Aliases */
@@ -16359,6 +16414,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    title_draft_from_gstone_api_v1_gam_titles_draft_from_gstone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleDraft"];
                 };
             };
             /** @description Validation Error */

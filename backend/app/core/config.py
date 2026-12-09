@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     group_bot_webhook: str = ""
     # 天气适配器（S13d）：none 不抓取（默认）；mock 生成固定假数据，只用于开发演示
     weather_provider: str = "none"
+    # 集石作品页读取（GAM-17，S19）：gstone 真实请求（默认）；mock 返回固定示例，只用于开发和测试
+    game_lookup_provider: str = "gstone"
     # 内置管理员 admin 的初始密码（S11 spec §9.1）：首次登录必须修改；忘记密码时重置回这个值
     admin_initial_password: str = "123456"  # noqa: S105
     # 备份目录（S9c）：后端只读挂载，用于 M-13 备份列表和过期检查；空表示没有配置

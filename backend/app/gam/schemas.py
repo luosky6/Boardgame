@@ -105,6 +105,27 @@ class TitleIn(_TitleFields):
     code: CodeText | None = None  # 不填由系统分配
 
 
+class TitleDraft(BaseModel):
+    """从集石链接生成的作品草稿（GAM-17）：只用于填表，不落库。"""
+
+    source_url: str
+    name: str
+    aliases: list[str]
+    min_players: int
+    max_players: int
+    duration_min: int
+    difficulty: int
+    cover_url: str | None
+    rules_summary: str | None
+    publisher: str | None  # 只供参考：出版社记在版本上，不在作品上
+    term_ids: list[uuid.UUID]  # 对上的机制和推荐标签（只含在用的词）
+    unmatched_modes: list[str]  # 集石上有、本店词表里对不上的模式
+
+
+class TitleDraftIn(BaseModel):
+    link: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
 class TitleUpdate(_TitleFields):
     version: int
 

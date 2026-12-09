@@ -76,12 +76,14 @@ from app.gam.schemas import (
     TermUpdate,
     TitleBrief,
     TitleDetail,
+    TitleDraft,
+    TitleDraftIn,
     TitleIn,
     TitleKind,
     TitleUpdate,
     WishOut,
 )
-from app.gam.service import inspections, matches, ratings, rentals, showcase, wishlist
+from app.gam.service import inspections, lookup, matches, ratings, rentals, showcase, wishlist
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -418,6 +420,12 @@ async def update_term(
         {"id": str(term_id), **body.model_dump()},
         lambda: service.update_term(session, term_id, body, actor=principal),
     )
+
+
+@router.post("/titles/draft-from-gstone")
+async def title_draft_from_gstone(body: TitleDraftIn, session: DbSession, _: Catalog) -> TitleDraft:
+    """粘贴集石作品链接，读出作品信息填表（GAM-17）；只读不写，店长确认后再按新增作品保存。"""
+    return await lookup.draft_from_gstone(session, body.link)
 
 
 @router.post("/titles", status_code=201, response_model=TitleDetail)

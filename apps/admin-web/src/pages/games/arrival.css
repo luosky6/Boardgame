@@ -142,3 +142,23 @@
 .m05-dialog .t-dialog__footer .t-button--variant-outline {
   border-color: #e3e7ee;
 }
+
+/* 从集石填写（GAM-17）：链接输入占满，按钮靠右；封面预览小图 */
+.gstone-lookup {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.gstone-lookup .t-input__wrap {
+  flex: 1;
+}
+.gstone-lookup__note {
+  font-size: 12px;
+}
+.gstone-lookup__cover {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--td-border-level-1-color);
+}

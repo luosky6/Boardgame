@@ -14,10 +14,11 @@ import {
   Table,
   Tag,
   Textarea,
+  MessagePlugin,
   Typography
 } from 'tdesign-react'
 import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../components/Detail'
-import { api, unwrap, type Schemas } from '../../api'
+import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import './arrival.css'
 import { players, RELATION, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
@@ -205,6 +206,35 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
     const other = f.term_ids.filter((id) => terms.find((t) => t.id === id)?.kind !== kind)
     set({ term_ids: [...other, ...ids] })
   }
+  // 从集石链接填表（GAM-17）：只覆盖集石有的字段，店长确认后照常保存
+  const [link, setLink] = useState('')
+  const [draft, setDraft] = useState<Schemas['TitleDraft']>()
+  const [looking, setLooking] = useState(false)
+  const lookup = async () => {
+    setLooking(true)
+    try {
+      const d = await unwrap(api.POST('/api/v1/gam/titles/draft-from-gstone', { body: { link } }))
+      setDraft(d)
+      setF({
+        ...f,
+        name: d.name,
+        aliases: d.aliases.join('，'),
+        min_players: d.min_players,
+        max_players: d.max_players,
+        duration_min: d.duration_min,
+        difficulty: d.difficulty,
+        cover_url: d.cover_url ?? f.cover_url,
+        rules_summary: d.rules_summary ?? f.rules_summary,
+        // 机制和推荐标签换成集石对上的；其他类别的词保留
+        term_ids: [...f.term_ids.filter((id) => !['MECHANIC', 'STAFF_TAG'].includes(terms.find((t) => t.id === id)?.kind ?? '')), ...d.term_ids]
+      })
+      MessagePlugin.success('已按集石填好，请核对后保存')
+    } catch (e) {
+      MessagePlugin.error(errorText(e))
+    } finally {
+      setLooking(false)
+    }
+  }
   const chosen = (kind: Schemas['TermOut']['kind']) => f.term_ids.filter((id) => terms.find((t) => t.id === id)?.kind === kind)
 
   return (
@@ -249,6 +279,24 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
             )}
           </Space>
         )}
+        {!f.id && (
+          <div className='gstone-lookup'>
+            <Input label='集石链接：' placeholder='粘贴集石作品页链接，如 gstonegames.com/game/info-12345.html' value={link} onChange={(v) => setLink(String(v))} onEnter={() => link.trim() && lookup()} />
+            <Button variant='outline' loading={looking} disabled={!link.trim()} onClick={lookup}>
+              从集石填写
+            </Button>
+          </div>
+        )}
+        {draft && (
+          <Typography.Text theme='secondary' className='gstone-lookup__note'>
+            来源：
+            <a href={draft.source_url} target='_blank' rel='noreferrer'>
+              集石作品页
+            </a>
+            {draft.publisher && ` · 出版社 ${draft.publisher}（记在版本上）`}
+            {draft.unmatched_modes.length > 0 && ` · 词表里没有的模式：${draft.unmatched_modes.join('、')}`}
+          </Typography.Text>
+        )}
         {!f.id && <Input label='编号：' placeholder='留空自动分配' value={f.code} onChange={(v) => set({ code: String(v) })} />}
         <Input label='名称：' maxlength={64} value={f.name} onChange={(v) => set({ name: String(v) })} />
         <Input label='别名：' placeholder='多个用逗号分隔，用于搜索' value={f.aliases} onChange={(v) => set({ aliases: String(v) })} />
@@ -263,6 +311,7 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         <Select label='机制：' multiple filterable value={chosen('MECHANIC')} options={termOptions('MECHANIC')} onChange={(v) => pick('MECHANIC', v as string[])} />
         <Select label='推荐标签：' multiple filterable value={chosen('STAFF_TAG')} options={termOptions('STAFF_TAG')} onChange={(v) => pick('STAFF_TAG', v as string[])} />
         <Input label='封面图链接：' value={f.cover_url} onChange={(v) => set({ cover_url: String(v) })} />
+        {f.cover_url.trim() && <img className='gstone-lookup__cover' src={f.cover_url.trim()} alt='封面预览' />}
         <Typography.Text>规则简介</Typography.Text>
         <Textarea maxlength={2000} autosize={{ minRows: 3 }} value={f.rules_summary} onChange={(v) => set({ rules_summary: String(v) })} />
         <Typography.Text>教学链接（每行一个：标题 | 链接）</Typography.Text>
