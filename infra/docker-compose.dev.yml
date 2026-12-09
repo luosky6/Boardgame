@@ -1,5 +1,5 @@
 # dev 环境：叠加在 docker-compose.yml 上，make 默认就是 env=dev，读 .env。见 ADR 0010。
-# 本机开发用它；服务器上的开发环境（dev 分支自动部署）也用它，.env 里另设站点密码、端口和 RESTART_POLICY。
+# 本机开发用它；服务器上手工部署的开发环境也用它，.env 里另设站点密码、端口和 RESTART_POLICY。
 #   - 数据库映射到宿主机 127.0.0.1:DB_PORT（默认 5433，只本机可连），make dev 的热更新后端和 pytest 直连它
 #   - 数据库首次初始化时额外建测试库 boardgame_test
 #   - Web 入口 http://localhost:${WEB_PORT}（默认 8080）

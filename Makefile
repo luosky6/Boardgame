@@ -3,7 +3,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # 三套环境（ADR 0010）：make <命令> env=dev|test|prod，默认 dev。
-#   dev  读 .env，      项目名 boardgame，      本机开发，或服务器上的开发环境
+#   dev  读 .env，      项目名 boardgame，      本机开发（也可以 make dev-remote 只跑前端、接口接 test）
 #   test 读 .env.test， 项目名 boardgame-test， 验收服务器（站点密码必填）
 #   prod 读 .env.prod， 项目名 boardgame-prod， 正式服务器（HTTPS）
 # 同一台服务器可以同时跑三套（各一个部署目录）：容器、数据卷、备份目录、端口都分开。
@@ -30,7 +30,7 @@ BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend lint-docs verify weapp backup restore-drill reset smoke compose env-check
+        lint-frontend lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote
 
 help: ## 列出全部命令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -61,6 +61,10 @@ dev-db: ## 只启动数据库容器（本机开发用）
 dev: dev-db ## 本机开发模式：数据库在容器里，后端和前端热更新
 	$(MAKE) migrate
 	$(MAKE) -j3 dev-backend dev-miniapp dev-admin
+
+dev-remote: ## 本机只跑两个前端，接口接到 test 环境（.env 里设 DEV_API_TARGET、DEV_API_SITE_PASSWORD）
+	@test -n "$(DEV_API_TARGET)" || (echo "先在 .env 里设 DEV_API_TARGET（test 环境地址）和 DEV_API_SITE_PASSWORD（test 的站点密码）" && exit 1)
+	$(MAKE) -j2 dev-miniapp dev-admin
 
 dev-backend:
 	$(BACKEND) uvicorn app.main:app --reload --port 8000 --no-access-log --timeout-graceful-shutdown 3

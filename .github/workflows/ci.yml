@@ -1,10 +1,10 @@
 # S1-AC-14：每次推送和 PR 自动检查。各 job 对应的验收用例见 docs/slices/S1/plan.md §7。
 name: CI
 
-# 分支与环境（ADR 0010）：检查通过后，dev 分支部署到 dev 环境，test 分支部署到 test 环境，release 分支部署到 prod 环境。
+# 分支与环境（ADR 0010）：检查通过后，dev 分支部署到 test 环境，release 分支部署到 prod 环境；main 只跑检查。
 on:
   push:
-    branches: [main, dev, test, release]
+    branches: [main, dev, release]
   pull_request:
 
 concurrency:
@@ -144,21 +144,21 @@ jobs:
         run: make compose args="down -v"
 
   # 自动部署（ADR 0010）：全部检查通过后，把这次提交的代码同步到服务器并 make up env=<环境>。
-  # 在 GitHub 仓库 Settings → Environments 建 dev、test、prod 三个环境（prod 建议加审批），各自配置：
+  # 在 GitHub 仓库 Settings → Environments 建 test、prod 两个环境（prod 建议加审批），各自配置：
   #   变量 DEPLOY_HOST、DEPLOY_USER、DEPLOY_DIR（服务器上的部署目录，里面放好 .env.<环境>）
   #   密钥 DEPLOY_SSH_KEY（部署用私钥）、DEPLOY_KNOWN_HOSTS（ssh-keyscan <主机> 的输出）
   # 没配 DEPLOY_HOST 时跳过部署。
   deploy:
-    name: 部署到 ${{ github.ref_name == 'release' && 'prod' || github.ref_name }}
+    name: 部署到 ${{ github.ref_name == 'release' && 'prod' || 'test' }}
     runs-on: ubuntu-latest
     needs: [backend, frontend, e2e]
-    if: github.event_name == 'push' && contains(fromJSON('["dev","test","release"]'), github.ref_name)
-    environment: ${{ github.ref_name == 'release' && 'prod' || github.ref_name }}
+    if: github.event_name == 'push' && contains(fromJSON('["dev","release"]'), github.ref_name)
+    environment: ${{ github.ref_name == 'release' && 'prod' || 'test' }}
     concurrency:
-      group: deploy-${{ github.ref_name == 'release' && 'prod' || github.ref_name }}
+      group: deploy-${{ github.ref_name == 'release' && 'prod' || 'test' }}
       cancel-in-progress: false
     env:
-      TARGET_ENV: ${{ github.ref_name == 'release' && 'prod' || github.ref_name }}
+      TARGET_ENV: ${{ github.ref_name == 'release' && 'prod' || 'test' }}
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER }}
       DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}

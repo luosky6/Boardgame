@@ -8,8 +8,8 @@
 
 | 环境 | 用法 | 配置文件 | 后端 `APP_ENV` | 平台能力 | 用途 | 访问控制 | 默认端口 | 分支 |
 |---|---|---|---|---|---|---|---|---|
-| dev | `make up`（默认） | `.env` | `dev` | 全部模拟（mock） | 本机开发；服务器上的开发环境 | 本机无；服务器上**必须**设站点密码 | 8080；数据库 127.0.0.1:5433 | `dev` 自动部署 |
-| test（验收环境） | `make up env=test` | `.env.test` | `dev` | 全部模拟（mock） | 演示、验收、培训 | **必须**设置站点密码（第 3.3 节）：模拟登录可以直接选店长身份 | 8090（HTTP），可加 HTTPS | `test` 自动部署 |
+| dev | `make up`（默认） | `.env` | `dev` | 全部模拟（mock） | 本机开发；服务器上的开发环境 | 本机无；服务器上**必须**设站点密码 | 8080；数据库 127.0.0.1:5433 | 不自动部署（手工 `make up`） |
+| test（验收环境） | `make up env=test` | `.env.test` | `dev` | 全部模拟（mock） | 演示、验收、培训 | **必须**设置站点密码（第 3.3 节）：模拟登录可以直接选店长身份 | 8090（HTTP），可加 HTTPS | `dev` 分支自动部署 |
 | prod（正式环境） | `make up env=prod` | `.env.prod` | 固定 `prod` | 登录、支付必须是正式实现，否则后端拒绝启动 | 营业 | 公网 HTTPS | 80 / 443 | `release` 自动部署 |
 
 三套环境用同一套镜像和基础 Compose 文件，各叠加自己的环境文件（ADR 0010）：
@@ -243,8 +243,7 @@ git pull && make up env=<test|prod>
 
 | 分支 | 部署到 | 条件 |
 |---|---|---|
-| `dev` | dev 环境 | CI 全部检查（后端、前端、完整环境冒烟）通过 |
-| `test` | test 环境 | 同上 |
+| `dev` | test 环境 | CI 全部检查（后端、前端、完整环境冒烟）通过 |
 | `release` | prod 环境 | 同上；建议在 GitHub 上给 prod 环境加人工审批 |
 | `main` 及其他 | 不部署 | 只跑检查 |
 
@@ -252,12 +251,21 @@ git pull && make up env=<test|prod>
 
 一次性配置：
 
-1. 服务器上为每个环境准备一个部署目录（例如 `~/boardgame`、`~/boardgame-test`、`~/boardgame-prod`），放好对应的环境文件（第 3 节）；部署用户在 `docker` 组里，装好 `make`、`rsync`。
+1. 服务器上为每个环境准备一个部署目录（例如 `~/boardgame-test`、`~/boardgame-prod`），放好对应的环境文件（第 3 节）；部署用户在 `docker` 组里，装好 `make`、`rsync`。
 2. 生成一对部署专用的 SSH 密钥，公钥加到部署用户的 `~/.ssh/authorized_keys`。
-3. GitHub 仓库 **Settings → Environments** 新建 `dev`、`test`、`prod`，分别填：
+3. GitHub 仓库 **Settings → Environments** 新建 `test`、`prod`，分别填：
    - 变量 `DEPLOY_HOST`（服务器地址）、`DEPLOY_USER`（部署用户）、`DEPLOY_DIR`（部署目录的绝对路径）；
    - 密钥 `DEPLOY_SSH_KEY`（私钥全文）、`DEPLOY_KNOWN_HOSTS`（`ssh-keyscan <服务器地址>` 的输出）。
 4. 某个环境没填 `DEPLOY_HOST` 时，该环境的部署任务跳过，不算失败。prod 在正式适配器完成前起不来（第 7.4 节），在那之前不要给 prod 填部署目标。
+
+### 6.2 本机开发接 test 环境
+
+不想在本机跑后端和数据库时，可以只跑两个前端，接口转发到 test 环境：
+
+1. `.env` 里设 `DEV_API_TARGET=http://<test 服务器>:<端口>`、`DEV_API_SITE_PASSWORD=<test 的站点密码>`（用户名不是 `boardgame` 时再设 `DEV_API_SITE_USER`）。
+2. `make dev-remote`，打开 `http://localhost:10086/m/`、`http://localhost:5173/admin/`。
+
+开发服务器转发 `/api` 时自动带上站点 Cookie，浏览器里不用再输站点密码。数据是 test 环境的：改动会影响别人的验收数据，前端改动要配合还没部署的后端改动时，仍用 `make dev` 在本机跑。
 
 ## 7. 正式环境前置条件
 

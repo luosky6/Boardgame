@@ -6,7 +6,8 @@
 
 - Docker Compose 分成 dev / test / prod 三套（ADR 0010）：基础文件 + 每个环境一个叠加文件，HTTPS 单独一个叠加文件。`make <命令> env=dev|test|prod`，默认 dev；各环境读 `.env` / `.env.test` / `.env.prod`，样例在 `infra/env/`。三套环境的项目名、数据卷、备份目录、端口互相独立，一台服务器可以同时跑三套。
 - test 环境站点密码必填；prod 环境后端固定 `APP_ENV=prod`、必须 HTTPS。
-- 分支自动部署：CI 通过后 `dev` 分支部署到 dev、`test` 分支部署到 test、`release` 分支部署到 prod（GitHub Environments 里配置目标，没配置时跳过）。dev 环境也能跑在服务器上（数据库只绑本机、重启策略可配）。
+- 分支自动部署：CI 通过后 `dev` 分支部署到 test 环境、`release` 分支部署到 prod 环境（GitHub Environments 里配置目标，没配置时跳过）；没有专用的 test 分支。dev 环境也能跑在服务器上（数据库只绑本机、重启策略可配，手工部署）。
+- 本机开发可以只跑前端、接口接到 test 环境：`.env` 设 `DEV_API_TARGET`、`DEV_API_SITE_PASSWORD` 后 `make dev-remote`。
 - 删除 `docker-compose.server.yml`、`docker-compose.http.yml` 和 `COMPOSE_FILES`；旧服务器的迁移步骤见 deployment.md §9。
 
 ## S18 积分与徽章（2026-12-09）

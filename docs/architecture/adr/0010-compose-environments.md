@@ -12,7 +12,7 @@
 - **一个环境一个配置文件**：dev 读 `.env`，test 读 `.env.test`，prod 读 `.env.prod`；样例在 `.env.example` 和 `infra/env/{test,prod}.env.example`。
 - **环境互相隔离**：Compose 项目名 `boardgame` / `boardgame-test` / `boardgame-prod`（数据卷、网络、容器分开），备份目录 `backups/`、`backups/test/`、`backups/prod/`。同一台服务器可以同时跑三套。
 - **统一入口**：`make <命令> env=dev|test|prod`（默认 dev）；脚本用 `BG_ENV`，规则写在 `scripts/compose.sh`，与 Makefile 一致。`COMPOSE_FILES` 废弃，配置里还有它时直接报错。
-- **分支与环境**：推送后 CI 全部通过，`dev` 分支自动部署到 dev 环境，`test` 分支部署到 test 环境，`release` 分支部署到 prod 环境；`main` 只跑检查。部署方式是 CI 把这次提交的代码 rsync 到服务器的部署目录（保留环境文件、备份、证书），再 `make up env=<环境>`；服务器不需要仓库访问权限。部署目标写在 GitHub Environments（`dev`、`test`、`prod`）的变量和密钥里，没配置时跳过。
+- **分支与环境**（用户 2026-12-09 定）：推送后 CI 全部通过，`dev` 分支自动部署到 test 环境，`release` 分支部署到 prod 环境；`main` 只跑检查。没有专用的 test 分支：dev 分支就是开发分支，推上去即部署到 test 环境测试；本机开发时前端可以直接把接口接到 test 环境（`make dev-remote`，`DEV_API_TARGET`），服务器上的 dev 环境只在需要时手工部署。部署方式是 CI 把这次提交的代码 rsync 到服务器的部署目录（保留环境文件、备份、证书），再 `make up env=<环境>`；服务器不需要仓库访问权限。部署目标写在 GitHub Environments（`test`、`prod`）的变量和密钥里，没配置时跳过。
 
 ## 理由
 - test 的后端仍用 `APP_ENV=dev`：`APP_ENV=test` 是给 pytest 的，会跳过内置管理员，并且验收要用模拟登录。
