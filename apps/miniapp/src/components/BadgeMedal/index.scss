@@ -1,25 +1,6 @@
 .medal {
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  background: var(--color-neutral-light);
-  color: var(--color-text-placeholder);
-}
-
-.medal--on {
-  background: var(--color-brand-light);
-  color: var(--color-brand);
-  box-shadow: inset 0 0 0 4px var(--color-brand);
-}
-
-.medal__art {
-  background-color: currentColor;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
 }

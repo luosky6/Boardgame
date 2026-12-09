@@ -1,5 +1,8 @@
 """徽章（S18，MBR-11）：店长配置徽章定义；达成后永久保留，改门槛或下架不收回（下架的不展示）。
 
+每个徽章最多分三级（铜、银、金，展示见 packages/badge-art）：达到哪一级的门槛就升到哪一级，
+级别只升不降。
+
 进度口径：玩过的作品沿用 S16（GAM played_titles）；到店 = 有绑定玩家的营业日数；
 机制 = 玩过的、带指定机制的不同作品数；打分 = 当前打过分的作品数。只有本人能看。
 """
@@ -37,7 +40,9 @@ DEFAULT_BADGES = [
         name="常客",
         description="常来常往",
         kind="VISITS",
-        threshold=20,
+        threshold=10,
+        threshold_2=20,
+        threshold_3=40,
     ),
     BadgeDef(
         code="OLD_FRIEND",
@@ -46,6 +51,8 @@ DEFAULT_BADGES = [
         description="店里的老朋友",
         kind="VISITS",
         threshold=50,
+        threshold_2=100,
+        threshold_3=200,
     ),
     BadgeDef(
         code="EXPLORER",
@@ -54,6 +61,8 @@ DEFAULT_BADGES = [
         description="什么都想试一试",
         kind="TITLES_PLAYED",
         threshold=10,
+        threshold_2=20,
+        threshold_3=30,
     ),
     BadgeDef(
         code="ENCYCLOPEDIA",
@@ -62,6 +71,8 @@ DEFAULT_BADGES = [
         description="店里的桌游玩了个遍",
         kind="TITLES_PLAYED",
         threshold=50,
+        threshold_2=100,
+        threshold_3=200,
     ),
     BadgeDef(
         code="DETECTIVE",
@@ -70,6 +81,8 @@ DEFAULT_BADGES = [
         description="擅长找出真相",
         kind="MECHANIC",
         threshold=5,
+        threshold_2=10,
+        threshold_3=20,
     ),
     BadgeDef(
         code="TEAMMATE",
@@ -78,6 +91,8 @@ DEFAULT_BADGES = [
         description="一起赢才是真的赢",
         kind="MECHANIC",
         threshold=5,
+        threshold_2=10,
+        threshold_3=20,
     ),
     BadgeDef(
         code="CRITIC",
@@ -86,6 +101,8 @@ DEFAULT_BADGES = [
         description="帮大家挑到好游戏",
         kind="RATINGS",
         threshold=10,
+        threshold_2=30,
+        threshold_3=60,
     ),
 ]
 
@@ -153,40 +170,59 @@ async def check(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeOut]:
     progress = await _progress(session, user_id, defs)
     now = clock.now()
     for d in defs:
-        if _value(d, progress) >= d.threshold:
+        tier = _tier(d, _value(d, progress))
+        if tier:
+            stmt = insert(UserBadge).values(
+                id=new_id(),
+                store_id=current_store_id(),
+                user_id=user_id,
+                badge_code=d.code,
+                awarded_at=now,
+                tier=tier,
+                tier_awarded_at=now,
+            )
+            # 级别只升不降：门槛改高、徽章下架都不收回
             await session.execute(
-                insert(UserBadge)
-                .values(
-                    id=new_id(),
-                    store_id=current_store_id(),
-                    user_id=user_id,
-                    badge_code=d.code,
-                    awarded_at=now,
+                stmt.on_conflict_do_update(
+                    constraint="uq_user_badge",
+                    set_={"tier": stmt.excluded.tier, "tier_awarded_at": now},
+                    where=UserBadge.tier < stmt.excluded.tier,
                 )
-                .on_conflict_do_nothing(constraint="uq_user_badge")
             )
     got = {
-        b.badge_code: b.awarded_at
+        b.badge_code: b
         for b in await session.scalars(
             select(UserBadge).where(
                 UserBadge.store_id == current_store_id(), UserBadge.user_id == user_id
             )
         )
     }
-    return [
-        BadgeOut(
-            code=d.code,
-            name=d.name,
-            description=d.description,
-            kind=d.kind,
-            threshold=d.threshold,
-            mechanic=d.mechanic,
-            icon=d.icon,
-            progress=min(_value(d, progress), d.threshold),
-            awarded_at=got.get(d.code),
+    out = []
+    for d in defs:
+        ts = d.thresholds
+        mine = got.get(d.code)
+        tier = min(mine.tier, len(ts)) if mine else 0
+        out.append(
+            BadgeOut(
+                code=d.code,
+                name=d.name,
+                description=d.description,
+                kind=d.kind,
+                threshold=ts[min(tier, len(ts) - 1)],
+                thresholds=ts,
+                tier=tier,
+                mechanic=d.mechanic,
+                icon=d.icon,
+                progress=min(_value(d, progress), ts[-1]),
+                awarded_at=mine.awarded_at if mine else None,
+                tier_awarded_at=mine.tier_awarded_at if mine else None,
+            )
         )
-        for d in defs
-    ]
+    return out
+
+
+def _tier(d: BadgeDef, value: int) -> int:
+    return sum(1 for t in d.thresholds if value >= t)
 
 
 async def check_quietly(session: AsyncSession, user_ids: list[uuid.UUID]) -> None:

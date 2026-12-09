@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
+import { TIER_NAMES } from '@boardgame/badge-art'
 import { fmtTime, useWrite } from '../common'
+import { TierMedal } from '../rules/Points'
 
 export const POINTS_KIND: Record<string, string> = {
   EARN_SPEND: '消费',
@@ -57,8 +59,9 @@ export function UserPoints({ uid }: { uid: string }) {
           {data.badges.length ? (
             <Space size={4}>
               {data.badges.map((b) => (
-                <Tag key={b.code} theme='primary' variant='light'>
+                <Tag key={b.code} theme='primary' variant='light' icon={<TierMedal icon={b.icon} kind={b.kind} tier={b.tier} levels={b.thresholds.length} size={18} />}>
                   {b.name}
+                  {b.thresholds.length > 1 ? ` · ${TIER_NAMES[b.tier]}` : ''}
                 </Tag>
               ))}
             </Space>

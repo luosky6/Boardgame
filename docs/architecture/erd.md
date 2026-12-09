@@ -140,9 +140,9 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `points_referral` | user_id（主键）, referrer_id, created_at, rewarded_at | S18。被邀请人 → 邀请人；每个被邀请人只奖励一次 |
 | `points_reward` | store_id, name, cost, kind(COUPON/PRODUCT), coupon_template_id / product_id（TXN，跨模块不建外键）, stock（空 = 不限）, per_user_limit, active, sort, version | S18。兑换项；只停用不删除 |
 | `points_redemption` | store_id, reward_id(FK), user_id, name, kind, cost, code（6 位，商品类）, status(ISSUED/PENDING/USED/CANCELLED/EXPIRED), coupon_id, expires_at, used_by, created_at, closed_at | S18。兑换单；取消、过期退回积分（键 `RETURN:<兑换单>`） |
-| `user_badge` | user_id, badge_code, awarded_at | S18。唯一 (user_id, badge_code)；获得后永久保留；注销时删除 |
+| `user_badge` | user_id, badge_code, awarded_at, tier, tier_awarded_at | S18。唯一 (user_id, badge_code)；获得后永久保留；tier 是已达到的级别（1~3，只升不降，迁移 0047）；注销时删除 |
 
-配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；`mbr.points`（积分获得、过期、兑换单保留天数，S18）；`mbr.badges`（徽章定义，含可选的素材名 `icon`，S18）；TXN 的 `txn.member_pricing`（会员价按谁算）。
+配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；`mbr.points`（积分获得、过期、兑换单保留天数，S18）；`mbr.badges`（徽章定义，含可选的素材名 `icon`、三级门槛 `threshold` / `threshold_2` / `threshold_3`，S18）；TXN 的 `txn.member_pricing`（会员价按谁算）。
 
 ## 7. RSV 预约与组局
 

@@ -282,6 +282,47 @@ async def test_badges_kept():
     assert "FIRST_VISIT" not in got and n == 1
 
 
+async def test_badge_tiers():
+    """S18-AC-07：徽章分三级，达到哪级升到哪级、可以跳级；门槛改高不降级；门槛必须逐级变大。"""
+    t = await setup_pricing()
+    await _badges(CRITIC={"threshold": 1, "threshold_2": 2, "threshold_3": 4})
+    w = await make_world()
+    alice = await customer("alice")
+    await register(t.ids["T001"], 1, [await identity_code(alice)])
+    titles = []
+    for name in ("卡坦", "璀璨宝石", "阿瓦隆", "花见小路"):
+        title, _, copy = await make_copy(w, name)
+        await place(copy.id, t.ids["T001"])
+        titles.append(title)
+
+    async def critic():
+        async with UnitOfWork() as s:
+            return {b.code: b for b in await badges.check(s, alice.user_id)}["CRITIC"]
+
+    b = await critic()
+    assert (b.tier, b.threshold, b.thresholds, b.awarded_at) == (0, 1, [1, 2, 4], None)
+    async with UnitOfWork() as s:
+        await ratings.rate(s, alice.user_id, titles[0].id, 4)
+    b = await critic()
+    assert (b.tier, b.threshold, b.progress) == (1, 2, 1) and b.awarded_at is not None
+    first = b.awarded_at
+    for title in titles[1:]:
+        async with UnitOfWork() as s:
+            await ratings.rate(s, alice.user_id, title.id, 4)
+    b = await critic()  # 从一级直接跳到三级
+    assert (b.tier, b.threshold, b.progress) == (3, 4, 4)
+    assert b.awarded_at == first and b.tier_awarded_at is not None
+    await _badges(CRITIC={"threshold": 5, "threshold_2": 6, "threshold_3": 7})
+    b = await critic()
+    assert b.tier == 3 and b.progress == 4
+    await _badges(CRITIC={"threshold": 1, "threshold_2": None, "threshold_3": None})
+    assert (await critic()).tier == 1  # 改成单级徽章时按单级展示
+    with pytest.raises(ValidationError):
+        BadgeDef(code="X1", name="x", kind="VISITS", threshold=5, threshold_2=5)
+    with pytest.raises(ValidationError):
+        BadgeDef(code="X1", name="x", kind="VISITS", threshold=1, threshold_3=5)
+
+
 async def test_badge_art():
     """S18-AC-07：徽章可以选素材，顾客看到的徽章带素材名；预置徽章都配了素材；素材名格式不对时拒绝。"""
     await setup_pricing()

@@ -1,4 +1,4 @@
-/* C-22 我的徽章（S18）：总览卡（数值样式同 C-21 余额卡）+ 两列徽章卡；进度条尺寸同 C-03 评分分布条 */
+/* C-22 我的徽章（S18）：总览卡（数值样式同 C-21 余额卡）+ 两列徽章卡；进度条尺寸同 C-03 评分分布条；详情用 Sheet（dim） */
 .c22__sum {
   display: flex;
   align-items: center;
@@ -43,10 +43,6 @@
   text-align: center;
 }
 
-.c22__badge--on {
-  outline: 2px solid var(--color-brand-light);
-}
-
 .c22__name {
   margin-top: var(--space-1);
   font-weight: 600;
@@ -81,4 +77,48 @@
 
 .c22 .note {
   margin-top: var(--space-4);
+}
+
+/* 详情：光泽大图 + 各级条件 */
+.c22__detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.c22__detail-name {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.c22__levels {
+  width: 100%;
+  margin-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.c22__level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+}
+
+.c22__level-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.c22__level-name {
+  font-weight: 600;
 }

@@ -3,7 +3,7 @@
  *
  * 规格与定稿线性图标一致：viewBox 24×24、描边 1.8、圆角端点和拐角、无填充；只放形状，
  * 颜色由使用处的样式决定（遮罩 + currentColor / 主题变量），所以换肤不用改素材。
- * 徽章外形统一是圆章（样式里画），图形放在圆章中间；已获得用主色，未获得置灰。
+ * 图案放进奖章外框（下方 medalSvg）：外形按徽章类型，颜色按级别，见下方说明。
  *
  * 新增素材：只加不删、不改已有名字（徽章定义里存的是名字）；每个素材写清楚适合的徽章。
  */
@@ -132,4 +132,134 @@ export function artOf(icon: string | null | undefined, kind: string): BadgeArtNa
 export function badgeArtUri(name: BadgeArtName): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BADGE_ART[name].paths}</svg>`
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+}
+
+/**
+ * ---------- 奖章 ----------
+ * 徽章奖章（S18，MBR-11）：把素材图案放进奖章外框，按级别上色，输出完整 SVG。
+ *
+ * 设计定稿（2026-12-09 用户选定"克制细线 + 雾面金属"）：
+ * - 外形按徽章类型：到店 = 盾牌，玩过的作品 / 机制 = 圆角六边形，其他 = 圆章；
+ * - 两条细线（外框 + 内衬）+ 浅雾面底色，图案细线居中；
+ * - 分级徽章：一级铜、二级银、三级金，底部 1~3 颗小圆点；三级再加两条细绶带和顶部小星；
+ * - 单级徽章用主色，不画圆点；未获得一律置灰；
+ * - 平涂用于列表等小尺寸；光泽（极淡的上亮下暗 + 一道高光）只用于大图（获得详情），这是设计规范里唯一允许的渐变。
+ * 颜色只在 MEDAL_COLORS 一处定义（docs/ui/design-system.md「徽章奖章」），页面不要自己写颜色。
+ */
+
+export interface MedalColor {
+  /** 底色 */
+  field: string
+  /** 外框、内衬、圆点、绶带 */
+  ring: string
+  /** 图案线条 */
+  ink: string
+  /** 光泽版顶部的亮色 */
+  hi: string
+}
+
+export const MEDAL_COLORS = {
+  bronze: { field: '#F3E3D6', ring: '#B9825B', ink: '#7E4C2A', hi: '#FFF8F2' },
+  silver: { field: '#E9EDF2', ring: '#97A2B2', ink: '#4F5A6B', hi: '#FFFFFF' },
+  gold: { field: '#F8ECCB', ring: '#C9A04A', ink: '#86621A', hi: '#FFFCF2' },
+  brand: { field: '#E6E9FB', ring: '#7F8CE4', ink: '#3F51D8', hi: '#FFFFFF' },
+  off: { field: '#F4F5F7', ring: '#D7DBE1', ink: '#B5BCC7', hi: '#FFFFFF' }
+} satisfies Record<string, MedalColor>
+
+export type MedalShape = 'circle' | 'hex' | 'shield'
+
+export const MEDAL_SHAPE_BY_KIND: Record<string, MedalShape> = {
+  VISITS: 'shield',
+  TITLES_PLAYED: 'hex',
+  MECHANIC: 'hex'
+}
+
+export const TIER_NAMES = ['', '铜', '银', '金'] as const
+
+export interface MedalInput {
+  icon?: string | null
+  kind: string
+  /** 已获得的级别，0 = 未获得 */
+  tier: number
+  /** 一共几级（1 = 单级徽章） */
+  levels: number
+  /** 光泽版：只用于大图 */
+  sheen?: boolean
+}
+
+/** 级别对应的颜色键：未获得置灰；单级徽章用主色；分级徽章 1~3 级铜银金 */
+export function medalTone(tier: number, levels: number): keyof typeof MEDAL_COLORS {
+  if (tier <= 0) return 'off'
+  if (levels <= 1) return 'brand'
+  return (['bronze', 'silver', 'gold'] as const)[Math.min(tier, 3) - 1]
+}
+
+const f = (n: number) => n.toFixed(2)
+const pt = (r: number, a: number, cx = 32, cy = 32): [number, number] => [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+
+function roundedPolygon(n: number, r: number, rad: number, rot: number): string {
+  const v = Array.from({ length: n }, (_, i) => pt(r, rot + (i * 2 * Math.PI) / n))
+  let d = ''
+  for (let i = 0; i < n; i++) {
+    const p = v[i]
+    const a = v[(i + n - 1) % n]
+    const b = v[(i + 1) % n]
+    const la = Math.hypot(a[0] - p[0], a[1] - p[1])
+    const lb = Math.hypot(b[0] - p[0], b[1] - p[1])
+    const s = [p[0] + ((a[0] - p[0]) / la) * rad, p[1] + ((a[1] - p[1]) / la) * rad]
+    const e = [p[0] + ((b[0] - p[0]) / lb) * rad, p[1] + ((b[1] - p[1]) / lb) * rad]
+    d += `${i ? 'L' : 'M'}${f(s[0])} ${f(s[1])}Q${f(p[0])} ${f(p[1])} ${f(e[0])} ${f(e[1])}`
+  }
+  return d + 'Z'
+}
+
+function shield(scale: number): string {
+  const x = (v: number) => f(32 + (v - 32) * scale)
+  const y = (v: number) => f(32 + (v - 32) * scale)
+  return `M${x(32)} ${y(5)}C${x(40)} ${y(8.5)} ${x(47)} ${y(10)} ${x(53)} ${y(10)}V${y(30)}C${x(53)} ${y(44)} ${x(44)} ${y(53.5)} ${x(32)} ${y(59)}C${x(20)} ${y(53.5)} ${x(11)} ${y(44)} ${x(11)} ${y(30)}V${y(10)}C${x(17)} ${y(10)} ${x(24)} ${y(8.5)} ${x(32)} ${y(5)}Z`
+}
+
+const OUTLINES: Record<MedalShape, { outer: string; inner: string; cy: number; pipR: number }> = {
+  circle: { outer: '<circle cx="32" cy="32" r="28"/>', inner: '<circle cx="32" cy="32" r="24.6"/>', cy: 32, pipR: 21.3 },
+  hex: {
+    outer: `<path d="${roundedPolygon(6, 29.5, 4, -Math.PI / 2)}"/>`,
+    inner: `<path d="${roundedPolygon(6, 25.8, 3.4, -Math.PI / 2)}"/>`,
+    cy: 32,
+    pipR: 22.3
+  },
+  shield: { outer: `<path d="${shield(1)}"/>`, inner: `<path d="${shield(0.875)}"/>`, cy: 30.5, pipR: 21.5 }
+}
+
+/** 完整的奖章 SVG（viewBox 64×64） */
+export function medalSvg({ icon, kind, tier, levels, sheen = false }: MedalInput): string {
+  const shape = MEDAL_SHAPE_BY_KIND[kind] ?? 'circle'
+  const c: MedalColor = MEDAL_COLORS[medalTone(tier, levels)]
+  const o = OUTLINES[shape]
+  const top = tier >= 3 && levels >= 3
+  const fill = sheen ? 'url(#s)' : c.field
+  const defs = sheen
+    ? `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.hi}"/><stop offset="1" stop-color="${c.field}"/></linearGradient></defs>`
+    : ''
+  const ribbon = top
+    ? `<path d="M25.5 50.5L22 61l4.6-2.2 2.6 3.7 2.4-9.3M38.5 50.5L42 61l-4.6-2.2-2.6 3.7-2.4-9.3" fill="${c.ring}" fill-opacity=".55" stroke="${c.ring}" stroke-width=".9" stroke-linejoin="round"/>`
+    : ''
+  const outer = o.outer.replace('/>', ` fill="${fill}" stroke="${c.ring}" stroke-width="1.6"/>`)
+  const inner = o.inner.replace('/>', ` fill="none" stroke="${c.ring}" stroke-width=".8"/>`)
+  const highlight =
+    sheen && shape === 'circle' ? '<path d="M12.5 24A20.5 20.5 0 0124 11.8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>' : ''
+  const star = top ? `<path d="M32 1.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="${c.ring}"/>` : ''
+  const s = 1.02
+  const gy = o.cy - 1
+  const glyph = `<g transform="translate(${f(32 - 12 * s)} ${f(gy - 12 * s)}) scale(${s})" fill="none" stroke="${c.ink}" stroke-width="${f(1.75 / s)}" stroke-linecap="round" stroke-linejoin="round">${BADGE_ART[artOf(icon, kind)].paths}</g>`
+  const n = levels > 1 ? Math.max(tier, 0) : 0
+  const pips = Array.from({ length: n }, (_, i) => {
+    const [x, y] = pt(o.pipR, Math.PI / 2 + (i - (n - 1) / 2) * 0.2, 32, o.cy)
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="1.25" fill="${c.ring}"/>`
+  }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${ribbon}${outer}${inner}${highlight}${star}${glyph}${pips}</svg>`
+}
+
+/** CSS background-image 用的数据 URI */
+export function medalUri(input: MedalInput): string {
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(medalSvg(input))}")`
 }

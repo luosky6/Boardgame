@@ -952,6 +952,32 @@
             "minimum": 1.0,
             "title": "Threshold",
             "type": "integer"
+          },
+          "threshold_2": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold 2"
+          },
+          "threshold_3": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 3.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold 3"
           }
         },
         "required": [
@@ -1022,6 +1048,29 @@
           "threshold": {
             "title": "Threshold",
             "type": "integer"
+          },
+          "thresholds": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Thresholds",
+            "type": "array"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "integer"
+          },
+          "tier_awarded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier Awarded At"
           }
         },
         "required": [
@@ -1030,9 +1079,12 @@
           "description",
           "kind",
           "threshold",
+          "thresholds",
+          "tier",
           "mechanic",
           "progress",
-          "awarded_at"
+          "awarded_at",
+          "tier_awarded_at"
         ],
         "title": "BadgeOut",
         "type": "object"

@@ -7,7 +7,16 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -456,7 +465,7 @@ class PointsRedemption(Base):
 
 
 class UserBadge(Base):
-    """已获得的徽章：达成后永久保留。"""
+    """已获得的徽章：达成后永久保留；级别只升不降。"""
 
     __tablename__ = "user_badge"
     __table_args__ = (
@@ -469,3 +478,5 @@ class UserBadge(Base):
     user_id: Mapped[uuid.UUID]
     badge_code: Mapped[str] = mapped_column(String(32))
     awarded_at: Mapped[datetime]
+    tier: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    tier_awarded_at: Mapped[datetime]

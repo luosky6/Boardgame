@@ -4,7 +4,7 @@ import { Button, Checkbox, Dialog, Input, InputNumber, Radio, Select, Space, Swi
 import { api, unwrap, type Schemas } from '../../api'
 import { useTerms } from '../games/shared'
 import { useWrite } from '../common'
-import { artOf, BADGE_ART, badgeArtUri, DEFAULT_ART_BY_KIND, type BadgeArtName } from '@boardgame/badge-art'
+import { artOf, BADGE_ART, badgeArtUri, DEFAULT_ART_BY_KIND, medalUri, TIER_NAMES, type BadgeArtName } from '@boardgame/badge-art'
 import './points.css'
 
 type Settings = Schemas['PointsSettings']
@@ -25,7 +25,14 @@ const EXPIRY: Record<string, string> = { ROLLING: '获得后 N 个月过期', YE
 export const BADGE_KIND: Record<string, string> = { TITLES_PLAYED: '玩过的作品数', VISITS: '到店天数', MECHANIC: '玩过某机制的作品数', RATINGS: '评分次数' }
 const KIND_UNIT: Record<string, string> = { TITLES_PLAYED: '款', VISITS: '天', MECHANIC: '款', RATINGS: '次' }
 
-/** 徽章圆章：素材来自 @boardgame/badge-art（与顾客端 C-22 同一套） */
+/** 徽章奖章：外形、铜银金配色、级别装饰都由 @boardgame/badge-art 生成（与顾客端 C-22 同一套）；列表平涂，大图用光泽 */
+export function TierMedal({ icon, kind, tier, levels, size = 40, sheen = false }: { icon?: string | null; kind: string; tier: number; levels: number; size?: number; sheen?: boolean }) {
+  return <span className='tier-medal' style={{ width: size, height: size, backgroundImage: medalUri({ icon, kind, tier, levels, sheen }) }} />
+}
+
+const thresholdsOf = (b: Pick<Badge, 'threshold' | 'threshold_2' | 'threshold_3'>) => [b.threshold, b.threshold_2, b.threshold_3].filter((t): t is number => !!t)
+
+/** 图案选择用的小圆章（只看图案，不分级） */
 function Medal({ art, size = 36, off = false }: { art: BadgeArtName; size?: number; off?: boolean }) {
   const uri = badgeArtUri(art)
   return (
@@ -250,7 +257,7 @@ function Badges() {
       <div>
         <Button
           variant='outline'
-          onClick={() => setForm({ index: -1, code: '', name: '', description: '', kind: 'TITLES_PLAYED', threshold: 10, mechanic: null, icon: null, active: true })}
+          onClick={() => setForm({ index: -1, code: '', name: '', description: '', kind: 'TITLES_PLAYED', threshold: 10, threshold_2: null, threshold_3: null, mechanic: null, icon: null, active: true })}
         >
           新建徽章
         </Button>
@@ -261,7 +268,15 @@ function Badges() {
         data={badges}
         empty='还没有徽章'
         columns={[
-          { colKey: 'icon', title: '', width: 56, cell: ({ row }) => <Medal art={artOf(row.icon, row.kind)} off={!row.active} /> },
+          {
+            colKey: 'icon',
+            title: '',
+            width: 56,
+            cell: ({ row }) => {
+              const n = thresholdsOf(row).length
+              return <TierMedal icon={row.icon} kind={row.kind} tier={row.active ? n : 0} levels={n} />
+            }
+          },
           { colKey: 'name', title: '名称', width: 120 },
           { colKey: 'description', title: '说明' },
           {
@@ -269,7 +284,7 @@ function Badges() {
             title: '达成条件',
             width: 240,
             cell: ({ row }) =>
-              `${row.kind === 'MECHANIC' ? `玩过「${row.mechanic ?? '未选机制'}」的作品` : BADGE_KIND[row.kind]} ≥ ${row.threshold} ${KIND_UNIT[row.kind]}`
+              `${row.kind === 'MECHANIC' ? `玩过「${row.mechanic ?? '未选机制'}」的作品` : BADGE_KIND[row.kind]} ≥ ${thresholdsOf(row).join(' / ')} ${KIND_UNIT[row.kind]}`
           },
           { colKey: 'active', title: '状态', width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>在用</Tag> : <Tag>停用</Tag>) },
           {
@@ -285,7 +300,7 @@ function Badges() {
         ]}
       />
       <Typography.Text theme='secondary'>
-        顾客达成条件后自动获得，永久保留；改门槛或停用不会收回已发的徽章。玩过的作品按在桌登记和对局记录统计。
+        徽章最多分三级（铜、银、金），达到哪一级的门槛就升到哪一级；只设一级门槛就是单级徽章（主色）。获得后永久保留，级别只升不降；改门槛或停用不会收回。玩过的作品按在桌登记和对局记录统计。
       </Typography.Text>
       <Dialog
         visible={!!form}
@@ -325,16 +340,46 @@ function Badges() {
                   options={mechanics.map((t) => ({ value: t.name, label: t.name }))}
                 />
               )}
-              <InputNumber
-                theme='normal'
-                style={{ width: 110 }}
-                min={1}
-                max={10000}
-                suffix={KIND_UNIT[form.kind]}
-                value={form.threshold}
-                onChange={(v) => setForm({ ...form, threshold: Number(v) || 1 })}
-              />
             </Space>
+            <div className='tier-inputs'>
+              {([
+                ['threshold', 1],
+                ['threshold_2', 2],
+                ['threshold_3', 3]
+              ] as const).map(([key, lv]) => (
+                <label key={key} className='tier-inputs__item'>
+                  <span>{TIER_NAMES[lv]}级门槛{lv > 1 ? '（可选）' : ''}</span>
+                  <InputNumber
+                    theme='normal'
+                    style={{ width: '100%' }}
+                    min={lv}
+                    max={10000}
+                    suffix={KIND_UNIT[form.kind]}
+                    disabled={lv === 3 && !form.threshold_2}
+                    value={form[key] ?? undefined}
+                    onChange={(v) =>
+                      setForm(
+                        lv === 1
+                          ? { ...form, threshold: Number(v) || 1 }
+                          : { ...form, [key]: Number(v) || null, ...(lv === 2 && !Number(v) ? { threshold_3: null } : {}) }
+                      )
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            <div className='tier-preview'>
+              {thresholdsOf(form).map((t, i) => (
+                <span key={i} className='tier-preview__item'>
+                  <TierMedal icon={form.icon} kind={form.kind} tier={i + 1} levels={thresholdsOf(form).length} size={56} />
+                  {thresholdsOf(form).length > 1 ? `${TIER_NAMES[i + 1]}级` : '单级'} · {t} {KIND_UNIT[form.kind]}
+                </span>
+              ))}
+              <span className='tier-preview__item'>
+                <TierMedal icon={form.icon} kind={form.kind} tier={0} levels={thresholdsOf(form).length} size={56} />
+                未获得
+              </span>
+            </div>
             <Typography.Text theme='secondary'>图案（不选时按类型用默认图案：{BADGE_ART[DEFAULT_ART_BY_KIND[form.kind] ?? 'star'].label}）</Typography.Text>
             <div className='art-picker'>
               {(Object.keys(BADGE_ART) as BadgeArtName[]).map((name) => (

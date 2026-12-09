@@ -5809,6 +5809,10 @@ export interface components {
             name: string;
             /** Threshold */
             threshold: number;
+            /** Threshold 2 */
+            threshold_2?: number | null;
+            /** Threshold 3 */
+            threshold_3?: number | null;
         };
         /** BadgeOut */
         BadgeOut: {
@@ -5830,6 +5834,12 @@ export interface components {
             progress: number;
             /** Threshold */
             threshold: number;
+            /** Thresholds */
+            thresholds: number[];
+            /** Tier */
+            tier: number;
+            /** Tier Awarded At */
+            tier_awarded_at: string | null;
         };
         /**
          * BadgeSettings

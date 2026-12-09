@@ -314,14 +314,26 @@ class BadgeDef(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
     kind: BadgeKind
+    # 分三级（铜、银、金）：threshold 是一级门槛；二级、三级可选，必须逐级变大；只设一级就是单级徽章
     threshold: int = Field(ge=1, le=10000)
+    threshold_2: int | None = Field(default=None, ge=2, le=10000)
+    threshold_3: int | None = Field(default=None, ge=3, le=10000)
     mechanic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
     # 徽章素材名（packages/badge-art）；空或前端不认识时按类型用默认素材
     icon: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,23}$")] | None = None
     active: bool = False
 
+    @property
+    def thresholds(self) -> list[int]:
+        return [t for t in (self.threshold, self.threshold_2, self.threshold_3) if t]
+
     @model_validator(mode="after")
     def _mechanic(self) -> BadgeDef:
+        if self.threshold_3 and not self.threshold_2:
+            raise ValueError("要先设二级门槛，才能设三级门槛")
+        ts = self.thresholds
+        if any(b <= a for a, b in zip(ts, ts[1:], strict=False)):
+            raise ValueError("各级门槛必须逐级变大")
         if self.kind != "MECHANIC":
             self.mechanic = None
         elif self.active and not self.mechanic:
@@ -427,11 +439,15 @@ class BadgeOut(BaseModel):
     name: str
     description: str
     kind: str
+    # 下一级的门槛；已到最高级时是最高级门槛（进度条按 progress / threshold 画）
     threshold: int
+    thresholds: list[int]  # 各级门槛，一级在前
+    tier: int  # 已获得的最高级别，0 = 未获得
     mechanic: str | None
     icon: str | None = None
-    progress: int
-    awarded_at: datetime | None
+    progress: int  # 当前进度，不超过最高级门槛
+    awarded_at: datetime | None  # 第一次获得（一级）的时间
+    tier_awarded_at: datetime | None  # 升到当前级别的时间
 
 
 class PointsAdjustIn(BaseModel):

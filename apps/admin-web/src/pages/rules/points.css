@@ -50,3 +50,47 @@
   border-color: var(--td-brand-color);
   color: var(--td-brand-color);
 }
+
+/* 分级奖章：图形整张由 @boardgame/badge-art medalUri 生成，这里只管尺寸 */
+.tier-medal {
+  display: inline-block;
+  flex-shrink: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  vertical-align: middle;
+}
+
+.tier-preview {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--td-bg-color-secondarycontainer);
+}
+
+.tier-preview__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
+}
+
+.tier-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.tier-inputs__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  min-width: 0;
+  color: var(--td-text-color-secondary);
+  white-space: nowrap;
+}
