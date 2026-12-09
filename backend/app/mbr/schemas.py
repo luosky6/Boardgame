@@ -283,3 +283,167 @@ class AutomationRunOut(BaseModel):
     notified: bool
     reason: str | None
     created_at: datetime
+
+
+# ---------- 积分与徽章（S18，MBR-11 / MBR-12） ----------
+
+ExpiryMode = Literal["ROLLING", "YEAR_END", "NEVER"]
+BadgeKind = Literal["TITLES_PLAYED", "VISITS", "MECHANIC", "RATINGS"]
+
+
+class PointsSettings(BaseModel):
+    """积分规则（配置 mbr.points）。默认全部关闭；改规则不影响已发放的积分。"""
+
+    enabled: bool = False
+    spend_enabled: bool = True
+    spend_per_yuan: int = Field(default=1, ge=1, le=100)  # 每 1 元得几分，不足 1 元舍去
+    visit_enabled: bool = True
+    visit_points: int = Field(default=10, ge=1, le=10000)  # 每营业日首次绑定
+    rating_enabled: bool = True
+    rating_points: int = Field(default=5, ge=1, le=10000)  # 每个作品首次打分
+    rating_daily_limit: int = Field(default=3, ge=1, le=100)
+    referral_enabled: bool = True
+    referral_points: int = Field(default=50, ge=1, le=100000)
+    expiry_mode: ExpiryMode = "ROLLING"
+    expiry_months: int = Field(default=12, ge=1, le=120)
+    redeem_hold_days: int = Field(default=7, ge=1, le=90)  # 商品兑换单保留天数
+
+
+class BadgeDef(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Z0-9_]{2,32}$")]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    kind: BadgeKind
+    threshold: int = Field(ge=1, le=10000)
+    mechanic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
+    active: bool = False
+
+    @model_validator(mode="after")
+    def _mechanic(self) -> BadgeDef:
+        if self.kind != "MECHANIC":
+            self.mechanic = None
+        elif self.active and not self.mechanic:
+            raise ValueError("机制类徽章上架前要先选机制")
+        return self
+
+
+class BadgeSettings(BaseModel):
+    """徽章定义（配置 mbr.badges）。达成后永久保留，改门槛或下架不收回。"""
+
+    badges: list[BadgeDef] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def _unique(self) -> BadgeSettings:
+        codes = [b.code for b in self.badges]
+        if len(codes) != len(set(codes)):
+            raise ValueError("徽章编号不能重复")
+        return self
+
+
+class PointsSummary(BaseModel):
+    enabled: bool
+    balance: int
+    expiring_30d: int  # 30 天内将过期
+    next_expire_at: datetime | None
+    invite_code: str  # 邀请链接参数 ref（本人用户编号）
+    rules: PointsSettings
+
+
+class PointsLedgerOut(_Out):
+    id: uuid.UUID
+    kind: str
+    delta: int
+    balance_after: int
+    note: str | None
+    created_at: datetime
+
+
+class RewardIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    cost: int = Field(ge=1, le=1_000_000)
+    kind: Literal["COUPON", "PRODUCT"]
+    coupon_template_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    stock: int | None = Field(default=None, ge=0, le=100000)  # 空 = 不限
+    per_user_limit: int | None = Field(default=None, ge=1, le=1000)  # 空 = 不限
+    active: bool = True
+    sort: int = Field(default=0, ge=0, le=9999)
+
+    @model_validator(mode="after")
+    def _target(self) -> RewardIn:
+        if self.kind == "COUPON":
+            if self.coupon_template_id is None:
+                raise ValueError("优惠券类兑换项要选券模板")
+            self.product_id = None
+        else:
+            if self.product_id is None:
+                raise ValueError("商品类兑换项要选商品")
+            self.coupon_template_id = None
+        return self
+
+
+class RewardOut(_Out):
+    id: uuid.UUID
+    name: str
+    cost: int
+    kind: str
+    coupon_template_id: uuid.UUID | None
+    product_id: uuid.UUID | None
+    target_name: str | None = None  # 券模板名或商品名
+    stock: int | None
+    per_user_limit: int | None
+    active: bool
+    sort: int
+    version: int
+
+
+class RedeemIn(BaseModel):
+    reward_id: uuid.UUID
+
+
+class RedemptionOut(_Out):
+    id: uuid.UUID
+    reward_id: uuid.UUID
+    name: str
+    kind: str
+    cost: int
+    code: str | None
+    status: str
+    coupon_id: uuid.UUID | None
+    expires_at: datetime | None
+    created_at: datetime
+    closed_at: datetime | None
+
+
+class StaffRedemptionOut(RedemptionOut):
+    user_code: str | None = None
+    user_nickname: str | None = None
+
+
+class BadgeOut(BaseModel):
+    code: str
+    name: str
+    description: str
+    kind: str
+    threshold: int
+    mechanic: str | None
+    progress: int
+    awarded_at: datetime | None
+
+
+class PointsAdjustIn(BaseModel):
+    delta: int = Field(ge=-1_000_000, le=1_000_000)
+    reason: Reason
+
+    @model_validator(mode="after")
+    def _non_zero(self) -> PointsAdjustIn:
+        if self.delta == 0:
+            raise ValueError("调整数不能为 0")
+        return self
+
+
+class UserPointsOut(BaseModel):
+    balance: int
+    expiring_30d: int
+    items: list[PointsLedgerOut]
+    badges: list[BadgeOut]

@@ -57,6 +57,9 @@
 | `mbr.wallet.adjust` | 储值调整（冲正） | ✗ ◐ | 是 |
 | `mbr.segment.view` | M-07 分群名单、自动化规则与执行记录（S13b） | ✗ ◐ | |
 | `mbr.segment.manage` | 分群设置、手动刷新、自动化规则增改（S13b） | ✗ ◐ | |
+| `mbr.points.manage` | 积分规则、兑换项、徽章定义（S18） | ✗ ◐ | |
+| `mbr.points.adjust` | 查看用户积分明细、手工调整积分（S18） | ✗ ◐ | 是 |
+| `mbr.points.redeem` | 核销商品兑换单（S18，店员端「更多 → 积分兑换核销」） | ✓ ◐ | |
 | **RSV 预约** | | | |
 | `rsv.manage` | 预约、拼团的代建、修改、指定桌位、取消；按日期查看（S7a）。预约设置走 `plt.config.manage` | ✓ ◐ | 店员取消预约填原因 |
 | **OPS 运营** | | | |

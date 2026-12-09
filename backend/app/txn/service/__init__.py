@@ -45,13 +45,16 @@ from app.txn.service.pricing import (
     list_versions,
     publish_version,
 )
-from app.txn.service.promotions import coupon_template_exists
+from app.txn.service.promotions import coupon_template_exists, coupon_template_names
 from app.txn.service.promotions import issue_system as issue_coupon_system
 from app.txn.service.reports import MAX_DAYS as REPORT_MAX_DAYS
 from app.txn.service.reports import daily as daily_report
 from app.txn.service.reports import hourly as hourly_revenue
 from app.txn.service.stats import (
     OrderStat,
+    PointsBasis,
+    points_basis,
+    product_names,
     rental_fee_income,
     seat_time_fees,
     spend_by_user,
@@ -59,12 +62,16 @@ from app.txn.service.stats import (
 )
 
 __all__ = [
+    "PointsBasis",
+    "points_basis",
+    "product_names",
     "rental_fee_income",
     "seat_time_fees",
     "OrderStat",
     "spend_by_user",
     "issue_coupon_system",
     "coupon_template_exists",
+    "coupon_template_names",
     "stat_orders",
     "DailyReport",
     "DailyReportOut",

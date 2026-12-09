@@ -39,7 +39,7 @@
 |---|---|---|
 | `TABLE_LOCKED` | table_session_id, table_id, seat_ids, links(预约/拼团) | RSV → 关联的预约变为 ARRIVED、拼团变为 COMPLETED；PLT → 推送平板 |
 | `SEAT_ADDED` | table_session_id, seat_ids, started_at | PLT → 推送平板（给已锁定的桌再登记玩家） |
-| `SEAT_BOUND` | seat_id, user_id, by(STAFF/USER) | PLT → 推送平板（顾客扫码绑定时提醒店员，绑错可解除） |
+| `SEAT_BOUND` | seat_id, user_id, by(STAFF/USER) | PLT → 推送平板（顾客扫码绑定时提醒店员，绑错可解除）；MBR（`mbr.points.visit`）→ 每营业日第一次发到店积分，再检查徽章（S18） |
 | `SEAT_UNBOUND` | seat_id, user_id, reason | PLT → 通知被解除绑定的用户 |
 | `SEAT_REMOVED` | seat_id, user_id(可空), reason | PLT → 通知被移除的用户 |
 | `SEAT_START_CORRECTED` | seat_ids, old_started_at, new_started_at, reason | — |
@@ -65,7 +65,8 @@
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `USER_REGISTERED` | user_id, channel（渠道编号，可空；S13a） | DAT 记获客来源（每个新用户一条，渠道不存在或停用时为空）（S13a） |
+| `USER_REGISTERED` | user_id, channel（渠道编号，可空；S13a）, referrer_id（邀请人，可空；S18） | DAT 记获客来源（每个新用户一条，渠道不存在或停用时为空）（S13a）；MBR 记邀请关系（S18） |
+| `TITLE_RATED` | user_id, title_id（S18；只在第一次给该作品打分时发，改分、撤销不发） | MBR 发评分积分、检查徽章 |
 | `USER_DELETED` | user_id | 各模块按 privacy.md §3 处理自己的数据；DAT 删除该用户的个人报告快照（S9b）和获客来源（S13a）；MBR 删除顾客画像和自动化执行记录（S13b）；GAM `gam.wishlist` 删除想玩清单（S10b） |
 | `STAFF_BOUND` | staff_id, user_id, role_id | —（邀请码绑定或按编号添加）（S2） |
 | `STAFF_DISABLED` | staff_id, user_id | —（会话在下次请求时失效，不依赖订阅者）（S2） |
@@ -98,7 +99,7 @@
 | `PAYMENT_CONFIRMED` | payment_id, channel, amount_fen | — |
 | `PAYMENT_AMOUNT_MISMATCH` | payment_id, expected_fen, got_fen | OPS → 异常（S8；回调金额与支付记录不一致，未入账） |
 | `PAYMENT_ON_VOID_ORDER` | order_id, payment_id, status, paid_fen | OPS → 多收异常（S8；订单作废后才收到的支付照常入账并标记 overpaid） |
-| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV（`rsv.deposit`，source_type=RSV_DEPOSIT）→ 待付押金的预约确认；预约已取消时自动全额退还；GAM（`gam.rental`，source_type=RENTAL_DEPOSIT）→ 待付押金的租借生效，已取消时自动全额退还（S12b）；OPS → 关闭 DEBT 异常 |
+| `ORDER_PAID` | order_id, source_type, source_id, bill_to_user_id, total_fen | SES → 关闭玩家、完成结账；（MBR 的开通 / 入账 / 核销在付清事务里同步完成，不订阅）；RSV（`rsv.deposit`，source_type=RSV_DEPOSIT）→ 待付押金的预约确认；预约已取消时自动全额退还；GAM（`gam.rental`，source_type=RENTAL_DEPOSIT）→ 待付押金的租借生效，已取消时自动全额退还（S12b）；OPS → 关闭 DEBT 异常；MBR（`mbr.points.spend`）→ 时长费、商品订单按实付发消费积分，首次得分时给邀请人发带新人积分，再检查徽章（S18） |
 | `PRODUCT_ORDERED` | seat_id, charge_ids, order_id(下单即付时), items[{product_id, name, qty}] | —（S5c） |
 | `CHARGE_CANCELLED` | charge_id, seat_id, amount_fen（原因记审计） | — |
 | `VOUCHER_REDEEMED` | redemption_id, order_id, payment_id, platform, voucher_type_id, amount_fen | — |
@@ -108,7 +109,7 @@
 | `COUPON_USED` | coupon_id, order_id | —（S10a；订单付清时） |
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
 | `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
-| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | —（会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅） |
+| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | 会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅；MBR（`mbr.points.reverse`）→ 按退款比例扣回消费积分，余额不够扣到 0 为止（S18） |
 | `DEPOSIT_FORFEITED` | order_id, reason, amount_fen（已付 − 已退） | —（S7a；押金没收，日报按没收时刻计入收入） |
 
 ### MBR 会员

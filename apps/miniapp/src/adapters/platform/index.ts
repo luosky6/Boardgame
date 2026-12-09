@@ -56,6 +56,11 @@ export const clipboard = {
  * H5：复制页面链接（hash 路由）。分享链接只打开页面，不触发任何操作。
  */
 export const share = {
+  /** 页面的完整链接（H5，用于二维码）；小程序里没有网址，返回页面路径 */
+  url(path: string): string {
+    if (process.env.TARO_ENV === 'h5') return `${window.location.origin}${window.location.pathname}#${path}`
+    return path
+  },
   async link(path: string): Promise<'copied' | 'menu'> {
     if (process.env.TARO_ENV === 'h5') {
       const { origin, pathname } = window.location

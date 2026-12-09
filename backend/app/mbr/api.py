@@ -18,27 +18,49 @@ from app.mbr.schemas import (
     AutomationRuleOut,
     AutomationRuleUpdate,
     AutomationRunOut,
+    BadgeOut,
+    BadgeSettings,
     BenefitVersionOut,
     LedgerOut,
     LookupIn,
     MemberFilter,
     MemberPanel,
+    PointsAdjustIn,
+    PointsLedgerOut,
+    PointsSettings,
+    PointsSummary,
     ProductIn,
     ProductOut,
     ProductUpdate,
     ProfileRow,
     ReasonIn,
+    RedeemIn,
+    RedemptionOut,
     RefreshOut,
+    RewardIn,
+    RewardOut,
     Segment,
     SegmentSettings,
     SegmentSummary,
+    StaffRedemptionOut,
     Stage,
     StudentStatus,
     StudentVerifyIn,
+    UserPointsOut,
     WalletAdjustIn,
     WalletOut,
 )
-from app.mbr.service import automation, memberships, panel, products, segments, students, wallet
+from app.mbr.service import (
+    automation,
+    badges,
+    memberships,
+    panel,
+    points,
+    products,
+    segments,
+    students,
+    wallet,
+)
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/mbr", tags=["mbr"])
@@ -50,6 +72,9 @@ ProductAdmin = Annotated[Principal, require_permission("mbr.product.manage")]
 WalletAdmin = Annotated[Principal, require_permission("mbr.wallet.adjust")]
 SegmentViewer = Annotated[Principal, require_permission("mbr.segment.view")]
 SegmentAdmin = Annotated[Principal, require_permission("mbr.segment.manage")]
+PointsAdmin = Annotated[Principal, require_permission("mbr.points.manage")]
+PointsAdjuster = Annotated[Principal, require_permission("mbr.points.adjust")]
+PointsRedeemer = Annotated[Principal, require_permission("mbr.points.redeem")]
 Limit = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -426,3 +451,199 @@ async def list_automation_runs(
     limit: Annotated[int, Query(ge=1, le=automation.RUNS_MAX)] = 100,
 ) -> list[AutomationRunOut]:
     return await automation.list_runs(session, rule_id, limit)
+
+
+# ---------- 积分与徽章（S18，MBR-11 / MBR-12） ----------
+
+
+def _uid(principal: Principal) -> uuid.UUID:
+    if principal.user_id is None:
+        raise Forbidden("CORE_PERMISSION_DENIED", "需要顾客登录")
+    return principal.user_id
+
+
+@router.get("/me/points")
+async def my_points(session: DbSession, principal: CurrentPrincipal) -> PointsSummary:
+    """C-21：余额、30 天内将过期、规则、邀请码。"""
+    return await points.summary(session, _uid(principal))
+
+
+@router.get("/me/points/ledger")
+async def my_points_ledger(
+    session: DbSession, principal: CurrentPrincipal
+) -> list[PointsLedgerOut]:
+    return await points.ledger(session, _uid(principal))
+
+
+@router.get("/points/rewards")
+async def rewards(session: DbSession, _: CurrentPrincipal) -> list[RewardOut]:
+    """上架的兑换项。"""
+    return await points.list_rewards(session, active_only=True)
+
+
+@router.post("/me/points/redeem", response_model=RedemptionOut)
+async def redeem(
+    body: RedeemIn, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    uid = _uid(principal)
+    return await _idem(
+        session,
+        "points.redeem",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: points.redeem(session, uid, body.reward_id, actor=principal),
+    )
+
+
+@router.get("/me/points/redemptions")
+async def my_redemptions(session: DbSession, principal: CurrentPrincipal) -> list[RedemptionOut]:
+    return await points.my_redemptions(session, _uid(principal))
+
+
+@router.post("/me/points/redemptions/{redemption_id}/cancel", response_model=RedemptionOut)
+async def cancel_redemption(
+    redemption_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal, key: IdemKey
+) -> JSONResponse:
+    uid = _uid(principal)
+    return await _idem(
+        session,
+        "points.cancel",
+        principal,
+        key,
+        {"id": str(redemption_id)},
+        lambda: points.cancel(session, uid, redemption_id, actor=principal),
+    )
+
+
+@router.get("/me/badges")
+async def my_badges(session: DbSession, principal: CurrentPrincipal) -> list[BadgeOut]:
+    """C-22：上架徽章与进度（顺带检查发放）。"""
+    return await badges.check(session, _uid(principal))
+
+
+@router.get("/points/settings")
+async def get_points_settings(session: DbSession, _: PointsAdmin) -> PointsSettings:
+    return await points.get_settings(session)
+
+
+@router.put("/points/settings", response_model=PointsSettings)
+async def put_points_settings(
+    body: PointsSettings, session: DbSession, principal: PointsAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "points.settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: points.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/badges/settings")
+async def get_badge_settings(session: DbSession, _: PointsAdmin) -> BadgeSettings:
+    return await badges.get_settings(session)
+
+
+@router.put("/badges/settings", response_model=BadgeSettings)
+async def put_badge_settings(
+    body: BadgeSettings, session: DbSession, principal: PointsAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "badges.settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: badges.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/points/rewards/admin")
+async def rewards_admin(session: DbSession, _: PointsAdmin) -> list[RewardOut]:
+    return await points.list_rewards(session, active_only=False)
+
+
+@router.post("/points/rewards", response_model=RewardOut, status_code=201)
+async def create_reward(
+    body: RewardIn, session: DbSession, principal: PointsAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "points.reward.create",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: points.save_reward(session, body, actor=principal),
+        201,
+    )
+
+
+@router.put("/points/rewards/{reward_id}", response_model=RewardOut)
+async def update_reward(
+    reward_id: uuid.UUID, body: RewardIn, session: DbSession, principal: PointsAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "points.reward.update",
+        principal,
+        key,
+        {"id": str(reward_id), **body.model_dump(mode="json")},
+        lambda: points.save_reward(session, body, actor=principal, reward_id=reward_id),
+    )
+
+
+@router.get("/points/redemptions/by-code/{code}")
+async def redemption_by_code(
+    code: str, session: DbSession, _: PointsRedeemer
+) -> StaffRedemptionOut:
+    return await points.find_by_code(session, code)
+
+
+@router.post("/points/redemptions/{redemption_id}/use", response_model=StaffRedemptionOut)
+async def use_redemption(
+    redemption_id: uuid.UUID, session: DbSession, principal: PointsRedeemer, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "points.use",
+        principal,
+        key,
+        {"id": str(redemption_id)},
+        lambda: points.use(session, redemption_id, actor=principal),
+    )
+
+
+@router.get("/users/{user_id}/points")
+async def user_points(user_id: uuid.UUID, session: DbSession, _: PointsAdjuster) -> UserPointsOut:
+    """后台用户详情：积分余额、明细、徽章。"""
+    s = await points.summary(session, user_id)
+    return UserPointsOut(
+        balance=s.balance,
+        expiring_30d=s.expiring_30d,
+        items=await points.ledger(session, user_id),
+        badges=[b for b in await badges.check(session, user_id) if b.awarded_at],
+    )
+
+
+@router.post("/users/{user_id}/points/adjust", response_model=UserPointsOut)
+async def adjust_points(
+    user_id: uuid.UUID,
+    body: PointsAdjustIn,
+    session: DbSession,
+    principal: PointsAdjuster,
+    key: IdemKey,
+) -> JSONResponse:
+    async def do() -> UserPointsOut:
+        await points.adjust(session, user_id, body.delta, body.reason, actor=principal)
+        return await user_points(user_id, session, principal)
+
+    return await _idem(
+        session,
+        "points.adjust",
+        principal,
+        key,
+        {"user_id": str(user_id), **body.model_dump(mode="json")},
+        do,
+    )

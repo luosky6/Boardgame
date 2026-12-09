@@ -19,7 +19,7 @@ import './index.scss'
 /**
  * S-09 更多：扫一扫（后台登录、顾客身份码等）、预约与拼团管理（S7a、S7b）、租借管理（S12b）、消息中心（S8a：未读数）、
  * 常驻平板模式（S8a：新工单 / 异常响提示音，只存本机）、
- * 每日检查（进度）、交接班（待接班提示）、快速登记、我的工作记录（S8b）、切换到顾客模式。
+ * 每日检查（进度）、交接班（待接班提示）、快速登记、我的工作记录（S8b）、积分兑换核销（S18）、切换到顾客模式。
  * S14d：扫一扫放最上，常用功能做成带待办数的宫格。
  */
 export default function S09More() {
@@ -76,6 +76,7 @@ export default function S09More() {
     { text: '交接班', icon: 'refresh', url: ROUTES.staff.S12Handover, sub: pending ? `待接班 ${pending} 条` : '交班、接班', badge: pending ? '待接班' : undefined, show: can('ops.checklist.run') },
     { text: '预约与拼团', icon: 'clock', url: ROUTES.staff.S10Reservations, sub: '今天的预约和拼团', show: can('rsv.manage') },
     { text: '租借管理', icon: 'box', url: ROUTES.staff.S15Rentals, sub: rent ? `在外 ${rent.out} 盒` : '租出、归还、逾期', badge: rent?.overdue ? `逾期 ${rent.overdue}` : undefined, show: can('gam.rental') },
+    { text: '积分兑换核销', icon: 'star', url: ROUTES.staff.S17Redeem, sub: '顾客出示兑换码', show: can('mbr.points.redeem') },
     { text: '配件检查', icon: 'list', url: ROUTES.staff.S16Inspections, sub: '归还后清点配件', show: true },
     { text: '消息中心', icon: 'bell', url: ROUTES.staff.S08Messages, sub: msg ? `工单 ${msg.tickets} · 异常 ${msg.cases}` : unread ? `${unread} 条未读` : '工单与异常', badge: msg ? (msg.tickets + msg.cases ? `${msg.tickets + msg.cases}` : undefined) : unread ? `${unread}` : undefined, show: true },
     { text: '快速登记', icon: 'plus', url: ROUTES.staff.S13Register, sub: '满桌被拒、想玩没有', show: can('ops.register') },

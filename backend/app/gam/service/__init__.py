@@ -48,6 +48,7 @@ from app.gam.service.purchase import (
     title_stock,
     wish_counts,
 )
+from app.gam.service.ratings import played_titles, rated_count
 from app.gam.service.rentals import RentalStats
 from app.gam.service.rentals import stats as rental_stats
 from app.gam.service.stats import (
@@ -66,6 +67,8 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "played_titles",
+    "rated_count",
     "PurchaseCopyStat",
     "TitleStockStat",
     "get_purchase",

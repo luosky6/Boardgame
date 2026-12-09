@@ -1,0 +1,55 @@
+/* C-22 我的徽章（S18）：两列卡片；未获得的图标置灰，下方进度条 */
+.c22__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.c22__grid .card {
+  margin: 0;
+}
+
+.c22__badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.c22__icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-neutral-light);
+  color: var(--color-text-placeholder);
+}
+
+.c22__icon--on {
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.c22__name {
+  font-weight: 600;
+}
+
+.c22__desc {
+  font-size: var(--font-size-sm);
+}
+
+.c22__bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-neutral-light);
+  overflow: hidden;
+}
+
+.c22__bar-fill {
+  height: 100%;
+  background: var(--color-brand);
+}

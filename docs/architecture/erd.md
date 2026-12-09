@@ -135,7 +135,14 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `automation_rule` | store_id, name, stage, member_filter, min_m, coupon_template_id（TXN，跨模块不建外键）, message, cooldown_days, active, created_at, version | S13b。CHECK 发券和消息至少一个；只停用不删除 |
 | `automation_run` | store_id, rule_id(FK), user_id, stage, run_day, status(DONE/SKIPPED), coupon_id, notified, reason, created_at | S13b。唯一 (rule_id, user_id, run_day)；注销时删除 |
 
-配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；TXN 的 `txn.member_pricing`（会员价按谁算）。
+| `points_lot` | store_id, user_id, amount, remaining ≥ 0, expires_at（可空 = 永不过期）, source_key, created_at | S18（迁移 0046）。每笔获得一条；唯一 (source_key)；先用最早过期的；remaining 只在用户咨询锁内改 |
+| `points_ledger` | store_id, user_id, delta(≠0), balance_after ≥ 0, kind(EARN_SPEND/EARN_VISIT/EARN_RATING/EARN_REFERRAL/REDEEM/REDEEM_RETURN/REVERSE/EXPIRE/ADJUST), source_key, ref_type, ref_id, note, created_by, created_at | S18。只追加；唯一 (source_key)；余额 = 各批 remaining 之和 = 明细之和；并发靠 `pg_advisory_xact_lock(mbr.points:<user>)` |
+| `points_referral` | user_id（主键）, referrer_id, created_at, rewarded_at | S18。被邀请人 → 邀请人；每个被邀请人只奖励一次 |
+| `points_reward` | store_id, name, cost, kind(COUPON/PRODUCT), coupon_template_id / product_id（TXN，跨模块不建外键）, stock（空 = 不限）, per_user_limit, active, sort, version | S18。兑换项；只停用不删除 |
+| `points_redemption` | store_id, reward_id(FK), user_id, name, kind, cost, code（6 位，商品类）, status(ISSUED/PENDING/USED/CANCELLED/EXPIRED), coupon_id, expires_at, used_by, created_at, closed_at | S18。兑换单；取消、过期退回积分（键 `RETURN:<兑换单>`） |
+| `user_badge` | user_id, badge_code, awarded_at | S18。唯一 (user_id, badge_code)；获得后永久保留；注销时删除 |
+
+配置（`plt.config_version`）：`mbr.wallet`（档位、自定义金额、储值支付折扣、扣款顺序）；`mbr.segments`（分群阈值，S13b）；`mbr.points`（积分获得、过期、兑换单保留天数，S18）；`mbr.badges`（徽章定义，S18）；TXN 的 `txn.member_pricing`（会员价按谁算）。
 
 ## 7. RSV 预约与组局
 

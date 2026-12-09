@@ -1,0 +1,68 @@
+/* C-21 我的积分（S18）：数值样式同 C-11 统计卡 */
+.c21__balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.c21__value {
+  font-size: var(--font-size-amount);
+  font-weight: 700;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.c21__links {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.c21__plus {
+  color: var(--color-success);
+}
+
+.c21__order + .c21__order {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.c21__code {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.c21__reward {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.c21__cost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.c21__cost-value {
+  font-weight: 600;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.c21__invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.c21__rule {
+  display: block;
+  line-height: 1.8;
+}

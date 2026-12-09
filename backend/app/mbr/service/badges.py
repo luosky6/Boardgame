@@ -1,0 +1,171 @@
+"""徽章（S18，MBR-11）：店长配置徽章定义；达成后永久保留，改门槛或下架不收回（下架的不展示）。
+
+进度口径：玩过的作品沿用 S16（GAM played_titles）；到店 = 有绑定玩家的营业日数；
+机制 = 玩过的、带指定机制的不同作品数；打分 = 当前打过分的作品数。只有本人能看。
+"""
+
+import uuid
+
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import clock
+from app.core.auth import Principal
+from app.core.ids import new_id
+from app.core.store import current_store_id
+from app.gam import service as gam
+from app.mbr.models import UserBadge
+from app.mbr.schemas import BadgeDef, BadgeOut, BadgeSettings
+from app.plt.service import audit, config
+from app.ses import service as ses
+
+SETTINGS_KEY = "mbr.badges"
+
+DEFAULT_BADGES = [
+    BadgeDef(
+        code="FIRST_VISIT", name="初来乍到", description="第一次到店", kind="VISITS", threshold=1
+    ),
+    BadgeDef(code="REGULAR", name="常客", description="到店 20 天", kind="VISITS", threshold=20),
+    BadgeDef(
+        code="OLD_FRIEND", name="老朋友", description="到店 50 天", kind="VISITS", threshold=50
+    ),
+    BadgeDef(
+        code="EXPLORER",
+        name="见多识广",
+        description="玩过 10 款桌游",
+        kind="TITLES_PLAYED",
+        threshold=10,
+    ),
+    BadgeDef(
+        code="ENCYCLOPEDIA",
+        name="桌游百科",
+        description="玩过 50 款桌游",
+        kind="TITLES_PLAYED",
+        threshold=50,
+    ),
+    BadgeDef(
+        code="DETECTIVE",
+        name="推理达人",
+        description="玩过 5 款指定机制的桌游",
+        kind="MECHANIC",
+        threshold=5,
+    ),
+    BadgeDef(
+        code="TEAMMATE",
+        name="合作伙伴",
+        description="玩过 5 款指定机制的桌游",
+        kind="MECHANIC",
+        threshold=5,
+    ),
+    BadgeDef(
+        code="CRITIC", name="点评家", description="给 10 款桌游打过分", kind="RATINGS", threshold=10
+    ),
+]
+
+
+async def get_settings(session: AsyncSession) -> BadgeSettings:
+    value = await config.get(session, SETTINGS_KEY)
+    return BadgeSettings.model_validate(value) if value else BadgeSettings(badges=DEFAULT_BADGES)
+
+
+async def put_settings(
+    session: AsyncSession, data: BadgeSettings, *, actor: Principal
+) -> BadgeSettings:
+    before = await get_settings(session)
+    await config.publish(
+        session,
+        SETTINGS_KEY,
+        data.model_dump(mode="json"),
+        effective_from=clock.now(),
+        store_id=current_store_id(),
+    )
+    await audit.record(
+        session,
+        actor=actor,
+        action="mbr.badges.settings",
+        target_type="config",
+        target_id=SETTINGS_KEY,
+        before=before.model_dump(mode="json"),
+        after=data.model_dump(mode="json"),
+    )
+    return data
+
+
+async def _progress(
+    session: AsyncSession, user_id: uuid.UUID, defs: list[BadgeDef]
+) -> dict[str, int]:
+    kinds = {d.kind for d in defs}
+    out: dict[str, int] = {}
+    if kinds & {"TITLES_PLAYED", "MECHANIC"}:
+        played = await gam.played_titles(session, user_id)
+        out["TITLES_PLAYED"] = len(played)
+        if "MECHANIC" in kinds:
+            profiles = await gam.title_profiles(session, list(played))
+            for d in defs:
+                if d.kind == "MECHANIC" and d.mechanic:
+                    out[f"MECHANIC:{d.mechanic}"] = sum(
+                        1 for p in profiles.values() if d.mechanic in p.mechanics
+                    )
+    if "VISITS" in kinds:
+        out["VISITS"] = len({b.business_day for b in await ses.user_seats(session, user_id)})
+    if "RATINGS" in kinds:
+        out["RATINGS"] = await gam.rated_count(session, user_id)
+    return out
+
+
+def _value(d: BadgeDef, progress: dict[str, int]) -> int:
+    key = f"MECHANIC:{d.mechanic}" if d.kind == "MECHANIC" else d.kind
+    return progress.get(key, 0)
+
+
+async def check(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeOut]:
+    """检查并发放达成的徽章，返回上架徽章的进度（含已获得时间）。"""
+    defs = [d for d in (await get_settings(session)).badges if d.active]
+    if not defs:
+        return []
+    progress = await _progress(session, user_id, defs)
+    now = clock.now()
+    for d in defs:
+        if _value(d, progress) >= d.threshold:
+            await session.execute(
+                insert(UserBadge)
+                .values(
+                    id=new_id(),
+                    store_id=current_store_id(),
+                    user_id=user_id,
+                    badge_code=d.code,
+                    awarded_at=now,
+                )
+                .on_conflict_do_nothing(constraint="uq_user_badge")
+            )
+    got = {
+        b.badge_code: b.awarded_at
+        for b in await session.scalars(
+            select(UserBadge).where(
+                UserBadge.store_id == current_store_id(), UserBadge.user_id == user_id
+            )
+        )
+    }
+    return [
+        BadgeOut(
+            code=d.code,
+            name=d.name,
+            description=d.description,
+            kind=d.kind,
+            threshold=d.threshold,
+            mechanic=d.mechanic,
+            progress=min(_value(d, progress), d.threshold),
+            awarded_at=got.get(d.code),
+        )
+        for d in defs
+    ]
+
+
+async def check_quietly(session: AsyncSession, user_ids: list[uuid.UUID]) -> None:
+    for uid in user_ids:
+        await check(session, uid)
+
+
+async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    await session.execute(delete(UserBadge).where(UserBadge.user_id == user_id))

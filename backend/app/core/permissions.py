@@ -53,6 +53,9 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("mbr.wallet.adjust", "储值调整（冲正）", "会员", False, requires_reason=True),
     _P("mbr.segment.view", "顾客分群名单、自动化规则与执行记录", "会员", False),
     _P("mbr.segment.manage", "分群设置、手动刷新、自动化规则", "会员", False),
+    _P("mbr.points.manage", "积分与徽章规则、兑换项、徽章定义（S18）", "会员", False),
+    _P("mbr.points.adjust", "手工调整积分（S18）", "会员", False, requires_reason=True),
+    _P("mbr.points.redeem", "核销积分兑换单（S18）", "会员", True),
     # RSV 预约
     _P("rsv.manage", "预约、拼团管理", "预约", True),
     # OPS 运营

@@ -889,6 +889,146 @@
         "title": "BackupsOut",
         "type": "object"
       },
+      "BadgeDef": {
+        "properties": {
+          "active": {
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "code": {
+            "pattern": "^[A-Z0-9_]{2,32}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TITLES_PLAYED",
+              "VISITS",
+              "MECHANIC",
+              "RATINGS"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mechanic": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanic"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "threshold": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "threshold"
+        ],
+        "title": "BadgeDef",
+        "type": "object"
+      },
+      "BadgeOut": {
+        "properties": {
+          "awarded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awarded At"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mechanic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanic"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "kind",
+          "threshold",
+          "mechanic",
+          "progress",
+          "awarded_at"
+        ],
+        "title": "BadgeOut",
+        "type": "object"
+      },
+      "BadgeSettings": {
+        "description": "徽章定义（配置 mbr.badges）。达成后永久保留，改门槛或下架不收回。",
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeDef"
+            },
+            "maxItems": 50,
+            "title": "Badges",
+            "type": "array"
+          }
+        },
+        "title": "BadgeSettings",
+        "type": "object"
+      },
       "BenefitConfig": {
         "additionalProperties": false,
         "properties": {
@@ -7299,6 +7439,18 @@
             "minLength": 1,
             "title": "Code",
             "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
           }
         },
         "required": [
@@ -10540,6 +10692,211 @@
         "title": "PlayedTitle",
         "type": "object"
       },
+      "PointsAdjustIn": {
+        "properties": {
+          "delta": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta",
+          "reason"
+        ],
+        "title": "PointsAdjustIn",
+        "type": "object"
+      },
+      "PointsLedgerOut": {
+        "properties": {
+          "balance_after": {
+            "title": "Balance After",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "delta",
+          "balance_after",
+          "note",
+          "created_at"
+        ],
+        "title": "PointsLedgerOut",
+        "type": "object"
+      },
+      "PointsSettings": {
+        "description": "积分规则（配置 mbr.points）。默认全部关闭；改规则不影响已发放的积分。",
+        "properties": {
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expiry_mode": {
+            "default": "ROLLING",
+            "enum": [
+              "ROLLING",
+              "YEAR_END",
+              "NEVER"
+            ],
+            "title": "Expiry Mode",
+            "type": "string"
+          },
+          "expiry_months": {
+            "default": 12,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Expiry Months",
+            "type": "integer"
+          },
+          "rating_daily_limit": {
+            "default": 3,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Rating Daily Limit",
+            "type": "integer"
+          },
+          "rating_enabled": {
+            "default": true,
+            "title": "Rating Enabled",
+            "type": "boolean"
+          },
+          "rating_points": {
+            "default": 5,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Rating Points",
+            "type": "integer"
+          },
+          "redeem_hold_days": {
+            "default": 7,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Redeem Hold Days",
+            "type": "integer"
+          },
+          "referral_enabled": {
+            "default": true,
+            "title": "Referral Enabled",
+            "type": "boolean"
+          },
+          "referral_points": {
+            "default": 50,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Referral Points",
+            "type": "integer"
+          },
+          "spend_enabled": {
+            "default": true,
+            "title": "Spend Enabled",
+            "type": "boolean"
+          },
+          "spend_per_yuan": {
+            "default": 1,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Spend Per Yuan",
+            "type": "integer"
+          },
+          "visit_enabled": {
+            "default": true,
+            "title": "Visit Enabled",
+            "type": "boolean"
+          },
+          "visit_points": {
+            "default": 10,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Visit Points",
+            "type": "integer"
+          }
+        },
+        "title": "PointsSettings",
+        "type": "object"
+      },
+      "PointsSummary": {
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expiring_30d": {
+            "title": "Expiring 30D",
+            "type": "integer"
+          },
+          "invite_code": {
+            "title": "Invite Code",
+            "type": "string"
+          },
+          "next_expire_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Expire At"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PointsSettings"
+          }
+        },
+        "required": [
+          "enabled",
+          "balance",
+          "expiring_30d",
+          "next_expire_at",
+          "invite_code",
+          "rules"
+        ],
+        "title": "PointsSummary",
+        "type": "object"
+      },
       "PortIn": {
         "properties": {
           "port": {
@@ -12218,6 +12575,117 @@
           "amount_fen"
         ],
         "title": "ReconRowIn",
+        "type": "object"
+      },
+      "RedeemIn": {
+        "properties": {
+          "reward_id": {
+            "format": "uuid",
+            "title": "Reward Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reward_id"
+        ],
+        "title": "RedeemIn",
+        "type": "object"
+      },
+      "RedemptionOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "coupon_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reward_id": {
+            "format": "uuid",
+            "title": "Reward Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reward_id",
+          "name",
+          "kind",
+          "cost",
+          "code",
+          "status",
+          "coupon_id",
+          "expires_at",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "RedemptionOut",
         "type": "object"
       },
       "RefreshOut": {
@@ -14034,6 +14502,204 @@
         "title": "RetryOut",
         "type": "object"
       },
+      "RewardIn": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cost": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Cost",
+            "type": "integer"
+          },
+          "coupon_template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Template Id"
+          },
+          "kind": {
+            "enum": [
+              "COUPON",
+              "PRODUCT"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "per_user_limit": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per User Limit"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "sort": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          }
+        },
+        "required": [
+          "name",
+          "cost",
+          "kind"
+        ],
+        "title": "RewardIn",
+        "type": "object"
+      },
+      "RewardOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "coupon_template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Template Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "per_user_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per User Limit"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "target_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cost",
+          "kind",
+          "coupon_template_id",
+          "product_id",
+          "stock",
+          "per_user_limit",
+          "active",
+          "sort",
+          "version"
+        ],
+        "title": "RewardOut",
+        "type": "object"
+      },
       "RfCell": {
         "properties": {
           "f": {
@@ -15618,6 +16284,125 @@
           "password"
         ],
         "title": "StaffPasswordIn",
+        "type": "object"
+      },
+      "StaffRedemptionOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "coupon_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reward_id": {
+            "format": "uuid",
+            "title": "Reward Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "user_nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Nickname"
+          }
+        },
+        "required": [
+          "id",
+          "reward_id",
+          "name",
+          "kind",
+          "cost",
+          "code",
+          "status",
+          "coupon_id",
+          "expires_at",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "StaffRedemptionOut",
         "type": "object"
       },
       "StaffReservationIn": {
@@ -18436,6 +19221,40 @@
           "total_due_fen"
         ],
         "title": "UserDebtsOut",
+        "type": "object"
+      },
+      "UserPointsOut": {
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOut"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "integer"
+          },
+          "expiring_30d": {
+            "title": "Expiring 30D",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PointsLedgerOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "balance",
+          "expiring_30d",
+          "items",
+          "badges"
+        ],
+        "title": "UserPointsOut",
         "type": "object"
       },
       "ValidationError": {
@@ -27655,6 +28474,85 @@
         ]
       }
     },
+    "/api/v1/mbr/badges/settings": {
+      "get": {
+        "operationId": "get_badge_settings_api_v1_mbr_badges_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Badge Settings",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "put": {
+        "operationId": "put_badge_settings_api_v1_mbr_badges_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Badge Settings",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
     "/api/v1/mbr/customers/lookup": {
       "post": {
         "description": "店员扫顾客会员码 → 会员面板（只识别身份，不触发任何操作，硬性规则 7）。",
@@ -27713,6 +28611,32 @@
           }
         },
         "summary": "My Panel",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/badges": {
+      "get": {
+        "description": "C-22：上架徽章与进度（顺带检查发放）。",
+        "operationId": "my_badges_api_v1_mbr_me_badges_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BadgeOut"
+                  },
+                  "title": "Response My Badges Api V1 Mbr Me Badges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Badges",
         "tags": [
           "mbr"
         ]
@@ -27779,6 +28703,558 @@
           }
         },
         "summary": "My Ledger",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/points": {
+      "get": {
+        "description": "C-21：余额、30 天内将过期、规则、邀请码。",
+        "operationId": "my_points_api_v1_mbr_me_points_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Points",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/points/ledger": {
+      "get": {
+        "operationId": "my_points_ledger_api_v1_mbr_me_points_ledger_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PointsLedgerOut"
+                  },
+                  "title": "Response My Points Ledger Api V1 Mbr Me Points Ledger Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Points Ledger",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/points/redeem": {
+      "post": {
+        "operationId": "redeem_api_v1_mbr_me_points_redeem_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/points/redemptions": {
+      "get": {
+        "operationId": "my_redemptions_api_v1_mbr_me_points_redemptions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionOut"
+                  },
+                  "title": "Response My Redemptions Api V1 Mbr Me Points Redemptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Redemptions",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/me/points/redemptions/{redemption_id}/cancel": {
+      "post": {
+        "operationId": "cancel_redemption_api_v1_mbr_me_points_redemptions__redemption_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "redemption_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Redemption Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Redemption",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/redemptions/by-code/{code}": {
+      "get": {
+        "operationId": "redemption_by_code_api_v1_mbr_points_redemptions_by_code__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRedemptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redemption By Code",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/redemptions/{redemption_id}/use": {
+      "post": {
+        "operationId": "use_redemption_api_v1_mbr_points_redemptions__redemption_id__use_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "redemption_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Redemption Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRedemptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Redemption",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/rewards": {
+      "get": {
+        "description": "上架的兑换项。",
+        "operationId": "rewards_api_v1_mbr_points_rewards_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RewardOut"
+                  },
+                  "title": "Response Rewards Api V1 Mbr Points Rewards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rewards",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "post": {
+        "operationId": "create_reward_api_v1_mbr_points_rewards_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Reward",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/rewards/admin": {
+      "get": {
+        "operationId": "rewards_admin_api_v1_mbr_points_rewards_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RewardOut"
+                  },
+                  "title": "Response Rewards Admin Api V1 Mbr Points Rewards Admin Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rewards Admin",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/rewards/{reward_id}": {
+      "put": {
+        "operationId": "update_reward_api_v1_mbr_points_rewards__reward_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reward_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reward Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Reward",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/points/settings": {
+      "get": {
+        "operationId": "get_points_settings_api_v1_mbr_points_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Points Settings",
+        "tags": [
+          "mbr"
+        ]
+      },
+      "put": {
+        "operationId": "put_points_settings_api_v1_mbr_points_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointsSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Points Settings",
         "tags": [
           "mbr"
         ]
@@ -28196,6 +29672,120 @@
           }
         },
         "summary": "Revoke Student",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/users/{user_id}/points": {
+      "get": {
+        "description": "后台用户详情：积分余额、明细、徽章。",
+        "operationId": "user_points_api_v1_mbr_users__user_id__points_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "User Points",
+        "tags": [
+          "mbr"
+        ]
+      }
+    },
+    "/api/v1/mbr/users/{user_id}/points/adjust": {
+      "post": {
+        "operationId": "adjust_points_api_v1_mbr_users__user_id__points_adjust_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointsAdjustIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adjust Points",
         "tags": [
           "mbr"
         ]

@@ -8,6 +8,7 @@ import { yuan, yuanToFen } from '../../money'
 import { benefitSummary } from '../rules/Members'
 import { fmtTime, useWrite } from '../common'
 import { AutomationPanel } from './Automation'
+import { UserPoints } from './Points'
 import { SegmentsPanel } from './Segments'
 
 type Membership = Schemas['MembershipOut']
@@ -158,6 +159,7 @@ function MemberLookup() {
                 { colKey: 'reason', title: '原因 / 关联', ellipsis: true, cell: ({ row }) => row.reason ?? row.ref_type ?? '' }
               ]}
             />
+            {uid && can('mbr.points.adjust') && <UserPoints uid={uid} />}
           </>
         )}
       </Space>

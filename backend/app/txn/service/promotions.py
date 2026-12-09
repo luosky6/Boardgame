@@ -343,6 +343,20 @@ async def coupon_template_exists(session: AsyncSession, template_id: uuid.UUID) 
     ) is not None
 
 
+async def coupon_template_names(
+    session: AsyncSession, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """券模板名称（S18 兑换项展示）。"""
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(CouponTemplate.id, CouponTemplate.name).where(
+            CouponTemplate.store_id == current_store_id(), CouponTemplate.id.in_(ids)
+        )
+    )
+    return {i: n for i, n in rows.all()}
+
+
 async def issue_system(
     session: AsyncSession,
     template_id: uuid.UUID,

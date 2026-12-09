@@ -7,11 +7,12 @@
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, func, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
+from app.core.auth import Principal
 from app.core.errors import AppError, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
@@ -27,6 +28,7 @@ from app.gam.models import (
 )
 from app.gam.schemas import RatePrompt
 from app.gam.service.catalog import briefs
+from app.plt.service import events
 from app.ses import service as ses
 
 PROMPT_WINDOW = timedelta(hours=12)  # 结账后打分：只问 12 小时内结束的桌位会话（open-questions）
@@ -96,11 +98,32 @@ async def rate(session: AsyncSession, user_id: uuid.UUID, title_id: uuid.UUID, s
         stars=stars,
         updated_at=now,
     )
-    await session.execute(
+    inserted = await session.scalar(
         stmt.on_conflict_do_update(
             index_elements=["store_id", "title_id", "user_id"],
             set_={"stars": stars, "updated_at": now},
+        ).returning(literal_column("xmax = 0"))
+    )
+    if inserted:  # 新打分（改分不发）；撤销后重打也会发，由订阅方按来源键去重（S18）
+        await events.publish(
+            session,
+            "TITLE_RATED",
+            {"user_id": str(user_id), "title_id": str(title_id)},
+            entity_refs={"user_id": str(user_id), "title_id": str(title_id)},
+            actor=Principal(actor_type="USER", actor_id=str(user_id), user_id=user_id),
+            source_type="USER_REPORTED",
         )
+
+
+async def rated_count(session: AsyncSession, user_id: uuid.UUID) -> int:
+    """本人当前打过分的作品数（S18 徽章）。"""
+    return (
+        await session.scalar(
+            select(func.count()).where(
+                TitleRating.store_id == current_store_id(), TitleRating.user_id == user_id
+            )
+        )
+        or 0
     )
 
 

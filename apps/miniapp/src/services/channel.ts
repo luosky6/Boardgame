@@ -25,3 +25,22 @@ export function currentChannel(): string | undefined {
   if (!s || typeof s.code !== 'string') return undefined
   return Date.now() - s.at <= KEEP_MS ? s.code : undefined
 }
+
+/**
+ * 邀请人（S18，MBR-11）：入口带 ref=<邀请人用户编号> 时记在本地 7 天，登录建账户时交给后端；
+ * 后端只对新账户记邀请人，邀请自己无效。编号格式不对的直接忽略。
+ */
+const REF_KEY = 'acq.ref'
+const REF = /^U\d{6,10}$/
+
+export function rememberReferrer(raw: string | undefined): void {
+  const code = (raw ?? '').trim().toUpperCase()
+  if (!REF.test(code)) return
+  storage.set<Stored>(REF_KEY, { code, at: Date.now() })
+}
+
+export function currentReferrer(): string | undefined {
+  const s = storage.get<Stored>(REF_KEY)
+  if (!s || typeof s.code !== 'string') return undefined
+  return Date.now() - s.at <= KEEP_MS ? s.code : undefined
+}

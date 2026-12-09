@@ -6,6 +6,7 @@ import { Holidays } from './Holidays'
 import { MembershipProducts } from './Members'
 import { OperationRules } from './Operations'
 import { PricingVersions } from './Pricing'
+import { PointsRules } from './Points'
 import { Products } from './Products'
 import { Promotions } from './Promotions'
 import { InspectionRules } from './Inspections'
@@ -18,7 +19,7 @@ import { WalletRules } from './WalletRules'
 import { SlotContext } from './slots'
 import './rules.css'
 
-/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）。 */
+/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）；积分与徽章（S18）。 */
 const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
   { value: 'pricing', label: '价格版本', el: <PricingVersions /> },
   { value: 'holidays', label: '节假日日历', el: <Holidays /> },
@@ -26,6 +27,7 @@ const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
   { value: 'coupons', label: '优惠券', el: <Coupons /> },
   { value: 'members', label: '会员产品与权益', el: <MembershipProducts /> },
   { value: 'wallet', label: '储值与会员规则', el: <WalletRules /> },
+  { value: 'points', label: '积分与徽章', el: <PointsRules /> },
   { value: 'products', label: '商品与分类', el: <Products /> },
   { value: 'vouchers', label: '团购券类型', el: <Vouchers /> },
   { value: 'school', label: '校历', el: <SchoolRules /> },

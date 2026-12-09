@@ -24,7 +24,7 @@ async def test_concurrent_first_login_creates_one_account():
         ).all()
     assert len(events) == 1
     # 事件里没有个人资料
-    assert set(events[0].payload) == {"user_id", "channel"}
+    assert set(events[0].payload) == {"user_id", "channel", "referrer_id"}  # referrer_id：S18 邀请人
     assert events[0].payload["channel"] is None
 
 

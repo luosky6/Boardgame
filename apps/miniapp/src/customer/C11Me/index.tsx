@@ -21,7 +21,7 @@ import { txn, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
-/** C-11 我的：资料、会员卡与储值（S5b）、欠款（S5a）、会员码（S14a 弹层）、隐私设置、注销、退出登录。S14c：头像头部、三格数据、深色会员码卡、报告卡、菜单列表。 */
+/** C-11 我的：资料、会员卡与储值（S5b）、积分与徽章入口（S18，门店开了积分或有余额时显示）、欠款（S5a）、会员码（S14a 弹层）、隐私设置、注销、退出登录。S14c：头像头部、三格数据、深色会员码卡、报告卡、菜单列表。 */
 export default function C11Me() {
   usePageView('C-11')
   const { session, setSession } = useSession()
@@ -31,6 +31,7 @@ export default function C11Me() {
   const [ledger, setLedger] = useState<Ledger[]>()
   const [coupons, setCoupons] = useState<number>()
   const [monthVisits, setMonthVisits] = useState<number>()
+  const [points, setPoints] = useState<{ balance: number; badges: number }>()
 
   useDidShow(() => {
     if (!session) return
@@ -49,6 +50,9 @@ export default function C11Me() {
       .myCoupons()
       .then((cs) => setCoupons(cs.filter((c) => c.status === 'AVAILABLE' && !c.expired).length))
       .catch(() => setCoupons(undefined))
+    Promise.all([mbr.points(), mbr.badges()])
+      .then(([p, b]) => setPoints(p.enabled || p.balance ? { balance: p.balance, badges: b.filter((x) => x.awarded_at).length } : undefined))
+      .catch(() => setPoints(undefined))
     // 本月按上海时区算
     const month = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7)
     dat
@@ -110,8 +114,9 @@ export default function C11Me() {
 
   const validCards = member?.memberships.filter((m) => m.state === 'VALID') ?? []
   // 定稿 C-11：线性图标 + 名称 + 箭头，顺序同定稿（优惠券从统计卡进入）
-  const menu: { text: string; icon: IconName; url: string }[] = [
+  const menu: { text: string; icon: IconName; url: string; extra?: string }[] = [
     { text: '会员中心', icon: 'card', url: ROUTES.customer.C12Member },
+    ...(points ? [{ text: '积分与徽章', icon: 'star' as IconName, url: ROUTES.customer.C21Points, extra: `${points.balance} 分 · ${points.badges} 枚徽章` }] : []),
     { text: '我的账单', icon: 'wallet', url: ROUTES.customer.C13Bills },
     { text: '想玩清单', icon: 'heart', url: ROUTES.customer.C04Wishlist },
     { text: '我的租借', icon: 'box', url: ROUTES.customer.C17Rentals },
@@ -212,6 +217,7 @@ export default function C11Me() {
           <View key={m.text} className='c11__item' onClick={() => nav.to(m.url)}>
             <Icon name={m.icon} size={36} />
             <Text className='c11__item-text'>{m.text}</Text>
+            {m.extra && <Text className='muted'>{m.extra}</Text>}
             <Icon name='chev' size={28} />
           </View>
         ))}

@@ -103,14 +103,21 @@ async def login_result(
 
 
 CHANNEL_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,31}")
+USER_REF_RE = re.compile(r"U\d{6,10}")
 
 
 async def find_or_create_user(
-    session: AsyncSession, openid: str, unionid: str | None, *, channel: str | None = None
+    session: AsyncSession,
+    openid: str,
+    unionid: str | None,
+    *,
+    channel: str | None = None,
+    ref: str | None = None,
 ) -> AppUser:
     """按微信身份找用户，找不到就建号。同一身份的并发首次登录用事务级 advisory lock 串行化。
 
     新建时把获客渠道编号放进 USER_REGISTERED（S13a，DAT 订阅后记来源）；已有用户忽略。
+    邀请人编号（S18）存在且是有效用户时，把邀请人 id 放进 referrer_id（MBR 订阅后记邀请关系）。
     """
     app_id = get_settings().wechat_app_id
     await session.execute(
@@ -135,10 +142,11 @@ async def find_or_create_user(
     )
     await session.flush()
     await session.refresh(user)
+    referrer = await _referrer(session, ref, user.id)
     await events.publish(
         session,
         "USER_REGISTERED",
-        {"user_id": str(user.id), "channel": _channel(channel)},
+        {"user_id": str(user.id), "channel": _channel(channel), "referrer_id": referrer},
         entity_refs={"user_id": str(user.id)},
         entity_key=f"user:{user.id}",
         actor=Principal(actor_type="USER", actor_id=str(user.id)),
@@ -151,9 +159,20 @@ def _channel(code: str | None) -> str | None:
     return code if code and CHANNEL_RE.fullmatch(code) else None
 
 
-async def login_wechat(session: AsyncSession, code: str, channel: str | None = None) -> LoginOut:
+async def _referrer(session: AsyncSession, ref: str | None, new_id_: uuid.UUID) -> str | None:
+    if not ref or not USER_REF_RE.fullmatch(ref.upper()):
+        return None
+    rid = await session.scalar(
+        select(AppUser.id).where(AppUser.code == ref.upper(), AppUser.status == ACTIVE)
+    )
+    return str(rid) if rid and rid != new_id_ else None
+
+
+async def login_wechat(
+    session: AsyncSession, code: str, channel: str | None = None, ref: str | None = None
+) -> LoginOut:
     info = await get_wechat_auth().exchange_code(code)
-    user = await find_or_create_user(session, info.openid, info.unionid, channel=channel)
+    user = await find_or_create_user(session, info.openid, info.unionid, channel=channel, ref=ref)
     if user.status != ACTIVE:
         raise Forbidden("IAM_USER_DISABLED", "账户已停用，请联系门店")
     token, expires_at = await issue_session(session, user.id, APP)

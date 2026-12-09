@@ -87,3 +87,10 @@
 | 149 | S17 | 回本分摊用的桌费口径 | 已付清订单里玩家时长费的标价，不扣会员权益、优惠券、改价等优惠 | `txn/service/stats.py` `seat_time_fees` |
 | 150 | S17 | 换过桌的玩家怎么分摊 | 整段计时都按玩家最终所在的桌位会话分摊（换桌前的时段也算在最终那桌） | `dat/service/payback.py` `payback` |
 | 151 | S17 | 采购建议的默认阈值 | 统计窗口 90 天；热门：每盒游玩 ≥ 8 次或没空闲 ≥ 2 次，按"每盒次数 + 没空闲次数 × 2"排序；新购：想玩 + 没空闲 ≥ 2；闲置：60 天没上桌也没租出；每类最多 50 条 | 后台「运营分析 → 桌游回本 → 阈值设置」，`dat.purchase_advice` |
+| 152 | S18 | 取消或过期兑换单退回的积分怎么过期 | 作为一笔新积分，按当前过期规则从退回时起重新计算 | `mbr/service/points.py` `_close_back` |
+| 153 | S18 | 积分明细显示多少条 | 最近 100 条，不分页 | `mbr/service/points.py` `ledger` |
+| 154 | S18 | 打分积分的每日上限怎么数 | 当前营业日开始后已发放的打分积分条数 | `mbr/service/points.py` `earn_rating` |
+| 155 | S18 | 退款扣回时余额已经是 0 | 不写扣回行（明细的变动不能为 0）；余额不够时扣到 0，差额写进说明 | `mbr/service/points.py` `reverse_spend` |
+| 156 | S18 | 过期检查的频率 | 每小时一次；查余额时也会先把到期的写成过期行 | `mbr/jobs.py` `mbr.points.expire` |
+| 157 | S18 | 小程序里的邀请二维码 | H5 是完整邀请链接；正式小程序需要后端生成小程序码（wxacode），接手时替换，目前二维码内容是页面路径，转发仍可用右上角分享 | `customer/C21Points`、`adapters/platform` `share.url` |
+| 158 | S18 | 预置徽章数 | 8 个（规格列了 7 个，补上「老朋友：到店 50 天」），全部默认停用 | `mbr/service/badges.py` `DEFAULT_BADGES` |

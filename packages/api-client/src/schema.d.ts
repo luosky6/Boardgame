@@ -2479,6 +2479,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mbr/badges/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Badge Settings */
+        get: operations["get_badge_settings_api_v1_mbr_badges_settings_get"];
+        /** Put Badge Settings */
+        put: operations["put_badge_settings_api_v1_mbr_badges_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mbr/customers/lookup": {
         parameters: {
             query?: never;
@@ -2516,6 +2534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mbr/me/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Badges
+         * @description C-22：上架徽章与进度（顺带检查发放）。
+         */
+        get: operations["my_badges_api_v1_mbr_me_badges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mbr/me/ledger": {
         parameters: {
             query?: never;
@@ -2526,6 +2564,201 @@ export interface paths {
         /** My Ledger */
         get: operations["my_ledger_api_v1_mbr_me_ledger_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Points
+         * @description C-21：余额、30 天内将过期、规则、邀请码。
+         */
+        get: operations["my_points_api_v1_mbr_me_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/points/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Points Ledger */
+        get: operations["my_points_ledger_api_v1_mbr_me_points_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/points/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redeem */
+        post: operations["redeem_api_v1_mbr_me_points_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/points/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Redemptions */
+        get: operations["my_redemptions_api_v1_mbr_me_points_redemptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/me/points/redemptions/{redemption_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Redemption */
+        post: operations["cancel_redemption_api_v1_mbr_me_points_redemptions__redemption_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/redemptions/by-code/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Redemption By Code */
+        get: operations["redemption_by_code_api_v1_mbr_points_redemptions_by_code__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/redemptions/{redemption_id}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Redemption */
+        post: operations["use_redemption_api_v1_mbr_points_redemptions__redemption_id__use_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rewards
+         * @description 上架的兑换项。
+         */
+        get: operations["rewards_api_v1_mbr_points_rewards_get"];
+        put?: never;
+        /** Create Reward */
+        post: operations["create_reward_api_v1_mbr_points_rewards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/rewards/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rewards Admin */
+        get: operations["rewards_admin_api_v1_mbr_points_rewards_admin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/rewards/{reward_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Reward */
+        put: operations["update_reward_api_v1_mbr_points_rewards__reward_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/points/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Points Settings */
+        get: operations["get_points_settings_api_v1_mbr_points_settings_get"];
+        /** Put Points Settings */
+        put: operations["put_points_settings_api_v1_mbr_points_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2653,6 +2886,43 @@ export interface paths {
         put?: never;
         /** Revoke Student */
         post: operations["revoke_student_api_v1_mbr_students__verification_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/users/{user_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * User Points
+         * @description 后台用户详情：积分余额、明细、徽章。
+         */
+        get: operations["user_points_api_v1_mbr_users__user_id__points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mbr/users/{user_id}/points/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjust Points */
+        post: operations["adjust_points_api_v1_mbr_users__user_id__points_adjust_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5512,6 +5782,59 @@ export interface components {
             /** Stale Hours */
             stale_hours: number;
         };
+        /** BadgeDef */
+        BadgeDef: {
+            /**
+             * Active
+             * @default false
+             */
+            active: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "TITLES_PLAYED" | "VISITS" | "MECHANIC" | "RATINGS";
+            /** Mechanic */
+            mechanic?: string | null;
+            /** Name */
+            name: string;
+            /** Threshold */
+            threshold: number;
+        };
+        /** BadgeOut */
+        BadgeOut: {
+            /** Awarded At */
+            awarded_at: string | null;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Kind */
+            kind: string;
+            /** Mechanic */
+            mechanic: string | null;
+            /** Name */
+            name: string;
+            /** Progress */
+            progress: number;
+            /** Threshold */
+            threshold: number;
+        };
+        /**
+         * BadgeSettings
+         * @description 徽章定义（配置 mbr.badges）。达成后永久保留，改门槛或下架不收回。
+         */
+        BadgeSettings: {
+            /** Badges */
+            badges?: components["schemas"]["BadgeDef"][];
+        };
         /** BenefitConfig */
         BenefitConfig: {
             /** Daily Limit */
@@ -8102,6 +8425,8 @@ export interface components {
             channel?: string | null;
             /** Code */
             code: string;
+            /** Ref */
+            ref?: string | null;
         };
         /** LoginOut */
         LoginOut: {
@@ -9409,6 +9734,120 @@ export interface components {
              */
             title_id: string;
         };
+        /** PointsAdjustIn */
+        PointsAdjustIn: {
+            /** Delta */
+            delta: number;
+            /** Reason */
+            reason: string;
+        };
+        /** PointsLedgerOut */
+        PointsLedgerOut: {
+            /** Balance After */
+            balance_after: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delta */
+            delta: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string | null;
+        };
+        /**
+         * PointsSettings
+         * @description 积分规则（配置 mbr.points）。默认全部关闭；改规则不影响已发放的积分。
+         */
+        PointsSettings: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Expiry Mode
+             * @default ROLLING
+             * @enum {string}
+             */
+            expiry_mode: "ROLLING" | "YEAR_END" | "NEVER";
+            /**
+             * Expiry Months
+             * @default 12
+             */
+            expiry_months: number;
+            /**
+             * Rating Daily Limit
+             * @default 3
+             */
+            rating_daily_limit: number;
+            /**
+             * Rating Enabled
+             * @default true
+             */
+            rating_enabled: boolean;
+            /**
+             * Rating Points
+             * @default 5
+             */
+            rating_points: number;
+            /**
+             * Redeem Hold Days
+             * @default 7
+             */
+            redeem_hold_days: number;
+            /**
+             * Referral Enabled
+             * @default true
+             */
+            referral_enabled: boolean;
+            /**
+             * Referral Points
+             * @default 50
+             */
+            referral_points: number;
+            /**
+             * Spend Enabled
+             * @default true
+             */
+            spend_enabled: boolean;
+            /**
+             * Spend Per Yuan
+             * @default 1
+             */
+            spend_per_yuan: number;
+            /**
+             * Visit Enabled
+             * @default true
+             */
+            visit_enabled: boolean;
+            /**
+             * Visit Points
+             * @default 10
+             */
+            visit_points: number;
+        };
+        /** PointsSummary */
+        PointsSummary: {
+            /** Balance */
+            balance: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Expiring 30D */
+            expiring_30d: number;
+            /** Invite Code */
+            invite_code: string;
+            /** Next Expire At */
+            next_expire_at: string | null;
+            rules: components["schemas"]["PointsSettings"];
+        };
         /** PortIn */
         PortIn: {
             /** Port */
@@ -10069,6 +10508,48 @@ export interface components {
             kind: "PAY" | "REFUND" | "VOUCHER";
             /** Ref */
             ref: string;
+        };
+        /** RedeemIn */
+        RedeemIn: {
+            /**
+             * Reward Id
+             * Format: uuid
+             */
+            reward_id: string;
+        };
+        /** RedemptionOut */
+        RedemptionOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Code */
+            code: string | null;
+            /** Cost */
+            cost: number;
+            /** Coupon Id */
+            coupon_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Reward Id
+             * Format: uuid
+             */
+            reward_id: string;
+            /** Status */
+            status: string;
         };
         /** RefreshOut */
         RefreshOut: {
@@ -10759,6 +11240,66 @@ export interface components {
             /** Events */
             events: number;
         };
+        /** RewardIn */
+        RewardIn: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Cost */
+            cost: number;
+            /** Coupon Template Id */
+            coupon_template_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "COUPON" | "PRODUCT";
+            /** Name */
+            name: string;
+            /** Per User Limit */
+            per_user_limit?: number | null;
+            /** Product Id */
+            product_id?: string | null;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /** Stock */
+            stock?: number | null;
+        };
+        /** RewardOut */
+        RewardOut: {
+            /** Active */
+            active: boolean;
+            /** Cost */
+            cost: number;
+            /** Coupon Template Id */
+            coupon_template_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Per User Limit */
+            per_user_limit: number | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Sort */
+            sort: number;
+            /** Stock */
+            stock: number | null;
+            /** Target Name */
+            target_name?: string | null;
+            /** Version */
+            version: number;
+        };
         /** RfCell */
         RfCell: {
             /** F */
@@ -11431,6 +11972,44 @@ export interface components {
         StaffPasswordIn: {
             /** Password */
             password: string;
+        };
+        /** StaffRedemptionOut */
+        StaffRedemptionOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Code */
+            code: string | null;
+            /** Cost */
+            cost: number;
+            /** Coupon Id */
+            coupon_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Reward Id
+             * Format: uuid
+             */
+            reward_id: string;
+            /** Status */
+            status: string;
+            /** User Code */
+            user_code?: string | null;
+            /** User Nickname */
+            user_nickname?: string | null;
         };
         /**
          * StaffReservationIn
@@ -12464,6 +13043,17 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** UserPointsOut */
+        UserPointsOut: {
+            /** Badges */
+            badges: components["schemas"]["BadgeOut"][];
+            /** Balance */
+            balance: number;
+            /** Expiring 30D */
+            expiring_30d: number;
+            /** Items */
+            items: components["schemas"]["PointsLedgerOut"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -17885,6 +18475,61 @@ export interface operations {
             };
         };
     };
+    get_badge_settings_api_v1_mbr_badges_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeSettings"];
+                };
+            };
+        };
+    };
+    put_badge_settings_api_v1_mbr_badges_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lookup_api_v1_mbr_customers_lookup_post: {
         parameters: {
             query?: never;
@@ -17938,6 +18583,26 @@ export interface operations {
             };
         };
     };
+    my_badges_api_v1_mbr_me_badges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeOut"][];
+                };
+            };
+        };
+    };
     my_ledger_api_v1_mbr_me_ledger_get: {
         parameters: {
             query?: {
@@ -17957,6 +18622,365 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_points_api_v1_mbr_me_points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsSummary"];
+                };
+            };
+        };
+    };
+    my_points_ledger_api_v1_mbr_me_points_ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsLedgerOut"][];
+                };
+            };
+        };
+    };
+    redeem_api_v1_mbr_me_points_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_redemptions_api_v1_mbr_me_points_redemptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"][];
+                };
+            };
+        };
+    };
+    cancel_redemption_api_v1_mbr_me_points_redemptions__redemption_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                redemption_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redemption_by_code_api_v1_mbr_points_redemptions_by_code__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRedemptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_redemption_api_v1_mbr_points_redemptions__redemption_id__use_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                redemption_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRedemptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rewards_api_v1_mbr_points_rewards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"][];
+                };
+            };
+        };
+    };
+    create_reward_api_v1_mbr_points_rewards_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rewards_admin_api_v1_mbr_points_rewards_admin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"][];
+                };
+            };
+        };
+    };
+    update_reward_api_v1_mbr_points_rewards__reward_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                reward_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_points_settings_api_v1_mbr_points_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsSettings"];
+                };
+            };
+        };
+    };
+    put_points_settings_api_v1_mbr_points_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointsSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsSettings"];
                 };
             };
             /** @description Validation Error */
@@ -18189,6 +19213,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user_points_api_v1_mbr_users__user_id__points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_points_api_v1_mbr_users__user_id__points_adjust_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointsAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPointsOut"];
                 };
             };
             /** @description Validation Error */

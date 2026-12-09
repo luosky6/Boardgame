@@ -294,3 +294,178 @@ class AutomationRun(Base):
     notified: Mapped[bool]
     reason: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime]
+
+
+# ---------- 积分与徽章（S18，MBR-11/12） ----------
+
+PT_EARN_SPEND = "EARN_SPEND"
+PT_EARN_VISIT = "EARN_VISIT"
+PT_EARN_RATING = "EARN_RATING"
+PT_EARN_REFERRAL = "EARN_REFERRAL"
+PT_REDEEM = "REDEEM"
+PT_REDEEM_RETURN = "REDEEM_RETURN"
+PT_REVERSE = "REVERSE"
+PT_EXPIRE = "EXPIRE"
+PT_ADJUST = "ADJUST"
+PT_KINDS = (
+    PT_EARN_SPEND,
+    PT_EARN_VISIT,
+    PT_EARN_RATING,
+    PT_EARN_REFERRAL,
+    PT_REDEEM,
+    PT_REDEEM_RETURN,
+    PT_REVERSE,
+    PT_EXPIRE,
+    PT_ADJUST,
+)
+RW_COUPON = "COUPON"
+RW_PRODUCT = "PRODUCT"
+RD_PENDING = "PENDING"  # 商品兑换单待核销
+RD_USED = "USED"
+RD_CANCELLED = "CANCELLED"
+RD_EXPIRED = "EXPIRED"
+RD_ISSUED = "ISSUED"  # 优惠券已发
+RD_STATUSES = (RD_PENDING, RD_USED, RD_CANCELLED, RD_EXPIRED, RD_ISSUED)
+
+
+class PointsLot(Base):
+    """一笔获得的积分（含手工调增、退回）：remaining 只在用户锁内改；先用最早过期的。"""
+
+    __tablename__ = "points_lot"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("remaining >= 0 AND remaining <= amount", name="remaining_range"),
+        UniqueConstraint("source_key", name="uq_points_lot_source"),
+        Index("ix_points_lot_user", "user_id", "expires_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+    amount: Mapped[int]
+    remaining: Mapped[int]
+    expires_at: Mapped[datetime | None]
+    source_key: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime]
+
+
+class PointsLedger(Base):
+    """积分账本，只追加。余额 = 该用户最后一行的 balance_after。"""
+
+    __tablename__ = "points_ledger"
+    __table_args__ = (
+        CheckConstraint(_in("kind", PT_KINDS), name="kind"),
+        CheckConstraint("delta <> 0", name="delta_non_zero"),
+        CheckConstraint("balance_after >= 0", name="balance_non_negative"),
+        UniqueConstraint("source_key", name="uq_points_ledger_source"),
+        Index("ix_points_ledger_user", "user_id", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    delta: Mapped[int]
+    balance_after: Mapped[int]
+    source_key: Mapped[str] = mapped_column(String(120))
+    ref_type: Mapped[str | None] = mapped_column(String(16))
+    ref_id: Mapped[uuid.UUID | None]
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime]
+
+
+class PointsReferral(Base):
+    """邀请关系：被邀请人 → 邀请人；被邀请人首次得消费积分时给邀请人发带新人积分。"""
+
+    __tablename__ = "points_referral"
+    __table_args__ = {"schema": SCHEMA}
+
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    referrer_id: Mapped[uuid.UUID]
+    created_at: Mapped[datetime]
+    rewarded_at: Mapped[datetime | None]
+
+
+class PointsReward(Base):
+    """兑换项。"""
+
+    __tablename__ = "points_reward"
+    __table_args__ = (
+        CheckConstraint(_in("kind", (RW_COUPON, RW_PRODUCT)), name="kind"),
+        CheckConstraint("cost > 0", name="cost_positive"),
+        CheckConstraint("stock IS NULL OR stock >= 0", name="stock"),
+        CheckConstraint(
+            f"(kind = '{RW_COUPON}' AND coupon_template_id IS NOT NULL)"
+            f" OR (kind = '{RW_PRODUCT}' AND product_id IS NOT NULL)",
+            name="target",
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(32))
+    cost: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(16))
+    coupon_template_id: Mapped[uuid.UUID | None]  # TXN 的券模板，不建跨模块外键
+    product_id: Mapped[uuid.UUID | None]  # TXN 的商品
+    stock: Mapped[int | None]
+    per_user_limit: Mapped[int | None]
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    version: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+
+
+class PointsRedemption(Base):
+    """兑换单。商品类待店员核销；优惠券类直接为 ISSUED。"""
+
+    __tablename__ = "points_redemption"
+    __table_args__ = (
+        CheckConstraint(_in("status", RD_STATUSES), name="status"),
+        Index("ix_points_redemption_user", "user_id", "created_at"),
+        Index(
+            "uq_points_redemption_code",
+            "store_id",
+            "code",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    reward_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.points_reward.id"))
+    user_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(32))  # 兑换时的兑换项名称
+    kind: Mapped[str] = mapped_column(String(16))
+    cost: Mapped[int]
+    code: Mapped[str | None] = mapped_column(String(8))  # 商品兑换码
+    status: Mapped[str] = mapped_column(String(16))
+    coupon_id: Mapped[uuid.UUID | None]
+    expires_at: Mapped[datetime | None]
+    created_at: Mapped[datetime]
+    closed_at: Mapped[datetime | None]
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class UserBadge(Base):
+    """已获得的徽章：达成后永久保留。"""
+
+    __tablename__ = "user_badge"
+    __table_args__ = (
+        UniqueConstraint("store_id", "user_id", "badge_code", name="uq_user_badge"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    user_id: Mapped[uuid.UUID]
+    badge_code: Mapped[str] = mapped_column(String(32))
+    awarded_at: Mapped[datetime]
