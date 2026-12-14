@@ -26,7 +26,12 @@ from app.iam.domain import user_code
 from app.iam.models import ACTIVE, USER_CODE_SEQ, AdminPassword, AppUser
 from app.iam.schemas import LoginOut, PasswordLoginOut, StaffAccountIn, StaffOut
 from app.iam.service.auth import issue_session, login_result, revoke_sessions
-from app.iam.service.staff import bind_account_staff, bind_bootstrap_manager, staff_user_id
+from app.iam.service.staff import (
+    bind_account_staff,
+    bind_bootstrap_manager,
+    check_password_resettable,
+    staff_user_id,
+)
 from app.plt.service import audit
 
 BUILTIN_USERNAME = "admin"
@@ -307,7 +312,9 @@ async def create_account(
 async def set_temporary_password(
     session: AsyncSession, staff_id: uuid.UUID, password: str, *, actor: Principal
 ) -> None:
-    """店长重置员工密码：临时密码，下次登录必须改；同时解除锁定。"""
+    """店长重置员工密码：临时密码，下次登录必须改；同时解除锁定。
+    不能重置自己的（走改密码）；非店长不能重置店长的。"""
+    await check_password_resettable(session, staff_id, actor)
     user_id = await staff_user_id(session, staff_id)
     acct = (
         await session.execute(

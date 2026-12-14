@@ -103,3 +103,22 @@ async def test_system_status_and_retry():
             await s.execute(select(AuditLog).where(AuditLog.action == "plt.outbox.retry"))
         ).scalar_one()
     assert log.reason == "修好了" and log.after == {"events": 2}
+
+
+async def test_audit_list_before_after():
+    """S21：整组替换（如设备天线端口）的审计记录前后是列表，查询接口照常返回（原来 500）。"""
+    async with UnitOfWork() as s:
+        await audit.record(
+            s,
+            actor=Principal(actor_type="USER", actor_id="u-list"),
+            action="iot.device.ports",
+            target_type="iot_device",
+            target_id="d-1",
+            before=[],
+            after=[{"port": 1, "zone_id": "z-1"}],
+        )
+    _, mgr = await make_staff("m2", role="manager")
+    async with client(mgr) as c:
+        r = await c.get("/api/v1/plt/audit", params={"action_prefix": "iot.device.ports"})
+    assert r.status_code == 200, r.text
+    assert r.json()[0]["after"] == [{"port": 1, "zone_id": "z-1"}]

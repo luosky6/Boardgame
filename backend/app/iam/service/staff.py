@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import ADMIN, Principal
-from app.core.errors import AppError, Conflict, NotFound
+from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.permissions import ALL_CODES, STAFF_DEFAULT_CODES
 from app.core.store import current_store_id
@@ -44,6 +44,47 @@ PRESET_ROLES = ((ROLE_MANAGER, "店长"), (ROLE_STAFF, "店员"))
 
 
 # ---------- 角色 ----------
+
+
+# ---------- 防止升权（2026-12-14 审核 §6 第 1 条，permissions.md §5） ----------
+
+
+def _is_manager(actor: Principal) -> bool:
+    """店长，或系统（种子、内置管理员）。"""
+    return actor.actor_type == "SYSTEM" or actor.role_code == ROLE_MANAGER
+
+
+def _require_manager(actor: Principal, what: str) -> None:
+    if not _is_manager(actor):
+        raise Forbidden("IAM_MANAGER_ONLY", f"只有店长可以{what}")
+
+
+async def _check_assignable(session: AsyncSession, role: Role, actor: Principal) -> None:
+    """非店长只能分配不超过自己权限的角色，不能分配店长角色。"""
+    if _is_manager(actor):
+        return
+    if role.code == ROLE_MANAGER:
+        raise Forbidden("IAM_MANAGER_ONLY", "只有店长可以分配店长角色")
+    extra = set((await _role_out(session, role)).permissions) - actor.permissions
+    if extra:
+        raise Forbidden(
+            "IAM_ROLE_EXCEEDS_OWN",
+            "不能分配比自己权限更多的角色",
+            details={"extra": sorted(extra)},
+        )
+
+
+async def check_password_resettable(
+    session: AsyncSession, staff_id: uuid.UUID, actor: Principal
+) -> None:
+    """重置员工密码前调用：不能重置自己的（走改密码）；非店长不能重置店长的。"""
+    staff = await session.get(Staff, staff_id)
+    if staff is None or staff.store_id != current_store_id():
+        raise NotFound("IAM_STAFF_NOT_FOUND", "员工不存在")
+    if actor.staff_id is not None and staff.id == actor.staff_id:
+        raise Forbidden("IAM_SELF_FORBIDDEN", "不能在这里重置自己的密码，请用修改密码")
+    if (await _load_role(session, staff.role_id)).code == ROLE_MANAGER:
+        _require_manager(actor, "重置店长的密码")
 
 
 async def _role_out(session: AsyncSession, role: Role) -> RoleOut:
@@ -115,6 +156,7 @@ async def _load_role(session: AsyncSession, role_id: uuid.UUID, *, lock: bool = 
 
 
 async def create_role(session: AsyncSession, data: RoleIn, *, actor: Principal) -> RoleOut:
+    _require_manager(actor, "新建角色")
     codes = _check_codes(data.permissions)
     exists = (
         await session.execute(
@@ -142,6 +184,7 @@ async def create_role(session: AsyncSession, data: RoleIn, *, actor: Principal) 
 async def update_role(
     session: AsyncSession, role_id: uuid.UUID, data: RoleUpdate, *, actor: Principal
 ) -> RoleOut:
+    _require_manager(actor, "修改角色")
     role = await _load_role(session, role_id, lock=True)
     if role.version != data.version:
         raise Conflict("IAM_VERSION_CONFLICT", "角色已被他人修改，请刷新后重试")
@@ -277,6 +320,7 @@ async def add_staff_by_code(
     if user is None:
         raise NotFound("IAM_USER_NOT_FOUND", f"找不到用户 {data.user_code}，请让对方先登录小程序")
     role = await _load_role(session, data.role_id)
+    await _check_assignable(session, role, actor)
     return await _bind(session, user, role, data.display_name, actor=actor, action="iam.staff.add")
 
 
@@ -290,6 +334,11 @@ async def update_staff(
         raise Conflict("IAM_VERSION_CONFLICT", "员工信息已被他人修改，请刷新后重试")
     old_role = await _load_role(session, staff.role_id)
     new_role = await _load_role(session, data.role_id)
+    is_self = actor.staff_id is not None and staff.id == actor.staff_id
+    if old_role.code == ROLE_MANAGER and not is_self:
+        _require_manager(actor, "修改店长")
+    if new_role.id != old_role.id:
+        await _check_assignable(session, new_role, actor)
     was_manager = staff.status == ACTIVE and old_role.code == ROLE_MANAGER
     stays_manager = data.status == ACTIVE and new_role.code == ROLE_MANAGER
     if was_manager and not stays_manager:
@@ -299,6 +348,8 @@ async def update_staff(
         )
         if await _active_managers(session) <= 1:
             raise AppError("IAM_LAST_MANAGER", "至少要保留一名在职店长")
+    if is_self and (new_role.id != old_role.id or data.status != staff.status):
+        raise Forbidden("IAM_SELF_FORBIDDEN", "不能修改自己的角色或状态，请让其他店长操作")
     before = {"role": old_role.code, "status": staff.status, "display_name": staff.display_name}
     staff.role_id, staff.display_name, staff.status = new_role.id, data.display_name, data.status
     staff.version += 1
@@ -330,6 +381,7 @@ async def update_staff(
 
 async def create_invite(session: AsyncSession, data: InviteIn, *, actor: Principal) -> InviteOut:
     role = await _load_role(session, data.role_id)
+    await _check_assignable(session, role, actor)
     code = new_token(18)
     now = clock.now()
     expires_at = now + timedelta(hours=data.valid_hours)
@@ -437,6 +489,7 @@ async def bind_account_staff(
 ) -> StaffOut:
     """店长添加的账号密码账号（S11 spec §9.4）：把新建的用户设为指定角色的员工。"""
     role = await _load_role(session, role_id)
+    await _check_assignable(session, role, actor)
     return await _bind(session, user, role, display_name, actor=actor, action="iam.staff.add")
 
 

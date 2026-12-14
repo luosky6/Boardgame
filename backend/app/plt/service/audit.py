@@ -28,8 +28,8 @@ async def record(
     target_type: str,
     target_id: str | uuid.UUID,
     reason: str | None = None,
-    before: dict[str, Any] | None = None,
-    after: dict[str, Any] | None = None,
+    before: dict[str, Any] | list[Any] | None = None,
+    after: dict[str, Any] | list[Any] | None = None,
     store_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
     entry = AuditLog(
@@ -61,8 +61,9 @@ class AuditEntry(BaseModel):
     target_type: str
     target_id: str
     reason: str | None
-    before: dict[str, Any] | None
-    after: dict[str, Any] | None
+    # 多数是对象；整组替换（如设备天线端口）记成列表
+    before: dict[str, Any] | list[Any] | None
+    after: dict[str, Any] | list[Any] | None
     request_id: str | None
     occurred_at: datetime
 

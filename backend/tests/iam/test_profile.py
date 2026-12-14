@@ -62,10 +62,11 @@ async def test_profile_update_and_version():
 
 
 async def test_identity_code_expires():
-    _, customer, _ = await _with_phone("c")
+    who, customer, _ = await _with_phone("c")
     async with UnitOfWork() as s:
         code = await service.issue_identity_code(s, principal=customer)
-    assert code.text.startswith("bg:id:") and "U0" not in code.text
+    # 码里不带用户编号（随机部分可能碰巧含 "U0"，所以按本人编号判断）
+    assert code.text.startswith("bg:id:") and who.user.code not in code.text
     async with UnitOfWork() as s:
         assert (await service.identify_by_code(s, code.text)).id == customer.user_id
     clock.set_clock(clock.FrozenClock(clock.now() + timedelta(seconds=61)))

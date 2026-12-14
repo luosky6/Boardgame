@@ -5608,11 +5608,11 @@ export interface components {
             /** After */
             after: {
                 [key: string]: unknown;
-            } | null;
+            } | unknown[] | null;
             /** Before */
             before: {
                 [key: string]: unknown;
-            } | null;
+            } | unknown[] | null;
             /**
              * Id
              * Format: uuid
