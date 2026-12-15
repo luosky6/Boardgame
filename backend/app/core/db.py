@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import Depends
-from sqlalchemy import DateTime, MetaData, Uuid
+from sqlalchemy import DateTime, MetaData, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -51,7 +51,8 @@ AfterCommit = Callable[[], Awaitable[None] | None]
 def configure_engine(url: str | None = None, **kwargs: Any) -> AsyncEngine:
     """创建（或替换）全局引擎。测试中用它切换到测试库。"""
     global _engine, _sessionmaker
-    _engine = create_async_engine(url or get_settings().database_url, pool_pre_ping=True, **kwargs)
+    url = url or get_settings().runtime_database_url
+    _engine = create_async_engine(url, pool_pre_ping=True, **kwargs)
     _sessionmaker = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 
@@ -115,3 +116,25 @@ class UnitOfWork:
 
 
 DbSession = Annotated[AsyncSession, Depends(transaction, scope="function")]
+
+
+async def check_runtime_role() -> None:
+    """正式环境启动检查（安全审查 H2）：应用连库的账号必须是受限的运行时账号。
+
+    不能是超级用户，也不能改审计日志（说明 grant-runtime 授过权、只追加的表收回了 UPDATE）。
+    """
+    async with get_engine().connect() as conn:
+        row = (
+            await conn.execute(
+                text(
+                    "SELECT r.rolsuper,"
+                    " has_table_privilege(current_user, 'plt.audit_log', 'UPDATE')"
+                    " FROM pg_roles r WHERE r.rolname = current_user"
+                )
+            )
+        ).one()
+    if row[0] or row[1]:
+        raise RuntimeError(
+            "生产环境的数据库账号权限过大：请设置 APP_DB_PASSWORD，"
+            "并在迁移后执行 python -m app.dbtools grant-runtime"
+        )

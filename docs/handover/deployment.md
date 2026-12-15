@@ -1,6 +1,6 @@
 # 部署手册
 
-> 状态：生效 · 更新：2026-12-09 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-14 · 关联需求：M4、M6、PLT-04、IAM-06 · SPEC：§2.2、§13.1 · 切片：[S11](../slices/S11/spec.md)
 
 本手册说明怎样在一台 Linux 服务器上部署系统。先部署**验收环境**，按 [manual-tests.md](manual-tests.md) 验收；正式环境还要先完成第 7 节的前置条件。
 
@@ -71,7 +71,8 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 |---|---|---|---|
 | `APP_ENV` | `dev` | 不用写（叠加文件固定为 `prod`） | `prod` 会做启动检查（第 7.4 节） |
 | `APP_SECRET` | 建议也设置 | **必须**，至少 32 个字符的随机值 | 加密手机号等敏感字段。**设置后不能随意更换**，否则已加密的手机号无法解密（见 [operations.md](operations.md) §7） |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | 改成随机密码 | 改成随机密码 | 数据库账号，只在第一次启动时生效（之后改要进数据库改） |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | 改成随机密码 | 改成随机密码 | 数据库**拥有者**账号，只在第一次启动时生效（之后改要进数据库改）。只用于迁移、授权、备份和恢复，应用本身不用它（见 `APP_DB_PASSWORD`） |
+| `APP_DB_USER` / `APP_DB_PASSWORD` | `boardgame_app` / 建议设置随机值 | `boardgame_app` / **必须**，至少 16 个字符的随机值 | 应用运行时的**受限**数据库账号（[ADR 0011](../architecture/adr/0011-runtime-db-role.md)）：容器启动时迁移完成后自动建立并授权，只有增删改查，资金流水和审计日志不能改、不能删，也不能改表结构。改密码：改环境文件后重启后端即可 |
 | `DATABASE_URL` / `TEST_DATABASE_URL` | 不用写 | 不用写 | 只给本机开发（`.env`）用；容器里的后端由 Compose 拼出连接串 |
 | `LOG_LEVEL` | `INFO` | `INFO` | |
 | `SCHEDULER_ENABLED` | `true` | `true` | 事件分发和定时任务在后端进程内运行，单实例保持 `true` |
@@ -86,7 +87,7 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `PUBLIC_BASE_URL` | `https://<验收域名>` | `https://<正式域名>` | 桌位、桌游盒、订单码链接的前缀。**换域名后要重新发放标签** |
 | `DEFAULT_STORE_CODE` | `S001` | `S001` | 单店固定 |
 | `SITE_USER` / `SITE_PASSWORD` | `boardgame` / **必须设置** | 留空 | 站点密码（第 3.3 节）。不能含冒号 |
-| `ADMIN_INITIAL_PASSWORD` | `123456` | `123456`（首次登录必须改） | 内置管理员 `admin` 的初始密码（第 5 节第 5 步）；忘记密码时重置回这个值 |
+| `ADMIN_INITIAL_PASSWORD` | `123456` | **必须**，至少 12 个字符的随机值，不能是 `123456` | 内置管理员 `admin` 的初始密码（第 5 节第 6 步）；首次登录必须改；忘记密码时重置回这个值。改密码接口不需要登录，正式环境用公开的默认值会让别人抢在店长之前接管 `admin`，所以启动检查拒绝 |
 | `TARO_APP_ADAPTER` | `mock` | — | 只影响 H5 构建；正式小程序在本机构建时设为 `weapp` |
 | `WEB_PORT` / `WEB_TLS_PORT` | `8090`；用 HTTPS 时 `80` / `443` | `80` / `443` | Web 对外端口；同一台服务器上的几套环境不能用同一个端口 |
 | `COMPOSE_EXTRA_FILES` | 有域名时 `infra/docker-compose.tls.yml` | 不用写 | 额外叠加的 Compose 文件（空格分隔） |
@@ -107,6 +108,8 @@ test、prod 的叠加文件都：
 
 - 数据库不映射宿主机端口，只在 Compose 内网可达；
 - 全部服务 `restart: unless-stopped`，服务器重启后自动拉起。
+
+prod 叠加文件另外在构建前端镜像时传 `VITE_MOCK_LOGIN=false`：后台登录页不显示"模拟扫码"，产物里也不带演示账号名（后端在 prod 本来就拒绝模拟登录）。dev、test 保留，验收要用演示身份登录。
 
 HTTPS 叠加文件 `docker-compose.tls.yml`：Web 同时监听 80 和 443，80 只用于证书签发（`/.well-known/acme-challenge/`），其余跳转到 HTTPS；挂载 `TLS_CERT_DIR` 到容器的 `/etc/nginx/certs`。
 
@@ -295,9 +298,11 @@ git pull && make up env=<test|prod>
 
 - `APP_SECRET` 为空或少于 32 个字符；
 - `WECHAT_AUTH_ADAPTER=mock`；
-- `PAY_PROVIDER=mock`。
+- `PAY_PROVIDER=mock`；
+- `ADMIN_INITIAL_PASSWORD` 是默认的 `123456`、为空或少于 12 个字符（安全审查 H1：改密码接口不需要登录，用公开的初始密码就能抢先改掉 `admin` 的密码）；
+- `APP_DB_PASSWORD` 为空或少于 16 个字符；连上数据库后再检查一次：应用用的账号是超级用户，或者能改审计日志（说明没有执行授权）时拒绝启动（[ADR 0011](../architecture/adr/0011-runtime-db-role.md)，测试：`backend/tests/core/test_runtime_role.py`）。
 
-后台的"模拟扫码"在 `prod` 下也会被后端拒绝。内置管理员的默认密码不在启动检查里：它只能用来进入改密码步骤。
+后台的"模拟扫码"在 `prod` 下也会被后端拒绝。
 
 ## 8. 卸载
 
@@ -321,3 +326,15 @@ make compose env=<环境> args="down -v"
 4. 更新代码后 `make up`，在 M-13 确认数据和备份都在。
 
 test、prod 另建部署目录，按第 3、5 节新部署。
+
+## 10. 启用受限数据库账号（2026-12-14 之前部署的环境）
+
+[ADR 0011](../architecture/adr/0011-runtime-db-role.md) 之后，后端容器启动时依次执行：迁移（拥有者账号）→ `python -m app.dbtools grant-runtime`（建立或更新运行时账号并授权）→ 启动服务（只用运行时账号）。已有环境升级：
+
+1. 先备份：`make backup env=<环境>`。
+2. 在环境文件里加 `APP_DB_PASSWORD=<随机值>`（`APP_DB_USER` 默认 `boardgame_app`，一般不用写）；prod 再把 `ADMIN_INITIAL_PASSWORD` 改成至少 12 个字符的随机值（`admin` 已经改过密码的，这个值只在以后重置密码时用到）。
+3. 更新代码后 `make up env=<环境>`，后端日志里应有"已授权运行时账号 boardgame_app；只追加的表 7 张"。
+4. 在 M-13 确认环境、迁移版本正常，再做一笔线下收款试一下。
+
+不设 `APP_DB_PASSWORD` 时（只允许 dev、test），应用继续用拥有者账号，授权一步会跳过。备份和恢复不再带权限信息（`--no-privileges`），恢复后后端重启时会重新授权。
+

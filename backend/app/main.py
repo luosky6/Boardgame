@@ -58,6 +58,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from app.plt.runtime import BackgroundRuntime
 
         settings.check_production_safety()
+        if settings.is_prod:
+            await db.check_runtime_role()
         if settings.app_env != AppEnv.TEST:
             # 内置管理员（S11 spec §9.1）：没有任何后台密码账号时自动建
             async with db.UnitOfWork() as session:

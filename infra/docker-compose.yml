@@ -30,7 +30,10 @@ services:
         PYPI_FILES_MIRROR: ${PYPI_FILES_MIRROR:-}
     environment:
       APP_ENV: ${APP_ENV:-dev}
+      # 拥有者账号：只用于迁移和授权；设置 APP_DB_PASSWORD 后应用改用受限账号 APP_DB_USER（安全审查 H2）
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boardgame}:${POSTGRES_PASSWORD:-boardgame}@db:5432/${POSTGRES_DB:-boardgame}
+      APP_DB_USER: ${APP_DB_USER:-boardgame_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
       DEFAULT_STORE_CODE: ${DEFAULT_STORE_CODE:-S001}
@@ -47,6 +50,7 @@ services:
       GROUP_BOT_WEBHOOK: ${GROUP_BOT_WEBHOOK:-}
       WEATHER_PROVIDER: ${WEATHER_PROVIDER:-none}
       GAME_LOOKUP_PROVIDER: ${GAME_LOOKUP_PROVIDER:-gstone}
+      # 默认 123456 只给 dev / test；prod 不设或太短时后端拒绝启动（安全审查 H1）
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-123456}
       BACKUP_DIR: /backups
     # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组

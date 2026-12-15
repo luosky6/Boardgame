@@ -23,7 +23,7 @@ chmod 750 "$OUT_DIR"  # 属组可读：后端容器加入该组只读列出备�
 
 TMP_FILE="$OUT_FILE.partial"
 $COMPOSE exec -T db \
-  pg_dump -U "$DB_USER" -d "$DB_NAME" --format=custom --no-owner >"$TMP_FILE"
+  pg_dump -U "$DB_USER" -d "$DB_NAME" --format=custom --no-owner --no-privileges >"$TMP_FILE"
 mv "$TMP_FILE" "$OUT_FILE"
 chmod 640 "$OUT_FILE"
 

@@ -12,7 +12,7 @@ chmod 750 "$DIR" 2>/dev/null || true
 while true; do
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   out="$DIR/${PGDATABASE}-${stamp}.dump"
-  if pg_dump --format=custom --no-owner -f "$out.partial" && pg_restore --list "$out.partial" >/dev/null; then
+  if pg_dump --format=custom --no-owner --no-privileges -f "$out.partial" && pg_restore --list "$out.partial" >/dev/null; then
     mv "$out.partial" "$out"
     echo "备份完成：$(basename "$out")"
     # 只清理本库的备份，按修改时间保留最新 KEEP 份

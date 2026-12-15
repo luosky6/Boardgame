@@ -1,6 +1,6 @@
 # 架构总览
 
-> 状态：技术栈已定（D3）；模块边界已冻结（D4） · 更新：2026-12-05 · 关联：G6、G7、G8 · SPEC §7
+> 状态：技术栈已定（D3）；模块边界已冻结（D4） · 更新：2026-12-14 · 关联：G6、G7、G8 · SPEC §7
 
 ## 1. 系统形态
 
@@ -81,6 +81,7 @@ IOT 独立并行：只通过 GAM 的在桌登记接口接入
 | 店员实时通知 | 常驻平板（WebSocket，断线时轮询）+ 小程序订阅消息 | [0005](adr/0005-staff-notification.md) |
 | 入口标签 | 桌位：二维码 + NFC；库存盒：NFC，后期 UHF RFID；iOS 用列表选择兜底 | [0006](adr/0006-entry-tags.md) |
 | 部署 | Docker Compose（PostgreSQL + 后端 + Nginx）；不用 Redis 和队列；后台任务在进程内运行，用数据库锁防重 | [0007](adr/0007-deployment.md) |
+| 数据库账号 | 拥有者账号只做迁移、授权、备份；应用用受限的运行时账号（无 DDL，只追加的表无 UPDATE / DELETE，触发器兜底） | [0011](adr/0011-runtime-db-role.md) |
 | IoT（后期） | MQTT + Linux 网关（Python） | 届时另写 ADR |
 
 具体版本号只记录在依赖锁文件中，不写进文档。

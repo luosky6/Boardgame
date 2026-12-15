@@ -1,6 +1,6 @@
 # 运维手册
 
-> 状态：生效 · 更新：2026-12-09 · 关联需求：PLT-04、DAT-06、M6 · SPEC：§11.2 · 切片：[S11](../slices/S11/spec.md)
+> 状态：生效 · 更新：2026-12-14 · 关联需求：PLT-04、DAT-06、M6 · SPEC：§11.2 · 切片：[S11](../slices/S11/spec.md)
 
 日常运维都在服务器的部署目录下执行，环境文件已按 [deployment.md](deployment.md) 配好。所有命令都要带上环境：`env=prod`（正式）或 `env=test`（验收），下文以 `env=prod` 为例；直接运行 `scripts/` 里的脚本时写 `BG_ENV=prod`。
 
@@ -98,6 +98,8 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 | 员工的账号密码 | 随时 | 店长在 M-09 对该员工"重置密码"，设临时密码，对方下次登录必须修改；旧的后台登录立即失效 |
 | `SITE_PASSWORD`（验收环境） | 可以 | 改 `.env.test` 后 `make up env=test`，所有人重新输入；不能含冒号 |
 | `POSTGRES_PASSWORD` | 可以，但要两处改 | 先在数据库里 `ALTER USER` 改密码，再改环境文件并 `make up env=prod` |
+| `APP_DB_PASSWORD` | 可以 | 改环境文件后 `make up env=prod`：后端启动时的授权一步会把运行时账号的密码改成新值（[ADR 0011](../architecture/adr/0011-runtime-db-role.md)） |
+| `ADMIN_INITIAL_PASSWORD` | 可以 | 只在内置管理员首次建立和重置密码时用到；正式环境至少 12 个字符的随机值，不能是 `123456`（否则后端拒绝启动） |
 | `PUBLIC_BASE_URL`（换域名） | 可以 | 改完 `make up env=prod`，然后在 M-04 **重新发放全部桌位标签**并重新打印；小程序后台的扫码规则、服务器域名一起改 |
 | 微信、支付、群机器人密钥 | 可以 | 改 `.env.prod` 后 `make up env=prod`；旧密钥在对应平台作废 |
 | 价格、会员、优惠等业务规则 | 在后台改 | M-06 发布新版本，已有订单和已购权益按原版本执行 |

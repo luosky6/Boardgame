@@ -38,7 +38,7 @@ if [ "$MODE" = "--into-live" ]; then
   fi
   ./scripts/backup.sh
   $COMPOSE stop backend
-  $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --single-transaction <"$FILE"
+  $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --no-privileges --single-transaction <"$FILE"
   $COMPOSE start backend
   echo "已恢复到 $DB_NAME"
   exit 0
@@ -55,5 +55,5 @@ if [ "$TARGET" = "$DB_NAME" ]; then
 fi
 psql_db "DROP DATABASE IF EXISTS \"$TARGET\" WITH (FORCE)"
 psql_db "CREATE DATABASE \"$TARGET\" OWNER \"$DB_USER\""
-$COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$TARGET" --no-owner --single-transaction <"$FILE"
+$COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$TARGET" --no-owner --no-privileges --single-transaction <"$FILE"
 echo "已恢复到临时库 $TARGET"

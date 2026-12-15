@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码） · 更新：2026-12-07 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码；2026-12-14 只追加由数据库强制） · 更新：2026-12-14 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -16,7 +16,7 @@
 | 金额 | `bigint`，单位为分，字段名以 `_fen` 结尾；禁止浮点 |
 | 并发 | 有状态的表带 `version int`，更新时做乐观锁检查；活跃状态的唯一性用**部分唯一索引**保证 |
 | 审计字段 | `created_at`、`updated_at`；操作人记在事件和审计日志里，不在每张表上重复 |
-| 只追加的表 | 资金流水、审计日志、业务事件、玩家事件：不提供 UPDATE / DELETE，出错用冲正或修正记录 |
+| 只追加的表 | 资金流水、审计日志、业务事件、玩家事件：不提供 UPDATE / DELETE，出错用冲正或修正记录。数据库层用触发器 `plt.forbid_modification()` 强制：`plt.audit_log`、`mbr.wallet_ledger`、`mbr.entitlement_redemption`、`mbr.benefit_version`、`txn.order_line`、`txn.payment_allocation` 禁止 UPDATE / DELETE，`mbr.points_ledger` 只禁止 UPDATE（注销时按 privacy §3 删除）；应用的运行时账号也没有这些权限（[ADR 0011](adr/0011-runtime-db-role.md)，迁移 0048、0049） |
 | SQL 保留字 | 表名撞到保留字时改名（`app_user`、`store_table`、`sales_order`），API 和代码里仍使用术语表的名字 |
 
 ## 1. IAM 身份

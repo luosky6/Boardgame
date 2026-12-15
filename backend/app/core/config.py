@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class AppEnv(StrEnum):
@@ -15,6 +16,9 @@ class AppEnv(StrEnum):
 
 # 只用于开发和测试的占位值；生产环境启动时会拒绝它
 DEV_SECRET = "dev-only-secret-do-not-use-in-prod"  # noqa: S105
+# 内置管理员的默认初始密码（S11 spec §9.1）：只在开发和验收环境可用，生产环境启动时拒绝
+DEV_ADMIN_PASSWORD = "123456"  # noqa: S105
+PROD_ADMIN_PASSWORD_MIN = 12
 
 
 class Settings(BaseSettings):
@@ -25,6 +29,11 @@ class Settings(BaseSettings):
     test_database_url: str = (
         "postgresql+psycopg://boardgame:boardgame@localhost:5433/boardgame_test"
     )
+    # 运行时数据库账号（安全审查 H2）：设置密码后，迁移和授权仍用 database_url 的拥有者账号，
+    # 应用自身改用这个受限账号（只有增删改查，只追加的表没有 UPDATE / DELETE）。
+    # 由 `python -m app.dbtools grant-runtime` 建立和授权；留空表示和拥有者共用（仅限开发环境）
+    app_db_user: str = "boardgame_app"
+    app_db_password: str = ""
     log_level: str = "INFO"
     scheduler_enabled: bool = True
     default_store_code: str = "S001"
@@ -51,7 +60,7 @@ class Settings(BaseSettings):
     # 集石作品页读取（GAM-17，S19）：gstone 真实请求（默认）；mock 返回固定示例，只用于开发和测试
     game_lookup_provider: str = "gstone"
     # 内置管理员 admin 的初始密码（S11 spec §9.1）：首次登录必须修改；忘记密码时重置回这个值
-    admin_initial_password: str = "123456"  # noqa: S105
+    admin_initial_password: str = DEV_ADMIN_PASSWORD
     # 备份目录（S9c）：后端只读挂载，用于 M-13 备份列表和过期检查；空表示没有配置
     backup_dir: str = ""
 
@@ -75,6 +84,13 @@ class Settings(BaseSettings):
     def is_prod(self) -> bool:
         return self.app_env == AppEnv.PROD
 
+    @property
+    def runtime_database_url(self) -> str:
+        """应用运行时用的连接：设置了 APP_DB_PASSWORD 时换成受限账号，否则就是 database_url。"""
+        if not self.app_db_password:
+            return self.database_url
+        return runtime_url(self.database_url, self.app_db_user, self.app_db_password)
+
     def check_production_safety(self) -> None:
         """生产环境的启动检查：缺少密钥或仍在用模拟登录时拒绝启动。"""
         if not self.is_prod:
@@ -85,6 +101,25 @@ class Settings(BaseSettings):
             raise RuntimeError("生产环境不能使用模拟登录（WECHAT_AUTH_ADAPTER=mock）")
         if self.pay_provider == "mock":
             raise RuntimeError("生产环境不能使用模拟支付（PAY_PROVIDER=mock）")
+        if len(self.app_db_password) < 16:
+            raise RuntimeError(
+                "生产环境必须设置 APP_DB_PASSWORD（至少 16 个字符的随机值）："
+                "应用用受限的数据库账号运行"
+            )
+        # 改密码接口不需要登录：初始密码公开时，上线后店长改密码之前谁都能抢先接管 admin
+        if self.admin_initial_password == DEV_ADMIN_PASSWORD or (
+            len(self.admin_initial_password) < PROD_ADMIN_PASSWORD_MIN
+        ):
+            raise RuntimeError(
+                f"生产环境必须设置 ADMIN_INITIAL_PASSWORD（至少 {PROD_ADMIN_PASSWORD_MIN} 个字符的"
+                "随机值，不能用默认的 123456）"
+            )
+
+
+def runtime_url(owner_url: str, user: str, password: str) -> str:
+    """把拥有者账号的连接换成同一个库的另一个账号（主机、端口、库名不变）。"""
+    url = make_url(owner_url).set(username=user, password=password)
+    return url.render_as_string(hide_password=False)
 
 
 @lru_cache

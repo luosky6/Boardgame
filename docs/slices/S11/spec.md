@@ -89,7 +89,7 @@
 - 密码只存加盐的 scrypt 哈希；日志、审计都不记录密码。审计：登录成功 `iam.admin.login`（方式 password）、改密码 `iam.admin.password_change`、锁定 `iam.admin.password_locked`、重置 `iam.admin.password_reset`。
 - 内置管理员是一条普通的员工记录：可以在 M-09 停用（停用后不能登录），受"至少保留一名在职店长"约束。
 - 忘记密码：服务器上执行 `python -m app.dbtools reset-admin-password`（容器里），把密码重置为 `ADMIN_INITIAL_PASSWORD`、解除锁定，并要求下次登录改密码。
-- 正式环境也会创建内置管理员（这就是首位店长的来源）；默认密码只能用来进入改密码步骤，所以不加启动检查。
+- 正式环境也会创建内置管理员（这就是首位店长的来源）。~~默认密码只能用来进入改密码步骤，所以不加启动检查。~~ 2026-12-14 更正（安全审查 H1，用户决定修复）：改密码接口不需要登录，任何人都能用公开的默认密码抢在店长之前"进入改密码步骤"并接管 `admin`。所以 `APP_ENV=prod` 时 `ADMIN_INITIAL_PASSWORD` 为默认 `123456`、为空或少于 12 个字符都拒绝启动（[deployment.md](../../handover/deployment.md) §7.4）；dev、test 环境仍默认 `123456`。
 
 ### 9.2 验收环境的站点密码（open-questions 85）
 

@@ -1,14 +1,25 @@
 """S1-AC-02：迁移可以升级、降级、再升级，模型与迁移没有差异。"""
 
+from collections.abc import AsyncIterator
+
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
 
+from app.dbtools import grant_runtime
 from app.registry import SCHEMAS, metadata
-from tests.conftest import TEST_URL, alembic_config
+from tests.conftest import TEST_RUNTIME_PASSWORD, TEST_RUNTIME_USER, TEST_URL, alembic_config
 
 SYNC_URL = TEST_URL
+
+
+@pytest.fixture(autouse=True)
+async def _regrant_runtime() -> AsyncIterator[None]:
+    """降级再升级会重建表，授权随之丢失；和正式环境一样，迁移后重新授权运行时账号。"""
+    yield
+    await grant_runtime(TEST_URL, TEST_RUNTIME_USER, TEST_RUNTIME_PASSWORD)
 
 
 def _sync_engine():
