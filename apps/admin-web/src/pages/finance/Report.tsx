@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, DateRangePicker, Space, Table, Typography } from 'tdesign-react'
+import { Button, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useReportMaxDays } from '../../limits'
 import { yuan } from '../../money'
 import { CHANNEL } from './labels'
 
@@ -22,6 +24,7 @@ const money = (key: keyof Row) => ({ row }: { row: Row }) => yuan(row[key] as nu
 /** M-08 · 收入日报（TXN-10）：口径见 metrics.md §3；后端实时计算，前端只展示。 */
 export function DailyReportPage() {
   const { t } = useT()
+  const maxDays = useReportMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
   const { data, isFetching, refetch, error } = useQuery({
     queryKey: ['report-daily', range],
@@ -33,14 +36,14 @@ export function DailyReportPage() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+        <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
         <Button variant='outline' loading={isFetching} onClick={() => refetch()}>
           {t('刷新')}
         </Button>
         {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
       </Space>
       <Typography.Text theme='secondary'>
-        {t('经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 + 租借费用 − 退款 + 没收的押金（预约、租借）。储值充值、售卡收款、押金收款不算经营收入；最长 62 天。')}
+        {t('经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 + 租借费用 − 退款 + 没收的押金（预约、租借）。储值充值、售卡收款、押金收款不算经营收入。')}{maxDays ? ' ' + t('最长 {{count}} 天。', { count: maxDays }) : ''}
       </Typography.Text>
       <Typography.Title level='h6'>{t('经营收入')}</Typography.Title>
       <Table

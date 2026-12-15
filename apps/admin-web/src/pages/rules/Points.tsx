@@ -103,6 +103,11 @@ function PointsSettingsForm() {
         <InputNumber style={{ width: 140 }} min={1} max={90} suffix={t('天')} value={form.redeem_hold_days} onChange={(v) => set({ redeem_hold_days: Number(v) || 1 })} />
         <Typography.Text theme='secondary'>{t('到期未领取自动取消，积分退回')}</Typography.Text>
       </Space>
+      <Space align='center'>
+        <span style={LABEL}>{t('即将过期提醒窗口')}：</span>
+        <InputNumber style={{ width: 140 }} min={1} max={90} suffix={t('天')} value={form.expiring_days} onChange={(v) => set({ expiring_days: Number(v) || 1 })} />
+        <Typography.Text theme='secondary'>{t('允许 1~90 天；顾客积分页显示这个窗口内将过期的积分')}</Typography.Text>
+      </Space>
       <Typography.Text theme='secondary'>{t('改有效期只影响之后获得的积分；先获得的积分先用。手动调整积分在"用户"详情里办理。')}</Typography.Text>
       <div>
         <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>

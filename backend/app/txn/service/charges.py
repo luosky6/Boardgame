@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.errors import Conflict, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import audit, events
@@ -36,6 +36,7 @@ from app.txn.service.orders import (
     product_lines,
 )
 from app.txn.service.sales import _expires_at
+from app.txn.service.settings import get_settings
 
 
 @dataclass(frozen=True)
@@ -60,10 +61,17 @@ def _rules(c: ProductCategory) -> dict[str, object]:
 async def _resolve(
     session: AsyncSession, items: list[CartItem]
 ) -> list[tuple[Product, ProductCategory, int]]:
-    """合并同一商品的数量（不超过 99），校验在售、分类在用。"""
+    """合并同一商品的数量（不超过 txn.settings 的单项上限），校验在售、分类在用。"""
+    limit = (await get_settings(session)).cart_qty_max
     qty: OrderedDict[uuid.UUID, int] = OrderedDict()
     for it in items:
-        qty[it.product_id] = min(qty.get(it.product_id, 0) + it.qty, 99)
+        if it.qty > limit:
+            raise AppError(
+                "TXN_QTY_LIMIT",
+                f"单个商品最多 {limit} 件",
+                details={"limit": limit},
+            )
+        qty[it.product_id] = min(qty.get(it.product_id, 0) + it.qty, limit)
     rows = await session.execute(
         select(Product, ProductCategory)
         .join(ProductCategory, ProductCategory.id == Product.category_id)

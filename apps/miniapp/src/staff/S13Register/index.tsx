@@ -26,7 +26,7 @@ const SIZES = Array.from({ length: 12 }, (_, i) => i + 1)
 
 /**
  * S-13 快速登记（S8b spec §5）：未满足需求（满桌被拒、想玩的桌游没有、其他）、流失原因（只由店员登记，不关联顾客）。
- * 10 分钟内可以删除自己的登记；维修登记在库存详情（S-06）。
+ * 登记后在规定分钟数内（行上的 delete_minutes，店长可配置，0 = 不能删）可以删除自己的登记；维修登记在库存详情（S-06）。
  */
 export default function S13Register() {
   usePageView('S-13')
@@ -150,7 +150,7 @@ export default function S13Register() {
       <View className='group'>
         <Text className='s13__gtitle'>{t('今天的登记')}</Text>
         <View className='s13__ghint'>
-          <Text>{t('10 分钟内可删除自己的')}</Text>
+          <Text>{rows.length === 0 ? '' : rows[0].delete_minutes > 0 ? t('{{count}} 分钟内可删除自己的', { count: rows[0].delete_minutes }) : t('登记后不能删除')}</Text>
           <Text onClick={() => nav.to(ROUTES.staff.S05Games)}>{t('维修登记 → 桌游')}</Text>
         </View>
       </View>

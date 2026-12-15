@@ -61,7 +61,6 @@ SETTINGS_KEY = "mbr.points"
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="mbr.points")
 TZ = ZoneInfo("Asia/Shanghai")
 LEDGER_MAX = 100
-EXPIRING_DAYS = 30
 
 
 # ---------- 规则 ----------
@@ -490,7 +489,9 @@ async def record_referral(
 # ---------- 查询 ----------
 
 
-async def _expiring(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, datetime | None]:
+async def _expiring(
+    session: AsyncSession, user_id: uuid.UUID, days: int
+) -> tuple[int, datetime | None]:
     now = clock.now()
     row = (
         await session.execute(
@@ -501,7 +502,7 @@ async def _expiring(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, dat
                 PointsLot.user_id == user_id,
                 PointsLot.remaining > 0,
                 PointsLot.expires_at > now,
-                PointsLot.expires_at <= now + timedelta(days=EXPIRING_DAYS),
+                PointsLot.expires_at <= now + timedelta(days=days),
             )
         )
     ).one()
@@ -520,12 +521,13 @@ async def summary(session: AsyncSession, user_id: uuid.UUID) -> PointsSummary:
     await _lock(session, user_id)
     await _expire_user(session, user_id)
     s = await get_settings(session)
-    soon, nxt = await _expiring(session, user_id)
+    soon, nxt = await _expiring(session, user_id, s.expiring_days)
     me = await iam.get_user_brief(session, user_id)
     return PointsSummary(
         enabled=s.enabled,
         balance=await _balance(session, user_id),
-        expiring_30d=soon,
+        expiring_soon=soon,
+        expiring_days=s.expiring_days,
         next_expire_at=nxt,
         invite_code=me.code if me else "",
         rules=s,

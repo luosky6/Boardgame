@@ -12,14 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import AppError
+from app.dat.service import tracking
 from app.gam import service as gam
 from app.plt.service import audit
 from app.plt.service import stats as plt_stats
 from app.ses import service as ses
 from app.str import service as str_service
 from app.txn import service as txn
-
-MAX_DAYS = 31
 
 HEADERS: dict[str, tuple[str, ...]] = {
     "seats": (
@@ -60,8 +59,7 @@ async def export(
     """返回 (CSV 文本, 行数)。"""
     if kind not in HEADERS:
         raise AppError("DAT_EXPORT_KIND", "不支持的导出种类")
-    if last < first or (last - first).days + 1 > MAX_DAYS:
-        raise AppError("DAT_RANGE", f"日期范围要从早到晚，最长 {MAX_DAYS} 天")
+    await tracking.check_range(session, first, last)
     tz = ZoneInfo((await str_service.get_store(session)).timezone)
 
     def t(at: datetime | None) -> str:

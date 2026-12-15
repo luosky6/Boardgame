@@ -1,6 +1,6 @@
 import { t } from '@boardgame/i18n'
 
-/** 点单购物车（纯函数，S5c）：数量 1~99，金额只用于展示，最终以后端为准。 */
+/** 点单购物车（纯函数，S5c）：数量 1~qty_max（后端目录给出，S23），金额只用于展示，最终以后端为准。 */
 
 export interface CartProduct {
   id: string
@@ -10,11 +10,10 @@ export interface CartProduct {
 
 export type Cart = Record<string, number>
 
-export const MAX_QTY = 99
-
-export function setQty(cart: Cart, productId: string, qty: number): Cart {
+/** 单项数量设为 qty，限制在 0~max（max 取目录接口的 qty_max） */
+export function setQty(cart: Cart, productId: string, qty: number, max: number): Cart {
   const next = { ...cart }
-  const n = Math.max(0, Math.min(MAX_QTY, Math.floor(qty)))
+  const n = Math.max(0, Math.min(max, Math.floor(qty)))
   if (n === 0) delete next[productId]
   else next[productId] = n
   return next

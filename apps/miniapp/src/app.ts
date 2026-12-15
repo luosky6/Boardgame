@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react'
 import '@/i18n'
 import { adapterMode, layoutMode, storage, track } from '@/adapters'
 import { TOKEN_KEY } from '@/services/api'
+import { loadKeepDays } from '@/services/channel'
 
 import '@boardgame/design-tokens/miniapp.css'
 import '@boardgame/design-tokens/nutui.css'
@@ -10,6 +11,9 @@ import './app.scss'
 
 // 埋点带上当前登录令牌（服务端据此记 user_id）
 track.configure({ token: () => storage.get<string>(TOKEN_KEY) })
+
+// 渠道码本机保留天数：启动时读一次，读不到用 7（S23）
+void loadKeepDays()
 
 // 演示和验收环境（模拟适配器）挂布局切换按钮，正式小程序不显示（S14g）
 if (adapterMode === 'mock') layoutMode.mountDemoSwitch()

@@ -85,9 +85,16 @@ const dict: Dict = {
   编号: ['ID', '番号'],
   '链接 / 二维码': ['Link / QR code', 'リンク / QRコード'],
   二维码: ['QR code', 'QRコード'],
-  '顾客通过链接或二维码进入小程序时记下渠道编号（7 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。': [
-    'When a customer opens the mini program via a link or QR code, the channel code is recorded (valid for 7 days) and saved as the source when the account is first created; existing users keep their source. Disabled channels no longer record a source, but links still open. See the handover docs for the production mini program’s channel parameter.',
-    'お客様がリンクまたはQRコードからミニプログラムを開くとチャネルコードを記録し（7日間有効）、初回ログインでアカウントを作成するときに流入元として保存します。既存ユーザーの流入元は変わりません。停止したチャネルは流入元を記録しませんが、リンクは通常どおり開きます。本番ミニプログラムのチャネルパラメータは引き継ぎ資料を参照してください。'
+  '顾客通过链接或二维码进入小程序时记下渠道编号（{{count}} 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。': [
+    {
+      one: 'When a customer opens the mini program via a link or QR code, the channel code is recorded (valid for {{count}} day) and saved as the source when the account is first created; existing users keep their source. Disabled channels no longer record a source, but links still open. See the handover docs for the production mini program’s channel parameter.',
+      other: 'When a customer opens the mini program via a link or QR code, the channel code is recorded (valid for {{count}} days) and saved as the source when the account is first created; existing users keep their source. Disabled channels no longer record a source, but links still open. See the handover docs for the production mini program’s channel parameter.'
+    },
+    'お客様がリンクまたはQRコードからミニプログラムを開くとチャネルコードを記録し（{{count}}日間有効）、初回ログインでアカウントを作成するときに流入元として保存します。既存ユーザーの流入元は変わりません。停止したチャネルは流入元を記録しませんが、リンクは通常どおり開きます。本番ミニプログラムのチャネルパラメータは引き継ぎ資料を参照してください。'
+  ],
+  '顾客通过链接或二维码进入小程序时记下渠道编号，第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。': [
+    'When a customer opens the mini program via a link or QR code, the channel code is recorded and saved as the source when the account is first created; existing users keep their source. Disabled channels no longer record a source, but links still open. See the handover docs for the production mini program’s channel parameter.',
+    'お客様がリンクまたはQRコードからミニプログラムを開くとチャネルコードを記録し、初回ログインでアカウントを作成するときに流入元として保存します。既存ユーザーの流入元は変わりません。停止したチャネルは流入元を記録しませんが、リンクは通常どおり開きます。本番ミニプログラムのチャネルパラメータは引き継ぎ資料を参照してください。'
   ],
   编辑渠道: ['Edit channel', 'チャネルを編集'],
   '编号：2~32 位小写字母、数字或横线，建好后不能改': ['Code: 2–32 lowercase letters, digits or hyphens; cannot be changed later', 'コード：小文字・数字・ハイフン 2〜32文字（作成後は変更できません）'],

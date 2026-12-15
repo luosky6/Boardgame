@@ -228,10 +228,24 @@ const dict: Dict = {
   '导出失败（{{status}}）': ['Export failed ({{status}})', 'エクスポートに失敗しました（{{status}}）'],
   '数据导出': ['Data export', 'データエクスポート'],
   '导出 CSV': ['Export CSV', 'CSVエクスポート'],
-  '按营业日，最长 31 天；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。': [
-    'By business day, up to 31 days; the file is UTF-8 and opens directly in Excel. It contains no personal data such as nicknames, phone numbers or member IDs; every export is logged for audit.',
-    '営業日単位で最長31日分。ファイルはUTF-8で、Excelでそのまま開けます。ニックネーム・電話番号・会員番号などの個人情報は含まれず、エクスポートはすべて監査ログに記録されます。'
+  '按营业日；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。': [
+    'By business day; the file is UTF-8 and opens directly in Excel. It contains no personal data such as nicknames, phone numbers or member IDs; every export is logged for audit.',
+    '営業日単位。ファイルはUTF-8で、Excelでそのまま開けます。ニックネーム・電話番号・会員番号などの個人情報は含まれず、エクスポートはすべて監査ログに記録されます。'
   ],
+  '日期范围最长 {{count}} 天，已自动调整结束日期': [
+    { one: 'The date range can be at most {{count}} day; the end date was adjusted.', other: 'The date range can be at most {{count}} days; the end date was adjusted.' },
+    '日付範囲は最長{{count}}日です。終了日を自動調整しました。'
+  ],
+  '按营业日，最长 {{count}} 天；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。': [
+    {
+      one: 'By business day, up to {{count}} day; the file is UTF-8 and opens directly in Excel. It contains no personal data such as nicknames, phone numbers or member IDs; every export is logged for audit.',
+      other: 'By business day, up to {{count}} days; the file is UTF-8 and opens directly in Excel. It contains no personal data such as nicknames, phone numbers or member IDs; every export is logged for audit.'
+    },
+    '営業日単位で最長{{count}}日分。ファイルはUTF-8で、Excelでそのまま開けます。ニックネーム・電話番号・会員番号などの個人情報は含まれず、エクスポートはすべて監査ログに記録されます。'
+  ],
+  '导出、数据质量、预测的日期范围最长': ['Longest date range for exports, data quality and forecast:', 'エクスポート・データ品質・予測の日付範囲の上限：'],
+  '天（1~92）；渠道码在顾客手机上保留': ['days (1–92); channel codes are kept on the customer’s phone for', '日（1〜92）。チャネルコードをお客様のスマホに保存する期間：'],
+  '天（1~30）。同一份设置，用上面的“保存”。': ['days (1–30). Same settings as above; use the Save button above.', '日（1〜30）。上と同じ設定です。上の「保存」で保存します。'],
   '数据库备份': ['Database backups', 'データベースバックアップ'],
   '未配置备份目录（本机开发环境用 make backup 手动备份）。': [
     'Backup folder not configured (in local dev, back up manually with make backup).',

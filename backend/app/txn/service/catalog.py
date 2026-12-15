@@ -32,6 +32,7 @@ from app.txn.schemas import (
     VoucherTypeOut,
     VoucherTypeUpdate,
 )
+from app.txn.service.settings import get_settings
 
 
 async def _load[M: (ProductCategory, Product, VoucherType)](
@@ -198,7 +199,7 @@ async def catalog(session: AsyncSession) -> CatalogOut:
             out.append(
                 CatalogCategory(id=c.id, name=c.name, pay_timing=c.pay_timing, products=items)
             )
-    return CatalogOut(categories=out)
+    return CatalogOut(categories=out, qty_max=(await get_settings(session)).cart_qty_max)
 
 
 # ---------- 团购券类型 ----------

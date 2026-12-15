@@ -255,7 +255,7 @@ async def on_user_deleted(session: AsyncSession, user_id: uuid.UUID) -> None:
 async def report(
     session: AsyncSession, first: date, last: date, campaign_id: uuid.UUID | None = None
 ) -> ChannelReport:
-    check_range(first, last)
+    await check_range(session, first, last)
     t0, t1 = await str_service.day_bounds(session, first, last)
     store = current_store_id()
     stmt = select(Channel).where(Channel.store_id == store).order_by(Channel.code)

@@ -208,6 +208,15 @@ class DatSettings(BaseModel):
     forecast_weather: bool = True
     forecast_weather_min_days: int = Field(default=5, ge=2, le=30)
     forecast_weather_cap: float = Field(default=0.3, ge=0, le=0.5)
+    # S23：导出、数据质量、预测的最长日期范围（天）；渠道码在小程序本机保留天数
+    range_max_days: int = Field(default=31, ge=1, le=92)
+    channel_keep_days: int = Field(default=7, ge=1, le=30)
+
+
+class DatPublicSettings(BaseModel):
+    """不需要登录的公开设置（小程序启动时读取一次）。"""
+
+    channel_keep_days: int
 
 
 # ---------- 个人数据（S9b） ----------

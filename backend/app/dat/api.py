@@ -20,6 +20,7 @@ from app.dat.schemas import (
     ChannelOut,
     ChannelReport,
     ChannelUpdate,
+    DatPublicSettings,
     DatSettings,
     ExportKind,
     ExternalReport,
@@ -163,6 +164,13 @@ async def quality_ignore(
     session: DbSession, actor: Reporter, issue_id: uuid.UUID, body: IgnoreIn
 ) -> QualityIssueOut:
     return await quality.ignore(session, issue_id, body.reason, actor=actor)
+
+
+@router.get("/public-settings")
+async def get_public_settings(session: DbSession) -> DatPublicSettings:
+    """不需要登录：小程序启动时读取一次（渠道码本机保留天数）。"""
+    st = await tracking.get_settings(session)
+    return DatPublicSettings(channel_keep_days=st.channel_keep_days)
 
 
 @router.get("/settings")
@@ -324,7 +332,7 @@ async def external_report(
 
 @router.get("/forecast")
 async def get_forecast(
-    session: DbSession, _: Reporter, days: Annotated[int, Query(ge=1, le=31)] = 14
+    session: DbSession, _: Reporter, days: Annotated[int, Query(ge=1, le=92)] = 14
 ) -> Forecast:
     """经营预测（S15，DAT-10）：未来 N 天每天的人次、经营收入预测与回测误差；仅供参考。"""
     return await forecast.forecast(session, days)

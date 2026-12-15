@@ -10,7 +10,8 @@ from app.core.auth import Reason
 
 Status = Literal["PENDING", "CONFIRMED", "CANCELLED", "ARRIVED", "NO_SHOW"]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
-WishIds = Annotated[list[uuid.UUID], Field(max_length=5)]
+# 想玩桌游个数的实际上限读 rsv.settings.wish_max；schema 只留硬上限（S23）
+WishIds = Annotated[list[uuid.UUID], Field(max_length=10)]
 
 
 class RsvSettings(BaseModel):
@@ -33,6 +34,8 @@ class RsvSettings(BaseModel):
     party_max_size: Annotated[int, Field(ge=2, le=50)] = 12
     party_max_active_per_user: Annotated[int, Field(ge=1, le=20)] = 2
     party_deadline_minutes: Annotated[int, Field(ge=0, le=1440)] = 120
+    # 预约时想玩的桌游最多几个（S23）
+    wish_max: Annotated[int, Field(ge=1, le=10)] = 5
 
     @model_validator(mode="after")
     def _check(self) -> RsvSettings:

@@ -327,6 +327,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dat/public-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Settings
+         * @description 不需要登录：小程序启动时读取一次（渠道码本机保留天数）。
+         */
+        get: operations["get_public_settings_api_v1_dat_public_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/purchase-advice": {
         parameters: {
             query?: never;
@@ -1842,6 +1862,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/password-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Password Policy
+         * @description 员工密码规则（公开：首次登录改密页要用）。
+         */
+        get: operations["password_policy_api_v1_iam_password_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/permissions": {
         parameters: {
             query?: never;
@@ -1890,6 +1930,24 @@ export interface paths {
         get?: never;
         /** Update Role */
         put: operations["update_role_api_v1_iam_roles__role_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Iam Settings */
+        get: operations["get_iam_settings_api_v1_iam_settings_get"];
+        /** Put Iam Settings */
+        put: operations["put_iam_settings_api_v1_iam_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5329,6 +5387,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/txn/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Txn Settings
+         * @description 购物车单项上限、报表最长日期范围（后台日期选择器用）。
+         */
+        get: operations["get_txn_settings_api_v1_txn_settings_get"];
+        /** Put Txn Settings */
+        put: operations["put_txn_settings_api_v1_txn_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/txn/topup-orders": {
         parameters: {
             query?: never;
@@ -6141,6 +6220,11 @@ export interface components {
         CatalogOut: {
             /** Categories */
             categories: components["schemas"]["CatalogCategory"][];
+            /**
+             * Qty Max
+             * @default 99
+             */
+            qty_max: number;
         };
         /** CatalogProductIn */
         CatalogProductIn: {
@@ -7247,6 +7331,14 @@ export interface components {
             /** Wallet Principal Fen */
             wallet_principal_fen: number;
         };
+        /**
+         * DatPublicSettings
+         * @description 不需要登录的公开设置（小程序启动时读取一次）。
+         */
+        DatPublicSettings: {
+            /** Channel Keep Days */
+            channel_keep_days: number;
+        };
         /** DatSettings */
         DatSettings: {
             /**
@@ -7259,6 +7351,11 @@ export interface components {
              * @default 36
              */
             backup_stale_hours: number;
+            /**
+             * Channel Keep Days
+             * @default 7
+             */
+            channel_keep_days: number;
             /**
              * Forecast Min Samples
              * @default 3
@@ -7289,6 +7386,11 @@ export interface components {
              * @default 12
              */
             long_seat_hours: number;
+            /**
+             * Range Max Days
+             * @default 31
+             */
+            range_max_days: number;
             /**
              * Skew Alert Ratio
              * @default 0.05
@@ -7906,6 +8008,23 @@ export interface components {
              * Format: date-time
              */
             start_at: string;
+        };
+        /**
+         * IamSettings
+         * @description 配置 iam.settings（S23）：员工密码最少字符数，不可低于 8。
+         */
+        IamSettings: {
+            /**
+             * Password Min Length
+             * @default 8
+             */
+            password_min_length: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
         };
         /** IdentityCodeOut */
         IdentityCodeOut: {
@@ -9065,6 +9184,11 @@ export interface components {
              */
             overtime_hours: number;
             /**
+             * Registration Delete Minutes
+             * @default 10
+             */
+            registration_delete_minutes: number;
+            /**
              * Schema Version
              * @default 1
              * @constant
@@ -9420,6 +9544,14 @@ export interface components {
             login: components["schemas"]["LoginOut"] | null;
             /** Must Change */
             must_change: boolean;
+        };
+        /**
+         * PasswordPolicyOut
+         * @description 密码规则（公开，首次登录改密页要用）。
+         */
+        PasswordPolicyOut: {
+            /** Min Length */
+            min_length: number;
         };
         /**
          * PayCouponOption
@@ -9835,6 +9967,11 @@ export interface components {
              */
             enabled: boolean;
             /**
+             * Expiring Days
+             * @default 30
+             */
+            expiring_days: number;
+            /**
              * Expiry Mode
              * @default ROLLING
              * @enum {string}
@@ -9902,8 +10039,10 @@ export interface components {
             balance: number;
             /** Enabled */
             enabled: boolean;
-            /** Expiring 30D */
-            expiring_30d: number;
+            /** Expiring Days */
+            expiring_days: number;
+            /** Expiring Soon */
+            expiring_soon: number;
             /** Invite Code */
             invite_code: string;
             /** Next Expire At */
@@ -10801,6 +10940,8 @@ export interface components {
             created_at: string;
             /** Deletable */
             deletable: boolean;
+            /** Delete Minutes */
+            delete_minutes: number;
             /**
              * Id
              * Format: uuid
@@ -11517,6 +11658,11 @@ export interface components {
              * @constant
              */
             schema_version: 1;
+            /**
+             * Wish Max
+             * @default 5
+             */
+            wish_max: number;
         };
         /** SchoolPeriodIn */
         SchoolPeriodIn: {
@@ -13082,6 +13228,28 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * TxnSettings
+         * @description 配置 txn.settings（S23）。
+         */
+        TxnSettings: {
+            /**
+             * Cart Qty Max
+             * @default 99
+             */
+            cart_qty_max: number;
+            /**
+             * Report Max Days
+             * @default 62
+             */
+            report_max_days: number;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
         /** UnbindIn */
         UnbindIn: {
             /** Reason */
@@ -13159,8 +13327,10 @@ export interface components {
             badges: components["schemas"]["BadgeOut"][];
             /** Balance */
             balance: number;
-            /** Expiring 30D */
-            expiring_30d: number;
+            /** Expiring Days */
+            expiring_days: number;
+            /** Expiring Soon */
+            expiring_soon: number;
             /** Items */
             items: components["schemas"]["PointsLedgerOut"][];
         };
@@ -14180,6 +14350,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaybackReport"];
+                };
+            };
+        };
+    };
+    get_public_settings_api_v1_dat_public_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatPublicSettings"];
                 };
             };
         };
@@ -17216,6 +17406,26 @@ export interface operations {
             };
         };
     };
+    password_policy_api_v1_iam_password_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordPolicyOut"];
+                };
+            };
+        };
+    };
     list_permissions_api_v1_iam_permissions_get: {
         parameters: {
             query?: never;
@@ -17317,6 +17527,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_iam_settings_api_v1_iam_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IamSettings"];
+                };
+            };
+        };
+    };
+    put_iam_settings_api_v1_iam_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IamSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IamSettings"];
                 };
             };
             /** @description Validation Error */
@@ -24284,6 +24549,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_txn_settings_api_v1_txn_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxnSettings"];
+                };
+            };
+        };
+    };
+    put_txn_settings_api_v1_txn_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TxnSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxnSettings"];
                 };
             };
             /** @description Validation Error */

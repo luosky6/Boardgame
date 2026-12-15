@@ -6,6 +6,7 @@ import { fmtDateWeek, N_, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
+import { useDatRangeMaxDays } from '../../limits'
 import { SCHOOL, WEATHER } from './External'
 
 type Settings = Schemas['DatSettings']
@@ -81,7 +82,11 @@ function Params() {
 /** 经营预测（DAT-10，S15 spec；规则 docs/data/forecast.md）：未来每天的人次、经营收入，仅供参考 */
 export function ForecastPage() {
   const { t } = useT()
-  const [days, setDays] = useState(14)
+  const maxDays = useDatRangeMaxDays()
+  const [picked, setDays] = useState(14)
+  const days = maxDays ? Math.min(picked, maxDays) : picked
+  // 7 / 14 天，加上规则配置的最长天数（dat.settings.range_max_days）
+  const choices = maxDays ? [...new Set([7, 14, maxDays].filter((d) => d <= maxDays))].sort((x, y) => x - y) : [7, 14]
   const { data, error } = useQuery({
     queryKey: ['dat-forecast', days],
     queryFn: () => unwrap(api.GET('/api/v1/dat/forecast', { params: { query: { days } } }))
@@ -95,9 +100,11 @@ export function ForecastPage() {
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center' breakLine>
         <Radio.Group variant='default-filled' value={days} onChange={(v) => setDays(Number(v))}>
-          <Radio.Button value={7}>{t('{{count}} 天', { count: 7 })}</Radio.Button>
-          <Radio.Button value={14}>{t('{{count}} 天', { count: 14 })}</Radio.Button>
-          <Radio.Button value={31}>{t('{{count}} 天', { count: 31 })}</Radio.Button>
+          {choices.map((d) => (
+            <Radio.Button key={d} value={d}>
+              {t('{{count}} 天', { count: d })}
+            </Radio.Button>
+          ))}
         </Radio.Group>
         {data && (
           <Typography.Text theme='secondary'>

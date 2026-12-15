@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Button, Card, DateRangePicker, Descriptions, Dialog, Input, MessagePlugin, Radio, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, Descriptions, Dialog, Input, MessagePlugin, Radio, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { fmtYmdHm, N_, tt, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useDatRangeMaxDays } from '../../limits'
 
 type ExportKind = 'seats' | 'orders' | 'placements' | 'events'
 const KINDS: { value: ExportKind; label: string; hint: string }[] = [
@@ -18,12 +20,13 @@ const KINDS: { value: ExportKind; label: string; hint: string }[] = [
 
 const size = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`)
 
-/** 数据导出（DAT-06，S9c spec §4）：CSV，最长 31 天，不含个人资料，每次导出记入审计。 */
+/** 数据导出（DAT-06，S9c spec §4）：CSV，最长天数由数据设置决定（range_max_days），不含个人资料，每次导出记入审计。 */
 function Exports() {
   const { t } = useT()
   const [kind, setKind] = useState<ExportKind>('seats')
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
   const [busy, setBusy] = useState(false)
+  const maxDays = useDatRangeMaxDays()
   const download = async () => {
     setBusy(true)
     try {
@@ -62,13 +65,15 @@ function Exports() {
         </Radio.Group>
         <Typography.Text theme='secondary'>{t(KINDS.find((k) => k.value === kind)?.hint ?? '')}</Typography.Text>
         <Space align='center'>
-          <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+          <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
           <Button loading={busy} onClick={download}>
             {t('导出 CSV')}
           </Button>
         </Space>
         <Typography.Text theme='secondary'>
-          {t('按营业日，最长 31 天；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。')}
+          {maxDays
+            ? t('按营业日，最长 {{count}} 天；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。', { count: maxDays })
+            : t('按营业日；文件是 UTF-8 编码，Excel 可直接打开。不含昵称、手机号、会员编号等个人资料；每次导出都记入审计。')}
         </Typography.Text>
       </Space>
     </Card>

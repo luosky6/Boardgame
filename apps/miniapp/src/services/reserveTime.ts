@@ -2,16 +2,15 @@
  * 预约的日期时间换算（纯函数，test/reserve-time.test.mjs）。门店在上海时区；后端存 UTC。
  */
 
-import { fmtWeekday, t } from '@boardgame/i18n'
+import { fmtWeekday, SHANGHAI_OFFSET_MS, t, toShanghai } from '@boardgame/i18n'
 
-const SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
 const DAY_MS = 24 * 3600 * 1000
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** 上海日期 "YYYY-MM-DD"；days 为相对 now 的天数 */
 export function dayOf(now: number, days = 0): string {
-  const d = new Date(now + SHANGHAI_OFFSET_MS + days * DAY_MS)
+  const d = toShanghai(now + days * DAY_MS)
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 }
 
@@ -24,7 +23,7 @@ export function localToIso(day: string, hhmm: string): string {
 
 /** ISO → 上海 { day: "YYYY-MM-DD", time: "HH:MM" } */
 export function isoToLocal(iso: string): { day: string; time: string } {
-  const d = new Date(Date.parse(iso) + SHANGHAI_OFFSET_MS)
+  const d = toShanghai(Date.parse(iso))
   return {
     day: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
     time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`

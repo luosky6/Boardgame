@@ -215,6 +215,13 @@ def _check_party(s: RsvSettings, party_size: int) -> None:
 
 async def _check_wish(session: AsyncSession, ids: list[uuid.UUID]) -> list[str]:
     ids = list(dict.fromkeys(ids))
+    wish_max = (await get_settings(session)).wish_max
+    if len(ids) > wish_max:
+        raise AppError(
+            "RSV_WISH_TOO_MANY",
+            f"想玩的桌游最多 {wish_max} 个",
+            details={"limit": wish_max},
+        )
     names = await gam.title_names(session, ids, listed_only=True)
     if len(names) != len(ids):
         raise AppError("RSV_WISH_INVALID", "想玩的桌游不存在或已下架")

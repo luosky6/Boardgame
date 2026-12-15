@@ -211,7 +211,8 @@ async def test_manager_creates_account():
             },
             headers={"Idempotency-Key": "k2"},
         )
-        assert r.status_code == 422
+        assert r.status_code == 400 and r.json()["code"] == "IAM_PASSWORD_WEAK"
+        assert r.json()["details"] == {"limit": 8}
     _, clerk = await make_staff("clerk2")
     async with client(clerk) as c:
         r = await c.post(

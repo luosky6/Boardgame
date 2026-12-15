@@ -165,13 +165,13 @@ class StaffAccountIn(BaseModel):
     username: Username
     display_name: DisplayName
     role_id: uuid.UUID
-    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
 class StaffPasswordIn(BaseModel):
     """店长重置员工密码：临时密码，对方下次登录必须修改。"""
 
-    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
 class StaffUpdate(BaseModel):
@@ -218,3 +218,18 @@ class TicketStatusOut(BaseModel):
 
 class TicketScanIn(BaseModel):
     qr_text: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+class IamSettings(BaseModel):
+    """配置 iam.settings（S23）：员工密码最少字符数，不可低于 8。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1] = 1
+    password_min_length: Annotated[int, Field(ge=8, le=32)] = 8
+
+
+class PasswordPolicyOut(BaseModel):
+    """密码规则（公开，首次登录改密页要用）。"""
+
+    min_length: int

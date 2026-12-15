@@ -165,10 +165,10 @@ export function addErrorDict(d: Dict): void {
  * 后端 / 前端错误的显示文字（S22 spec §1）：中文界面用原文；其他语言先按错误码查译文，
  * 再看原文本身是不是前端词条（如"网络不可用，请稍后重试"），都没有就显示原文。
  */
-export function translateError(code: string | undefined, message: string, lang: Lang = current): string {
+export function translateError(code: string | undefined, message: string, lang: Lang = current, params?: Params | Record<string, unknown>): string {
   if (lang === 'zh') return message
   const byCode = code ? errorTables[lang].get(code) : undefined
-  if (byCode) return byCode
+  if (byCode) return interpolate(byCode, params as Params | undefined)
   if (has(message, lang)) return tl(lang, message)
   return message
 }
@@ -197,7 +197,18 @@ export function formatFen(fen: number, lang: Lang = getLang()): string {
 
 // ---------- 日期 ----------
 
-const SH_OFFSET_MS = 8 * 3600 * 1000
+/** 上海时区固定 UTC+8（无夏令时）。全仓库唯一的偏移定义（S23），其他地方一律引用它 */
+export const SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
+
+/** 时间点（毫秒）→ 偏移到上海时区的 Date；用 getUTC* 读取即得上海的年月日时分 */
+export function toShanghai(ms: number): Date {
+  return new Date(ms + SHANGHAI_OFFSET_MS)
+}
+
+/** 上海时区的 'YYYY-MM-DD'（营业日、日期选择器用） */
+export function shanghaiYmd(ms: number): string {
+  return toShanghai(ms).toISOString().slice(0, 10)
+}
 
 export interface ShParts {
   year: number
@@ -212,7 +223,7 @@ export interface ShParts {
 /** 时间点 → 上海时区的年月日时分（上海无夏令时，固定 UTC+8） */
 export function shParts(input: string | number | Date): ShParts {
   const ms = typeof input === 'number' ? input : typeof input === 'string' ? Date.parse(input) : input.getTime()
-  const d = new Date(ms + SH_OFFSET_MS)
+  const d = toShanghai(ms)
   return {
     year: d.getUTCFullYear(),
     month: d.getUTCMonth() + 1,

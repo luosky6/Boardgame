@@ -1,10 +1,10 @@
-import { t } from '@boardgame/i18n'
+import { t, toShanghai } from '@boardgame/i18n'
 
 /** 店长模式（S20）的纯函数：营业日折算、桌况格子的样式与文字，便于测试。 */
 
 /** 服务端时间 → 上海时区的日期（YYYY-MM-DD）；上海无夏令时，固定 +8 小时 */
 export function shanghaiDay(serverTime: string): string {
-  return new Date(Date.parse(serverTime) + 8 * 3600_000).toISOString().slice(0, 10)
+  return toShanghai(Date.parse(serverTime)).toISOString().slice(0, 10)
 }
 
 export type TableState = 'FREE' | 'BUSY' | 'CHECKOUT' | 'MAINTENANCE'
@@ -19,5 +19,5 @@ export function tableCell(state: string, players: number): { tone: string; note:
 
 /** 服务端时间 → 上海时区的时分（HH:MM） */
 export function shanghaiTime(serverTime: string): string {
-  return new Date(Date.parse(serverTime) + 8 * 3600_000).toISOString().slice(11, 16)
+  return toShanghai(Date.parse(serverTime)).toISOString().slice(11, 16)
 }

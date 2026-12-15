@@ -11,6 +11,7 @@ from app.txn.schemas import (
     ProductOrderOut,
     SeatQuoteItem,
     SeatSegment,
+    TxnSettings,
 )
 from app.txn.service.charges import (
     SeatRef,
@@ -47,9 +48,14 @@ from app.txn.service.pricing import (
 )
 from app.txn.service.promotions import coupon_template_exists, coupon_template_names
 from app.txn.service.promotions import issue_system as issue_coupon_system
-from app.txn.service.reports import MAX_DAYS as REPORT_MAX_DAYS
 from app.txn.service.reports import daily as daily_report
 from app.txn.service.reports import hourly as hourly_revenue
+from app.txn.service.settings import (
+    ensure_default_settings,
+    get_settings,
+    put_settings,
+    report_max_days,
+)
 from app.txn.service.stats import (
     OrderStat,
     PointsBasis,
@@ -75,7 +81,10 @@ __all__ = [
     "stat_orders",
     "DailyReport",
     "DailyReportOut",
-    "REPORT_MAX_DAYS",
+    "ensure_default_settings",
+    "get_settings",
+    "put_settings",
+    "report_max_days",
     "daily_report",
     "hourly_revenue",
     "HourRevenue",
@@ -91,6 +100,7 @@ __all__ = [
     "refund_deposit",
     "void_unpaid_deposit",
     "CartItem",
+    "TxnSettings",
     "ChargeOut",
     "ProductOrderOut",
     "SeatRef",

@@ -16,7 +16,6 @@ from app.dat.schemas import DatSettings, ExternalDay, Forecast, ForecastDay
 from app.dat.service import external, tracking
 from app.str import service as str_service
 
-MAX_DAYS = 31
 BACKTEST_DAYS = 28
 BACKTEST_MIN = 7
 
@@ -158,8 +157,9 @@ def backtest(
 
 
 async def forecast(session: AsyncSession, days: int = 14) -> Forecast:
-    if not 1 <= days <= MAX_DAYS:
-        raise AppError("DAT_RANGE", f"预测天数 1~{MAX_DAYS} 天")
+    limit = (await tracking.get_settings(session)).range_max_days
+    if not 1 <= days <= limit:
+        raise AppError("DAT_RANGE", f"预测天数 1~{limit} 天", details={"limit": limit})
     p = Params.of(await tracking.get_settings(session))
     today = await str_service.business_day(session)
     # 回测最早一天也要有完整的回看窗口

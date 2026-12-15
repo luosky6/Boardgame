@@ -8,13 +8,16 @@ const products = [
   { id: 'b', name: '薯片', price_fen: 550 }
 ]
 
-test('加减数量，0 时移除，不超过 99', () => {
-  let c = setQty({}, 'a', 2)
-  c = setQty(c, 'b', 1)
+test('加减数量，0 时移除，不超过后端给的上限', () => {
+  let c = setQty({}, 'a', 2, 99)
+  c = setQty(c, 'b', 1, 99)
   assert.deepEqual(c, { a: 2, b: 1 })
-  c = setQty(c, 'b', 0)
+  c = setQty(c, 'b', 0, 99)
   assert.deepEqual(c, { a: 2 })
-  assert.equal(setQty(c, 'a', 500).a, 99)
+  assert.equal(setQty(c, 'a', 500, 99).a, 99)
+  // 店长把上限改为 20（S23-AC-05）：第 21 件被拦下
+  assert.equal(setQty(c, 'a', 21, 20).a, 20)
+  assert.equal(setQty(c, 'a', 1000, 999).a, 999)
 })
 
 test('合计与条目', () => {

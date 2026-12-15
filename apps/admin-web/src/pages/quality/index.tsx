@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Button, Card, DateRangePicker, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
 import { fmtYmdHm, N_, t, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useDatRangeMaxDays } from '../../limits'
 
 type Issue = Schemas['QualityIssueOut']
 type Settings = Schemas['DatSettings']
@@ -49,6 +51,7 @@ function issueText(i: Issue): string {
 
 function Daily() {
   const { t } = useT()
+  const maxDays = useDatRangeMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
   const { data, error } = useQuery({
     queryKey: ['dat-quality-daily', range],
@@ -58,7 +61,7 @@ function Daily() {
     <Card title={t('每日采集覆盖率')} bordered>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
-          <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+          <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
           {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
         </Space>
         <Table
@@ -211,6 +214,13 @@ function Thresholds() {
             {t('保存')}
           </Button>
         )}
+      </Space>
+      <Space align='center' breakLine style={{ marginTop: 12 }}>
+        <span>{t('导出、数据质量、预测的日期范围最长')}</span>
+        <InputNumber disabled={!editable} min={1} max={92} value={f.range_max_days} onChange={(v) => setF({ ...f, range_max_days: Number(v) })} />
+        <span>{t('天（1~92）；渠道码在顾客手机上保留')}</span>
+        <InputNumber disabled={!editable} min={1} max={30} value={f.channel_keep_days} onChange={(v) => setF({ ...f, channel_keep_days: Number(v) })} />
+        <span>{t('天（1~30）。同一份设置，用上面的“保存”。')}</span>
       </Space>
     </Card>
   )

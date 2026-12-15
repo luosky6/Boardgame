@@ -55,4 +55,4 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
 
 /** 页面里展示错误：中文显示后端原文，英文 / 日文按错误码翻译，没有译文显示原文（S22 spec §1） */
 export const errorText = (e: unknown) =>
-  e instanceof ApiError ? translateError(e.code, e.message) : e instanceof Error ? translateError(undefined, e.message) : t('操作失败')
+  e instanceof ApiError ? translateError(e.code, e.message, undefined, e.details) : e instanceof Error ? translateError(undefined, e.message) : t('操作失败')

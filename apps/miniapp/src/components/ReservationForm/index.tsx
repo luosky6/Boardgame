@@ -87,7 +87,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
 
   const add = (it: TitleBrief) => {
     if (wish.some((w) => w.id === it.id)) return
-    if (wish.length >= 5) return toast(t('最多选 5 个'))
+    if (wish.length >= settings.wish_max) return toast(t('最多选 {{n}} 个', { n: settings.wish_max }))
     setWish([...wish, { id: it.id, name: it.name }])
   }
 
@@ -169,7 +169,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         </View>
         <View className='rsv-form__wish'>
           <Text>
-            {t('想玩的桌游')} <Text className='muted'>{t('可选，最多 5 个')}</Text>
+            {t('想玩的桌游')} <Text className='muted'>{t('可选，最多 {{n}} 个', { n: settings.wish_max })}</Text>
           </Text>
           <View className='chips'>
             {wish.map((w) => (

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { Alert, Button, Input, Space, Typography } from 'tdesign-react'
 import { api, errorText, setToken, unwrap, type Schemas } from '../api'
 import { useT } from '../i18n'
+import { usePasswordMinLength } from '../limits'
 
 type LoginOut = Schemas['LoginOut']
 
@@ -13,6 +14,7 @@ type LoginOut = Schemas['LoginOut']
  */
 export function PasswordLogin() {
   const { t } = useT()
+  const minLength = usePasswordMinLength()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [username, setUsername] = useState('admin')
@@ -79,7 +81,7 @@ export function PasswordLogin() {
       )}
       {mustChange && (
         <>
-          <Alert theme='warning' message={t('首次登录（或密码已被重置）必须修改密码：至少 8 个字符，不能是账号名或初始密码。')} />
+          <Alert theme='warning' message={minLength ? t('首次登录（或密码已被重置）必须修改密码：至少 {{count}} 个字符，不能是账号名或初始密码。', { count: minLength }) : t('首次登录（或密码已被重置）必须修改密码，不能是账号名或初始密码。')} />
           {field(
             t('新密码'),
             <Input type='password' value={newPassword} onChange={(v) => setNewPassword(String(v))} autocomplete='new-password' />

@@ -3,6 +3,7 @@ import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import { toShanghai } from '@boardgame/i18n'
 import { tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
@@ -10,11 +11,9 @@ import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/o
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
-const SHANGHAI_MS = 8 * 3600 * 1000
-
 /** 上海日期 n 天前的 YYYY-MM-DD（营业日近似；后端按营业日取数） */
 function daysAgo(n: number): string {
-  return new Date(Date.now() + SHANGHAI_MS - n * 86400000).toISOString().slice(0, 10)
+  return toShanghai(Date.now() - n * 86400000).toISOString().slice(0, 10)
 }
 
 /** S-14 我的工作记录（S8b spec §6）：近 7 天 / 30 天的工单、教学、检查、交接班。只读汇总，没有手工工时。 */

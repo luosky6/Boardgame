@@ -23,8 +23,6 @@ from app.ses import service as ses
 from app.str import service as str_service
 from app.txn import service as txn
 
-MAX_DAYS = txn.REPORT_MAX_DAYS
-
 
 def ratio(num: int, den: int) -> Ratio:
     return Ratio(numerator=num, denominator=den, value=round(num / den, 4) if den else None)
@@ -34,13 +32,19 @@ def _avg(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 1) if values else None
 
 
-def check_range(first: date, last: date) -> None:
-    if last < first or (last - first).days + 1 > MAX_DAYS:
-        raise AppError("DAT_RANGE", f"日期范围要从早到晚，最长 {MAX_DAYS} 天")
+async def check_range(session: AsyncSession, first: date, last: date) -> None:
+    """营业报表、渠道、总览的日期范围：上限由 txn.settings 决定（经 txn 公开 service 读取）。"""
+    limit = await txn.report_max_days(session)
+    if last < first or (last - first).days + 1 > limit:
+        raise AppError(
+            "DAT_RANGE",
+            f"日期范围要从早到晚，最长 {limit} 天",
+            details={"limit": limit},
+        )
 
 
 async def ops_report(session: AsyncSession, first: date, last: date) -> OpsReport:
-    check_range(first, last)
+    await check_range(session, first, last)
     t0, t1 = await str_service.day_bounds(session, first, last)
 
     # 工单

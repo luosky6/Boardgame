@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Card, DateRangePicker, Select, Space, Table, Tooltip, Typography } from 'tdesign-react'
+import { Button, Card, Select, Space, Table, Tooltip, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fmtMonthDay, fmtTime, N_, t, tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { clampRange, useReportMaxDays } from '../../limits'
 import { StoreMap3D } from '../../components/StoreMap3D'
 import './overview.css'
 import { MiniChart } from './Chart'
@@ -388,6 +390,7 @@ function Periods({ cur, prev, defs }: { cur: Period; prev: Period; defs: Map<str
 export function OverviewPage() {
   const { t } = useT()
   const navigate = useNavigate()
+  const maxDays = useReportMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [today(), today()])
   const [idle, setIdle] = useState(30)
   const { data: defList } = useQuery({ queryKey: ['dat-metrics'], queryFn: () => unwrap(api.GET('/api/v1/dat/metrics')) })
@@ -396,7 +399,7 @@ export function OverviewPage() {
     queryKey: ['dat-overview', range, idle],
     queryFn: () => unwrap(api.GET('/api/v1/dat/overview', { params: { query: { start: range[0], end: range[1], idle_days: idle } } }))
   })
-  const quick = (days: number, offset = 0) => setRange([shift(today(), -days + 1 - offset), shift(today(), -offset)])
+  const quick = (days: number, offset = 0) => setRange(clampRange([shift(today(), -days + 1 - offset), shift(today(), -offset)], maxDays).range)
   return (
     <Card
       title={t('店铺状况')}
@@ -423,7 +426,7 @@ export function OverviewPage() {
         <div id='m01-report' className='m01-report__head'>
           <span className='m01-panel__title'>{t('营业日报与经营分析')}</span>
           <Space align='center' breakLine>
-            <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+            <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
             <Button variant='text' onClick={() => quick(1)}>
               {t('今天')}
             </Button>

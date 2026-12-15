@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.errors import AppError, Conflict, NotFound
+from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.dat.models import (
@@ -26,14 +26,13 @@ from app.dat.models import (
 from app.dat.schemas import QualityDaily, QualityDay, QualityIssueOut, ScanOut
 from app.dat.service import calc
 from app.dat.service.backups import backup_dir, list_backups
-from app.dat.service.tracking import get_settings
+from app.dat.service.tracking import check_range, get_settings
 from app.gam import service as gam
 from app.plt.service import audit
 from app.plt.service import stats as plt_stats
 from app.ses import service as ses
 from app.str import service as str_service
 
-MAX_DAYS = 31
 SCAN_DAYS = 7
 MIN_TRACK_EVENTS = 20
 
@@ -65,8 +64,7 @@ async def _track_counts(
 
 
 async def daily(session: AsyncSession, first: date, last: date) -> QualityDaily:
-    if last < first or (last - first).days + 1 > MAX_DAYS:
-        raise AppError("DAT_RANGE", f"日期范围要从早到晚，最长 {MAX_DAYS} 天")
+    await check_range(session, first, last)
     days = _days(first, last)
     seats = await ses.stat_seats(session, first, last)
     by_day: dict[date, list] = defaultdict(list)  # type: ignore[type-arg]

@@ -47,8 +47,8 @@ from app.txn.models import (
     VoucherRedemption,
 )
 from app.txn.schemas import DailyReport, DailyReportOut, HourRevenue
+from app.txn.service.settings import report_max_days
 
-MAX_DAYS = 62
 OPERATING = (SRC_CHECKOUT, SRC_PRODUCT, SRC_SEAT_DEBT, SRC_RENTAL_FEE)
 _LINE_FIELD = {
     LINE_SEAT_TIME: "seat_time_fen",
@@ -102,13 +102,18 @@ def amortize(
     return out
 
 
-def _check_range(first: date, last: date) -> None:
-    if last < first or (last - first).days + 1 > MAX_DAYS:
-        raise AppError("TXN_REPORT_RANGE", f"日期范围要从早到晚，最长 {MAX_DAYS} 天")
+async def _check_range(session: AsyncSession, first: date, last: date) -> None:
+    limit = await report_max_days(session)
+    if last < first or (last - first).days + 1 > limit:
+        raise AppError(
+            "TXN_REPORT_RANGE",
+            f"日期范围要从早到晚，最长 {limit} 天",
+            details={"limit": limit},
+        )
 
 
 async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOut:
-    _check_range(first, last)
+    await _check_range(session, first, last)
     start, end = await store.day_bounds(session, first, last)
     day_of = await store.day_resolver(session)
     sid = current_store_id()

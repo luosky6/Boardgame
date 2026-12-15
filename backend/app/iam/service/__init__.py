@@ -21,6 +21,7 @@ from app.iam.service.profile import (
     set_phone,
     update_me,
 )
+from app.iam.service.settings import ensure_default_settings, get_settings, put_settings
 from app.iam.service.staff import (
     accept_invite,
     add_staff_by_code,
@@ -58,7 +59,10 @@ __all__ = [
     "create_invite",
     "create_role",
     "delete_account",
+    "ensure_default_settings",
     "ensure_preset_roles",
+    "get_settings",
+    "put_settings",
     "find_user_by_code",
     "get_me",
     "get_user_brief",

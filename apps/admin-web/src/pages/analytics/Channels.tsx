@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, DatePicker, DateRangePicker, Dialog, Input, Popup, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, DatePicker, Dialog, Input, Popup, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { Qr } from '../../components/Qr'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useChannelKeepDays, useReportMaxDays } from '../../limits'
 
 type Campaign = Schemas['CampaignOut']
 type Channel = Schemas['ChannelOut']
@@ -97,6 +99,7 @@ interface ChannelForm {
 
 function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] }) {
   const { t } = useT()
+  const keepDays = useChannelKeepDays()
   const [form, setForm] = useState<ChannelForm>()
   const save = useWrite(
     async (f: ChannelForm) => {
@@ -170,7 +173,9 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
         ]}
       />
       <Typography.Text theme='secondary'>
-        {t('顾客通过链接或二维码进入小程序时记下渠道编号（7 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。')}
+        {keepDays
+          ? t('顾客通过链接或二维码进入小程序时记下渠道编号（{{count}} 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。', { count: keepDays })
+          : t('顾客通过链接或二维码进入小程序时记下渠道编号，第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。')}
       </Typography.Text>
       <Dialog
         visible={!!form}
@@ -204,6 +209,7 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
 
 function Report({ campaigns }: { campaigns: Campaign[] }) {
   const { t } = useT()
+  const maxDays = useReportMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
   const [campaign, setCampaign] = useState('')
   const { data, error } = useQuery({
@@ -219,7 +225,7 @@ function Report({ campaigns }: { campaigns: Campaign[] }) {
     <Card title={t('渠道报表')} bordered size='small'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
-          <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+          <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
           <Select
             style={{ width: 200 }}
             options={[{ label: t('全部活动'), value: '' }, ...campaigns.map((c) => ({ label: c.name, value: c.id }))]}

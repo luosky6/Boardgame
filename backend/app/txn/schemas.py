@@ -329,11 +329,22 @@ class CatalogCategory(BaseModel):
 
 class CatalogOut(BaseModel):
     categories: list[CatalogCategory]
+    qty_max: int = 99  # 购物车单项数量上限（txn.settings.cart_qty_max，S23）
+
+
+class TxnSettings(BaseModel):
+    """配置 txn.settings（S23）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1] = 1
+    cart_qty_max: Annotated[int, Field(ge=1, le=999)] = 99  # 购物车单项数量上限
+    report_max_days: Annotated[int, Field(ge=1, le=366)] = 62  # 营业报表、总览的最长日期范围
 
 
 class CartItem(BaseModel):
     product_id: uuid.UUID
-    qty: Annotated[int, Field(strict=True, ge=1, le=99)]
+    qty: Annotated[int, Field(strict=True, ge=1, le=999)]  # 实际上限读 txn.settings（S23）
 
 
 class ProductOrderIn(BaseModel):

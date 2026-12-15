@@ -17,6 +17,7 @@ from app.core.reasons import reason_items
 from app.iam import service
 from app.iam.schemas import (
     DeletionBlocked,
+    IamSettings,
     IdentityCodeOut,
     IdentityCodeResolveIn,
     InviteAcceptIn,
@@ -29,6 +30,7 @@ from app.iam.schemas import (
     PasswordChangeIn,
     PasswordLoginIn,
     PasswordLoginOut,
+    PasswordPolicyOut,
     PhoneIn,
     RoleIn,
     RoleOut,
@@ -52,6 +54,7 @@ router = APIRouter(prefix="/api/v1/iam", tags=["iam"])
 
 IdemKey = Annotated[str, Depends(idempotency.require_key)]
 Staff = Annotated[Principal, require_staff()]
+ConfigAdmin = Annotated[Principal, require_permission("plt.config.manage")]
 StaffManager = Annotated[Principal, require_permission("iam.staff.manage")]
 
 
@@ -191,6 +194,35 @@ async def poll_ticket(
 async def password_login(body: PasswordLoginIn) -> PasswordLoginOut:
     """后台账号密码登录（内置管理员，S11 spec §9.1）。需要改密码时不发令牌。"""
     return await admin_password.login(body.username, body.password)
+
+
+@router.get("/password-policy")
+async def password_policy(session: DbSession) -> PasswordPolicyOut:
+    """员工密码规则（公开：首次登录改密页要用）。"""
+    s = await service.get_settings(session)
+    return PasswordPolicyOut(min_length=s.password_min_length)
+
+
+@router.get("/settings")
+async def get_iam_settings(session: DbSession, _: Staff) -> IamSettings:
+    return await service.get_settings(session)
+
+
+@router.put("/settings", response_model=IamSettings)
+async def put_iam_settings(
+    body: IamSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await service.put_settings(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("settings", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
 
 
 @router.post("/admin-login/password/change")

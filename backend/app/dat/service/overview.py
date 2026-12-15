@@ -22,6 +22,7 @@ from app.dat.schemas import (
     Traffic,
 )
 from app.dat.service import calc
+from app.dat.service.ops_report import check_range
 from app.gam import service as gam
 from app.mbr import service as mbr
 from app.ops import service as ops
@@ -29,7 +30,6 @@ from app.ses import service as ses
 from app.str import service as str_service
 from app.txn import service as txn
 
-MAX_DAYS = txn.REPORT_MAX_DAYS
 IDLE_DAYS = (7, 30, 90)
 TOP_N = 10
 IDLE_LIST = 50
@@ -213,8 +213,7 @@ async def _period(
 
 
 async def overview(session: AsyncSession, first: date, last: date, idle_days: int = 30) -> Overview:
-    if last < first or (last - first).days + 1 > MAX_DAYS:
-        raise AppError("DAT_RANGE", f"日期范围要从早到晚，最长 {MAX_DAYS} 天")
+    await check_range(session, first, last)
     if idle_days not in IDLE_DAYS:
         raise AppError("DAT_IDLE_DAYS", "未上桌天数只能是 7、30、90")
     n = (last - first).days + 1

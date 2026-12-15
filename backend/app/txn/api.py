@@ -57,6 +57,7 @@ from app.txn.schemas import (
     RefundOptionsOut,
     RefundRow,
     TopupOrderIn,
+    TxnSettings,
     UserDebtsOut,
     VoucherRedeemIn,
     VoucherTypeIn,
@@ -76,6 +77,7 @@ from app.txn.service import (
     refunds,
     reports,
     sales,
+    settings,
     vouchers,
 )
 from app.txn.service import promotions as promo_service
@@ -85,6 +87,7 @@ router = APIRouter(prefix="/api/v1/txn", tags=["txn"])
 
 IdemKey = Annotated[str, Depends(idempotency.require_key)]
 Staff = Annotated[Principal, staff_dep()]
+ConfigAdmin = Annotated[Principal, require_permission("plt.config.manage")]
 Cashier = Annotated[Principal, require_permission("txn.payment.offline")]
 PricingAdmin = Annotated[Principal, require_permission("txn.pricing.manage")]
 Finance = Annotated[Principal, require_permission("txn.finance.view")]
@@ -469,6 +472,26 @@ async def wechat_callback(request: Request, session: DbSession) -> JSONResponse:
 
 
 # ---------- 商品目录与团购券类型（S5c） ----------
+
+
+@router.get("/settings")
+async def get_txn_settings(session: DbSession, _: Staff) -> TxnSettings:
+    """购物车单项上限、报表最长日期范围（后台日期选择器用）。"""
+    return await settings.get_settings(session)
+
+
+@router.put("/settings", response_model=TxnSettings)
+async def put_txn_settings(
+    body: TxnSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _idem(
+        session,
+        "settings",
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: settings.put_settings(session, body, actor=principal),
+    )
 
 
 @router.get("/catalog")

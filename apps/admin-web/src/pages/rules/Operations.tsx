@@ -55,6 +55,18 @@ export function OperationRules() {
         <Typography.Text theme='secondary'>{t('0 表示只在打烊时检查还在计时的玩家')}</Typography.Text>
       </Space>
       <Space align='center'>
+        <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{t('登记后可删除的时间')}：</span>
+        <InputNumber
+          style={{ width: 180 }}
+          min={0}
+          max={120}
+          suffix={t('分钟')}
+          value={form.registration_delete_minutes}
+          onChange={(v) => setForm({ ...form, registration_delete_minutes: Number(v) })}
+        />
+        <Typography.Text theme='secondary'>{t('允许 0~120 分钟；0 表示登记后不能删除。只影响之后的删除操作')}</Typography.Text>
+      </Space>
+      <Space align='center'>
         <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{t('流失原因选项')}：</span>
         <TagInput
           style={{ width: 520 }}

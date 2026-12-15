@@ -116,7 +116,7 @@ export default function C21Points() {
         <Text className='muted'>{t('可用积分')}</Text>
         <Text className='c21__value'>{sum.balance}</Text>
         <Text className='muted'>
-          {sum.expiring_30d > 0 && sum.next_expire_at ? t('{{n}} 分将在 30 天内过期（最早 {{day}}）', { n: sum.expiring_30d, day: dayText(sum.next_expire_at) }) : t('30 天内没有要过期的积分')}
+          {sum.expiring_soon > 0 && sum.next_expire_at ? t('{{n}} 分将在 {{days}} 天内过期（最早 {{day}}）', { n: sum.expiring_soon, days: sum.expiring_days, day: dayText(sum.next_expire_at) }) : t('{{days}} 天内没有要过期的积分', { days: sum.expiring_days })}
         </Text>
         <View className='c21__links'>
           <Text className='btn btn--soft btn--small' onClick={() => nav.to(ROUTES.customer.C22Badges)}>

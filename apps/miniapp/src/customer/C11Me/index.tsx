@@ -8,6 +8,7 @@ import type { IconName } from '@/components/Icon/paths'
 import IdentityCodeSheet from '@/components/IdentityCodeSheet'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
+import { toShanghai } from '@boardgame/i18n'
 import { fmtMonthDay, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
@@ -58,7 +59,7 @@ export default function C11Me() {
       .then(([p, b]) => setPoints(p.enabled || p.balance ? { balance: p.balance, badges: b.filter((x) => x.awarded_at).length } : undefined))
       .catch(() => setPoints(undefined))
     // 本月按上海时区算
-    const month = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7)
+    const month = toShanghai(Date.now()).toISOString().slice(0, 7)
     dat
       .myStats()
       .then((st) => setMonthVisits(st.months.find((m) => m.month.startsWith(month))?.visits ?? 0))

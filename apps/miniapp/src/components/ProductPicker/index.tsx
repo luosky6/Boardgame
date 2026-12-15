@@ -79,13 +79,13 @@ export default function ProductPicker({ seatId, onDone }: Props) {
               <View className='qty'>
                 {cart[p.id] ? (
                   <>
-                    <View className='qty__btn qty__btn--minus' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1))}>
+                    <View className='qty__btn qty__btn--minus' onClick={() => setCart(setQty(cart, p.id, cart[p.id] - 1, catalog.qty_max))}>
                       −
                     </View>
                     <Text className='qty__num'>{cart[p.id]}</Text>
                   </>
                 ) : null}
-                <View className={`qty__btn qty__btn--plus ${cart[p.id] ? 'qty__btn--on' : ''}`} onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1))}>
+                <View className={`qty__btn qty__btn--plus ${cart[p.id] ? 'qty__btn--on' : ''}`} onClick={() => setCart(setQty(cart, p.id, (cart[p.id] ?? 0) + 1, catalog.qty_max))}>
                   +
                 </View>
               </View>

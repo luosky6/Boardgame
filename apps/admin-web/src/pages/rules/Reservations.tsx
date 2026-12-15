@@ -19,6 +19,7 @@ const FIELDS: { key: NumKey; label: string; suffix: string; min: number; max: nu
   { key: 'hold_before_minutes', label: N_('开始前多久显示"已预定"'), suffix: N_('分钟'), min: 0, max: 720, help: N_('指定了桌位的预约，在这个时间之后桌况上显示已预定，给别的客人登记要二次确认') },
   { key: 'no_show_minutes', label: N_('超过开始时间多久算爽约'), suffix: N_('分钟'), min: 5, max: 720, help: N_('爽约后释放预留，押金不退') },
   { key: 'deposit_refund_hours', label: N_('开始前多少小时以前取消全额退押金'), suffix: N_('小时'), min: 0, max: 168 },
+  { key: 'wish_max', label: N_('预约时想玩的桌游最多选'), suffix: N_('款'), min: 1, max: 10, help: N_('允许 1~10 款；顾客预约表单和后端都按这个数限制') },
   { key: 'party_max_size', label: N_('拼团最多人数上限'), suffix: N_('人'), min: 2, max: 50 },
   { key: 'party_max_active_per_user', label: N_('每位顾客同时发起的拼团'), suffix: N_('个'), min: 1, max: 20 },
   { key: 'party_deadline_minutes', label: N_('拼团开始前多久截止加入'), suffix: N_('分钟'), min: 0, max: 1440, help: N_('截止时人数不足最少人数自动取消，并通知成员') }

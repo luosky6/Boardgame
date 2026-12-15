@@ -307,6 +307,7 @@ class PointsSettings(BaseModel):
     expiry_mode: ExpiryMode = "ROLLING"
     expiry_months: int = Field(default=12, ge=1, le=120)
     redeem_hold_days: int = Field(default=7, ge=1, le=90)  # 商品兑换单保留天数
+    expiring_days: int = Field(default=30, ge=1, le=90)  # S23：积分「即将过期」提醒窗口（天）
 
 
 class BadgeDef(BaseModel):
@@ -357,7 +358,8 @@ class BadgeSettings(BaseModel):
 class PointsSummary(BaseModel):
     enabled: bool
     balance: int
-    expiring_30d: int  # 30 天内将过期
+    expiring_soon: int  # expiring_days 天内将过期
+    expiring_days: int  # 当前「即将过期」窗口（天，来自 mbr.points）
     next_expire_at: datetime | None
     invite_code: str  # 邀请链接参数 ref（本人用户编号）
     rules: PointsSettings
@@ -463,6 +465,7 @@ class PointsAdjustIn(BaseModel):
 
 class UserPointsOut(BaseModel):
     balance: int
-    expiring_30d: int
+    expiring_soon: int
+    expiring_days: int  # 即将过期的统计窗口（mbr.points.expiring_days）
     items: list[PointsLedgerOut]
     badges: list[BadgeOut]

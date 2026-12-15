@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Card, DateRangePicker, Descriptions, Space, Table, Typography } from 'tdesign-react'
+import { Card, Descriptions, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { t, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useReportMaxDays } from '../../limits'
 import { TICKET_TYPE } from '../ops/Work'
 import { EXCEPTION_TYPE, UNMET_KIND } from '@boardgame/labels'
 
@@ -18,6 +20,7 @@ const mins = (v: number | null | undefined, n: number) => (v == null ? '—' : t
 /** 运营报表（DAT-08，S13a spec §3）：工单、异常、预约、拼团、未满足需求、租借；口径见指标字典。 */
 export function OpsReport() {
   const { t } = useT()
+  const maxDays = useReportMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
   const { data, error } = useQuery({
     queryKey: ['dat-ops-report', range],
@@ -26,7 +29,7 @@ export function OpsReport() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+        <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
         {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
       </Space>
       {data && (

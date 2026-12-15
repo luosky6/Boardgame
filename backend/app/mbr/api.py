@@ -621,7 +621,8 @@ async def user_points(user_id: uuid.UUID, session: DbSession, _: PointsAdjuster)
     s = await points.summary(session, user_id)
     return UserPointsOut(
         balance=s.balance,
-        expiring_30d=s.expiring_30d,
+        expiring_soon=s.expiring_soon,
+        expiring_days=s.expiring_days,
         items=await points.ledger(session, user_id),
         badges=[b for b in await badges.check(session, user_id) if b.awarded_at],
     )

@@ -157,7 +157,8 @@ async def test_api(monkeypatch) -> None:  # type: ignore[no-untyped-def]
         assert (await c.get("/api/v1/dat/forecast")).status_code == 403
     async with client(MANAGER) as c:
         assert (await c.get("/api/v1/dat/forecast?days=0")).status_code == 422
-        assert (await c.get("/api/v1/dat/forecast?days=32")).status_code == 422
+        assert (await c.get("/api/v1/dat/forecast?days=93")).status_code == 422
+        assert (await c.get("/api/v1/dat/forecast?days=32")).status_code == 400
         r = await c.get("/api/v1/dat/forecast?days=7")
         assert r.status_code == 200, r.text
         body = r.json()

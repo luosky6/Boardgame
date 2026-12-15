@@ -3,7 +3,7 @@
  * 费用只由后端计算；这里只负责"已计时长"的显示（S4 spec §4.9）。
  */
 
-const SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
+import { SHANGHAI_OFFSET_MS, toShanghai } from '@boardgame/i18n'
 
 /** 服务端时间 − 本机时间，用来校正手机时钟偏差 */
 export function clockOffset(serverTime: string, localNow: number = Date.now()): number {
@@ -23,12 +23,12 @@ export function elapsed(startedAt: string, now: number, withSeconds = false): st
 /** 上海时间 "HH:MM" */
 /** "MM-DD"（上海时间） */
 export function dayText(iso: string): string {
-  const d = new Date(Date.parse(iso) + SHANGHAI_OFFSET_MS)
+  const d = toShanghai(Date.parse(iso))
   return `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
 }
 
 export function clockText(iso: string): string {
-  const d = new Date(Date.parse(iso) + SHANGHAI_OFFSET_MS)
+  const d = toShanghai(Date.parse(iso))
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 

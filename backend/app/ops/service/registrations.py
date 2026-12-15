@@ -32,7 +32,6 @@ from app.ops.schemas import (
 from app.ops.service.settings import get_settings
 from app.str import service as str_service
 
-DELETE_WINDOW = timedelta(minutes=10)
 MAX_RANGE_DAYS = 92
 UNMET_LABEL = {"TABLE_FULL": "满桌被拒", "GAME_UNAVAILABLE": "想玩的桌游没有", "OTHER": "其他"}
 
@@ -50,9 +49,13 @@ async def _outs(
     )
     now = clock.now()
     me = viewer.staff_id if viewer else None
+    minutes = (await get_settings(session)).registration_delete_minutes
+    window = timedelta(minutes=minutes)
 
     def deletable(staff_id: uuid.UUID | None, at: object) -> bool:
-        return me is not None and staff_id == me and now - at <= DELETE_WINDOW  # type: ignore[operator]
+        return (
+            minutes > 0 and me is not None and staff_id == me and now - at <= window  # type: ignore[operator]
+        )
 
     out = [
         RegistrationOut(
@@ -68,6 +71,7 @@ async def _outs(
             staff_name=staff.get(u.staff_id) if u.staff_id else None,
             created_at=u.created_at,
             deletable=deletable(u.staff_id, u.created_at),
+            delete_minutes=minutes,
         )
         for u in unmet
     ] + [
@@ -84,6 +88,7 @@ async def _outs(
             staff_name=staff.get(c.staff_id),
             created_at=c.created_at,
             deletable=deletable(c.staff_id, c.created_at),
+            delete_minutes=minutes,
         )
         for c in churn
     ]
@@ -170,8 +175,19 @@ async def remove(session: AsyncSession, kind: str, rid: uuid.UUID, *, actor: Pri
         raise NotFound("OPS_REGISTRATION_NOT_FOUND", "登记不存在")
     if row.staff_id is None or row.staff_id != actor.staff_id:
         raise Forbidden("OPS_NOT_REGISTRANT", "只能删除自己的登记")
-    if clock.now() - row.created_at > DELETE_WINDOW:
-        raise Conflict("OPS_REGISTRATION_LOCKED", "登记超过 10 分钟，不能删除")
+    minutes = (await get_settings(session)).registration_delete_minutes
+    if minutes <= 0:
+        raise Conflict(
+            "OPS_REGISTRATION_LOCKED",
+            "登记不允许删除",
+            details={"limit": minutes},
+        )
+    if clock.now() - row.created_at > timedelta(minutes=minutes):
+        raise Conflict(
+            "OPS_REGISTRATION_LOCKED",
+            f"登记超过 {minutes} 分钟，不能删除",
+            details={"limit": minutes},
+        )
     await session.execute(delete(model).where(model.id == rid))
 
 

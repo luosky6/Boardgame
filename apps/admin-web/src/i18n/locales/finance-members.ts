@@ -116,10 +116,11 @@ const dict: Dict = {
   充值赠送: ['Top-up bonus', 'チャージ特典'],
   新增欠款: ['New debt', '新規未払い'],
   补缴: ['Repaid', '回収'],
-  '经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 + 租借费用 − 退款 + 没收的押金（预约、租借）。储值充值、售卡收款、押金收款不算经营收入；最长 62 天。': [
-    'Operating revenue = time fees + products + discounts (negative) − stored-value bonus offset − group-buy voucher gap + membership card amortization + rental fees − refunds + forfeited deposits (reservations, rentals). Top-ups, card sales and deposits collected are not operating revenue. Up to 62 days.',
-    '営業収入 = 時間料金 + 商品 + 割引（負数）− チャージ特典の充当 − 共同購入券の差額 + 会員カード按分 + レンタル料金 − 返金 + 没収したデポジット（予約・レンタル）。チャージ、カード販売、デポジットの受取は営業収入に含まれません。最長62日。'
+  '经营收入 = 时长费 + 商品 + 优惠（负数）− 储值赠送抵扣 − 团购券差价 + 会员卡摊销 + 租借费用 − 退款 + 没收的押金（预约、租借）。储值充值、售卡收款、押金收款不算经营收入。': [
+    'Operating revenue = time fees + products + discounts (negative) − stored-value bonus offset − group-buy voucher gap + membership card amortization + rental fees − refunds + forfeited deposits (reservations, rentals). Top-ups, card sales and deposits collected are not operating revenue.',
+    '営業収入 = 時間料金 + 商品 + 割引（負数）− チャージ特典の充当 − 共同購入券の差額 + 会員カード按分 + レンタル料金 − 返金 + 没収したデポジット（予約・レンタル）。チャージ、カード販売、デポジットの受取は営業収入に含まれません。'
   ],
+  '最长 {{count}} 天。': [{ one: 'Up to {{count}} day.', other: 'Up to {{count}} days.' }, '最長{{count}}日。'],
   '当前全店储值余额：本金 {{principal}}，赠送 {{bonus}}；欠款余额 {{debt}}': [
     'Store-wide stored-value balance: principal {{principal}}, bonus {{bonus}}; outstanding debt {{debt}}',
     '全店のチャージ残高：元本 {{principal}}、特典 {{bonus}}；未払い残高 {{debt}}'
@@ -172,7 +173,7 @@ const dict: Dict = {
   // ---------- 会员：积分与徽章 ----------
   积分与徽章: ['Points and badges', 'ポイントとバッジ'],
   '积分 {{n}}': ['Points {{n}}', 'ポイント {{n}}'],
-  '（30 天内过期 {{n}}）': [' ({{n}} expiring in 30 days)', '（30日以内に失効 {{n}}）'],
+  '（{{days}} 天内过期 {{n}}）': [{ by: 'days', one: ' ({{n}} expiring within {{days}} day)', other: ' ({{n}} expiring within {{days}} days)' }, '（{{days}}日以内に失効 {{n}}）'],
   调整积分: ['Adjust points', 'ポイントを調整'],
   '徽章：': ['Badges: ', 'バッジ：'],
   暂无积分记录: ['No points records', 'ポイント履歴がありません'],

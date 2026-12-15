@@ -220,6 +220,8 @@ async def seed_str(session: AsyncSession) -> list[str]:
 async def seed_iam(session: AsyncSession) -> list[str]:
     created: list[str] = []
     await iam.ensure_preset_roles(session)
+    if await iam.ensure_default_settings(session):
+        created.append("config:iam.settings")
     for name, nickname, role in DEMO_ACCOUNTS:
         if await iam.seed_demo_account(session, name, nickname, role):
             created.append(f"staff:{name}")
@@ -235,8 +237,11 @@ DEMO_PRICING = "演示价格（虚构）"
 
 async def seed_txn(session: AsyncSession) -> list[str]:
     """演示价格版本：标准桌 / 大桌，工作日与周末节假日。已有任何价格版本就跳过。"""
+    created: list[str] = []
+    if await txn.ensure_default_settings(session):
+        created.append("config:txn.settings")
     if await txn.list_versions(session):
-        return []
+        return created
     types = {t.code: str(t.id) for t in await store.list_table_types(session)}
     cfg = PricingConfig.model_validate(
         {
@@ -265,7 +270,7 @@ async def seed_txn(session: AsyncSession) -> list[str]:
         actor=SEED_ACTOR,
         allow_past=True,
     )
-    return ["pricing:demo"]
+    return [*created, "pricing:demo"]
 
 
 def _rules(workday: object, holiday: object) -> dict[str, object]:

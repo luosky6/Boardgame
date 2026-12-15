@@ -1710,7 +1710,7 @@
             "type": "string"
           },
           "qty": {
-            "maximum": 99.0,
+            "maximum": 999.0,
             "minimum": 1.0,
             "title": "Qty",
             "type": "integer"
@@ -1763,6 +1763,11 @@
             },
             "title": "Categories",
             "type": "array"
+          },
+          "qty_max": {
+            "default": 99,
+            "title": "Qty Max",
+            "type": "integer"
           }
         },
         "required": [
@@ -4372,6 +4377,20 @@
         "title": "DailyReportOut",
         "type": "object"
       },
+      "DatPublicSettings": {
+        "description": "不需要登录的公开设置（小程序启动时读取一次）。",
+        "properties": {
+          "channel_keep_days": {
+            "title": "Channel Keep Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel_keep_days"
+        ],
+        "title": "DatPublicSettings",
+        "type": "object"
+      },
       "DatSettings": {
         "properties": {
           "analytics_retention_months": {
@@ -4386,6 +4405,13 @@
             "maximum": 720.0,
             "minimum": 1.0,
             "title": "Backup Stale Hours",
+            "type": "integer"
+          },
+          "channel_keep_days": {
+            "default": 7,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Channel Keep Days",
             "type": "integer"
           },
           "forecast_min_samples": {
@@ -4426,6 +4452,13 @@
             "maximum": 72.0,
             "minimum": 1.0,
             "title": "Long Seat Hours",
+            "type": "integer"
+          },
+          "range_max_days": {
+            "default": 31,
+            "maximum": 92.0,
+            "minimum": 1.0,
+            "title": "Range Max Days",
             "type": "integer"
           },
           "skew_alert_ratio": {
@@ -6118,6 +6151,27 @@
           "revenue_fen"
         ],
         "title": "HourRevenue",
+        "type": "object"
+      },
+      "IamSettings": {
+        "additionalProperties": false,
+        "description": "配置 iam.settings（S23）：员工密码最少字符数，不可低于 8。",
+        "properties": {
+          "password_min_length": {
+            "default": 8,
+            "maximum": 32.0,
+            "minimum": 8.0,
+            "title": "Password Min Length",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "IamSettings",
         "type": "object"
       },
       "IdentityCodeOut": {
@@ -9051,6 +9105,13 @@
             "title": "Overtime Hours",
             "type": "integer"
           },
+          "registration_delete_minutes": {
+            "default": 10,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Registration Delete Minutes",
+            "type": "integer"
+          },
           "schema_version": {
             "const": 1,
             "default": 1,
@@ -9907,6 +9968,20 @@
           "login"
         ],
         "title": "PasswordLoginOut",
+        "type": "object"
+      },
+      "PasswordPolicyOut": {
+        "description": "密码规则（公开，首次登录改密页要用）。",
+        "properties": {
+          "min_length": {
+            "title": "Min Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_length"
+        ],
+        "title": "PasswordPolicyOut",
         "type": "object"
       },
       "PayCouponOption": {
@@ -10949,6 +11024,13 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "expiring_days": {
+            "default": 30,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Expiring Days",
+            "type": "integer"
+          },
           "expiry_mode": {
             "default": "ROLLING",
             "enum": [
@@ -11042,8 +11124,12 @@
             "title": "Enabled",
             "type": "boolean"
           },
-          "expiring_30d": {
-            "title": "Expiring 30D",
+          "expiring_days": {
+            "title": "Expiring Days",
+            "type": "integer"
+          },
+          "expiring_soon": {
+            "title": "Expiring Soon",
             "type": "integer"
           },
           "invite_code": {
@@ -11069,7 +11155,8 @@
         "required": [
           "enabled",
           "balance",
-          "expiring_30d",
+          "expiring_soon",
+          "expiring_days",
           "next_expire_at",
           "invite_code",
           "rules"
@@ -13313,6 +13400,10 @@
             "title": "Deletable",
             "type": "boolean"
           },
+          "delete_minutes": {
+            "title": "Delete Minutes",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -13407,7 +13498,8 @@
           "note",
           "staff_name",
           "created_at",
-          "deletable"
+          "deletable",
+          "delete_minutes"
         ],
         "title": "RegistrationOut",
         "type": "object"
@@ -14257,7 +14349,7 @@
               "format": "uuid",
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 10,
             "title": "Wish Title Ids",
             "type": "array"
           }
@@ -14580,7 +14672,7 @@
                   "format": "uuid",
                   "type": "string"
                 },
-                "maxItems": 5,
+                "maxItems": 10,
                 "type": "array"
               },
               {
@@ -15155,6 +15247,13 @@
             "const": 1,
             "default": 1,
             "title": "Schema Version",
+            "type": "integer"
+          },
+          "wish_max": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Wish Max",
             "type": "integer"
           }
         },
@@ -16315,7 +16414,7 @@
           },
           "password": {
             "maxLength": 128,
-            "minLength": 8,
+            "minLength": 1,
             "title": "Password",
             "type": "string"
           },
@@ -16478,7 +16577,7 @@
         "properties": {
           "password": {
             "maxLength": 128,
-            "minLength": 8,
+            "minLength": 1,
             "title": "Password",
             "type": "string"
           }
@@ -16671,7 +16770,7 @@
               "format": "uuid",
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 10,
             "title": "Wish Title Ids",
             "type": "array"
           }
@@ -19327,6 +19426,34 @@
         "title": "TutorialLink",
         "type": "object"
       },
+      "TxnSettings": {
+        "additionalProperties": false,
+        "description": "配置 txn.settings（S23）。",
+        "properties": {
+          "cart_qty_max": {
+            "default": 99,
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Cart Qty Max",
+            "type": "integer"
+          },
+          "report_max_days": {
+            "default": 62,
+            "maximum": 366.0,
+            "minimum": 1.0,
+            "title": "Report Max Days",
+            "type": "integer"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "TxnSettings",
+        "type": "object"
+      },
       "UnbindIn": {
         "properties": {
           "reason": {
@@ -19554,8 +19681,12 @@
             "title": "Balance",
             "type": "integer"
           },
-          "expiring_30d": {
-            "title": "Expiring 30D",
+          "expiring_days": {
+            "title": "Expiring Days",
+            "type": "integer"
+          },
+          "expiring_soon": {
+            "title": "Expiring Soon",
             "type": "integer"
           },
           "items": {
@@ -19568,7 +19699,8 @@
         },
         "required": [
           "balance",
-          "expiring_30d",
+          "expiring_soon",
+          "expiring_days",
           "items",
           "badges"
         ],
@@ -21310,7 +21442,7 @@
             "required": false,
             "schema": {
               "default": 14,
-              "maximum": 31,
+              "maximum": 92,
               "minimum": 1,
               "title": "Days",
               "type": "integer"
@@ -21613,6 +21745,28 @@
           }
         },
         "summary": "Get Payback",
+        "tags": [
+          "dat"
+        ]
+      }
+    },
+    "/api/v1/dat/public-settings": {
+      "get": {
+        "description": "不需要登录：小程序启动时读取一次（渠道码本机保留天数）。",
+        "operationId": "get_public_settings_api_v1_dat_public_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatPublicSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Public Settings",
         "tags": [
           "dat"
         ]
@@ -26500,6 +26654,28 @@
         ]
       }
     },
+    "/api/v1/iam/password-policy": {
+      "get": {
+        "description": "员工密码规则（公开：首次登录改密页要用）。",
+        "operationId": "password_policy_api_v1_iam_password_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Password Policy",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
     "/api/v1/iam/permissions": {
       "get": {
         "description": "权限点清单（permissions.md §3）。",
@@ -26684,6 +26860,85 @@
           }
         },
         "summary": "Update Role",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/settings": {
+      "get": {
+        "operationId": "get_iam_settings_api_v1_iam_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Iam Settings",
+        "tags": [
+          "iam"
+        ]
+      },
+      "put": {
+        "operationId": "put_iam_settings_api_v1_iam_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IamSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Iam Settings",
         "tags": [
           "iam"
         ]
@@ -38502,6 +38757,86 @@
           }
         },
         "summary": "Daily Report",
+        "tags": [
+          "txn"
+        ]
+      }
+    },
+    "/api/v1/txn/settings": {
+      "get": {
+        "description": "购物车单项上限、报表最长日期范围（后台日期选择器用）。",
+        "operationId": "get_txn_settings_api_v1_txn_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxnSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Txn Settings",
+        "tags": [
+          "txn"
+        ]
+      },
+      "put": {
+        "operationId": "put_txn_settings_api_v1_txn_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TxnSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxnSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Txn Settings",
         "tags": [
           "txn"
         ]

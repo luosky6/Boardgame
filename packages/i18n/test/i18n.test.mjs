@@ -98,3 +98,31 @@ test('后端系统文字：整句、模板句匹配、值是词条时一并翻�
   assert.equal(I.tt('顾客取消', 'zh'), '顾客取消')
   assert.equal(I.tt(null, 'en'), '')
 })
+
+test('S23 错误译文带参数：details 里的 limit 代入 {{limit}}；中文界面仍用后端原文', () => {
+  assert.equal(I.translateError('RSV_WISH_TOO_MANY', '最多选 3 个', 'en', { limit: 3 }), 'You can select at most 3 titles.')
+  assert.equal(I.translateError('TXN_QTY_LIMIT', '原文', 'ja', { limit: 20 }), '1商品あたりの数量は20までです。')
+  assert.equal(I.translateError('IAM_PASSWORD_WEAK', '新密码至少 10 个字符', 'en', { limit: 10 }), 'The password must be at least 10 characters.')
+  assert.equal(I.translateError('OPS_REGISTRATION_LOCKED', '原文', 'en', { limit: 0 }), 'A registration can only be deleted within 0 minutes of creating it (0 means it cannot be deleted).')
+  assert.equal(I.translateError('DAT_RANGE', '原文', 'en', { limit: 14 }).includes('14 days'), true)
+  assert.equal(I.translateError('TXN_REPORT_RANGE', '原文', 'ja', { limit: 30 }).includes('30日'), true)
+  assert.equal(I.translateError('RSV_WISH_TOO_MANY', '最多选 3 个', 'zh', { limit: 3 }), '最多选 3 个')
+  // 没给参数时占位原样保留，不抛错
+  assert.equal(I.translateError('TXN_QTY_LIMIT', '原文', 'en'), 'The quantity of a single item cannot exceed {{limit}}.')
+})
+
+test('S23 带 limit 的错误码译文都含 {{limit}} 占位', () => {
+  for (const code of ['RSV_WISH_TOO_MANY', 'TXN_QTY_LIMIT', 'IAM_PASSWORD_WEAK', 'OPS_REGISTRATION_LOCKED', 'DAT_RANGE', 'TXN_REPORT_RANGE']) {
+    assert.match(errors[code][0], /\{\{limit\}\}/, code)
+    assert.match(errors[code][1], /\{\{limit\}\}/, code)
+  }
+})
+
+test('S23 上海时区：偏移只在这里定义，toShanghai / shanghaiYmd 按 UTC+8 换算', () => {
+  assert.equal(I.SHANGHAI_OFFSET_MS, 8 * 3600 * 1000)
+  const ms = Date.parse('2026-12-14T17:30:00Z') // 上海 12-15 01:30
+  const d = I.toShanghai(ms)
+  assert.equal(d.getUTCDate(), 15)
+  assert.equal(d.getUTCHours(), 1)
+  assert.equal(I.shanghaiYmd(ms), '2026-12-15')
+})

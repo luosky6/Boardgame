@@ -65,6 +65,8 @@ class OpsSettings(BaseModel):
     churn_reasons: Annotated[list[ChurnReason], Field(min_length=1, max_length=20)] = Field(
         default_factory=lambda: list(DEFAULT_CHURN_REASONS)
     )
+    # S23：登记后多少分钟内本人可删除；0 = 不能删除
+    registration_delete_minutes: Annotated[int, Field(ge=0, le=120)] = 10
 
 
 class CustomerTicketIn(BaseModel):
@@ -336,7 +338,8 @@ class RegistrationOut(BaseModel):
     note: str | None
     staff_name: str | None
     created_at: datetime
-    deletable: bool  # 自己登记且在 10 分钟内
+    deletable: bool  # 自己登记且在可删除窗口内
+    delete_minutes: int  # 当前可删除窗口（分钟，来自 ops.settings；0 = 不能删除）
 
 
 class CountRow(BaseModel):

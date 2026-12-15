@@ -182,7 +182,7 @@ const dict: Dict = {
   '账号名：': ['Account name:', 'アカウント名：'],
   '小写字母开头，3~32 位，如 wang.li': ['Start with a lowercase letter, 3-32 characters, e.g. wang.li', '小文字で始まる3〜32文字。例：wang.li'],
   '初始密码：': ['Initial password:', '初期パスワード：'],
-  '至少 8 个字符': ['At least 8 characters', '8文字以上'],
+  '至少 {{count}} 个字符': [{ one: 'At least {{count}} character', other: 'At least {{count}} characters' }, '{{count}}文字以上'],
   '重置密码：{{name}}（{{username}}）': ['Reset password: {{name}} ({{username}})', 'パスワードをリセット：{{name}}（{{username}}）'],
   '设一个临时密码告诉对方；对方下次登录必须修改。重置会同时解除"输错次数过多"的锁定。': [
     'Set a temporary password and tell the person; they must change it at next login. Resetting also lifts the lock caused by too many wrong attempts.',
@@ -236,9 +236,16 @@ const dict: Dict = {
   '账号': ['Account', 'アカウント'],
   '原密码': ['Old password', '現在のパスワード'],
   '密码': ['Password', 'パスワード'],
-  '首次登录（或密码已被重置）必须修改密码：至少 8 个字符，不能是账号名或初始密码。': [
-    'You must change your password on first login (or after a reset): at least 8 characters, and not the account name or the initial password.',
-    '初回ログイン時（またはパスワードのリセット後）はパスワードの変更が必要です。8文字以上で、アカウント名や初期パスワードは使えません。'
+  '首次登录（或密码已被重置）必须修改密码：至少 {{count}} 个字符，不能是账号名或初始密码。': [
+    {
+      one: 'You must change your password on first login (or after a reset): at least {{count}} character, and not the account name or the initial password.',
+      other: 'You must change your password on first login (or after a reset): at least {{count}} characters, and not the account name or the initial password.'
+    },
+    '初回ログイン時（またはパスワードのリセット後）はパスワードの変更が必要です。{{count}}文字以上で、アカウント名や初期パスワードは使えません。'
+  ],
+  '首次登录（或密码已被重置）必须修改密码，不能是账号名或初始密码。': [
+    'You must change your password on first login (or after a reset), and it cannot be the account name or the initial password.',
+    '初回ログイン時（またはパスワードのリセット後）はパスワードの変更が必要です。アカウント名や初期パスワードは使えません。'
   ],
   '新密码': ['New password', '新しいパスワード'],
   '确认新密码': ['Confirm new password', '新しいパスワード（確認）'],

@@ -17,6 +17,7 @@ import {
 } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../api'
 import { tt, useT } from '../i18n'
+import { usePasswordMinLength } from '../limits'
 import { Qr } from '../components/Qr'
 import { fmtTime, useWrite } from './common'
 import { WorkPanel } from './ops/Work'
@@ -62,6 +63,7 @@ export function StaffPage() {
 
 function StaffList() {
   const { t } = useT()
+  const minLength = usePasswordMinLength()
   const { data = [] } = useQuery({ queryKey: ['staff'], queryFn: () => unwrap(api.GET('/api/v1/iam/staff')) })
   const roles = useRoles()
   const roleOptions = roles.map((r) => ({ label: tt(r.name), value: r.id }))
@@ -210,7 +212,7 @@ function StaffList() {
             <Input
               label={t('初始密码：')}
               type='password'
-              placeholder={t('至少 8 个字符')}
+              placeholder={minLength ? t('至少 {{count}} 个字符', { count: minLength }) : undefined}
               autocomplete='new-password'
               value={account.password}
               onChange={(v) => setAccount({ ...account, password: String(v) })}
@@ -232,7 +234,7 @@ function StaffList() {
             <Input
               label={t('临时密码：')}
               type='password'
-              placeholder={t('至少 8 个字符')}
+              placeholder={minLength ? t('至少 {{count}} 个字符', { count: minLength }) : undefined}
               autocomplete='new-password'
               value={reset.password}
               onChange={(v) => setReset({ ...reset, password: String(v) })}

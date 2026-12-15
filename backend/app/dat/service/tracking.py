@@ -46,6 +46,18 @@ async def get_settings(session: AsyncSession) -> DatSettings:
     return DatSettings.model_validate(value) if value else DatSettings()
 
 
+async def check_range(session: AsyncSession, first: date, last: date) -> int:
+    """导出、数据质量用的日期范围校验（dat.settings.range_max_days）；返回上限。"""
+    limit = (await get_settings(session)).range_max_days
+    if last < first or (last - first).days + 1 > limit:
+        raise AppError(
+            "DAT_RANGE",
+            f"日期范围要从早到晚，最长 {limit} 天",
+            details={"limit": limit},
+        )
+    return limit
+
+
 async def put_settings(
     session: AsyncSession, data: DatSettings, *, actor: Principal
 ) -> DatSettings:

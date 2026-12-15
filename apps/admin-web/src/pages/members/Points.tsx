@@ -51,7 +51,7 @@ export function UserPoints({ uid }: { uid: string }) {
       <Space align='center'>
         <span>
           {t('积分 {{n}}', { n: data.balance })}
-          {data.expiring_30d > 0 && t('（30 天内过期 {{n}}）', { n: data.expiring_30d })}
+          {data.expiring_soon > 0 && t('（{{days}} 天内过期 {{n}}）', { n: data.expiring_soon, days: data.expiring_days })}
         </span>
         <Button size='small' variant='outline' onClick={() => (setOpen(true), setReason(''), setAmount(undefined))}>
           {t('调整积分')}

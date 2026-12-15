@@ -26,6 +26,7 @@ from app.iam.domain import user_code
 from app.iam.models import ACTIVE, USER_CODE_SEQ, AdminPassword, AppUser
 from app.iam.schemas import LoginOut, PasswordLoginOut, StaffAccountIn, StaffOut
 from app.iam.service.auth import issue_session, login_result, revoke_sessions
+from app.iam.service.settings import get_settings as get_iam_settings
 from app.iam.service.staff import (
     bind_account_staff,
     bind_bootstrap_manager,
@@ -38,7 +39,6 @@ BUILTIN_USERNAME = "admin"
 BUILTIN_NAME = "管理员"
 MAX_FAILURES = 5
 LOCK_DURATION = timedelta(minutes=15)
-MIN_LENGTH = 8
 
 # scrypt 参数：n=2^14、r=8、p=1，约 16 MB 内存
 _N, _R, _P = 2**14, 8, 1
@@ -183,9 +183,14 @@ async def _login(session: AsyncSession, username: str, password: str) -> Passwor
     return PasswordLoginOut(must_change=False, login=await _issue(session, acct, "password"))
 
 
-def _validate_new(acct: AdminPassword, new_password: str) -> None:
-    if len(new_password) < MIN_LENGTH:
-        raise AppError("IAM_PASSWORD_WEAK", f"新密码至少 {MIN_LENGTH} 个字符")
+async def _min_length(session: AsyncSession) -> int:
+    return (await get_iam_settings(session)).password_min_length
+
+
+async def _validate_new(session: AsyncSession, acct: AdminPassword, new_password: str) -> None:
+    limit = await _min_length(session)
+    if len(new_password) < limit:
+        raise AppError("IAM_PASSWORD_WEAK", f"新密码至少 {limit} 个字符", details={"limit": limit})
     if new_password.lower() == acct.username or new_password == (
         get_settings().admin_initial_password
     ):
@@ -196,7 +201,7 @@ async def _change(
     session: AsyncSession, username: str, old_password: str, new_password: str
 ) -> PasswordLoginOut:
     acct = await _check(session, username, old_password)
-    _validate_new(acct, new_password)
+    await _validate_new(session, acct, new_password)
     if new_password == old_password:
         raise AppError("IAM_PASSWORD_WEAK", "新密码不能和原密码相同")
     acct.password_hash = hash_password(new_password)
@@ -259,9 +264,12 @@ async def reset(session: AsyncSession, username: str = BUILTIN_USERNAME) -> bool
 # ---------- 店长添加账号与重置密码（S11 spec §9.4） ----------
 
 
-def _check_initial(username: str, password: str) -> None:
-    if len(password) < MIN_LENGTH:
-        raise AppError("IAM_PASSWORD_WEAK", f"初始密码至少 {MIN_LENGTH} 个字符")
+async def _check_initial(session: AsyncSession, username: str, password: str) -> None:
+    limit = await _min_length(session)
+    if len(password) < limit:
+        raise AppError(
+            "IAM_PASSWORD_WEAK", f"初始密码至少 {limit} 个字符", details={"limit": limit}
+        )
     if password.lower() == username:
         raise AppError("IAM_PASSWORD_WEAK", "初始密码不能是账号名")
 
@@ -270,7 +278,7 @@ async def create_account(
     session: AsyncSession, data: StaffAccountIn, *, actor: Principal
 ) -> StaffOut:
     """建一个没有微信身份的用户 + 员工 + 账号密码；首次登录必须改密码。"""
-    _check_initial(data.username, data.password)
+    await _check_initial(session, data.username, data.password)
     await session.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
         {"k": f"iam.account:{data.username}"},
@@ -323,7 +331,7 @@ async def set_temporary_password(
     ).scalar_one_or_none()
     if acct is None:
         raise NotFound("IAM_ACCOUNT_NOT_FOUND", "这个员工没有账号密码，只能扫码登录")
-    _check_initial(acct.username, password)
+    await _check_initial(session, acct.username, password)
     acct.password_hash = hash_password(password)
     acct.must_change, acct.failed_count, acct.locked_until = True, 0, None
     acct.updated_at = clock.now()
