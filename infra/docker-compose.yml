@@ -73,6 +73,7 @@ services:
       dockerfile: infra/web.Dockerfile
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-}
+        VITE_MOCK_LOGIN: "true"
     # 站点密码（S11 spec §9.2）：验收环境必须设置 SITE_PASSWORD；正式环境留空
     environment:
       SITE_USER: ${SITE_USER:-boardgame}

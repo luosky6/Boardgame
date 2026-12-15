@@ -10,6 +10,9 @@ COPY apps/miniapp/package.json apps/miniapp/
 COPY apps/admin-web/package.json apps/admin-web/
 RUN pnpm install --frozen-lockfile
 COPY apps/ apps/
+# 后台登录页的"模拟扫码"（演示身份）：dev / test 验收要用，默认显示；prod 叠加文件传 false 隐藏（构建时写进产物）
+ARG VITE_MOCK_LOGIN=true
+ENV VITE_MOCK_LOGIN=${VITE_MOCK_LOGIN}
 RUN pnpm --filter miniapp build:h5 && pnpm --filter admin-web build
 
 FROM nginx:1.29-alpine
