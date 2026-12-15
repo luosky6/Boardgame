@@ -25,14 +25,18 @@ class _Out(BaseModel):
 # ---------- 请求 ----------
 
 
+REGISTER_MAX = 100  # 一次入桌登记最多人数
+
+
 class RegisterIn(BaseModel):
     """入桌登记：生成 count 个玩家，从现在开始计时；空闲桌同时锁桌。
 
     identity_codes 依次绑定到新玩家（可选，个数不超过 count）。
     """
 
-    count: int = Field(ge=1, le=30)
-    identity_codes: list[CodeText] = Field(default_factory=list, max_length=30)
+    # 上限不小于预约、拼团人数配置的上限（rsv.settings ≤ 100），关联后不会被截断
+    count: int = Field(ge=1, le=REGISTER_MAX)
+    identity_codes: list[CodeText] = Field(default_factory=list, max_length=REGISTER_MAX)
     reservation_id: uuid.UUID | None = None  # 关联今天待到店的预约（S7a）
     party_id: uuid.UUID | None = None  # 关联今天已成团的拼团（S7b）；与 reservation_id 二选一
     confirm_held: bool = False  # 桌位已被别的预约预留时，确认仍要登记

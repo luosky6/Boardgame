@@ -11,7 +11,8 @@ import { rsv, type Party, type Reservation } from '@/services/rsv'
 import { ses } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
 
-const MAX = 30
+/** 一次登记最多人数，与后端 RegisterIn 上限一致（≥ 预约、拼团人数配置的上限，关联时不会截断） */
+const MAX = 100
 
 /**
  * S-02 入桌登记（S4 spec §4.2）：选人数，可选扫会员码（只记录，提交时一起绑定），确认后计时开始。

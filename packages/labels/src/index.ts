@@ -123,3 +123,12 @@ export const PARTY_STATUS: Labels = { OPEN: '招募中', CONFIRMED: '已成团',
 
 /** 拼团的经验要求 */
 export const PARTY_EXPERIENCE: Labels = { ANY: '经验不限', PLAYED: '需玩过', EXPERT: '需熟练' }
+
+/** 会员生命周期阶段（S13b，口径见 docs/domain/membership-rules.md「生命周期与分群」） */
+export const MEMBER_STAGE: Labels = { NEVER: '未到店', NEW: '新客', ACTIVE: '活跃', DORMANT: '沉睡', LOST: '流失' }
+
+/** 会员价值分组（S13b） */
+export const MEMBER_SEGMENT: Labels = { VALUE: '重要价值', RETAIN: '重要挽留', POTENTIAL: '潜力', GENERAL: '一般', NONE: '未到店' }
+
+/** 自动化规则的会员范围（S13b） */
+export const MEMBER_FILTER: Labels = { ALL: '全部', MEMBER: '只会员', NON_MEMBER: '只非会员' }

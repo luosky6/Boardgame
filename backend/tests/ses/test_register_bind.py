@@ -322,3 +322,17 @@ async def test_unbind_and_swap_rejections():
     await self_bind(t.tokens["T001"], a, one.seats[0].id)
     assert (await error(_swap(one.seats[0].id, two.seats[0].id))).code == "SES_SWAP_CROSS_TABLE"
     assert (await error(_swap(one.seats[0].id, one.seats[0].id))).status_code == 400
+
+
+def test_register_cap_covers_reservation_and_party_limits() -> None:
+    """登记人数上限不能小于预约人数、拼团人数配置允许的最大值，否则关联后会被截断。"""
+    from app.rsv.schemas import RsvSettings
+    from app.ses.schemas import REGISTER_MAX, RegisterIn
+
+    def upper(model: type, field: str) -> int:
+        meta = model.model_fields[field].metadata
+        return next(m.le for m in meta if getattr(m, "le", None) is not None)
+
+    assert REGISTER_MAX >= upper(RsvSettings, "max_party_size")
+    assert REGISTER_MAX >= upper(RsvSettings, "party_max_size")
+    RegisterIn(count=REGISTER_MAX)

@@ -189,18 +189,7 @@ const dict: Dict = {
   银: ['Silver', '銀'],
   金: ['Gold', '金'],
 
-  // ---------- 会员：分群 ----------
-  未到店: ['Never visited', '未来店'],
-  新客: ['New', '新規'],
-  活跃: ['Active', 'アクティブ'],
-  沉睡: ['Dormant', '休眠'],
-  流失: ['Lost', '離脱'],
-  重要价值: ['High value', '重要顧客'],
-  重要挽留: ['Retain', '重要・要引き留め'],
-  潜力: ['Potential', '見込み'],
-  一般: ['General', '一般'],
-  只会员: ['Members only', '会員のみ'],
-  只非会员: ['Non-members only', '非会員のみ'],
+  // ---------- 会员：分群（阶段、分组、范围的名称在 packages/i18n/src/terms.ts） ----------
   '最近刷新：{{time}}（营业日 {{day}}），共 {{n}} 位顾客': [{ one: 'Last refreshed: {{time}} (business day {{day}}), {{n}} customer', other: 'Last refreshed: {{time}} (business day {{day}}), {{n}} customers' }, '最終更新：{{time}}（営業日 {{day}}）、顧客 {{n}}名'],
   '还没有刷新过（每个营业日自动刷新一次）': ['Not refreshed yet (refreshes automatically once per business day)', 'まだ更新されていません（営業日ごとに自動更新されます）'],
   已刷新: ['Refreshed', '更新しました'],

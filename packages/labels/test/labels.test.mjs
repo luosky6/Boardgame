@@ -27,7 +27,10 @@ const BY_ENUM = [
   ['EXCEPTION_TYPE', 'ExceptionOut', 'type'],
   ['CHECKLIST_KIND', 'ChecklistTemplateOut', 'kind'],
   ['UNMET_KIND', 'UnmetIn', 'kind'],
-  ['ARRIVAL', 'TitleDetail', 'arrival_status']
+  ['ARRIVAL', 'TitleDetail', 'arrival_status'],
+  ['MEMBER_STAGE', 'ProfileRow', 'stage'],
+  ['MEMBER_SEGMENT', 'ProfileRow', 'segment'],
+  ['MEMBER_FILTER', 'AutomationRuleOut', 'member_filter']
 ]
 
 for (const [name, schema, prop] of BY_ENUM) {

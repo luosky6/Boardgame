@@ -235,7 +235,19 @@ const terms: Dict = {
   已结束: ['Ended', '終了'],
   经验不限: ['Any experience', '経験不問'],
   需玩过: ['Must have played', 'プレイ経験者'],
-  需熟练: ['Experienced only', '熟練者のみ']
+  需熟练: ['Experienced only', '熟練者のみ'],
+  // 会员分群（S13b）
+  未到店: ['Never visited', '未来店'],
+  新客: ['New', '新規'],
+  活跃: ['Active', 'アクティブ'],
+  沉睡: ['Dormant', '休眠'],
+  流失: ['Lost', '離脱'],
+  重要价值: ['High value', '重要顧客'],
+  重要挽留: ['Retain', '重要・要引き留め'],
+  潜力: ['Potential', '見込み'],
+  一般: ['General', '一般'],
+  只会员: ['Members only', '会員のみ'],
+  只非会员: ['Non-members only', '非会員のみ']
 }
 
 export default terms

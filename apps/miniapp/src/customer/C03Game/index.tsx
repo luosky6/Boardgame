@@ -215,7 +215,7 @@ function RatingCard({ title, busy, onRate }: { title: TitleDetail; busy: boolean
   const dist = r.dist ?? [0, 0, 0, 0, 0]
   const total = Math.max(1, r.count ?? 0)
   const mine = title.my_rating ?? 0
-  const hint = mine ? t('{{n}} 星 · {{word}}', { n: mine, word: t(STAR_WORDS[mine]) }) : title.can_rate ? t('点星星打分') : t('玩过才能打分')
+  const hint = mine ? t('{{n}} 星 · {{word}}', { n: mine, word: t(STAR_WORDS[mine], { ctx: 'rating' }) }) : title.can_rate ? t('点星星打分') : t('玩过才能打分')
   return (
     <View>
       <View className='card c03-rate'>

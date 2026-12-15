@@ -217,7 +217,7 @@ const dict: Dict = {
   '给本次在桌上玩过的桌游打个分，帮其他顾客挑游戏': ['Rate the games you played at the table to help other customers choose.', '今回遊んだボードゲームを評価して、他のお客様のゲーム選びに役立てましょう'],
   下次再说: ['Later', 'あとで'],
   不推荐: ['Not recommended', 'おすすめしない'],
-  一般: ['So-so', '普通'],
+  '一般|rating': ['So-so', '普通'],
   还行: ['Decent', 'まあまあ'],
   好玩: ['Fun', '楽しい'],
   强烈推荐: ['Highly recommended', '強くおすすめ'],
