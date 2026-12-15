@@ -8,6 +8,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reasons import Reason
 from app.iam import service as iam_service
 from app.plt.service.events import Event, subscribe
 from app.ses.models import BILLING_STATUSES, OPEN, Seat, TableSession
@@ -32,7 +33,7 @@ async def user_playing(session: AsyncSession, user_id: uuid.UUID) -> str | None:
     row = await session.scalar(
         select(Seat.id).where(Seat.user_id == user_id, Seat.status.in_(BILLING_STATUSES))
     )
-    return "你正在计时中，请先到前台结账再注销" if row else None
+    return Reason("你正在计时中，请先到前台结账再注销", "SES_PLAYING") if row else None
 
 
 str_service.register_maintenance_check(table_in_use)

@@ -1,6 +1,7 @@
 import { t, translateError } from '@boardgame/i18n'
 import { nav, request, storage } from '@/adapters'
 import { ROUTES } from '@/routes'
+import { detailedErrorText } from './reasons'
 
 /**
  * 小程序访问后端的唯一入口：自动带令牌；写操作自动带幂等键；统一错误格式（api-conventions.md）。
@@ -66,4 +67,5 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
 }
 
 /** 页面里展示错误用：中文显示后端原文，英文 / 日文按错误码翻译，没有译文显示原文（S22 spec §1） */
-export const errorText = (e: unknown) => (e instanceof ApiError ? translateError(e.code, e.message) : t('操作失败，请重试'))
+export const errorText = (e: unknown) =>
+  e instanceof ApiError ? (detailedErrorText(e.code, e.details) ?? translateError(e.code, e.message)) : t('操作失败，请重试')

@@ -12,6 +12,7 @@ import { fmtMonthDay, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
+import { deletionReasons } from '@/services/reasons'
 import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { scanAndOpen } from '@/services/scanOpen'
 import { displayName, logout, setCachedUser, type MeOut } from '@/services/session'
@@ -104,8 +105,8 @@ export default function C11Me() {
       nav.reLaunch(ROUTES.customer.C15Login)
     } catch (e) {
       if (e instanceof ApiError && e.code === 'IAM_DELETION_BLOCKED') {
-        const reasons = (e.details.reasons as string[] | undefined) ?? []
-        await confirm(t('暂时不能注销'), reasons.join('\n') || e.message)
+        const reasons = deletionReasons(e.details)
+        await confirm(t('暂时不能注销'), reasons.join('\n') || errorText(e))
       } else toast(errorText(e))
     }
   }

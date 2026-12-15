@@ -15,6 +15,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import Conflict, Forbidden
 from app.core.ids import new_id
+from app.core.reasons import Reason, reason_items
 from app.core.store import current_store_id
 from app.gam.models import (
     BY_STAFF,
@@ -130,11 +131,15 @@ async def _compat_warnings(
     if title.base_title_id is not None:
         base = await session.get(GameTitle, title.base_title_id)
         base_name = base.name if base else None
-    return [
-        f"这是《{base_name}》的扩展，本桌还没有登记基础版"
-        if base_name
-        else "这是扩展，本桌还没有登记可以搭配的基础版"
-    ]
+    if base_name:
+        return [
+            Reason(
+                f"这是《{base_name}》的扩展，本桌还没有登记基础版",
+                "EXPANSION_NO_BASE",
+                base=base_name,
+            )
+        ]
+    return [Reason("这是扩展，本桌还没有登记可以搭配的基础版", "EXPANSION_NO_PARTNER")]
 
 
 async def place(
@@ -232,7 +237,7 @@ async def place(
     warnings = await _compat_warnings(session, edition, title, table_id)
     shelves = await shelf_codes(session)
     (out,) = await with_tables(session, [_out(copy, asset, edition, title, shelves)])
-    return PlaceOut(item=out, warnings=warnings, changed=True)
+    return PlaceOut(item=out, warnings=warnings, warning_items=reason_items(warnings), changed=True)
 
 
 # ---------- 归位（R30：只有店员） ----------

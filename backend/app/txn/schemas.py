@@ -669,6 +669,9 @@ class CouponOut(_Out):
 class AdminCouponOut(CouponOut):
     user_id: uuid.UUID
     reason: str | None
+    # 系统发券（积分兑换、自动化）的来源说明码 + 参数；手工发券和旧券为空（S22）
+    source_code: str | None = None
+    source_params: dict[str, Any] = Field(default_factory=dict)
 
 
 class CouponApplyIn(BaseModel):

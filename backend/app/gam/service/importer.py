@@ -35,64 +35,70 @@ from app.gam.models import (
     VocabularyTerm,
 )
 from app.gam.schemas import ImportIn, ImportIssue, ImportReport, ImportResult
+from app.gam.service import import_columns
 from app.gam.service.copies import add_copy
 from app.plt.service import audit, events
 from app.str import service as str_service
 
-COLUMNS = [
-    "作品名",
-    "所属基础作品",
-    "作品编号",
-    "版本名",
-    "语言",
-    "出版社",
-    "版本编号",
-    "库存编号",
-    "盒序号",
-    "人数下限",
-    "人数上限",
-    "时长",
-    "难度",
-    "机制",
-    "推荐标签",
-    "归属货架层",
-    "备注",
-    "别名",
-    "封面图链接",
-    "规则简介",
-]
+COLUMNS = import_columns.COLUMNS
 REQUIRED = ["作品名", "版本名", "语言"]
 MAX_ROWS = 5000
 
+_EXAMPLES = {
+    "zh": {"作品名": "示例作品", "版本名": "中文版", "语言": "中文", "出版社": "示例出版社"},
+    "en": {
+        "作品名": "Sample game",
+        "版本名": "Chinese edition",
+        "语言": "Chinese",
+        "出版社": "Sample publisher",
+    },
+    "ja": {
+        "作品名": "サンプルゲーム",
+        "版本名": "中国語版",
+        "语言": "中国語",
+        "出版社": "サンプル出版社",
+    },
+}
+_EXAMPLE_REST = {
+    "盒序号": "1",
+    "人数下限": "2",
+    "人数上限": "4",
+    "时长": "60",
+    "难度": "2",
+    "归属货架层": "R001-L01",
+}
 
-def template() -> str:
-    example = [
-        "示例作品",
-        "",
-        "",
-        "中文版",
-        "中文",
-        "示例出版社",
-        "",
-        "",
-        "1",
-        "2",
-        "4",
-        "60",
-        "2",
-        "",
-        "",
-        "R001-L01",
-        "",
-        "",
-        "",
-        "",
-    ]
+
+def template(lang: str = "zh") -> str:
+    """CSV 模板；lang 为表头语言（zh / en / ja），其它按中文。"""
+    lang = lang if lang in import_columns.LANGS else "zh"
+    example = {**_EXAMPLES[lang], **_EXAMPLE_REST}
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(COLUMNS)
-    w.writerow(example)
+    w.writerow([import_columns.display_name(c, lang) for c in COLUMNS])
+    w.writerow([example.get(c, "") for c in COLUMNS])
     return "﻿" + buf.getvalue()
+
+
+class _Header:
+    """上传文件的表头：标准列 -> 用户写的原表头，以及文件的表头语言。"""
+
+    def __init__(self) -> None:
+        self.original: dict[str, str] = {}
+        self.lang = "zh"
+
+    def col(self, std: str) -> str:
+        """报错里显示的列名：用户原表头；文件里没有这一列时用本文件语言的标准名。"""
+        return self.original.get(std) or import_columns.display_name(std, self.lang)
+
+
+def _detect_lang(matched: list[str]) -> str:
+    """按各列表头所属的别名语言投票；同票时中文 > 英文 > 日文。"""
+    votes = dict.fromkeys(import_columns.LANGS, 0)
+    for header in matched:
+        for lang in import_columns.langs_of(header):
+            votes[lang] += 1
+    return max(import_columns.LANGS, key=lambda lang: votes[lang])
 
 
 # ---------- 计划 ----------
@@ -153,18 +159,38 @@ class Plan:
         )
 
 
+Params = dict[str, str | int | list[str]]
+
+
 class _RowError(Exception):
-    pass
+    def __init__(self, _code: str, _message: str, /, **params: str | int | list[str]) -> None:
+        super().__init__(_message)
+        self.code = _code
+        self.params: Params = params
 
 
-def _int(row: dict[str, str], col: str, lo: int, hi: int) -> int:
+def _issue(line: int, _code: str, _message: str, /, **params: str | int | list[str]) -> ImportIssue:
+    """message 是中文原文（列名为标准中文名，向后兼容）；params 里的列名是用户的原表头。"""
+    return ImportIssue(line=line, message=_message, code=_code, params=params)
+
+
+def _int(row: dict[str, str], hd: _Header, col: str, lo: int, hi: int) -> int:
     raw = row.get(col, "").strip()
     try:
         v = int(raw)
     except ValueError:
-        raise _RowError(f"「{col}」应为整数，实际为「{raw}」") from None
+        raise _RowError(
+            "IMPORT_NOT_INTEGER", f"「{col}」应为整数，实际为「{raw}」", col=hd.col(col), raw=raw
+        ) from None
     if not lo <= v <= hi:
-        raise _RowError(f"「{col}」应在 {lo}~{hi} 之间，实际为 {v}")
+        raise _RowError(
+            "IMPORT_OUT_OF_RANGE",
+            f"「{col}」应在 {lo}~{hi} 之间，实际为 {v}",
+            col=hd.col(col),
+            lo=lo,
+            hi=hi,
+            v=v,
+        )
     return v
 
 
@@ -195,15 +221,49 @@ async def _load_context(session: AsyncSession) -> dict[str, object]:
 async def build_plan(session: AsyncSession, data: ImportIn) -> Plan:
     plan = Plan()
     content = data.content.lstrip("﻿")
-    reader = csv.DictReader(io.StringIO(content))
-    header = [h.strip() for h in (reader.fieldnames or [])]
-    missing = [c for c in REQUIRED if c not in header]
+    reader = csv.reader(io.StringIO(content))
+    header = [h.strip() for h in next(reader, [])]
+    # 逐列按别名匹配（中 / 英 / 日可混用）；pos 是标准列在每行里的位置，重复的列只认第一个
+    hd = _Header()
+    pos: dict[str, int] = {}
+    unknown: list[str] = []
+    duplicate: list[str] = []
+    for i, h in enumerate(header):
+        if not h:
+            continue
+        hit = import_columns.lookup(h)
+        if hit is None:
+            unknown.append(h)
+        elif hit[0] in pos:
+            duplicate.append(h)
+        else:
+            pos[hit[0]] = i
+            hd.original[hit[0]] = h
+    hd.lang = _detect_lang(list(hd.original.values()))
+    missing = [c for c in REQUIRED if c not in pos]
     if missing:
-        plan.errors.append(ImportIssue(line=1, message=f"缺少列：{'、'.join(missing)}"))
+        plan.errors.append(
+            _issue(
+                1,
+                "IMPORT_MISSING_COLUMN",
+                f"缺少列：{'、'.join(missing)}",
+                cols=[import_columns.display_name(c, hd.lang) for c in missing],
+            )
+        )
         return plan
-    unknown = [h for h in header if h and h not in COLUMNS]
     if unknown:
-        plan.warnings.append(ImportIssue(line=1, message=f"忽略未知的列：{'、'.join(unknown)}"))
+        plan.warnings.append(
+            _issue(1, "IMPORT_UNKNOWN_COLUMN", f"忽略未知的列：{'、'.join(unknown)}", cols=unknown)
+        )
+    if duplicate:
+        plan.warnings.append(
+            _issue(
+                1,
+                "IMPORT_DUPLICATE_COLUMN",
+                f"忽略重复的列（只用第一个）：{'、'.join(duplicate)}",
+                cols=duplicate,
+            )
+        )
 
     ctx = await _load_context(session)
     titles: list[GameTitle] = ctx["titles"]  # type: ignore[assignment]
@@ -223,15 +283,17 @@ async def build_plan(session: AsyncSession, data: ImportIn) -> Plan:
 
     raw_rows: list[tuple[int, dict[str, str]]] = []
     for i, r in enumerate(reader, start=2):
-        row = {(k or "").strip(): (v or "").strip() for k, v in r.items() if k}
+        row = {std: (r[j] if j < len(r) else "").strip() for std, j in pos.items()}
         if any(row.values()):
             raw_rows.append((i, row))
     plan.rows = len(raw_rows)
     if plan.rows == 0:
-        plan.errors.append(ImportIssue(line=1, message="文件里没有数据行"))
+        plan.errors.append(_issue(1, "IMPORT_NO_ROWS", "文件里没有数据行"))
         return plan
     if plan.rows > MAX_ROWS:
-        plan.errors.append(ImportIssue(line=1, message=f"一次最多导入 {MAX_ROWS} 行"))
+        plan.errors.append(
+            _issue(1, "IMPORT_TOO_MANY_ROWS", f"一次最多导入 {MAX_ROWS} 行", n=MAX_ROWS)
+        )
         return plan
     # 基础作品的行先处理，扩展行才能找到文件里新出现的基础作品
     raw_rows.sort(key=lambda x: (bool(x[1].get("所属基础作品")), x[0]))
@@ -243,6 +305,7 @@ async def build_plan(session: AsyncSession, data: ImportIn) -> Plan:
                 plan,
                 line,
                 row,
+                hd,
                 title_by_code=title_by_code,
                 title_by_name=title_by_name,
                 edition_by_code=edition_by_code,
@@ -253,7 +316,9 @@ async def build_plan(session: AsyncSession, data: ImportIn) -> Plan:
                 seen_copy_codes=seen_copy_codes,
             )
         except _RowError as exc:
-            plan.errors.append(ImportIssue(line=line, message=str(exc)))
+            plan.errors.append(
+                ImportIssue(line=line, message=str(exc), code=exc.code, params=exc.params)
+            )
     plan.errors.sort(key=lambda e: e.line)
     plan.warnings.sort(key=lambda e: e.line)
     return plan
@@ -263,6 +328,7 @@ def _plan_row(
     plan: Plan,
     line: int,
     row: dict[str, str],
+    hd: _Header,
     *,
     title_by_code: dict[str, GameTitle],
     title_by_name: dict[tuple[str | None, str], GameTitle],
@@ -275,7 +341,7 @@ def _plan_row(
 ) -> None:
     for col in REQUIRED:
         if not row.get(col):
-            raise _RowError(f"「{col}」不能为空")
+            raise _RowError("IMPORT_EMPTY", f"「{col}」不能为空", col=hd.col(col))
     name = row["作品名"]
     base_name = row.get("所属基础作品") or None
     for col, limit in (
@@ -288,7 +354,9 @@ def _plan_row(
         ("规则简介", 2000),
     ):
         if len(row.get(col, "")) > limit:
-            raise _RowError(f"「{col}」超过 {limit} 个字")
+            raise _RowError(
+                "IMPORT_TOO_LONG", f"「{col}」超过 {limit} 个字", col=hd.col(col), limit=limit
+            )
 
     # ----- 作品 -----
     base_key: str | None = None
@@ -297,7 +365,11 @@ def _plan_row(
         if base_key not in plan.titles:
             existing_base = title_by_name.get((None, base_name))
             if existing_base is None or existing_base.kind != BASE:
-                raise _RowError(f"找不到基础作品「{base_name}」（文件中也没有）")
+                raise _RowError(
+                    "IMPORT_BASE_NOT_FOUND",
+                    f"找不到基础作品「{base_name}」（文件中也没有）",
+                    name=base_name,
+                )
             plan.titles[base_key] = TitlePlan(
                 key=base_key, name=base_name, base_key=None, code=None, existing=existing_base
             )
@@ -309,7 +381,12 @@ def _plan_row(
         if title_code and title_code in title_by_code:
             existing = title_by_code[title_code]
             if existing.name != name:
-                raise _RowError(f"作品编号 {title_code} 已属于「{existing.name}」")
+                raise _RowError(
+                    "IMPORT_TITLE_CODE_TAKEN",
+                    f"作品编号 {title_code} 已属于「{existing.name}」",
+                    code=title_code,
+                    name=existing.name,
+                )
         elif title_code is None:
             existing = title_by_name.get((base_name, name))
         tp = TitlePlan(key=tkey, name=name, base_key=base_key, code=title_code, existing=existing)
@@ -321,25 +398,43 @@ def _plan_row(
                     if base_plan.existing is not None:
                         pattern = codes.expansion_re(base_plan.existing.code)
                         if not pattern.match(title_code):
-                            raise _RowError(f"扩展作品编号 {title_code} 格式不对")
+                            raise _RowError(
+                                "IMPORT_EXPANSION_CODE_FORMAT",
+                                f"扩展作品编号 {title_code} 格式不对",
+                                code=title_code,
+                            )
                 elif not codes.BASE_RE.match(title_code):
-                    raise _RowError(f"作品编号 {title_code} 格式不对，应形如 G0001")
+                    raise _RowError(
+                        "IMPORT_TITLE_CODE_FORMAT",
+                        f"作品编号 {title_code} 格式不对，应形如 G0001",
+                        code=title_code,
+                    )
             tp.attrs = {
-                "min_players": _int(row, "人数下限", 1, 99),
-                "max_players": _int(row, "人数上限", 1, 99),
-                "duration_min": _int(row, "时长", 1, 1440),
-                "difficulty": _int(row, "难度", 1, 5),
+                "min_players": _int(row, hd, "人数下限", 1, 99),
+                "max_players": _int(row, hd, "人数上限", 1, 99),
+                "duration_min": _int(row, hd, "时长", 1, 1440),
+                "difficulty": _int(row, hd, "难度", 1, 5),
                 "aliases": [a[:64] for a in _split(row.get("别名", ""))][:10],
                 "cover_url": row.get("封面图链接") or None,
                 "rules_summary": row.get("规则简介") or None,
             }
-            if _int(row, "人数下限", 1, 99) > _int(row, "人数上限", 1, 99):
-                raise _RowError("人数下限不能大于上限")
+            if tp.attrs["min_players"] > tp.attrs["max_players"]:  # type: ignore[operator]
+                raise _RowError(
+                    "IMPORT_PLAYERS_RANGE",
+                    "人数下限不能大于上限",
+                    min=hd.col("人数下限"),
+                    max=hd.col("人数上限"),
+                )
             for col, kind in (("机制", MECHANIC), ("推荐标签", STAFF_TAG)):
                 for word in _split(row.get(col, "")):
                     term = term_by_name.get((kind, word))
                     if term is None or not term.active:
-                        raise _RowError(f"「{col}」中的「{word}」不在词表里（或已停用）")
+                        raise _RowError(
+                            "IMPORT_TERM_NOT_FOUND",
+                            f"「{col}」中的「{word}」不在词表里（或已停用）",
+                            col=hd.col(col),
+                            word=word,
+                        )
                     tp.term_ids.append(term.id)
         plan.titles[tkey] = tp
     elif tp.existing is None and tp.line != line:
@@ -351,8 +446,12 @@ def _plan_row(
         ):
             if row.get(col) and row[col] != str(tp.attrs.get(attr)):
                 plan.warnings.append(
-                    ImportIssue(
-                        line=line, message=f"「{name}」的「{col}」与前面的行不一致，以第一行为准"
+                    _issue(
+                        line,
+                        "IMPORT_ROW_MISMATCH",
+                        f"「{name}」的「{col}」与前面的行不一致，以第一行为准",
+                        name=name,
+                        col=hd.col(col),
                     )
                 )
                 break
@@ -373,10 +472,17 @@ def _plan_row(
             and tp.existing is not None
             and existing_ed.title_id != tp.existing.id
         ):
-            raise _RowError(f"版本编号 {ed_code} 不属于作品「{name}」")
+            raise _RowError(
+                "IMPORT_EDITION_CODE_OWNER",
+                f"版本编号 {ed_code} 不属于作品「{name}」",
+                code=ed_code or "",
+                name=name,
+            )
         if existing_ed is None and ed_code and tp.existing is not None:
             if not codes.edition_re(tp.existing.code).match(ed_code):
-                raise _RowError(f"版本编号 {ed_code} 格式不对")
+                raise _RowError(
+                    "IMPORT_EDITION_CODE_FORMAT", f"版本编号 {ed_code} 格式不对", code=ed_code
+                )
         ep = EditionPlan(
             key=ekey,
             title_key=tkey,
@@ -391,34 +497,56 @@ def _plan_row(
     # ----- 库存 -----
     copy_code = row.get("库存编号") or None
     box_raw = row.get("盒序号") or ""
-    box_no = _int(row, "盒序号", 1, 999) if box_raw else None
+    box_no = _int(row, hd, "盒序号", 1, 999) if box_raw else None
     if copy_code is None and box_no is not None and ep.existing is not None:
         copy_code = codes.copy_code(ep.existing.code, box_no)
     if copy_code is not None:
         if copy_code in seen_copy_codes:
-            raise _RowError(f"库存编号 {copy_code} 与第 {seen_copy_codes[copy_code]} 行重复")
+            raise _RowError(
+                "IMPORT_COPY_CODE_DUPLICATE",
+                f"库存编号 {copy_code} 与第 {seen_copy_codes[copy_code]} 行重复",
+                code=copy_code,
+                line=seen_copy_codes[copy_code],
+            )
         seen_copy_codes[copy_code] = line
         if copy_code in asset_codes:
             plan.matched_copies += 1
             return
         if ep.existing is not None and not codes.copy_re(ep.existing.code).match(copy_code):
-            raise _RowError(f"库存编号 {copy_code} 格式不对")
+            raise _RowError(
+                "IMPORT_COPY_CODE_FORMAT", f"库存编号 {copy_code} 格式不对", code=copy_code
+            )
     elif box_no is not None:
         dup = f"{ekey}#{box_no}"
         if dup in seen_copy_codes:
-            raise _RowError(f"盒序号 {box_no} 与第 {seen_copy_codes[dup]} 行重复")
+            raise _RowError(
+                "IMPORT_BOX_DUPLICATE",
+                f"盒序号 {box_no} 与第 {seen_copy_codes[dup]} 行重复",
+                box=box_no,
+                line=seen_copy_codes[dup],
+            )
         seen_copy_codes[dup] = line
     else:
         plan.warnings.append(
-            ImportIssue(line=line, message="没有库存编号和盒序号：重复导入这一行会再建一盒")
+            _issue(
+                line,
+                "IMPORT_NO_COPY_KEY",
+                "没有库存编号和盒序号：重复导入这一行会再建一盒",
+                copy=hd.col("库存编号"),
+                box=hd.col("盒序号"),
+            )
         )
     shelf_id = None
     if shelf_code := row.get("归属货架层"):
         shelf = shelf_by_code.get(shelf_code)
         if shelf is None:
-            raise _RowError(f"货架层 {shelf_code} 不存在")
+            raise _RowError(
+                "IMPORT_SHELF_NOT_FOUND", f"货架层 {shelf_code} 不存在", code=shelf_code
+            )
         if shelf.parent_id is None:  # type: ignore[attr-defined]
-            raise _RowError(f"{shelf_code} 是货架，请填写它的某一层")
+            raise _RowError(
+                "IMPORT_SHELF_NOT_LEVEL", f"{shelf_code} 是货架，请填写它的某一层", code=shelf_code
+            )
         shelf_id = shelf.id  # type: ignore[attr-defined]
     plan.copies.append(
         CopyPlan(

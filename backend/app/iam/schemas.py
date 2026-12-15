@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
+from app.core.reasons import ReasonItem
+
 Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 DisplayName = Nickname
 
@@ -100,6 +102,7 @@ class IdentityCodeResolveIn(BaseModel):
 
 class DeletionBlocked(BaseModel):
     reasons: list[str]
+    reason_items: list[ReasonItem] = Field(default_factory=list)  # 与 reasons 按下标对应
 
 
 # ---------- 员工与角色 ----------

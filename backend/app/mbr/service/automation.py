@@ -17,6 +17,7 @@ from app.core.auth import Principal
 from app.core.db import on_commit
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
+from app.core.reasons import Reason
 from app.core.store import current_store_id
 from app.iam import service as iam
 from app.mbr.models import (
@@ -218,7 +219,7 @@ async def _execute(
                     session,
                     rule.coupon_template_id,
                     p.user_id,
-                    f"自动化：{rule.name}",
+                    Reason(f"自动化：{rule.name}", "AUTOMATION", name=rule.name),
                     actor=SYSTEM,
                 )
         except AppError as e:

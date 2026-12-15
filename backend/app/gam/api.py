@@ -605,10 +605,10 @@ async def revoke_tag(
     dependencies=[require_permission("gam.catalog.manage")],
     response_class=PlainTextResponse,
 )
-async def import_template() -> PlainTextResponse:
-    """CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。"""
+async def import_template(lang: Literal["zh", "en", "ja"] = "zh") -> PlainTextResponse:
+    """CSV 模板（UTF-8 带 BOM，Excel 可直接打开）；lang 为表头语言，导入时三种表头都能识别。"""
     return PlainTextResponse(
-        service.template(),
+        service.template(lang),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="game-import-template.csv"'},
     )

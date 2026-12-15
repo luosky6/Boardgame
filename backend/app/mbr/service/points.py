@@ -19,6 +19,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
+from app.core.reasons import Reason
 from app.core.store import current_store_id
 from app.iam import service as iam
 from app.mbr.models import (
@@ -747,7 +748,11 @@ async def redeem(
     if r.kind == RW_COUPON:
         assert r.coupon_template_id is not None
         red.coupon_id = await txn.issue_coupon_system(
-            session, r.coupon_template_id, user_id, f"积分兑换：{r.name}", actor=SYSTEM
+            session,
+            r.coupon_template_id,
+            user_id,
+            Reason(f"积分兑换：{r.name}", "POINTS_REDEEM", name=r.name),
+            actor=SYSTEM,
         )
         red.closed_at = now
     else:

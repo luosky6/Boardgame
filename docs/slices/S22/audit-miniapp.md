@@ -92,6 +92,22 @@
 | M03Members 会员（查询） | #/manager/M03Members/index | 通过 | 通过 | 查到会员后的详情需要真实用户编号，未能触发 |
 | M04More 全部功能（含「电脑」角标、模式切换） | #/manager/M04More/index | 通过 | 通过 | |
 
+## 追加：后端原因 / 提示按码显示（2026-12-15）
+
+后端新增说明码 + 参数（`reason_items` / `warning_items` / `details.at`），前端按码翻译，没有码回退 `tt(原文)`，中文与原文逐字一致。验证用演示店长、演示顾客：演示顾客入桌登记在 T8（计时中）、给演示店长发 T8 预约预留，用页内脚本读弹层 / 提示条文字（提示条一闪而过，用 MutationObserver 抓取）。
+
+| 页面 / 区块 | 路径或入口 | 英文 | 日文 | 说明 |
+|---|---|---|---|---|
+| C11Me 注销被拦下 · 计时中 | 演示顾客（在 T8 计时）›「我的」›注销账号›确定 | 通过 | 通过 | 「Your timer is still running. Please check out at the front desk before deleting your account.」「タイマーが作動中です。先にフロントで会計してからアカウントを削除してください。」。英文窄屏弹窗里单词被 break-all 从中间断开（「ch eck」），是已知的确认框样式问题，非本次引入 |
+| C11Me 注销被拦下 · 仍是员工 | 演示店长›「我的」›注销账号›确定 | 通过 | 源码核对 | 英文已看：「You are still a staff member. Ask the store manager to remove your staff access first.」；日文用同一机制（单测覆盖三语），未再登录一次 |
+| S06Copy 登记在桌 · 扩展没有基础版提示 | 店员›库存详情›登记在桌›T8（璀璨宝石：城市扩充，库存 G0020-E01-V01-C001） | 通过 | 通过 | 提示条：「This is an expansion for “璀璨宝石”, but the base game is not registered at this table yet.」「これは「璀璨宝石」の拡張です。このテーブルにはまだ基本セットが登録されていません。」，作品名原样。S05Games、C03Game 用同一函数（placeWarnings），C03 顾客本桌登记需要扫盒子码，没有单独走 |
+| S06Copy 登记失败 · 库存状态不能登记 | 页面已打开（在架），再用接口把库存改成检查中，然后点 T8 | 通过 | 通过 | 「This copy cannot be placed at a table (status: Inspecting).」「この在庫はテーブルに登録できません（状態：点検中）。」，由 `errorText` 按 `details.status` 拼；中文仍是后端原文 |
+| S02Register 桌被预约预留 · 二次确认 | 店员›桌位 T8›入桌登记›登记并开始计时（不关联预约） | 通过 | 通过 | 「This table is reserved at 17:54 (4 players). Continue check-in?」「このテーブルは17:54に予約済み（4名）です。登録を続けますか？」，时间取后端 `details.at`（与原文同一格式），人数按数量单复数 |
+| 停用桌位被拒（STR_TABLE_IN_USE）、绑定被欠款拦下（SES_BIND_BLOCKED） | 后台桌位 / 店员入桌绑定 | 源码核对 | 源码核对 | 这两处本来就是错误码 + 固定一句话，只补了 `packages/i18n/src/errors.ts` 译文，经 `translateError` 显示；没有造「桌上有人时停用」「有欠款的顾客」的数据 |
+| 后台 优惠券 › 发出的券 › 原因列 | 后台 /admin/rules › 优惠券（后台，顺带验） | 通过 | 通过 | 新兑换的券按码显示「Points redemption: 满50减10券」「ポイント交換：满50减10券」；旧券（没有码）经 `tt()` 回退得到同样译文。自动化发券的码（AUTOMATION）只有单测，没有造规则触发 |
+
+造的数据与恢复：演示顾客在 T8 入桌登记（审后已移除玩家，T8 空闲）；T8 的预约预留（已取消）；库存 G0020-E01-V01-C001 来回登记 / 改检查中（已恢复在架）；演示顾客兑换了 1 张「满50减10券」（券已作废，积分 +100 恢复为 410，账上留有兑换与调整两条记录）。开发库执行了 `make migrate`（0051 券来源说明码）。
+
 ## 本次修改的文件
 
 - packages/i18n/src/index.ts、packages/store-map/src/index.ts

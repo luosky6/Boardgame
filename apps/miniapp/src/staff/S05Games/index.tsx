@@ -10,6 +10,7 @@ import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
+import { placeWarnings } from '@/services/reasons'
 import { COPY_STATUS, placement, query, type CopyOut, type CopyStatus } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
@@ -78,7 +79,7 @@ export default function S05Games() {
     if (!pick) return
     try {
       const out = await placement.place(c.id, { table_id: pick.id })
-      toast(out.warnings[0] ?? t('已登记到 {{code}}', { code: pick.code }))
+      toast(placeWarnings(out)[0] ?? t('已登记到 {{code}}', { code: pick.code }))
       nav.backOr(ROUTES.staff.S01Tables)
     } catch (e) {
       toast(errorText(e))

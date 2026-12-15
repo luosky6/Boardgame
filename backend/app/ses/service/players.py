@@ -191,6 +191,7 @@ async def _check_held(session: AsyncSession, table_id: uuid.UUID, data: Register
             "reservation_id": str(held.reservation_id),
             "start_at": held.start_at.isoformat(),
             "party_size": held.party_size,
+            "at": at,
         },
     )
 

@@ -137,3 +137,5 @@ async def test_account_deletion_blocked_while_playing():
     async with UnitOfWork() as s:
         reasons = await iam_service.delete_account(s, principal=a)
     assert any("计时中" in r for r in reasons)
+    assert reasons == ["你正在计时中，请先到前台结账再注销"]
+    assert reasons[0].code == "SES_PLAYING"  # type: ignore[attr-defined]

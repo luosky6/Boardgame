@@ -674,6 +674,11 @@ class Coupon(Base):
     used_at: Mapped[datetime | None]
     issued_by: Mapped[uuid.UUID | None]
     reason: Mapped[str | None] = mapped_column(String(200))
+    # 系统发券的来源说明码 + 参数（积分兑换、自动化），前端按码翻译；手工发券和旧券没有码（S22）
+    source_code: Mapped[str | None] = mapped_column(String(32))
+    source_params: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     version: Mapped[int] = mapped_column(server_default="1")
 
 

@@ -80,7 +80,7 @@ export default function S02Register() {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SES_TABLE_HELD') {
         setBusy(false)
-        if (await confirm(t('此桌已预定'), e.message)) return submit(true)
+        if (await confirm(t('此桌已预定'), errorText(e))) return submit(true)
         return
       }
       toast(errorText(e))

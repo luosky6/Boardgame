@@ -99,7 +99,9 @@ async def test_place_rejected(world) -> None:  # type: ignore[no-untyped-def]
         await service.change_status(
             s, copy.id, CopyStatusIn(status="INSPECTION", version=copy.version), actor=CLERK
         )
-    assert (await error(place(copy.id, tables.ids["T001"]))).code == "GAM_COPY_NOT_PLACEABLE"
+    e = await error(place(copy.id, tables.ids["T001"]))
+    assert e.code == "GAM_COPY_NOT_PLACEABLE"
+    assert e.message == "这盒检查中，不能登记在桌" and e.details == {"status": "INSPECTION"}
 
 
 async def test_concurrent_place_one_location(world) -> None:  # type: ignore[no-untyped-def]
@@ -143,6 +145,10 @@ async def test_expansion_warns_only(world) -> None:  # type: ignore[no-untyped-d
     await register(tables.ids["T001"])
     first = await place(e1.id, tables.ids["T001"])
     assert first.changed and first.warnings and "卡坦" in first.warnings[0]
+    # 原文不变，同时带说明码和参数（S22）
+    assert first.warnings == ["这是《卡坦》的扩展，本桌还没有登记基础版"]
+    assert first.warning_items[0].code == "EXPANSION_NO_BASE"
+    assert first.warning_items[0].params == {"base": "卡坦"}
     await place(base_copy.id, tables.ids["T001"])
     second = await place(e2.id, tables.ids["T001"])
     assert second.warnings == []

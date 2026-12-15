@@ -12,6 +12,7 @@ from app.core.auth import Principal
 from app.core.config import get_settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
+from app.core.reasons import Reason
 from app.core.store import current_store_id
 from app.core.tokens import hash_token, new_token
 from app.iam.adapters.wechat import get_wechat_auth
@@ -152,7 +153,7 @@ async def delete_account(session: AsyncSession, *, principal: Principal) -> list
         )
     ).first()
     if active_staff:
-        reasons.append("你还是门店员工，请先让店长解除员工身份")
+        reasons.append(Reason("你还是门店员工，请先让店长解除员工身份", "IAM_STAFF_ACTIVE"))
     for check in _deletion_checks:
         problem = await check(session, user.id)
         if problem:

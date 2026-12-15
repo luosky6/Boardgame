@@ -132,6 +132,22 @@
             ],
             "title": "Reason"
           },
+          "source_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Code"
+          },
+          "source_params": {
+            "additionalProperties": true,
+            "title": "Source Params",
+            "type": "object"
+          },
           "stackable": {
             "title": "Stackable",
             "type": "boolean"
@@ -4498,6 +4514,13 @@
       },
       "DeletionBlocked": {
         "properties": {
+          "reason_items": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonItem"
+            },
+            "title": "Reason Items",
+            "type": "array"
+          },
           "reasons": {
             "items": {
               "type": "string"
@@ -6272,6 +6295,17 @@
       },
       "ImportIssue": {
         "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
           "line": {
             "title": "Line",
             "type": "integer"
@@ -6279,6 +6313,26 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
           }
         },
         "required": [
@@ -10658,6 +10712,13 @@
           "item": {
             "$ref": "#/components/schemas/CopyOut"
           },
+          "warning_items": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonItem"
+            },
+            "title": "Warning Items",
+            "type": "array"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -12306,6 +12367,29 @@
           "reason"
         ],
         "title": "ReasonIn",
+        "type": "object"
+      },
+      "ReasonItem": {
+        "description": "与同一个列表里的原文按下标一一对应；没有码时 code 为空。",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "title": "ReasonItem",
         "type": "object"
       },
       "ReconBatchBrief": {
@@ -23587,8 +23671,25 @@
     },
     "/api/v1/gam/imports/template": {
       "get": {
-        "description": "CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。",
+        "description": "CSV 模板（UTF-8 带 BOM，Excel 可直接打开）；lang 为表头语言，导入时三种表头都能识别。",
         "operationId": "import_template_api_v1_gam_imports_template_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "zh",
+              "enum": [
+                "zh",
+                "en",
+                "ja"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -23599,6 +23700,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Import Template",

@@ -123,6 +123,7 @@ async def test_coupon_filters_and_inactive_template(monkeypatch: pytest.MonkeyPa
     (a,) = await runs(alice.user_id)  # type: ignore[arg-type]
     (c,) = await coupons(alice.user_id)  # type: ignore[arg-type]
     assert a.coupon_id == c.id and c.reason == "自动化：新客券" and c.issued_by is None
+    assert c.source_code == "AUTOMATION" and c.source_params == {"name": "新客券"}
     assert len(await runs(bob.user_id)) == 2  # type: ignore[arg-type]
     assert [m.data["message"] for m in messages(bob.user_id)] == ["送你一张券", "会员你好"]  # type: ignore[arg-type]
     async with client(MANAGER) as cl:

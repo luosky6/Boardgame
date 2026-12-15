@@ -15,6 +15,7 @@ from app.iam.models import AppUser, WechatIdentity
 from app.iam.schemas import MeUpdate
 from app.plt.models import AuditLog, Outbox
 from tests.iam.helpers import login, make_staff, principal
+from tests.plt.helpers import client
 
 PHONE = "13812345678"
 
@@ -99,6 +100,9 @@ async def test_deletion_blocked_by_checks_and_staff():
     async with UnitOfWork() as s:
         reasons = await service.delete_account(s, principal=staff)
     assert any("员工" in r for r in reasons)
+    # 原文不变，同时带说明码（S22：前端按码翻译）
+    assert reasons == ["你还是门店员工，请先让店长解除员工身份"]
+    assert reasons[0].code == "IAM_STAFF_ACTIVE"  # type: ignore[attr-defined]
 
     who = await login("debt")
     p = await principal(who.token)
@@ -110,6 +114,12 @@ async def test_deletion_blocked_by_checks_and_staff():
     try:
         async with UnitOfWork() as s:
             assert await service.delete_account(s, principal=p) == ["还有未结清的欠款"]
+        # 接口：原文 reasons 不变，reason_items 按下标对应（没有码的旧检查为空）
+        r = await client(p).post("/api/v1/iam/me/deletion", headers={"Idempotency-Key": "del-1"})
+        assert r.status_code == 409 and r.json()["code"] == "IAM_DELETION_BLOCKED"
+        d = r.json()["details"]
+        assert d["reasons"] == ["还有未结清的欠款"]
+        assert d["reason_items"] == [{"code": None, "params": {}}]
     finally:
         from app.iam.service import profile
 

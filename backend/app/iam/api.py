@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from app.core.auth import CurrentPrincipal, Principal, require_permission, require_staff
 from app.core.db import DbSession
 from app.core.errors import Conflict
+from app.core.reasons import reason_items
 from app.iam import service
 from app.iam.schemas import (
     DeletionBlocked,
@@ -136,7 +137,15 @@ async def delete_me(session: DbSession, principal: CurrentPrincipal, key: IdemKe
     async def do() -> idempotency.Result:
         reasons = await service.delete_account(session, principal=principal)
         if reasons:
-            raise Conflict("IAM_DELETION_BLOCKED", "暂时不能注销", details={"reasons": reasons})
+            raise Conflict(
+                "IAM_DELETION_BLOCKED",
+                "暂时不能注销",
+                details={
+                    "reasons": [str(r) for r in reasons],
+                    # 与 reasons 按下标对应的说明码 + 参数，前端按码翻译（S22）
+                    "reason_items": [i.model_dump() for i in reason_items(reasons)],
+                },
+            )
         return 204, {}
 
     status, _ = await idempotency.run(

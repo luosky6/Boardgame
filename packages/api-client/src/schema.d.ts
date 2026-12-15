@@ -921,7 +921,7 @@ export interface paths {
         };
         /**
          * Import Template
-         * @description CSV 模板（UTF-8 带 BOM，Excel 可直接打开）。
+         * @description CSV 模板（UTF-8 带 BOM，Excel 可直接打开）；lang 为表头语言，导入时三种表头都能识别。
          */
         get: operations["import_template_api_v1_gam_imports_template_get"];
         put?: never;
@@ -5493,6 +5493,12 @@ export interface components {
             order_id: string | null;
             /** Reason */
             reason: string | null;
+            /** Source Code */
+            source_code?: string | null;
+            /** Source Params */
+            source_params?: {
+                [key: string]: unknown;
+            };
             /** Stackable */
             stackable: boolean;
             /** Status */
@@ -7330,6 +7336,8 @@ export interface components {
         };
         /** DeletionBlocked */
         DeletionBlocked: {
+            /** Reason Items */
+            reason_items?: components["schemas"]["ReasonItem"][];
             /** Reasons */
             reasons: string[];
         };
@@ -7970,10 +7978,16 @@ export interface components {
         };
         /** ImportIssue */
         ImportIssue: {
+            /** Code */
+            code?: string | null;
             /** Line */
             line: number;
             /** Message */
             message: string;
+            /** Params */
+            params?: {
+                [key: string]: string | number | string[];
+            };
         };
         /** ImportReport */
         ImportReport: {
@@ -9707,6 +9721,8 @@ export interface components {
             /** Changed */
             changed: boolean;
             item: components["schemas"]["CopyOut"];
+            /** Warning Items */
+            warning_items?: components["schemas"]["ReasonItem"][];
             /** Warnings */
             warnings: string[];
         };
@@ -10412,6 +10428,18 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * ReasonItem
+         * @description 与同一个列表里的原文按下标一一对应；没有码时 code 为空。
+         */
+        ReasonItem: {
+            /** Code */
+            code?: string | null;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
         };
         /** ReconBatchBrief */
         ReconBatchBrief: {
@@ -15370,7 +15398,9 @@ export interface operations {
     };
     import_template_api_v1_gam_imports_template_get: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: "zh" | "en" | "ja";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15384,6 +15414,15 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

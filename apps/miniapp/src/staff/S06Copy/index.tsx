@@ -9,6 +9,7 @@ import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { COPY_STATUS, MAINT_KIND, placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
 import { yuan } from '@/services/money'
+import { placeWarnings } from '@/services/reasons'
 import { inspections } from '@/services/inspections'
 import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
@@ -117,7 +118,7 @@ export default function S06Copy() {
     try {
       const out = await placement.place(copy.id, { table_id: tk.table_id, correct })
       setTables(undefined)
-      toast(out.warnings[0] ?? t('已登记到 {{code}}', { code: tk.code }))
+      toast(placeWarnings(out)[0] ?? t('已登记到 {{code}}', { code: tk.code }))
       load()
     } catch (e) {
       toast(errorText(e))

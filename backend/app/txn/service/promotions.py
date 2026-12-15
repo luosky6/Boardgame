@@ -12,6 +12,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
+from app.core.reasons import Reason
 from app.core.store import current_store_id
 from app.iam import service as iam_service
 from app.plt.service import audit, events
@@ -365,7 +366,10 @@ async def issue_system(
     *,
     actor: Principal,
 ) -> uuid.UUID:
-    """系统发 1 张券（S13b 自动化运营）：模板必须启用；审计与事件同手工发券。"""
+    """系统发 1 张券（S13b 自动化运营）：模板必须启用；审计与事件同手工发券。
+
+    reason 是 `Reason` 时，来源说明码和参数一并存下（前端按码翻译，S22）。
+    """
     t = await _template(session, template_id)
     if not t.active:
         raise Conflict("TXN_COUPON_TEMPLATE_INACTIVE", "这个券模板已停用")
@@ -384,13 +388,17 @@ async def issue_system(
         issued_at=now,
         expires_at=now + timedelta(days=t.valid_days),
         issued_by=None,
-        reason=reason,
+        reason=str(reason),
+        source_code=reason.code if isinstance(reason, Reason) else None,
+        source_params=dict(reason.params) if isinstance(reason, Reason) else {},
         version=1,
     )
     session.add(c)
     await session.flush()
     after = {"template_id": str(t.id), "template_version": t.version, "coupon_ids": [str(c.id)]}
-    await _record(session, actor, "txn.coupon.issue", "user", user_id, None, after, reason=reason)
+    await _record(
+        session, actor, "txn.coupon.issue", "user", user_id, None, after, reason=str(reason)
+    )
     await events.publish(
         session,
         "COUPON_ISSUED",

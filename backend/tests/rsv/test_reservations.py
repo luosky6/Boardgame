@@ -196,6 +196,8 @@ async def test_register_on_held_table():
     e = await error(register(t["T001"]))
     assert e.code == "SES_TABLE_HELD" and e.details["reservation_id"] == str(r.id)
     assert "19:00" in e.message
+    assert e.message == f"此桌 19:00 已预定（{e.details['party_size']} 人），确定继续登记？"
+    assert e.details["at"] == "19:00"
     # 带确认照常登记，预约不变
     await register(t["T001"], confirm=True)
     assert (await get(r.id)).status == "CONFIRMED"

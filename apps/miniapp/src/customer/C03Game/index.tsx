@@ -12,6 +12,7 @@ import { ratingText, shipText } from '@/services/arrival'
 import { COPY_STATUS, gam, library, placement, type CopyPublic, type TitleDetail } from '@/services/games'
 import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
+import { placeWarnings } from '@/services/reasons'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 import { usePageView } from '@/hooks/usePageView'
@@ -73,7 +74,7 @@ export default function C03Game() {
       const out = await placement.place(box.id, {})
       setBox({ ...box, status: out.item.status })
       // 扩展没有基础版：只提示、不拒绝（AC-09），留在本页显示提示
-      if (out.warnings.length) setWarning(out.warnings.join(t('；')))
+      if (out.warnings.length) setWarning(placeWarnings(out).join(t('；')))
       else {
         toast(t('已登记到 {{code}}', { code: seat.table_code }))
         nav.to(ROUTES.customer.C06Play)

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Checkbox, Dialog, Divider, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
+import { couponSourceText } from '../../reasons'
 import { useWrite } from '../common'
 import { fmtYmdHm, N_, t, useT } from '../../i18n'
 
@@ -179,7 +180,7 @@ export function Coupons() {
           },
           { colKey: 'issued_at', title: t('发放'), width: 150, cell: ({ row }) => fmtYmdHm(row.issued_at) },
           { colKey: 'expires_at', title: t('到期'), width: 150, cell: ({ row }) => fmtYmdHm(row.expires_at) },
-          { colKey: 'reason', title: t('原因'), width: 140, ellipsis: true },
+          { colKey: 'reason', title: t('原因'), width: 140, ellipsis: true, cell: ({ row }) => couponSourceText(row) },
           {
             colKey: 'op',
             title: '',

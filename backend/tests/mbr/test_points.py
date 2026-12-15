@@ -15,7 +15,7 @@ from app.mbr import hooks as _mbr_hooks  # noqa: F401 — 订阅积分相关事�
 from app.mbr.models import PointsLedger, PointsLot, PointsRedemption, UserBadge
 from app.mbr.schemas import BadgeDef, BadgeSettings, PointsSettings, RewardIn
 from app.mbr.service import badges, points
-from app.txn.models import Payment
+from app.txn.models import Coupon, Payment
 from app.txn.schemas import CatalogProductIn, CategoryIn
 from app.txn.service import catalog, orders
 from tests.gam.helpers import make_copy, make_world
@@ -211,6 +211,10 @@ async def test_redeem_coupon_and_product():
     )
     r = await _redeem(alice, coupon.id)
     assert r.status == "ISSUED" and r.coupon_id is not None
+    async with UnitOfWork() as s:
+        issued = await s.get(Coupon, r.coupon_id)
+    assert issued is not None and issued.reason == "积分兑换：5 元券"
+    assert issued.source_code == "POINTS_REDEEM" and issued.source_params == {"name": "5 元券"}
     assert await bal(alice) == 500
     assert (await error(_redeem(alice, coupon.id))).code == "MBR_REWARD_OUT_OF_STOCK"
     assert await bal(alice) == 500

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Alert, Button, Space, Statistic, Table, Typography } from 'tdesign-react'
 import { api, ApiError, getToken, unwrap, type Schemas } from '../../api'
-import { tt, useT } from '../../i18n'
+import { useT } from '../../i18n'
 import { useWrite } from '../common'
+import { importIssueText } from './importIssue'
 
 type Report = Schemas['ImportReport']
 type Issue = Schemas['ImportIssue']
@@ -17,13 +18,13 @@ export function ImportPanel() {
   const [done, setDone] = useState<Schemas['ImportResult']>()
   const [previewing, setPreviewing] = useState(false)
 
-  const download = async () => {
-    // 模板接口返回 CSV 文本，用带令牌的 fetch 下载
-    const res = await fetch('/api/v1/gam/imports/template', { headers: { Authorization: `Bearer ${getToken()}` } })
+  const download = async (lang: 'zh' | 'en' | 'ja' = 'zh') => {
+    // 模板接口返回 CSV 文本，用带令牌的 fetch 下载；lang 是表头语言，导入时三种表头都能识别
+    const res = await fetch(`/api/v1/gam/imports/template?lang=${lang}`, { headers: { Authorization: `Bearer ${getToken()}` } })
     const blob = new Blob([await res.text()], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'game-import-template.csv'
+    a.download = lang === 'zh' ? 'game-import-template.csv' : `game-import-template-${lang}.csv`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -74,9 +75,20 @@ export function ImportPanel() {
           'CSV（UTF-8），一行一盒。必填：作品名、版本名、语言。扩展填「所属基础作品」；机制、推荐标签用 | 分隔，必须在词表里；填了库存编号或盒序号的行，再次导入会匹配到已有的盒子，不会重复建。'
         )}
       </Typography.Text>
-      <Space align='center'>
-        <Button variant='outline' onClick={download}>
+      <Typography.Text theme='secondary'>
+        {t(
+          '表头也可以用英文或日文，中、英、日可以混用，导入时按列自动识别。英文例：title、edition、language、min players、max players；日文例：タイトル名、版名、言語、最少人数、最大人数。下载对应语言的模板即可。'
+        )}
+      </Typography.Text>
+      <Space align='center' breakLine>
+        <Button variant='outline' onClick={() => download('zh')}>
           {t('下载模板')}
+        </Button>
+        <Button variant='outline' onClick={() => download('en')}>
+          {t('下载英文表头模板')}
+        </Button>
+        <Button variant='outline' onClick={() => download('ja')}>
+          {t('下载日文表头模板')}
         </Button>
         <input type='file' accept='.csv,text/csv' onChange={(e) => choose(e.target.files?.[0])} />
         <Button disabled={!file} loading={previewing} onClick={preview}>
@@ -131,7 +143,7 @@ function IssueTable({ rows }: { rows: Issue[] }) {
       data={rows.map((r, i) => ({ ...r, key: i }))}
       columns={[
         { colKey: 'line', title: t('行号'), width: 80, cell: ({ row }: { row: Issue }) => (row.line > 0 ? row.line : '—') },
-        { colKey: 'message', title: t('问题'), cell: ({ row }: { row: Issue }) => tt(row.message) }
+        { colKey: 'message', title: t('问题'), cell: ({ row }: { row: Issue }) => importIssueText(row) }
       ]}
     />
   )

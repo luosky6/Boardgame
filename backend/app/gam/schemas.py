@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.core.reasons import ReasonItem
+
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 CodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
@@ -376,6 +378,7 @@ class PlaceIn(BaseModel):
 class PlaceOut(BaseModel):
     item: CopyOut
     warnings: list[str]
+    warning_items: list[ReasonItem] = Field(default_factory=list)  # 与 warnings 按下标对应的说明码
     changed: bool  # 已在目标桌时为 false
 
 
@@ -490,7 +493,10 @@ class ImportIn(BaseModel):
 
 class ImportIssue(BaseModel):
     line: int  # CSV 文件中的行号（表头为第 1 行）
-    message: str
+    message: str  # 中文原文（向后兼容）；列名为标准中文名
+    # 消息码（IMPORT_*）和参数；前端按码拼显示文字。列名参数是用户上传文件里的原表头
+    code: str | None = None
+    params: dict[str, str | int | list[str]] = Field(default_factory=dict)
 
 
 class ImportReport(BaseModel):
