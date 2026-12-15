@@ -91,7 +91,7 @@ export function Products() {
           { colKey: 'member_discount_allowed', title: t('会员折扣'), width: 90, cell: ({ row }) => (row.member_discount_allowed ? t('是') : t('否')) },
           { colKey: 'wallet_discount_allowed', title: t('储值折扣'), width: 90, cell: ({ row }) => (row.wallet_discount_allowed ? t('是') : t('否')) },
           { colKey: 'sort', title: t('排序'), width: 70 },
-          { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',
@@ -123,7 +123,7 @@ export function Products() {
           {
             colKey: 'status',
             title: t('状态'),
-            width: 80,
+            width: 110,
             cell: ({ row }) => (row.status === 'ON_SALE' ? <Tag theme='success'>{t('在售')}</Tag> : <Tag>{t('下架')}</Tag>)
           },
           {

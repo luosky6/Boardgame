@@ -144,12 +144,12 @@ export default function M02Games() {
               <View className='m02-draft'>
                 {draft.cover_url ? <Image className='m02-draft__cover' src={draft.cover_url} mode='aspectFill' /> : <View className='m02-draft__cover' />}
                 <View className='m02-draft__body'>
-                  <Text className='muted'>{draft.aliases.join('，') || t('无英文名')}</Text>
+                  <Text className='muted'>{draft.aliases.join(t('，')) || t('无英文名')}</Text>
                   <Text className='muted'>
                     {draft.publisher ? `${t('出版社 {{name}}', { name: draft.publisher })} · ` : ''}
                     {t('机制和标签 {{n}} 个', { n: draft.term_ids.length })}
                   </Text>
-                  {draft.unmatched_modes.length > 0 && <Text className='muted'>{t('词表里没有：{{list}}', { list: draft.unmatched_modes.join('、') })}</Text>}
+                  {draft.unmatched_modes.length > 0 && <Text className='muted'>{t('词表里没有：{{list}}', { list: draft.unmatched_modes.join(t('、')) })}</Text>}
                 </View>
               </View>
               {field('name', t('名称'))}

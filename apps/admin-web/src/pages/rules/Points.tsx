@@ -152,7 +152,7 @@ function Rewards() {
           { colKey: 'cost', title: t('所需积分'), width: 100 },
           { colKey: 'stock', title: t('库存'), width: 80, cell: ({ row }) => row.stock ?? t('不限') },
           { colKey: 'per_user_limit', title: t('每人限兑'), width: 90, cell: ({ row }) => row.per_user_limit ?? t('不限') },
-          { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',
@@ -291,7 +291,7 @@ function Badges() {
             cell: ({ row }) =>
               `${row.kind === 'MECHANIC' ? t('玩过「{{mechanic}}」的作品', { mechanic: row.mechanic ?? t('未选机制') }) : t(BADGE_KIND[row.kind])} ≥ ${thresholdsOf(row).join(' / ')} ${t(KIND_UNIT[row.kind])}`
           },
-          { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',

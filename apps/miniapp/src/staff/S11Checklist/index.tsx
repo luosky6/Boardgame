@@ -3,7 +3,7 @@ import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
-import { fmtMonthDay, useT } from '@/i18n'
+import { fmtMonthDay, tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
@@ -106,7 +106,7 @@ export default function S11Checklist() {
                   <View className='list__side'>
                     {i.done && i.staff_name && (
                       <Text className='muted'>
-                        {i.staff_name}
+                        {tt(i.staff_name)}
                       </Text>
                     )}
                     <Text className='muted' onClick={() => (setNoteFor(id), setNote(i.note ?? ''))}>

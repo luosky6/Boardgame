@@ -4,7 +4,7 @@ import { Button, Dialog, InputNumber, Space, Table, Typography } from 'tdesign-r
 import { api, unwrap, type Schemas } from '../../api'
 import { Empty, Pill, Section } from '../../components/Detail'
 import '../../components/detail.css'
-import { N_, t, useT } from '../../i18n'
+import { N_, t, tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
@@ -107,7 +107,7 @@ export function PaybackPage() {
                         {i.name} <small>{i.code}</small>
                       </b>
                       <span>
-                        {t('{{price}} · 最近上桌 {{day}}', { price: yuan(i.purchase_price_fen), day: day(i.last_played_at) })} · {i.suggestion}
+                        {t('{{price}} · 最近上桌 {{day}}', { price: yuan(i.purchase_price_fen), day: day(i.last_played_at) })} · {tt(i.suggestion)}
                       </span>
                     </li>
                   ))}

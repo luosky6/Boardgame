@@ -108,7 +108,7 @@ export function GameStock({ title }: Props) {
         </Text>
         <Text className='game-stock__note'>{title.on_table_count > 0 ? t('正在被玩') : '—'}</Text>
       </View>
-      {title.editions.length > 1 && <View className='game-stock__note game-stock__ed'>{t('版本：{{list}}', { list: title.editions.map((e) => `${e.name}（${e.language}）`).join(t('、')) })}</View>}
+      {title.editions.length > 1 && <View className='game-stock__note game-stock__ed'>{t('版本：{{list}}', { list: title.editions.map((e) => t('{{title}}（{{n}}）', { title: e.name, n: e.language })).join(t('、')) })}</View>}
     </View>
   )
 }

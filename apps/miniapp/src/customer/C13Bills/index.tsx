@@ -6,6 +6,7 @@ import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
+import { lineText } from '@/services/orderLine'
 import { CHANNEL_TEXT } from '@/services/shop'
 import { clockText, dayText } from '@/services/timer'
 import { ORDER_STATUS, SOURCE_TEXT, txn, type Order, type OrderBrief } from '@/services/txn'
@@ -96,7 +97,7 @@ function BillDetail({ id }: { id: string }) {
         </Text>
         {order.lines.map((l) => (
           <View key={l.id} className='row'>
-            <Text>{l.description}</Text>
+            <Text>{lineText(l)}</Text>
             <Text>{yuan(l.amount_fen)}</Text>
           </View>
         ))}

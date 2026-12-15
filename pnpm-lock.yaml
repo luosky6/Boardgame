@@ -387,7 +387,11 @@ importers:
 
   packages/labels: {}
 
-  packages/store-map: {}
+  packages/store-map:
+    dependencies:
+      '@boardgame/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
   tests/smoke:
     devDependencies:

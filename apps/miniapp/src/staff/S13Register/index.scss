@@ -38,13 +38,20 @@
 }
 
 .s13__gtitle {
+  flex: none;
+  margin-right: 16px;
+  white-space: nowrap;
   font-size: 25px;
   font-weight: 700;
 }
 
 .s13__ghint {
   display: inline-flex;
-  gap: 16px;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 4px 16px;
   color: #8a93a3;
   font-size: 24px;
 }

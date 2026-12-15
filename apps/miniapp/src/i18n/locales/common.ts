@@ -63,7 +63,7 @@ const dict: Dict = {
 
   // ---------- 桌游详情区块 ----------
   '{{count}} 人': [{ one: '{{count}} person', other: '{{count}} people' }, '{{count}}人'],
-  '{{min}}–{{max}} 人': ['{{min}}–{{max}} players', '{{min}}～{{max}}人'],
+  '{{min}}–{{max}} 人': [{ by: 'max', one: '{{min}}–{{max}} player', other: '{{min}}–{{max}} players' }, '{{min}}～{{max}}人'],
   '约 {{n}} 分钟': ['About {{n}} min', '約{{n}}分'],
   在店状态: ['In store', '店内の状況'],
   '可用 {{n}} / 共 {{total}} 盒': ['{{n}} of {{total}} available', '利用可 {{n}} / 全{{total}}箱'],
@@ -208,7 +208,7 @@ const dict: Dict = {
   暂时没有可点的商品: ['No products available right now', '現在注文できる商品はありません'],
   请先选择商品: ['Please select products first', '先に商品を選んでください'],
   '含“下单即付”的商品，提交后去支付；会员折扣以支付页为准': ['Products marked “pay on order” go to payment after submitting; member discounts follow the payment page.', '「注文時払い」の商品は送信後に支払いへ進みます。会員割引は支払い画面の金額が基準です'],
-  '本次 {{n}} 件': ['{{n}} items this time', '今回 {{n}} 点'],
+  '本次 {{n}} 件': [{ one: '{{n}} item this time', other: '{{n}} items this time' }, '今回 {{n}} 点'],
   记到结账: ['Add to checkout', '会計に追加'],
   提交点单: ['Submit order', '注文を送信'],
   点星星打分: ['Tap a star to rate', '星をタップして評価'],
@@ -222,7 +222,7 @@ const dict: Dict = {
   好玩: ['Fun', '楽しい'],
   强烈推荐: ['Highly recommended', '強くおすすめ'],
   给这款桌游打分: ['Rate this game', 'このゲームを評価'],
-  '{{n}} 星': ['{{n}} stars', '{{n}}つ星'],
+  '{{n}} 星': [{ one: '{{n}} star', other: '{{n}} stars' }, '{{n}}つ星'],
   回正: ['Reset', '向きを戻す'],
   调换绑定: ['Swap link', '紐付け入れ替え'],
   修正开始时间: ['Correct start time', '開始時間を修正'],

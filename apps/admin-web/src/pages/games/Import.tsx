@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Space, Statistic, Table, Typography } from 'tdesign-react'
 import { api, ApiError, getToken, unwrap, type Schemas } from '../../api'
-import { useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { useWrite } from '../common'
 
 type Report = Schemas['ImportReport']
@@ -131,7 +131,7 @@ function IssueTable({ rows }: { rows: Issue[] }) {
       data={rows.map((r, i) => ({ ...r, key: i }))}
       columns={[
         { colKey: 'line', title: t('行号'), width: 80, cell: ({ row }: { row: Issue }) => (row.line > 0 ? row.line : '—') },
-        { colKey: 'message', title: t('问题') }
+        { colKey: 'message', title: t('问题'), cell: ({ row }: { row: Issue }) => tt(row.message) }
       ]}
     />
   )

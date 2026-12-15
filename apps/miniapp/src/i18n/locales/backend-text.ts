@@ -1,0 +1,62 @@
+/**
+ * 后端系统生成的固定句 / 模板句（取消原因、流水说明、权限点、指标字典、导入校验等）的译文。
+ * 显示点用 tt(...) 包；中文原文就是键，模板句用 {{占位}}（S22，docs/architecture/i18n.md）。
+ * 两端都显示的同一句，两个词典里的译法必须一致。
+ */
+import type { Dict } from '@boardgame/i18n'
+
+const dict: Dict = {
+  '顾客取消': ['Cancelled by customer', 'お客様によるキャンセル'],
+  '发起人取消': ['Cancelled by organizer', '主催者によるキャンセル'],
+  '截止时人数不足': ['Not enough players by the deadline', '締切までに人数が集まらなかったため'],
+  '顾客撤回': ['Withdrawn by customer', 'お客様が取り下げ'],
+  '库存已被拿到别的桌': ['Copy was taken to another table', '在庫が別のテーブルに移されたため'],
+  '预约取消': ['Reservation cancelled', '予約キャンセル'],
+  '预约取消，退还押金': ['Reservation cancelled, deposit refunded', '予約キャンセル、デポジット返金'],
+  '临近开始取消': ['Cancelled close to start time', '開始直前のキャンセル'],
+  '预约已取消，退还押金': ['Reservation was cancelled, deposit refunded', '予約はキャンセル済み、デポジット返金'],
+  '已到店，退还押金': ['Arrived, deposit refunded', '来店済み、デポジット返金'],
+  '押金未支付': ['Deposit not paid', 'デポジット未払い'],
+  '租借取消': ['Rental cancelled', 'レンタルキャンセル'],
+  '租借已取消，退还押金': ['Rental was cancelled, deposit refunded', 'レンタルはキャンセル済み、デポジット返金'],
+  '租借归还，退还押金': ['Rental returned, deposit refunded', 'レンタル返却、デポジット返金'],
+  '租借归还': ['Rental returned', 'レンタル返却'],
+  '租借归还{{condition}}：{{note}}': ['Rental returned, {{condition}}: {{note}}', 'レンタル返却、{{condition}}：{{note}}'],
+  '租借丢失，没收押金': ['Rental lost, deposit forfeited', 'レンタル紛失、デポジット没収'],
+  '租借丢失：{{reason}}': ['Rental lost: {{reason}}', 'レンタル紛失：{{reason}}'],
+  '租借归还送修': ['Rental returned, sent for repair', 'レンタル返却、修理に出す'],
+  '配件检查{{result}}：{{note}}（缺：{{parts}}）': ['Component check ({{result}}): {{note}} (missing: {{parts}})', 'コンポーネント点検（{{result}}）：{{note}}（不足：{{parts}}）'],
+  '配件检查{{result}}：{{note}}': ['Component check ({{result}}): {{note}}', 'コンポーネント点検（{{result}}）：{{note}}'],
+  '配件检查完好': ['Component check: all OK', 'コンポーネント点検：問題なし'],
+  '充值退款，赠送金额按比例作废': ['Top-up refund; bonus voided proportionally', 'チャージ返金、特典分は按分で無効化'],
+  '这笔支付未退的金额': ['Unrefunded amount of this payment', 'この支払いの未返金額'],
+  '按会员卡剩余天数比例': ['Prorated by remaining days on the membership card', '会員カードの残り日数で按分'],
+  '只退当前剩余本金，赠送金额按比例作废': ['Refunds only the remaining principal; bonus voided proportionally', '現在の残高（元本）のみ返金し、特典分は按分で無効化'],
+  '团购券只能整张撤销': ['Group-buy vouchers can only be revoked in full', '共同購入券は1枚単位でのみ取り消せます'],
+  '（已删除）': ['(Deleted)', '（削除済み）'],
+  '同桌顾客 {{label}}': ['Tablemate {{label}}', '同卓のお客様 {{label}}'],
+  '同桌顾客': ['Tablemate', '同卓のお客様'],
+  '管理员': ['Admin', '管理者'],
+  '一楼': ['1F', '1階'],
+  '初来乍到': ['Newcomer', 'はじめまして'],
+  '欢迎第一次来玩': ['Welcome to your first visit', '初めてのご来店、ありがとうございます'],
+  '常客': ['Regular', '常連さん'],
+  '常来常往': ['A frequent visitor', 'よくお越しの方'],
+  '老朋友': ['Old friend', '旧友'],
+  '店里的老朋友': ['An old friend of the store', 'お店の古くからのお友達'],
+  '见多识广': ['Well-versed', '経験豊富'],
+  '什么都想试一试': ['Eager to try everything', '何でも試してみたい'],
+  '桌游百科': ['Game encyclopedia', 'ボドゲ百科'],
+  '店里的桌游玩了个遍': ['Played nearly every game in the store', 'お店のゲームをほぼ制覇'],
+  '推理达人': ['Mystery master', '推理の達人'],
+  '擅长找出真相': ['Good at finding the truth', '真相を見抜くのが得意'],
+  '合作伙伴': ['Team player', 'チームプレイヤー'],
+  '一起赢才是真的赢': ['Winning together is the real win', 'みんなで勝ってこそ本当の勝利'],
+  '点评家': ['Critic', '評論家'],
+  '帮大家挑到好游戏': ['Helps everyone pick great games', 'みんなのゲーム選びをお手伝い'],
+  '指派给你：{{text}}': ['Assigned to you: {{text}}', '担当に指名されました：{{text}}'],
+  '异常：{{text}}': ['Exception: {{text}}', '異常：{{text}}'],
+  '交班：等待接班': ['Handover: awaiting takeover', '引き継ぎ：受け取り待ち'],
+  '已有人接班': ['Someone has taken over', '引き継ぎ済み']
+}
+export default dict

@@ -2,7 +2,7 @@ import { Button, Image, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState } from 'react'
 import { nav, share, toast, track } from '@/adapters'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { SLOT_TEXT, WEEKDAY, dat, hoursText, periodText, type PersonalStats, type Report, type ReportBrief } from '@/services/dat'
@@ -19,7 +19,7 @@ export default function C14Data() {
 }
 
 function MyData() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [stats, setStats] = useState<PersonalStats>()
   const [reports, setReports] = useState<ReportBrief[]>([])
   const [error, setError] = useState('')
@@ -43,6 +43,7 @@ function MyData() {
           <View key={r.period} className='row' onClick={() => nav.to(`${ROUTES.customer.C14Data}?period=${r.period}`)}>
             <Text>
               {periodText(r.period)}
+              {lang === 'en' ? ' ' : ''}
               {r.kind === 'YEAR' ? t('年度报告') : t('报告')}
             </Text>
             <Text className='muted'>{t('查看 ›')}</Text>
@@ -54,7 +55,7 @@ function MyData() {
 }
 
 function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const maxMin = Math.max(1, ...stats.months.map((m) => m.minutes))
   return (
     <>
@@ -68,7 +69,7 @@ function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean })
         </View>
         <View className='row'>
           <Text>{t('到店')}</Text>
-          <Text>{t('{{visits}} 次 · {{days}} 天', { visits: stats.visits, days: stats.visit_days })}</Text>
+          <Text>{t('{{n}} 次', { n: stats.visits }) + ' · ' + t('{{days}} 天', { days: stats.visit_days })}</Text>
         </View>
         {stats.first_visit && (
           <View className='row'>
@@ -81,6 +82,7 @@ function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean })
             <Text>{t('最常来')}</Text>
             <Text>
               {t(WEEKDAY[stats.top_slot.weekday])}
+              {lang === 'en' ? ' ' : ''}
               {t(SLOT_TEXT[stats.top_slot.slot])}
             </Text>
           </View>
@@ -121,7 +123,7 @@ function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean })
         {stats.titles.length === 0 && <Text className='muted'>{t('还没有在桌记录')}</Text>}
         {stats.titles.slice(0, 10).map((it) => (
           <View key={it.title_id} className='row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${it.title_id}`)}>
-            <Text>{it.name}</Text>
+            <Text>{tt(it.name)}</Text>
             <Text className='muted'>
               {t('{{n}} 次 · 最近 {{day}}', { n: it.times, day: it.last_day })}
             </Text>
@@ -130,7 +132,7 @@ function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean })
         {stats.mechanics.length > 0 && (
           <View className='row'>
             <Text>{t('偏好机制')}</Text>
-            <Text>{stats.mechanics.map((m) => m.name).join('、')}</Text>
+            <Text>{stats.mechanics.map((m) => m.name).join(t('、'))}</Text>
           </View>
         )}
         {stats.avg_difficulty !== null && stats.avg_difficulty !== undefined && (
@@ -200,12 +202,12 @@ function ReportView({ period }: { period: string }) {
         </View>
         {s.titles[0] && (
           <View>
-            <Text>{t('最常玩：{{name}}', { name: s.titles[0].name })}</Text>
+            <Text>{t('最常玩：{{name}}', { name: tt(s.titles[0].name) })}</Text>
           </View>
         )}
         {s.mechanics.length > 0 && (
           <View>
-            <Text className='muted'>{t('偏好：{{list}}', { list: s.mechanics.map((m) => m.name).join('、') })}</Text>
+            <Text className='muted'>{t('偏好：{{list}}', { list: s.mechanics.map((m) => m.name).join(t('、')) })}</Text>
           </View>
         )}
       </View>

@@ -9101,6 +9101,22 @@
             "title": "Created At",
             "type": "string"
           },
+          "desc_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desc Code"
+          },
+          "desc_params": {
+            "additionalProperties": true,
+            "title": "Desc Params",
+            "type": "object"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -9176,6 +9192,8 @@
           "ref_type",
           "ref_id",
           "description",
+          "desc_code",
+          "desc_params",
           "minutes",
           "amount_fen",
           "snapshot",
@@ -9911,6 +9929,22 @@
             "title": "Amount Fen",
             "type": "integer"
           },
+          "desc_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desc Code"
+          },
+          "desc_params": {
+            "additionalProperties": true,
+            "title": "Desc Params",
+            "type": "object"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -9929,6 +9963,8 @@
         },
         "required": [
           "description",
+          "desc_code",
+          "desc_params",
           "minutes",
           "amount_fen"
         ],

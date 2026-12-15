@@ -5,7 +5,7 @@ import { yuan, yuanToFen } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
 import { Empty, Pill, Section } from '../../components/Detail'
-import { N_, useT } from '../../i18n'
+import { N_, tt, useT } from '../../i18n'
 import type { CopyDetail } from './shared'
 
 type Maint = Schemas['MaintenanceOut']
@@ -132,7 +132,7 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
         data={copy.maintenance ?? []}
         columns={[
           { colKey: 'kind', title: t('类型'), width: 80, cell: ({ row }: { row: Maint }) => t(MAINT_KIND[row.kind]) },
-          { colKey: 'description', title: t('说明'), ellipsis: true },
+          { colKey: 'description', title: t('说明'), ellipsis: true, cell: ({ row }) => tt(row.description) },
           { colKey: 'cost_fen', title: t('费用'), width: 90, cell: ({ row }: { row: Maint }) => (row.cost_fen != null ? yuan(row.cost_fen) : '—') },
           { colKey: 'opened_at', title: t('开始'), cell: ({ row }: { row: Maint }) => fmtTime(row.opened_at) },
           { colKey: 'closed_at', title: t('结束'), cell: ({ row }: { row: Maint }) => (row.closed_at ? fmtTime(row.closed_at) : t('进行中')) },

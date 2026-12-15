@@ -93,7 +93,7 @@ export function Copies() {
           { colKey: 'code', title: t('编号'), width: 200 },
           { colKey: 'title_name', title: t('作品') },
           { colKey: 'edition_name', title: t('版本'), cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
-          { colKey: 'status', title: t('状态'), width: 100, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{t(STATUS[row.status].label)}</Pill> },
+          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{t(STATUS[row.status].label)}</Pill> },
           { colKey: 'home_shelf_code', title: t('归属层'), width: 110 },
           { colKey: 'note', title: t('备注'), ellipsis: true },
           {
@@ -339,7 +339,7 @@ function CopyPanel({ id }: { id: string }) {
             columns={[
               { colKey: 'kind', title: t('类型'), width: 70 },
               { colKey: 'epc', title: 'EPC', ellipsis: true, cell: ({ row }: { row: Schemas['TagOut'] }) => row.epc ?? '—' },
-              { colKey: 'status', title: t('状态'), width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Pill tone='green'>{t('有效')}</Pill> : <Pill>{t('已撤销')}</Pill>) },
+              { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Pill tone='green'>{t('有效')}</Pill> : <Pill>{t('已撤销')}</Pill>) },
               { colKey: 'bound_at', title: t('发放时间'), cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
               {
                 colKey: 'op',

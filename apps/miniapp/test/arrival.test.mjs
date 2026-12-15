@@ -36,3 +36,9 @@ test('评分文字：人数不足不显示平均分', () => {
   assert.equal(ratingText({ avg: null, count: 2 }), '评分人数不足（2 人）')
   assert.equal(ratingText({ avg: 4, count: 3 }), '4.0 分 · 3 人评分')
 })
+
+test('预计发货：中文月日不补零（其它语言补零在词典加载后由页面验证）', () => {
+  const day = { arrival_status: 'CROWDFUNDING', ship_on: '2027-03-05', ship_precision: 'DAY' }
+  assert.equal(shipText(day, true), '预计 2027/3/5 发货')
+  assert.equal(shipText(day), '预计 2027 年 3 月 5 日发货')
+})

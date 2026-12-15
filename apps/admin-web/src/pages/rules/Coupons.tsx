@@ -135,7 +135,7 @@ export function Coupons() {
           { colKey: 'config', title: t('优惠'), cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
           { colKey: 'valid_days', title: t('有效天数'), width: 90 },
           { colKey: 'stackable', title: t('叠加'), width: 70, cell: ({ row }) => (row.stackable ? t('可叠加') : t('互斥')) },
-          { colKey: 'active', title: t('状态'), width: 70, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',
@@ -170,7 +170,7 @@ export function Coupons() {
           {
             colKey: 'status',
             title: t('状态'),
-            width: 90,
+            width: 110,
             cell: ({ row }) => {
               if (row.expired) return <Tag>{t('已过期')}</Tag>
               const [label, theme] = STATUS[row.status] ?? [row.status, 'default']

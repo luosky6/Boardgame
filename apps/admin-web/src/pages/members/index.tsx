@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { N_, useT } from '../../i18n'
+import { N_, tt, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { yuan, yuanToFen } from '../../money'
 import { benefitSummary } from '../rules/Members'
@@ -125,7 +125,7 @@ function MemberLookup() {
                 {
                   colKey: 'state',
                   title: t('状态'),
-                  width: 90,
+                  width: 110,
                   cell: ({ row }) => <Tag theme={STATE[row.state]?.theme}>{t(STATE[row.state]?.text ?? row.state, { ctx: 'card' })}</Tag>
                 },
                 { colKey: 'range', title: t('有效期'), width: 200, cell: ({ row }) => `${row.valid_from_day} ~ ${row.valid_to_day}` },
@@ -159,7 +159,7 @@ function MemberLookup() {
                 { colKey: 'bucket', title: t('账户'), width: 70, cell: ({ row }) => (row.bucket === 'BONUS' ? t('赠送', { ctx: 'wallet' }) : t('本金')) },
                 { colKey: 'amount_fen', title: t('金额'), width: 100, cell: ({ row }) => yuan(row.amount_fen) },
                 { colKey: 'balance_after_fen', title: t('该账户余额'), width: 110, cell: ({ row }) => yuan(row.balance_after_fen) },
-                { colKey: 'reason', title: t('原因 / 关联'), ellipsis: true, cell: ({ row }) => row.reason ?? row.ref_type ?? '' }
+                { colKey: 'reason', title: t('原因 / 关联'), ellipsis: true, cell: ({ row }) => (row.reason != null ? tt(row.reason) : (row.ref_type ?? '')) }
               ]}
             />
             {uid && can('mbr.points.adjust') && <UserPoints uid={uid} />}

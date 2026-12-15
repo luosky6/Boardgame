@@ -263,6 +263,11 @@ class OrderLine(Base):
     ref_type: Mapped[str | None] = mapped_column(String(16))  # SEAT
     ref_id: Mapped[uuid.UUID | None]
     description: Mapped[str] = mapped_column(String(128))
+    # 说明的模板码 + 参数（前端按码翻译；旧行为空，回退显示 description 中文原文）
+    desc_code: Mapped[str | None] = mapped_column(String(32))
+    desc_params: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     minutes: Mapped[int | None]
     amount_fen: Mapped[int]
     snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))

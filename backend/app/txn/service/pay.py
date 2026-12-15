@@ -112,6 +112,8 @@ async def pay_view(session: AsyncSession, pay_code: str, *, user: Principal) -> 
         lines=[
             PayLineOut(
                 description=x.description,
+                desc_code=x.desc_code,
+                desc_params=x.desc_params,
                 minutes=x.minutes if x.kind == LINE_SEAT_TIME else None,
                 amount_fen=x.amount_fen,
             )

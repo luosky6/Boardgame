@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/useSession'
 import { N_, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
+import { couponLineText, isCouponLine, lineText } from '@/services/orderLine'
 import { remainText, yuan } from '@/services/money'
 import { clockOffset } from '@/services/timer'
 import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
@@ -129,8 +130,7 @@ export default function C07Pay() {
   if (!order) return <View className='page muted'>{t('加载中…')}</View>
   const coupons = order.coupons ?? []
   const swap = order.coupon_changeable && coupons.length > 0
-  const isCouponLine = (d: string) => d.startsWith('优惠券') // i18n-exempt 判断后端生成的订单行文字
-  const hasCouponLine = order.lines.some((l) => isCouponLine(l.description))
+  const hasCouponLine = order.lines.some((l) => isCouponLine(l))
   const payable = (order.status === 'QUOTED' || order.status === 'OUTSTANDING') && order.due_fen > 0
   const remain = order.status === 'QUOTED' && order.paid_fen === 0 ? remainText(order.quote_expires_at, now + offset) : null
   const canPay = payable && !order.expired
@@ -155,9 +155,9 @@ export default function C07Pay() {
       <View className='card'>
         {order.lines.map((l, i) => (
           <View key={i} className='row c07__line'>
-            {isCouponLine(l.description) ? (
+            {isCouponLine(l) ? (
               <Text>
-                {l.description.replace(/^优惠券（(.*)）$/, (_m, name) => `${t('优惠券')} · ${name}`) /* i18n-exempt 解析后端订单行文字 */}
+                {couponLineText(l)}
                 {swap && (
                   <Text className='c07__swap' onClick={() => setPicking(!picking)}>
                     {' '}
@@ -166,7 +166,7 @@ export default function C07Pay() {
                 )}
               </Text>
             ) : (
-              <Text>{l.description}</Text>
+              <Text>{lineText(l)}</Text>
             )}
             <Text className={l.amount_fen < 0 ? 'c07__off' : ''}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
           </View>

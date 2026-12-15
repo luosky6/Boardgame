@@ -35,7 +35,7 @@ function issueText(i: Issue): string {
     case 'OPEN_PAST_DAY':
       return t('玩家 …{{id}} 到下一个营业日还没结账', { id: i.ref_id.slice(-6) })
     case 'EVENT_FAILED':
-      return t('{{type}} 投递 {{n}} 次失败', { type: String(d.event_type), n: String(d.attempts) })
+      return t('{{type}} 投递 {{n}} 次失败', { type: String(d.event_type), n: Number(d.attempts) })
     case 'JOB_FAILING':
       return t('任务 {{id}} 最近一次执行报错（详情看服务器日志）', { id: i.ref_id })
     case 'TRACK_SKEW':
@@ -138,7 +138,7 @@ function Issues() {
           empty={t('没有问题')}
           pagination={{ defaultPageSize: 20, total: data?.length ?? 0 }}
           columns={[
-            { colKey: 'status', title: t('状态'), width: 90, cell: ({ row }) => <Tag theme={STATUS[row.status].theme}>{t(STATUS[row.status].label)}</Tag> },
+            { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <Tag theme={STATUS[row.status].theme}>{t(STATUS[row.status].label)}</Tag> },
             { colKey: 'kind', title: t('种类'), width: 140, cell: ({ row }) => t(KIND_TEXT[row.kind] ?? row.kind) },
             { colKey: 'detail', title: t('说明'), cell: ({ row }) => issueText(row) },
             { colKey: 'business_day', title: t('营业日'), width: 110, cell: ({ row }) => row.business_day ?? '—' },

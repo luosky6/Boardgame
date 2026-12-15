@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { toast } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import ReservationForm, { type FormValues, type TableChoice } from '@/components/ReservationForm'
-import { fmtWeekday, useT } from '@/i18n'
+import { fmtWeekday, tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
@@ -219,7 +219,7 @@ export default function S10Reservations() {
                 {r.deposit_fen ? ` · ${t('押金 {{amount}}', { amount: yuan(r.deposit_fen) })}` : ''}
               </View>
               {r.note && <View className='muted'>{t('备注：{{text}}', { text: r.note })}</View>}
-              {r.cancel_reason && <View className='muted'>{t('取消原因：{{text}}', { text: r.cancel_reason })}</View>}
+              {r.cancel_reason && <View className='muted'>{t('取消原因：{{text}}', { text: tt(r.cancel_reason) })}</View>}
               <View className='row s10-rsv__foot'>
                 <Text className='muted'>{r.held_table_code ? t('预留 {{code}}', { code: r.held_table_code }) : t('未指定桌位')}</Text>
                 {ACTIVE(r) && cancelling !== r.id && (

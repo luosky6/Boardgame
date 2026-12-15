@@ -29,6 +29,7 @@ from app.ops import hooks as _ops_hooks  # noqa: F401 — 逾期异常
 from app.ops.models import ExceptionCase
 from app.plt.dispatcher import Dispatcher
 from app.plt.service import notify
+from app.txn.service import orders as txn_orders
 from app.txn.service import reports
 from tests.gam.helpers import MANAGER, make_copy, make_world
 from tests.mbr.helpers import pay_offline
@@ -317,6 +318,13 @@ async def test_return_overdue_missing_with_fees(world) -> None:  # type: ignore[
     assert (await error(rent(alice, other.id))).code == "GAM_RENTAL_DEBT"
 
     assert out.fee_order_id is not None
+    async with UnitOfWork() as s:
+        fee_lines = (await txn_orders.get_order(s, out.fee_order_id)).lines
+    assert [(x.description, x.desc_code, x.desc_params) for x in fee_lines] == [
+        ("租金", "RENTAL_RENT", {}),
+        ("逾期费", "RENTAL_OVERDUE_FEE", {}),
+        ("损坏赔偿", "RENTAL_DAMAGE", {}),
+    ]
     await pay_offline(out.fee_order_id, 8000)
     async with UnitOfWork() as s:
         rep = await reports.daily(s, date(2026, 12, 5), date(2026, 12, 12))

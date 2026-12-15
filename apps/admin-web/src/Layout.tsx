@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import './layout.css'
 import { Dropdown, Loading } from 'tdesign-react'
 import { CrumbContext } from './crumb'
-import { LangSwitch, useT } from './i18n'
+import { LangSwitch, tt, useT } from './i18n'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { NavIcon } from './NavIcon'
@@ -34,7 +34,8 @@ export function Layout() {
   if (!current) {
     return items.length ? <Navigate to={`/${items[0].path}`} replace /> : <Navigate to='/login' replace />
   }
-  const role = session.staff?.role_name ?? t('员工')
+  const role = session.staff?.role_name ? tt(session.staff.role_name) : t('员工')
+  const who = session.staff?.display_name ? tt(session.staff.display_name) : undefined
   return (
     <div className='app'>
       <aside className='app-aside'>
@@ -72,8 +73,8 @@ export function Layout() {
             <LangSwitch />
             <Dropdown options={[{ content: t('退出登录'), value: 'logout' }]} onClick={logout} trigger='click'>
               <span className='app-user' role='button'>
-                <span className='app-user__avatar'>{(session.staff?.display_name ?? role).slice(0, 1)}</span>
-                {session.staff?.display_name}
+                <span className='app-user__avatar'>{(who ?? role).slice(0, 1)}</span>
+                {who}
                 <span className='app-user__role'>{role}</span>
               </span>
             </Dropdown>

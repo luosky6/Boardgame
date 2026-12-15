@@ -168,7 +168,7 @@ export default function S07Checkout() {
               ))}
             </View>
             <Text className='muted' style={{ display: 'block', padding: '8px 0 12px' }}>
-              {tables.length > 1 ? t('跨桌：{{tables}}', { tables: tables.join('、') }) : tables[0]}
+              {tables.length > 1 ? t('跨桌：{{tables}}', { tables: tables.join(t('、')) }) : tables[0]}
               {endAt ? ` · ${t('截止 {{time}}', { time: clockText(endAt) })}${isNow ? t('（现在）') : ''}` : ''}
             </Text>
             {checkout.status === 'OPEN' && paid && <Text className='muted'>{t('已付清，正在结束玩家…')}</Text>}
@@ -227,7 +227,7 @@ export default function S07Checkout() {
         {list?.map((c) => (
           <View key={c.id} className='list__row' onClick={() => nav.to(`${ROUTES.staff.S07Checkout}?id=${c.id}`)}>
             <View className='list__main'>
-              <Text className='list__title'>{c.labels.join('、')}</Text>
+              <Text className='list__title'>{c.labels.join(t('、'))}</Text>
               <Text className={c.expired ? 'error' : 'muted'}>
                 {c.order_code} · {t('{{time}} 发起', { time: clockText(c.requested_at) })}
                 {c.paid_fen > 0 ? ` · ${t('已付 {{amount}}', { amount: yuan(c.paid_fen) })}` : ''}

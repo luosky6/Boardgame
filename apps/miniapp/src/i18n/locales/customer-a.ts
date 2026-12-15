@@ -40,14 +40,14 @@ const dict: Dict = {
   // C-02 桌游库首页
   搜索名称: ['Search by name', '名称で検索'],
   '筛选 ▾': ['Filter ▾', '絞り込み ▾'],
-  '{{n}} 人局': ['{{n}} players', '{{n}}人プレイ'],
+  '{{n}} 人局': [{ one: '{{n}} player', other: '{{n}} players' }, '{{n}}人プレイ'],
   即将到店: ['Coming soon', '入荷予定'],
   '全部 {{n}} 款 ›': ['All {{n}} ›', 'すべて {{n}} 件 ›'],
   最新到店: ['New arrivals', '新着'],
   '{{n}} 款新到': ['{{n}} new', '新着 {{n}} 件'],
   新到: ['New', '新着'],
   全部桌游: ['All games', 'すべてのゲーム'],
-  '浏览全部 {{n}} 款桌游': ['Browse all {{n}} games', 'すべてのゲーム {{n}} 件を見る'],
+  '浏览全部 {{n}} 款桌游': [{ one: 'Browse all {{n}} game', other: 'Browse all {{n}} games' }, 'すべてのゲーム {{n}} 件を見る'],
   '{{n}} 款有在架 · 可按人数、难度、时长、机制筛选 ›': [
     '{{n}} on shelf · filter by players, weight, duration, mechanics ›',
     '{{n}} 件が棚にあります · 人数・難易度・時間・メカニクスで絞り込み ›'
@@ -88,7 +88,7 @@ const dict: Dict = {
   '登记中…': ['Registering…', '登録中…'],
   '登记到我的桌 · {{code}}': ['Add to my table · {{code}}', '自分のテーブルに登録 · {{code}}'],
   返回桌游库: ['Back to games', 'ゲーム一覧へ'],
-  '{{n}} 星 · {{word}}': ['{{n}} stars · {{word}}', '{{n}}つ星 · {{word}}'],
+  '{{n}} 星 · {{word}}': [{ one: '{{n}} star · {{word}}', other: '{{n}} stars · {{word}}' }, '{{n}}つ星 · {{word}}'],
   点星星打分: ['Tap a star to rate', '星をタップして評価'],
   玩过才能打分: ['Only players can rate', 'プレイ後に評価できます'],
   我的评分: ['My rating', '自分の評価'],
@@ -97,8 +97,8 @@ const dict: Dict = {
     'プレイ後に評価でき、いつでも変更できます。平均点のみ表示され、誰が何点を付けたかは表示されません。'
   ],
   评分分布: ['Rating distribution', '評価の分布'],
-  '/ 5 · {{n}} 人评分': ['/ 5 · {{n}} ratings', '/ 5 · {{n}}人が評価'],
-  '{{n}} 星': ['{{n}} stars', '{{n}}つ星'],
+  '/ 5 · {{n}} 人评分': [{ one: '/ 5 · {{n}} rating', other: '/ 5 · {{n}} ratings' }, '/ 5 · {{n}}人が評価'],
+  '{{n}} 星': [{ one: '{{n}} star', other: '{{n}} stars' }, '{{n}}つ星'],
 
   // C-04 想玩清单
   '没有在架的桌游，有人归还后会提醒你一次。': ['If a game is not on the shelf, we will remind you once when it is returned.', '棚にないゲームは、返却されたときに一度お知らせします。'],
@@ -151,7 +151,7 @@ const dict: Dict = {
     'スタッフが着席登録した時点から計時を開始します。料金は会計時にスタッフが見積もります。'
   ],
   本桌桌游: ['Games at this table', 'このテーブルのゲーム'],
-  '{{n}} 盒': ['{{n}} boxes', '{{n}}箱'],
+  '{{n}} 盒': [{ one: '{{n}} box', other: '{{n}} boxes' }, '{{n}}箱'],
   '记一局 ›': ['Log a match ›', '対戦を記録 ›'],
   '还没有登记。扫一下盒子上的码就能登记到本桌': ['None added yet. Scan the code on a box to add it to this table.', 'まだ登録がありません。箱のコードをスキャンするとこのテーブルに登録できます'],
   '{{time}} 登记': ['added {{time}}', '{{time}} 登録'],
@@ -161,7 +161,7 @@ const dict: Dict = {
   还没有点单: ['No orders yet', '注文はまだありません'],
   挂到结账: ['Added to checkout', '会計に追加'],
   '结账时一起付；要取消请找店员': ['Paid together at checkout. To cancel, ask the staff.', '会計時にまとめて支払います。取り消しはスタッフにお声がけください'],
-  '结账请到前台，出示会员码即可': ['Please check out at the front desk and show your member code.', '会計はフロントで会員コードをご提示ください'],
+  '结账请到前台，出示会员码即可': ['Please check out at the front desk and show your member code.', '会計はフロントで会員コードをどうぞ'],
 
   // C-07 订单支付 / C-08 / C-09
   补缴欠款: ['Pay outstanding balance', '未払い分の支払い'],

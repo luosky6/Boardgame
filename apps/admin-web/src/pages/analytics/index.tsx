@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Card, DateRangePicker, Space, Table, Tabs, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
-import { N_, useT } from '../../i18n'
+import { N_, tt, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
 import { RegistrationsPage } from '../ops/Registrations'
 import { ChannelsPage } from './Channels'
@@ -61,7 +61,7 @@ function Metrics() {
       data={(data ?? []).map((d) => ({ ...d, key: `${d.code}@${d.version}` }))}
       columns={[
         { colKey: 'category', title: t('分类'), width: 100, cell: ({ row }) => t(CATEGORY[row.category] ?? row.category) },
-        { colKey: 'name', title: t('指标'), width: 140 },
+        { colKey: 'name', title: t('指标'), width: 140, cell: ({ row }) => tt(row.name) },
         { colKey: 'code', title: t('编号'), width: 170 },
         {
           colKey: 'version',
@@ -75,7 +75,7 @@ function Metrics() {
           )
         },
         { colKey: 'unit', title: t('单位'), width: 70, cell: ({ row }) => t(UNIT[row.unit] ?? row.unit) },
-        { colKey: 'definition', title: t('口径') },
+        { colKey: 'definition', title: t('口径'), cell: ({ row }) => tt(row.definition) },
         { colKey: 'sources', title: t('来源'), width: 160, cell: ({ row }) => row.sources.join('、') },
         { colKey: 'effective_from', title: t('生效'), width: 110 }
       ]}

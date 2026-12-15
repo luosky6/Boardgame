@@ -12,5 +12,8 @@
   },
   "scripts": {
     "test": "node --test test/"
+  },
+  "dependencies": {
+    "@boardgame/i18n": "workspace:*"
   }
 }

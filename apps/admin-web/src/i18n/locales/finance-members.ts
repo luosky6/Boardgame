@@ -201,7 +201,7 @@ const dict: Dict = {
   一般: ['General', '一般'],
   只会员: ['Members only', '会員のみ'],
   只非会员: ['Non-members only', '非会員のみ'],
-  '最近刷新：{{time}}（营业日 {{day}}），共 {{n}} 位顾客': ['Last refreshed: {{time}} (business day {{day}}), {{n}} customers', '最終更新：{{time}}（営業日 {{day}}）、顧客 {{n}}名'],
+  '最近刷新：{{time}}（营业日 {{day}}），共 {{n}} 位顾客': [{ one: 'Last refreshed: {{time}} (business day {{day}}), {{n}} customer', other: 'Last refreshed: {{time}} (business day {{day}}), {{n}} customers' }, '最終更新：{{time}}（営業日 {{day}}）、顧客 {{n}}名'],
   '还没有刷新过（每个营业日自动刷新一次）': ['Not refreshed yet (refreshes automatically once per business day)', 'まだ更新されていません（営業日ごとに自動更新されます）'],
   已刷新: ['Refreshed', '更新しました'],
   立即刷新: ['Refresh now', '今すぐ更新'],

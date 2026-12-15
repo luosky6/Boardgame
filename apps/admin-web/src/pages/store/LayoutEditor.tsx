@@ -12,7 +12,7 @@ import {
   Typography,
 } from "tdesign-react";
 import { api, errorText, unwrap, ApiError } from "../../api";
-import { N_, useT } from "../../i18n";
+import { N_, tt, useT } from "../../i18n";
 import {
   byLayer,
   Cell,
@@ -370,7 +370,7 @@ export function LayoutEditor() {
                 className={`m04-floors__chip${f.code === level ? " is-on" : ""}`}
                 onClick={() => setLevel(f.code)}
               >
-                {f.name ? `${f.code} ${f.name}` : f.code}
+                {f.name ? `${f.code} ${tt(f.name)}` : f.code}
               </span>
             ))}
             <span
@@ -418,7 +418,7 @@ export function LayoutEditor() {
         </Space>
         <Space align="center">
           <Typography.Text theme="secondary">
-            {t('{{floors}} 层 · {{els}} 个元素 · 版本 {{version}}', { floors: floors.length, els: els.length, version })}
+            {t('{{floors}} 层', { floors: floors.length }) + ' · ' + t('{{els}} 个元素', { els: els.length }) + ' · ' + t('版本 {{version}}', { version })}
             {dirty ? t(' · 未保存') : ""}
           </Typography.Text>
           <Button

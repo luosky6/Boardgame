@@ -58,7 +58,7 @@ export function TemplatesPage() {
             { colKey: 'kind', title: t('类别'), width: 80, cell: ({ row }) => t(KIND[row.kind]) },
             { colKey: 'name', title: t('名称'), width: 160 },
             { colKey: 'items', title: t('条目'), cell: ({ row }) => row.items.map((i) => i.text).join(t('；')) },
-            { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+            { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
             { colKey: 'updated_at', title: t('更新'), width: 170, cell: ({ row }) => fmtYmdHm(row.updated_at) },
             {
               colKey: 'op',

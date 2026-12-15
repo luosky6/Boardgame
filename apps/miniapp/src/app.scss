@@ -1712,3 +1712,9 @@ body:has(.taro-navigation-bar-show) .nav-aside--warn {
   padding: 0 48px;
   line-height: 88px;
 }
+
+/* 确认框正文：英文按单词换行，不在单词中间断开（Taro H5 默认 break-all） */
+.taro-modal__text {
+  word-break: normal;
+  overflow-wrap: break-word;
+}

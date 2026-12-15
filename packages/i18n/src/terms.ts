@@ -33,6 +33,7 @@ const terms: Dict = {
   停用: ['Disabled', '停止中'],
   已预留: ['Reserved', '予約済み'],
   门店地图: ['Store map', '店内マップ'],
+  '空 {{n}}': ['{{n}} free', '空き {{n}}'],
 
   // ---------- 营业流程 ----------
   锁桌: ['Open table', 'テーブル開始'],
@@ -192,7 +193,7 @@ const terms: Dict = {
   // 工单 / 异常 / 待办 / 未满足需求
   呼叫店员: ['Call staff', 'スタッフ呼び出し'],
   结账协助: ['Checkout help', '会計サポート'],
-  教学: ['Teaching', 'ルール説明'],
+  教学: ['Teaching', 'インスト'],
   规则讲解: ['Rules explanation', 'ルール解説'],
   清理: ['Cleanup', '片付け'],
   归位: ['Reshelve', '棚戻し'],

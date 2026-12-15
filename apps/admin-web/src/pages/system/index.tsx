@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { Button, Card, DateRangePicker, Descriptions, Dialog, Input, MessagePlugin, Radio, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../../api'
 import { useSession } from '../../session'
-import { fmtYmdHm, N_, useT } from '../../i18n'
+import { fmtYmdHm, N_, tt, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
 
 type ExportKind = 'seats' | 'orders' | 'placements' | 'events'
@@ -144,7 +144,7 @@ function Status() {
               { label: t('数据库迁移'), content: data.migration ?? '—' },
               { label: t('服务器时间'), content: fmtYmdHm(data.server_time) },
               ...data.adapters.map((a) => ({
-                label: a.label,
+                label: tt(a.label),
                 content: (
                   <Tag theme={a.impl === 'mock' ? 'warning' : 'success'} variant='light'>
                     {a.impl === 'mock' ? t('模拟实现') : a.impl}

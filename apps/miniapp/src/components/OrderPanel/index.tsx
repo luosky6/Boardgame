@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { confirm, scan, toast } from '@/adapters'
 import Icon from '@/components/Icon'
 import QrCode from '@/components/QrCode'
-import { N_, useT } from '@/i18n'
+import { N_, tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
+import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
 import { CHANNEL_TEXT, shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
 import { ORDER_STATUS, txn, type AdjustKind, type Order } from '@/services/txn'
@@ -34,17 +35,6 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
  * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单；
  * 核销团购券、退款（S5c）。金额全部由后端计算。
  */
-/** 明细文案里的"N 分钟"只改显示：满 1 小时写成"x 小时 y 分"（整小时只写"x 小时"） */
-function durationText(text: string, t: typeof import('@boardgame/i18n').t): string {
-  return text.replace(/(\d+) 分钟/g, (_m, n: string) => { // i18n-exempt 解析后端明细文案里的中文
-    const total = Number(n)
-    const h = Math.floor(total / 60)
-    const m = total % 60
-    if (h === 0) return t('{{m}} 分', { m })
-    return m === 0 ? t('{{h}} 小时', { h }) : t('{{h}} 小时 {{m}} 分', { h, m })
-  })
-}
-
 export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const { t } = useT()
   const [now, setNow] = useState(() => Date.now() + offset)
@@ -181,7 +171,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         </View>
         {order.lines.map((l) => (
           <View key={l.id} className='kv'>
-            <Text className='kv__k'>{durationText(l.description, t)}</Text>
+            <Text className='kv__k'>{lineText(l, { duration: true })}</Text>
             <Text className={`kv__v ${l.amount_fen < 0 ? 'price-off' : ''}`}>{l.amount_fen < 0 ? `−${yuan(-l.amount_fen)}` : yuan(l.amount_fen)}</Text>
           </View>
         ))}
@@ -294,8 +284,8 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
             <View className='field'>{t('券类型：{{name}}', { name: voucherText(vtypes[vtype], yuan) })}</View>
           </Picker>
           {vtypes[vtype].kind === 'HOURS' && (
-            <Picker mode='selector' range={seatLines.map((l) => l.description)} value={vseat} onChange={(e) => setVseat(Number(e.detail.value))}>
-              <View className='field'>{t('抵扣玩家：{{name}}', { name: seatLines[vseat]?.description ?? t('无') })}</View>
+            <Picker mode='selector' range={seatLines.map((l) => lineText(l))} value={vseat} onChange={(e) => setVseat(Number(e.detail.value))}>
+              <View className='field'>{t('抵扣玩家：{{name}}', { name: seatLines[vseat] ? lineText(seatLines[vseat]) : t('无') })}</View>
             </Picker>
           )}
           <Input className='field' maxlength={60} placeholder={t('券码')} value={value} onInput={(e) => setValue(e.detail.value)} />
@@ -329,7 +319,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
             </View>
           </Picker>
           <Text className='muted'>
-            {t('参考金额 {{amount}}（{{note}}）', { amount: yuan(refundOpts.options[refundIdx].suggested_fen), note: refundOpts.options[refundIdx].note })}
+            {t('参考金额 {{amount}}（{{note}}）', { amount: yuan(refundOpts.options[refundIdx].suggested_fen), note: tt(refundOpts.options[refundIdx].note) })}
           </Text>
           {!refundOpts.options[refundIdx].full_only && (
             <Input className='field' type='digit' placeholder={t('退款金额（元）')} value={amount} onInput={(e) => setAmount(e.detail.value)} />

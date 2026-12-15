@@ -80,7 +80,7 @@ export function Refunds() {
           { colKey: 'order_code', title: t('订单号'), width: 160 },
           { colKey: 'channel', title: t('退回'), width: 140, cell: ({ row }) => t(CHANNEL[row.channel] ?? row.channel) },
           { colKey: 'amount_fen', title: t('金额'), width: 100, cell: ({ row }) => yuan(row.amount_fen) },
-          { colKey: 'status', title: t('状态'), width: 80, cell: ({ row }) => t(REFUND_STATUS[row.status] ?? row.status) },
+          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => t(REFUND_STATUS[row.status] ?? row.status) },
           { colKey: 'reason', title: t('原因') },
           { colKey: 'created_at', title: t('发起时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) }
         ]}

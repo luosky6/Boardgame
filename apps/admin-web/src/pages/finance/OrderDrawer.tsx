@@ -5,6 +5,7 @@ import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detai
 import { api, unwrap } from '../../api'
 import { useT } from '../../i18n'
 import { yuan } from '../../money'
+import { lineText } from '../../orderLine'
 import { useSession } from '../../session'
 import { fmtTime } from '../common'
 import { CHANNEL, REFUND_STATUS, SOURCE, STATUS, STATUS_TONE } from './labels'
@@ -60,7 +61,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
                   size='small'
                   data={order.lines}
                   columns={[
-                    { colKey: 'description', title: t('项目') },
+                    { colKey: 'description', title: t('项目'), cell: ({ row }) => lineText(row) },
                     { colKey: 'reason', title: t('原因'), width: 120, cell: ({ row }) => row.reason ?? '' },
                     { colKey: 'amount_fen', title: t('金额'), width: 100, align: 'right', cell: ({ row }) => yuan(row.amount_fen) }
                   ]}

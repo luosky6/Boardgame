@@ -49,7 +49,7 @@ export function Vocabulary() {
           {
             colKey: 'active',
             title: t('状态'),
-            width: 100,
+            width: 110,
             cell: ({ row }: { row: Term }) => (row.active ? <Tag theme='success'>{t('使用中')}</Tag> : <Tag>{t('已停用')}</Tag>)
           },
           {

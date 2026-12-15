@@ -101,7 +101,7 @@ export function ForecastPage() {
         </Radio.Group>
         {data && (
           <Typography.Text theme='secondary'>
-            {t('回看 {{weeks}} 周（{{days}} 个营业日）· 天气修正{{state}}', { weeks: data.weeks, days: data.history_days, state: data.weather ? t('开') : t('关') })} ·{' '}
+            {t('回看 {{weeks}}（{{days}}）· 天气修正{{state}}', { weeks: t('{{weeks}} 周', { weeks: data.weeks }), days: t('{{days}} 个营业日', { days: data.history_days }), state: data.weather ? t('开') : t('关') })} ·{' '}
             {data.mae_visits == null
               ? t('回测样本不足（{{n}} 天）', { n: data.backtest_days })
               : t('近 28 天回测 {{n}} 天：人次平均误差 ±{{visits}}，收入平均误差 ±{{revenue}}', { n: data.backtest_days, visits: data.mae_visits, revenue: yuan(data.mae_revenue_fen ?? 0) })}

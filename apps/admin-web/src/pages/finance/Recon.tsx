@@ -85,7 +85,7 @@ export function Reconciliations() {
           {
             colKey: 'status',
             title: t('状态'),
-            width: 90,
+            width: 110,
             cell: ({ row }) => {
               const [label, theme] = BATCH_STATUS[row.status] ?? [row.status, 'default']
               return <Tag theme={theme}>{t(label)}</Tag>

@@ -208,12 +208,13 @@ export default function StoreMap3D({
 
 /** 图例（和光圈同样的圆环） */
 export function StoreMapLegend() {
+  const { t } = useT()
   return (
     <View className='m3-legend'>
       {LEGEND.map((l) => (
         <Text key={l.status} className='m3-legend__item'>
           <Text className='m3-legend__ring' style={{ borderColor: l.ring, borderStyle: l.dashed ? 'dashed' : 'solid' }} />
-          {l.text}
+          {t(l.text)}
         </Text>
       ))}
     </View>

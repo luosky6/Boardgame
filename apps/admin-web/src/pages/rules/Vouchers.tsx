@@ -75,7 +75,7 @@ export function Vouchers() {
             cell: ({ row }) => (row.kind === 'HOURS' ? t('{{n}} 小时时长费', { n: row.hours }) : yuan(row.face_fen))
           },
           { colKey: 'settle_price_fen', title: t('结算价'), width: 100, cell: ({ row }) => yuan(row.settle_price_fen) },
-          { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',

@@ -136,7 +136,7 @@ export default function S02Register() {
                     <Text className='muted'>
                       {r.user_id ? r.user_nickname || r.user_code : r.note || t('电话预定')}
                       {r.held_table_code ? ` · ${t('预留 {{code}}', { code: r.held_table_code })}` : ''}
-                      {r.wish_titles.length > 0 ? ` · ${t('想玩 {{names}}', { names: r.wish_titles.map((w) => w.name).join('、') })}` : ''}
+                      {r.wish_titles.length > 0 ? ` · ${t('想玩 {{names}}', { names: r.wish_titles.map((w) => w.name).join(t('、')) })}` : ''}
                     </Text>
                   </View>
                   {on && <Text className='tag tag--brand'>{t('人数已带入')}</Text>}

@@ -194,7 +194,7 @@ export function PricingVersions() {
           {
             colKey: 'status',
             title: t('状态'),
-            width: 90,
+            width: 110,
             cell: ({ row }) => <span className={`m06-pill m06-pill--${row.status}`}>{STATUS[row.status] ? t(STATUS[row.status]) : row.status}</span>
           },
           {

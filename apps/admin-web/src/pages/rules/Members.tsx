@@ -297,14 +297,15 @@ export function MembershipProducts() {
       <Table
         rowKey='id'
         data={data}
+        tableContentWidth='960px'
         columns={[
           { colKey: 'code', title: t('编号'), width: 90 },
           { colKey: 'name', title: t('名称'), width: 140 },
-          { colKey: 'price_fen', title: t('售价'), width: 100, cell: ({ row }) => yuan(row.price_fen) },
+          { colKey: 'price_fen', title: t('售价'), width: 120, cell: ({ row }) => yuan(row.price_fen) },
           {
             colKey: 'status',
             title: t('状态'),
-            width: 80,
+            width: 110,
             cell: ({ row }) => (
               <Tag theme={row.status === 'ON_SALE' ? 'success' : 'default'}>{row.status === 'ON_SALE' ? t('在售') : t('停售')}</Tag>
             )
@@ -314,7 +315,7 @@ export function MembershipProducts() {
           {
             colKey: 'op',
             title: t('操作'),
-            width: 230,
+            width: 260,
             cell: ({ row }) => (
               <Space>
                 <Button

@@ -73,7 +73,7 @@ const dict: Dict = {
   '结算价是平台实际打给门店的钱，对账时用；抵扣时长的券按所选玩家的时长费折算，最多抵到该玩家的时长费。': ['The settlement price is what the platform actually pays the store, used for reconciliation. Time vouchers are applied against the selected player’s time fee, up to that fee.', '精算価格はプラットフォームが店舗に実際に支払う金額で、照合に使用します。時間券は選択したプレイヤーの時間料金から差し引かれ、その料金が上限です。'],
   '节假日日历': ['Holiday calendar', '祝日カレンダー'],
   '金额由后端按价格版本计算；同一时间只有一个版本生效，发布新版本时上一个自动截止。': ['Amounts are calculated by the backend per price version. Only one version is effective at a time; publishing a new one ends the previous one.', '金額はバックエンドが料金バージョンに基づいて計算します。有効なバージョンは同時に1つだけで、新バージョンを公開すると前のバージョンは自動的に終了します。'],
-  '近 {{n}} 天': ['Last {{n}} days', '直近{{n}}日'],
+  '近 {{n}} 天': [{ one: 'Last {{n}} day', other: 'Last {{n}} days' }, '直近{{n}}日'],
   '开始前多久显示"已预定"': ['Show “Reserved” before start', '開始前に「予約済み」を表示する時間'],
   '开始前多少小时以前取消全额退押金': ['Full deposit refund if cancelled this early', '開始の何時間前までのキャンセルでデポジット全額返金'],
   '扣款顺序': ['Deduction order', '引き落とし順'],

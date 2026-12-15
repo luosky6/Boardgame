@@ -3,7 +3,7 @@ import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
@@ -98,10 +98,10 @@ export default function S14Work() {
             {t('{{count}} 人', { count: row?.teach_players ?? 0 })} · {t('{{count}} 分钟', { count: row?.teach_minutes ?? 0 })}
           </Text>
         </View>
-        {row?.teach_titles.map((tt) => (
-          <View key={tt.label} className='kv'>
-            <Text className='kv__k'>{tt.label}</Text>
-            <Text className='kv__v s14__count'>× {tt.count}</Text>
+        {row?.teach_titles.map((it) => (
+          <View key={it.label} className='kv'>
+            <Text className='kv__k'>{tt(it.label)}</Text>
+            <Text className='kv__v s14__count'>× {it.count}</Text>
           </View>
         ))}
       </View>

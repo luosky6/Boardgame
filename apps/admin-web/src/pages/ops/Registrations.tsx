@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Card, Col, DateRangePicker, Row, Space, Statistic, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { fmtYmdHm, useT } from '../../i18n'
+import { fmtYmdHm, tt, useT } from '../../i18n'
 import { shift, today } from './dates'
 import { UNMET_KIND } from '@boardgame/labels'
 
@@ -16,7 +16,7 @@ function Counts({ title, rows }: { title: string; rows: Schemas['CountRow'][] })
       {rows.length === 0 && <Typography.Text theme='secondary'>{t('没有')}</Typography.Text>}
       {rows.map((r) => (
         <div key={r.key}>
-          {r.label}：{r.count}
+          {tt(r.label)}：{r.count}
         </div>
       ))}
     </Card>
@@ -76,7 +76,7 @@ export function RegistrationsPage({ embedded = false }: { embedded?: boolean }) 
               colKey: 'source',
               title: t('来源'),
               width: 140,
-              cell: ({ row }: { row: Reg }) => (row.source === 'USER' ? t('顾客点“想玩”') : (row.staff_name ?? t('店员')))
+              cell: ({ row }: { row: Reg }) => (row.source === 'USER' ? t('顾客点“想玩”') : (row.staff_name ? tt(row.staff_name) : t('店员')))
             }
           ]}
         />

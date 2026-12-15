@@ -16,7 +16,7 @@ import {
   Typography
 } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../api'
-import { useT } from '../i18n'
+import { tt, useT } from '../i18n'
 import { Qr } from '../components/Qr'
 import { fmtTime, useWrite } from './common'
 import { WorkPanel } from './ops/Work'
@@ -64,7 +64,7 @@ function StaffList() {
   const { t } = useT()
   const { data = [] } = useQuery({ queryKey: ['staff'], queryFn: () => unwrap(api.GET('/api/v1/iam/staff')) })
   const roles = useRoles()
-  const roleOptions = roles.map((r) => ({ label: r.name, value: r.id }))
+  const roleOptions = roles.map((r) => ({ label: tt(r.name), value: r.id }))
   const [edit, setEdit] = useState<Staff>()
   const [add, setAdd] = useState<{ user_code: string; role_id: string; display_name: string }>()
   const [account, setAccount] = useState<{ username: string; display_name: string; role_id: string; password: string }>()
@@ -130,7 +130,7 @@ function StaffList() {
           { colKey: 'display_name', title: t('显示名') },
           { colKey: 'user', title: t('用户编号'), cell: ({ row }: { row: Staff }) => row.user.code },
           { colKey: 'phone', title: t('手机号'), cell: ({ row }: { row: Staff }) => row.user.phone_masked ?? '—' },
-          { colKey: 'role_name', title: t('角色') },
+          { colKey: 'role_name', title: t('角色'), cell: ({ row }: { row: Staff }) => tt(row.role_name) },
           {
             colKey: 'username',
             title: t('登录账号'),
@@ -289,7 +289,7 @@ function InvitePanel() {
           label={t('角色：')}
           style={{ width: 220 }}
           value={roleId ?? roles[0]?.id}
-          options={roles.map((r) => ({ label: r.name, value: r.id }))}
+          options={roles.map((r) => ({ label: tt(r.name), value: r.id }))}
           onChange={(v) => setRoleId(String(v))}
         />
         <InputNumber label={t('有效小时：')} min={1} max={168} value={hours} onChange={(v) => setHours(Number(v))} />
@@ -347,7 +347,7 @@ function Roles() {
         rowKey='id'
         data={roles}
         columns={[
-          { colKey: 'name', title: t('名称') },
+          { colKey: 'name', title: t('名称'), cell: ({ row }: { row: Role }) => tt(row.name) },
           { colKey: 'code', title: t('编号') },
           { colKey: 'is_preset', title: t('预设'), cell: ({ row }: { row: Role }) => (row.is_preset ? t('是') : t('否')) },
           {
@@ -381,7 +381,7 @@ function Roles() {
       <Dialog
         width={720}
         visible={!!edit}
-        header={edit?.id ? t('角色：{{name}}', { name: edit.name }) : t('新建角色')}
+        header={edit?.id ? t('角色：{{name}}', { name: tt(edit.name) }) : t('新建角色')}
         onClose={() => setEdit(undefined)}
         confirmBtn={edit?.locked ? null : t('保存')}
         confirmLoading={save.isPending}
@@ -396,13 +396,13 @@ function Roles() {
             {edit.locked && <Typography.Text theme='secondary'>{t('店长拥有全部权限点，不能修改。')}</Typography.Text>}
             {groups.map((g) => (
               <div key={g}>
-                <Typography.Text strong>{g}</Typography.Text>
+                <Typography.Text strong>{tt(g)}</Typography.Text>
                 <Checkbox.Group
                   disabled={edit.locked}
                   value={edit.locked ? perms.map((p) => p.code) : edit.permissions}
                   options={perms
                     .filter((p) => p.group === g)
-                    .map((p) => ({ label: p.requires_reason ? t('{{label}}（需原因）', { label: p.label }) : p.label, value: p.code }))}
+                    .map((p) => ({ label: p.requires_reason ? t('{{label}}（需原因）', { label: tt(p.label) }) : tt(p.label), value: p.code }))}
                   onChange={(v) => {
                     const others = edit.permissions.filter((c) => perms.find((p) => p.code === c)?.group !== g)
                     setEdit({ ...edit, permissions: [...others, ...(v as string[])] })

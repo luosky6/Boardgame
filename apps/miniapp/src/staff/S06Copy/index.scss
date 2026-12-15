@@ -16,8 +16,10 @@
 }
 
 .s06 .ops .btn {
-  height: 76px;
-  padding: 0 20px;
+  height: auto;
+  min-height: 76px;
+  padding: 10px 20px;
+  line-height: 1.25;
   border-radius: 24px;
   font-size: 28px;
   font-weight: 600;

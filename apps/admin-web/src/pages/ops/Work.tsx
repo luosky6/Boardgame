@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { DateRangePicker, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { shift, today } from './dates'
 import { TICKET_TYPE } from '@boardgame/labels'
 
@@ -28,7 +28,7 @@ export function WorkPanel() {
         size='small'
         data={data?.rows ?? []}
         columns={[
-          { colKey: 'staff_name', title: t('员工'), width: 120 },
+          { colKey: 'staff_name', title: t('员工'), width: 120, cell: ({ row }) => tt(row.staff_name) },
           { colKey: 'tickets_done', title: t('完成工单'), width: 90 },
           {
             colKey: 'done_by_type',
@@ -45,7 +45,7 @@ export function WorkPanel() {
             width: 170,
             cell: ({ row }: { row: Row }) => `${row.teach_count} / ${row.teach_players} / ${row.teach_minutes}`
           },
-          { colKey: 'teach_titles', title: t('教过的作品'), cell: ({ row }: { row: Row }) => row.teach_titles.map((it) => `${it.label}×${it.count}`).join(t('、')) },
+          { colKey: 'teach_titles', title: t('教过的作品'), cell: ({ row }: { row: Row }) => row.teach_titles.map((it) => `${tt(it.label)}×${it.count}`).join(t('、')) },
           { colKey: 'checklist_items', title: t('检查勾选'), width: 90 },
           { colKey: 'handover', title: t('交班 / 接班'), width: 100, cell: ({ row }: { row: Row }) => `${row.handovers_given} / ${row.handovers_taken}` }
         ]}

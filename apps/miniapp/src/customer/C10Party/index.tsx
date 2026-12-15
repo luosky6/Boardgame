@@ -5,7 +5,7 @@ import { confirm, nav, toast } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
-import { fmtMonthDay, useT } from '@/i18n'
+import { fmtMonthDay, tt, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
@@ -184,7 +184,7 @@ export default function C10Party() {
               </Text>
               {r.held_table_code && <View className='c10__held'>{t('已为你预留 {{code}}', { code: r.held_table_code })}</View>}
               {r.wish_titles.length > 0 && <View className='muted'>{t('想玩：{{names}}', { names: r.wish_titles.map((w) => w.name).join(t('、')) })}</View>}
-              {r.cancel_reason && r.status === 'CANCELLED' && <View className='muted'>{t('原因：{{reason}}', { reason: r.cancel_reason })}</View>}
+              {r.cancel_reason && r.status === 'CANCELLED' && <View className='muted'>{t('原因：{{reason}}', { reason: tt(r.cancel_reason) })}</View>}
               {ACTIVE(r) && (
                 <View className='c10__actions'>
                   {r.deposit_pay_code && (

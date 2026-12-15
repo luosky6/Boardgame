@@ -5,7 +5,7 @@ import { confirm, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { usePageView } from '@/hooks/usePageView'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { matches, RESULT, type Match, type MatchOptions, type MatchResult, type MyMatches } from '@/services/matches'
 
@@ -180,7 +180,7 @@ export default function C18Matches() {
               {opts.mates.length === 0 && <Text className='muted'>{t('本桌没有其他登录的顾客')}</Text>}
               {opts.mates.map((m) => (
                 <Text key={m.user_id} className={mates.includes(m.user_id) ? 'chip chip--on' : 'chip'} onClick={() => toggleMate(m.user_id)}>
-                  {m.display}
+                  {tt(m.display)}
                 </Text>
               ))}
             </View>
@@ -215,7 +215,7 @@ export default function C18Matches() {
             </Text>
             <Text className='muted'>{m.recorded_by_me ? t('我记的') : t('由同桌顾客记录')}</Text>
           </View>
-          {m.mates.length > 0 && <Text className='muted'>{t('一起玩：{{list}}', { list: m.mates.join('、') })}</Text>}
+          {m.mates.length > 0 && <Text className='muted'>{t('一起玩：{{list}}', { list: m.mates.join(t('、')) })}</Text>}
           {m.note && <Text className='muted'>{t('备注：{{note}}', { note: m.note })}</Text>}
           {edit?.id === m.id ? (
             <View>

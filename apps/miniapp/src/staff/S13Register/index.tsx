@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
-import { N_, useT } from '@/i18n'
+import { N_, tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -169,7 +169,7 @@ export default function S13Register() {
                 {r.title_name ? ` · ${r.title_name}` : ''}
               </Text>
               <Text className='muted'>
-                {clockText(r.created_at)} · {r.source === 'USER' ? t('顾客点"想玩"') : (r.staff_name ?? t('店员'))}
+                {clockText(r.created_at)} · {r.source === 'USER' ? t('顾客点"想玩"') : (r.staff_name ? tt(r.staff_name) : t('店员'))}
                 {r.note ? ` · ${r.note}` : ''}
               </Text>
             </View>

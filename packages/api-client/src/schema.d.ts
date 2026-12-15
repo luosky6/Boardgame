@@ -9105,6 +9105,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Desc Code */
+            desc_code: string | null;
+            /** Desc Params */
+            desc_params: {
+                [key: string]: unknown;
+            };
             /** Description */
             description: string;
             /**
@@ -9443,6 +9449,12 @@ export interface components {
         PayLineOut: {
             /** Amount Fen */
             amount_fen: number;
+            /** Desc Code */
+            desc_code: string | null;
+            /** Desc Params */
+            desc_params: {
+                [key: string]: unknown;
+            };
             /** Description */
             description: string;
             /** Minutes */

@@ -63,6 +63,11 @@ async def test_topup_credits_once():
         order = await sales.create_topup_order(s, 30000, user_id=None, actor=alice)
         view = await pay.pay_view(s, order.pay_code, user=alice)
     assert not view.wallet_allowed and "赠送 ¥50" in order.lines[0].description
+    line = order.lines[0]
+    assert (line.desc_code, line.desc_params) == (
+        "TOPUP",
+        {"principal_fen": 30000, "bonus_fen": 5000},
+    )
     async with UnitOfWork() as s:
         init = await pay.initiate(s, order.pay_code, user=alice)
     for _ in range(3):
@@ -90,6 +95,11 @@ async def test_wallet_discount_proportional():
     done = await _wallet_pay(out.id, alice)
     assert (done.status, done.total_fen, done.paid_fen) == ("PAID", 9000, 9000)
     assert done.lines[-1].kind == "WALLET_DISCOUNT" and done.lines[-1].amount_fen == -1000
+    assert done.lines[-1].description == "储值支付折扣（90%）"
+    assert (done.lines[-1].desc_code, done.lines[-1].desc_params) == (
+        "WALLET_PAY_DISCOUNT",
+        {"pct": 90},
+    )
     assert done.payments[0].channel == "WALLET"
     assert await _balance(alice) == (30000 - 6750, 10000 - 2250)
     assert (await _ledger())[-2:] == [("SPEND", "PRINCIPAL", -6750), ("SPEND", "BONUS", -2250)]

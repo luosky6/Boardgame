@@ -70,3 +70,31 @@ test('错误：中文用原文；其他语言按错误码，否则查前端词�
   const [code] = Object.keys(errors)
   if (code) assert.equal(I.translateError(code, '原文', 'ja'), errors[code][1])
 })
+
+test('英文单复数：默认按 count 再按 n，也可用 by 指定参数', () => {
+  I.addDict({
+    '{{n}} 天': [{ one: '{{n}} day', other: '{{n}} days' }, '{{n}}日'],
+    '共 {{days}} 天': [{ by: 'days', one: '{{days}} day in total', other: '{{days}} days in total' }, '合計{{days}}日']
+  })
+  assert.equal(I.tl('en', '{{n}} 天', { n: 1 }), '1 day')
+  assert.equal(I.tl('en', '{{n}} 天', { n: 0 }), '0 days')
+  assert.equal(I.tl('en', '共 {{days}} 天', { days: 1 }), '1 day in total')
+  assert.equal(I.tl('en', '共 {{days}} 天', { days: 2 }), '2 days in total')
+  assert.equal(I.tl('ja', '{{n}} 天', { n: 1 }), '1日')
+})
+
+test('后端系统文字：整句、模板句匹配、值是词条时一并翻译、没有则原文', () => {
+  I.addDict({
+    顾客取消: ['Cancelled by customer', 'お客様によるキャンセル'],
+    '{{label}} 时长费 {{minutes}} 分钟': [{ by: 'minutes', one: '{{label}} time fee, {{minutes}} minute', other: '{{label}} time fee, {{minutes}} minutes' }, '{{label}} 時間料金 {{minutes}}分'],
+    '租借归还{{cond}}：{{note}}': ['Rental returned, {{cond}}: {{note}}', 'レンタル返却（{{cond}}）：{{note}}'],
+    缺件: ['missing parts', '欠品']
+  })
+  assert.equal(I.tt('顾客取消', 'en'), 'Cancelled by customer')
+  assert.equal(I.tt('T1-02 时长费 90 分钟', 'en'), 'T1-02 time fee, 90 minutes')
+  assert.equal(I.tt('T1-02 时长费 1 分钟', 'en'), 'T1-02 time fee, 1 minute')
+  assert.equal(I.tt('租借归还缺件：少一张牌', 'ja'), 'レンタル返却（欠品）：少一张牌')
+  assert.equal(I.tt('没有的句子', 'en'), '没有的句子')
+  assert.equal(I.tt('顾客取消', 'zh'), '顾客取消')
+  assert.equal(I.tt(null, 'en'), '')
+})

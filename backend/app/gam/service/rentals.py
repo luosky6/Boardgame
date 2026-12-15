@@ -495,9 +495,9 @@ async def quote(session: AsyncSession, rid: uuid.UUID) -> RentalQuote:
 
 
 async def _fee_order(
-    session: AsyncSession, r: Rental, items: list[tuple[str, int]], actor: Principal
+    session: AsyncSession, r: Rental, items: list[tuple[str, int, str]], actor: Principal
 ) -> None:
-    if sum(fen for _, fen in items) <= 0:
+    if sum(fen for _, fen, _ in items) <= 0:
         return
     fee = await txn.create_rental_fee_order(
         session, rental_id=r.id, items=items, user_id=r.user_id, actor=actor
@@ -521,7 +521,11 @@ async def return_(
     await _fee_order(
         session,
         r,
-        [("租金", q.rent_fen), ("逾期费", q.overdue_fen), ("损坏赔偿", data.damage_fen)],
+        [
+            ("租金", q.rent_fen, "RENTAL_RENT"),
+            ("逾期费", q.overdue_fen, "RENTAL_OVERDUE_FEE"),
+            ("损坏赔偿", data.damage_fen, "RENTAL_DAMAGE"),
+        ],
         actor,
     )
     if r.deposit_order_id:
@@ -575,7 +579,7 @@ async def lost(
     _set_status(r, R_LOST, now)
     r.condition_note, r.damage_fen = data.reason, data.damage_fen
     await session.flush()
-    await _fee_order(session, r, [("丢失赔偿", data.damage_fen)], actor)
+    await _fee_order(session, r, [("丢失赔偿", data.damage_fen, "RENTAL_LOST")], actor)
     if r.deposit_order_id:
         await txn.forfeit_deposit(
             session, r.deposit_order_id, reason="租借丢失，没收押金", actor=SYSTEM

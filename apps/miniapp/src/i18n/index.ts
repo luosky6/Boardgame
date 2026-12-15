@@ -8,7 +8,7 @@ import terms from '@boardgame/i18n/terms'
 import { useSyncExternalStore } from 'react'
 import { storage } from '@/adapters'
 
-export { LANG_NAMES, LANGS, N_, t, fmtDateTime, fmtDateWeek, fmtFullDate, fmtMonthDay, fmtTime, fmtWeekday, fmtYearMonth, fmtYmd, fmtYmdHm, formatFen } from '@boardgame/i18n'
+export { LANG_NAMES, LANGS, N_, t, tt, fmtDateTime, fmtDateWeek, fmtFullDate, fmtMonthDay, fmtTime, fmtWeekday, fmtYearMonth, fmtYmd, fmtYmdHm, formatFen } from '@boardgame/i18n'
 export type { Lang } from '@boardgame/i18n'
 
 const KEY = 'app.lang'

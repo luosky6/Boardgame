@@ -118,6 +118,7 @@
 /* 定稿分段切换：浅灰底，选中项白底轻阴影 */
 .m01-seg {
   display: flex;
+  flex: none;
   padding: 2px;
   border-radius: 9px;
   background: #f4f6fa;
@@ -130,6 +131,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .m01-seg__item.is-on {

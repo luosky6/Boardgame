@@ -97,6 +97,16 @@ async def test_adjust_discount_round_off_waive_and_permissions():
             s, out.id, AdjustIn(kind="ROUND_OFF", amount_fen=300, reason="抹零"), actor=MANAGER
         )
     assert a.total_fen == 1500
+    # S22：订单行带说明模板码和参数，中文说明不变
+    seat, disc, rnd = a.lines
+    assert (seat.desc_code, seat.desc_params["minutes"]) == ("SEAT_TIME_FEE", 100)
+    assert seat.description == f"{seat.desc_params['label']} 时长费 100 分钟"
+    assert (disc.description, disc.desc_code, disc.desc_params) == (
+        "打折（90%）",
+        "DISCOUNT_RATE",
+        {"rate": 90},
+    )
+    assert (rnd.description, rnd.desc_code, rnd.desc_params) == ("抹零", "ROUND_OFF", {})
     async with UnitOfWork() as s:
         e = await error(
             orders.adjust(
@@ -108,6 +118,7 @@ async def test_adjust_discount_round_off_waive_and_permissions():
     async with UnitOfWork() as s:
         w = await orders.adjust(s, other.id, AdjustIn(kind="WAIVE", reason="免单"), actor=MANAGER)
     assert (w.status, w.total_fen) == ("PAID", 0)
+    assert (w.lines[-1].description, w.lines[-1].desc_code) == ("免单", "FREE_ORDER")
 
 
 async def test_void_and_debt_orders():

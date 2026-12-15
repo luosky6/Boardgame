@@ -6,6 +6,7 @@
  * 桌游墙是白橡木格子柜，每格平放几摞桌游盒；前台是炭灰柜台；桌子统一原色，状态只靠桌面光圈和浮动桌签；
  * 椅子按桌位容量摆一圈，不画人（privacy.md：地图只显示桌位状态）。
  */
+import { N_, t, tt } from '@boardgame/i18n'
 
 // ---------- 地图元素（S14b） ----------
 
@@ -95,10 +96,10 @@ export const RING: Record<SceneTable['status'], [string, string]> = {
   OFF: ['#9AA3B2', 'rgba(154,163,178,0.35)']
 }
 const CHIP_BG: Record<SceneTable['status'], string> = { FREE: '#16794C', BUSY: '#3F51D8', HELD: '#B45309', OFF: '#5B6474' }
-const CHIP_TEXT: Record<SceneTable['status'], string> = { FREE: '空闲', BUSY: '使用中', HELD: '已预留', OFF: '停用' }
+const CHIP_TEXT: Record<SceneTable['status'], string> = { FREE: N_('空闲'), BUSY: N_('使用中'), HELD: N_('已预留'), OFF: N_('停用') }
 
 /** 桌签文字：大桌写全；小桌和圆桌在用时只写桌号（蓝色桌签本身就表示在用） */
-export const chipText = (status: SceneTable['status'], small: boolean) => (small && status === 'BUSY' ? '' : CHIP_TEXT[status])
+export const chipText = (status: SceneTable['status'], small: boolean) => (small && status === 'BUSY' ? '' : t(CHIP_TEXT[status]))
 
 const px = (n: number) => `${Math.round(n * 10) / 10}px`
 const CARPETS = ['#E9E5F3', '#E3EEE8', '#F2E8DC']
@@ -690,7 +691,8 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
   return levels.map((code, i) => {
     const mine = floorElements(elements, code)
     const free = mine.filter((e) => e.kind === 'TABLE' && m.tables.find((t) => t.id === e.ref_id)?.status === 'FREE').length
-    const name = m.floors.find((f) => f.code === code)?.name
+    const rawName = m.floors.find((f) => f.code === code)?.name
+    const name = rawName && tt(rawName) !== code ? rawName : undefined // 英文下「一楼」译成 1F，和楼层码重复就不再写
     const bg = i === levels.length - 1 ? '#111827' : '#5B6474'
     return {
       code,
@@ -702,7 +704,7 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
       tag: stacked
         ? {
             code,
-            text: `${name ? `${name} · ` : ''}空 ${free}`,
+            text: `${name ? `${tt(name)} · ` : ''}${t('空 {{n}}', { n: free })}`,
             bg,
             style: { left: `${tagAt[0] - 50}px`, top: `${tagAt[1] - 30}px`, width: '100px', height: '30px', transformOrigin: '50% 100%', transform: billboard(36, true) }
           }
@@ -713,10 +715,10 @@ export function layoutMap(m: MapInput, v: MapView): MapRoom[] {
 
 /** 图例：和桌面光圈一样的圆环 */
 export const LEGEND: { status: SceneTable['status']; text: string; ring: string; dashed?: boolean }[] = [
-  { status: 'FREE', text: '空闲', ring: RING.FREE[0] },
-  { status: 'BUSY', text: '使用中', ring: RING.BUSY[0] },
-  { status: 'HELD', text: '已预留', ring: RING.HELD[0] },
-  { status: 'OFF', text: '停用', ring: RING.OFF[0], dashed: true }
+  { status: 'FREE', text: N_('空闲'), ring: RING.FREE[0] },
+  { status: 'BUSY', text: N_('使用中'), ring: RING.BUSY[0] },
+  { status: 'HELD', text: N_('已预留'), ring: RING.HELD[0] },
+  { status: 'OFF', text: N_('停用'), ring: RING.OFF[0], dashed: true }
 ]
 
 /**

@@ -1,6 +1,6 @@
 import { Text, View } from '@tarojs/components'
 import { nav } from '@/adapters'
-import { N_, useT } from '@/i18n'
+import { N_, tt, useT } from '@/i18n'
 import LangSwitch from '@/components/LangSwitch'
 import Icon from '@/components/Icon'
 import type { IconName } from '@/components/Icon/paths'
@@ -72,8 +72,8 @@ export default function M04More() {
       <View className='m04-me'>
         <Text className='id-hero__avatar'>{(session?.staff?.display_name ?? t('店')).slice(0, 1)}</Text>
         <View className='m04-me__body'>
-          <Text className='list__title'>{session?.staff?.display_name ?? t('店长')}</Text>
-          <Text className='muted'>{t('{{name}} · 店长模式', { name: session?.staff?.role_name ?? t('店长') })}</Text>
+          <Text className='list__title'>{session?.staff?.display_name ? tt(session.staff.display_name) : t('店长')}</Text>
+          <Text className='muted'>{t('{{name}} · 店长模式', { name: session?.staff?.role_name ? tt(session.staff.role_name) : t('店长') })}</Text>
         </View>
       </View>
       {GROUPS.map((g) => (

@@ -15,7 +15,12 @@ export const mockAuth: AuthAdapter = {
     return { code: `mock:${DEMO_USERS[res.tapIndex].name}` }
   },
   async getPhoneCode() {
-    const res = await Taro.showModal({ title: t('模拟授权手机号'), content: t('使用演示号码 138****0000？') })
+    const res = await Taro.showModal({
+      title: t('模拟授权手机号'),
+      content: t('使用演示号码 138****0000？'),
+      cancelText: t('取消', { ctx: 'btn' }),
+      confirmText: t('确定', { ctx: 'btn' })
+    })
     return res.confirm ? 'mock-phone:13800000000' : null
   }
 }

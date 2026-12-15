@@ -46,6 +46,7 @@ export function DailyReportPage() {
       <Table
         rowKey='business_day'
         size='small'
+        tableContentWidth='1500px'
         data={rows}
         columns={[
           { colKey: 'business_day', title: t('营业日'), width: 110, fixed: 'left' },
@@ -68,6 +69,7 @@ export function DailyReportPage() {
       <Table
         rowKey='business_day'
         size='small'
+        tableContentWidth='1500px'
         data={rows}
         columns={[
           { colKey: 'business_day', title: t('营业日'), width: 110, fixed: 'left' },

@@ -84,7 +84,16 @@ async def create_deposit_order(
     assert amount_fen > 0
     order = await _create_order(
         session,
-        lines=[_Line(LINE_DEPOSIT, amount_fen, "预约押金", "RESERVATION", reservation_id)],
+        lines=[
+            _Line(
+                LINE_DEPOSIT,
+                amount_fen,
+                "预约押金",
+                "RESERVATION",
+                reservation_id,
+                desc_code="RESERVATION_DEPOSIT",
+            )
+        ],
         source_type=SRC_DEPOSIT,
         source_id=reservation_id,
         status=QUOTED,
@@ -107,7 +116,16 @@ async def create_rental_deposit_order(
     assert amount_fen > 0
     order = await _create_order(
         session,
-        lines=[_Line(LINE_DEPOSIT, amount_fen, "租借押金", "RENTAL", rental_id)],
+        lines=[
+            _Line(
+                LINE_DEPOSIT,
+                amount_fen,
+                "租借押金",
+                "RENTAL",
+                rental_id,
+                desc_code="RENTAL_DEPOSIT",
+            )
+        ],
         source_type=SRC_RENTAL_DEPOSIT,
         source_id=rental_id,
         status=QUOTED,
@@ -129,13 +147,18 @@ async def create_rental_fee_order(
     session: AsyncSession,
     *,
     rental_id: uuid.UUID,
-    items: list[tuple[str, int]],
+    items: list[tuple[str, int, str]],
     user_id: uuid.UUID,
     actor: Principal,
 ) -> FeeOrder:
     """租借费用订单（S12b spec §4.4）：租金、逾期费、赔偿各一行（算经营收入），
-    直接是待付欠款（OUTSTANDING），付清前顾客视为有欠款。items = [(名称, 分)]，只收 > 0 的。"""
-    lines = [_Line(LINE_RENTAL, fen, name, "RENTAL", rental_id) for name, fen in items if fen > 0]
+    直接是待付欠款（OUTSTANDING），付清前顾客视为有欠款。
+    items = [(名称, 分, 说明码)]，只收 > 0 的。"""
+    lines = [
+        _Line(LINE_RENTAL, fen, name, "RENTAL", rental_id, desc_code=code)
+        for name, fen, code in items
+        if fen > 0
+    ]
     assert lines
     order = await _create_order(
         session,

@@ -13,7 +13,7 @@ from app.ses import service as ses
 from app.ses.schemas import CheckoutIn
 from app.txn.models import Coupon
 from app.txn.schemas import CouponIssueIn, CouponTemplateIn, PromotionIn, PromotionUpdate
-from app.txn.service import pay, promotions
+from app.txn.service import orders, pay, promotions
 from tests.iam.helpers import make_staff
 from tests.plt.helpers import client
 from tests.ses.helpers import CLERK, advance, customer, error, identity_code, register
@@ -102,7 +102,22 @@ async def test_auto_select_change_release_and_use():
     view = await _apply(co.order, u, c_small.id)
     assert view.total_fen == 4500 and (await _coupon(c_hours.id)).status == "AVAILABLE"
     assert [x.amount_fen for x in view.lines if "优惠券" in x.description] == [-300]
+    async with UnitOfWork() as s:
+        cl = (await orders.get_order(s, co.order.id)).lines[-1]
+    assert (cl.description, cl.desc_code, cl.desc_params) == (
+        "优惠券（满20减3）",
+        "COUPON",
+        {"name": "满20减3"},
+    )
     view = await _apply(co.order, u, None)
+    async with UnitOfWork() as s:
+        rv = (await orders.get_order(s, co.order.id)).lines[-1]
+    assert rv.description == "取消优惠券（满20减3）" and rv.desc_code == "LINE_REVERSAL"
+    assert rv.desc_params == {
+        "inner_code": "COUPON",
+        "inner_params": {"name": "满20减3"},
+        "inner_description": "优惠券（满20减3）",
+    }
     assert view.total_fen == 4800 and (await _coupon(c_small.id)).status == "AVAILABLE"
     # 别人的券不能用
     async with UnitOfWork() as s:

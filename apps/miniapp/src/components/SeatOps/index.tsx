@@ -232,7 +232,10 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
           {TIMED.includes(op) && (
             <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
               <View className='field'>
-                {op === 'correct' ? t('新的开始时间') : t('实际离开时间')}：{time || (op === 'leave' ? t('请选择') : t('此刻（可选）'))}
+                {t('{{label}}：{{value}}', {
+                  label: op === 'correct' ? t('新的开始时间') : t('实际离开时间'),
+                  value: time || (op === 'leave' ? t('请选择') : t('此刻（可选）'))
+                })}
               </View>
             </Picker>
           )}

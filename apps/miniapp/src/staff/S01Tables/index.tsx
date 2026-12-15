@@ -398,7 +398,7 @@ export default function S01Tables() {
       )}
       {drag && (
         <View className='drag-ghost' style={{ left: `${drag.x}px`, top: `${drag.y}px` }}>
-          <Text>{drag.seats.map((s) => s.name).join('、')}</Text>
+          <Text>{drag.seats.map((s) => s.name).join(t('、'))}</Text>
         </View>
       )}
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Dialog, Input, Select, Space, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
-import { useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { useWrite } from '../common'
 import { CHANNEL } from './labels'
 
@@ -68,7 +68,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
           {opt && (
             <Typography.Text theme='secondary'>
               {t('参考金额 {{amount}}：', { amount: yuan(opt.suggested_fen) })}
-              {opt.note}
+              {tt(opt.note)}
             </Typography.Text>
           )}
           <Input suffix={t('元')} disabled={opt?.full_only} value={amount} onChange={(v) => setAmount(String(v))} />

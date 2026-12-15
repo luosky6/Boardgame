@@ -135,7 +135,7 @@ function QrLogin() {
           {error && <Alert theme='error' message={error} />}
           {MOCK_ENABLED && ticket && status !== 'REJECTED' && status !== 'EXPIRED' && (
             <Card bordered style={{ width: '100%' }} title={t('开发环境：模拟扫码')}>
-              <Space>
+              <Space breakLine>
                 <Select value={demo} options={DEMO.map((d) => ({ ...d, label: t(d.label) }))} onChange={(v) => setDemo(String(v))} style={{ width: 220 }} />
                 <Button loading={simulating} onClick={simulate}>
                   {t('模拟扫码并确认')}

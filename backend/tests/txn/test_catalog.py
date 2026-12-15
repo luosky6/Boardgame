@@ -152,6 +152,10 @@ async def test_member_product_discount_by_category():
     o = await quote(it)
     assert ("PRODUCT", 2000) in kinds(o) and ("PRODUCT", 1000) in kinds(o)
     assert ("MEMBER_DISCOUNT", -200) in kinds(o)
+    md = next(x for x in o.lines if x.kind == "MEMBER_DISCOUNT")
+    assert md.desc_code == "MEMBER_PRODUCT_DISCOUNT"
+    assert md.desc_params["plan"] == "卡D9" and md.desc_params["pct"] == 90
+    assert md.description == f"{md.desc_params['label']}会员商品折扣（卡D9 90%）"
     # 不在卡上：原价
     it2 = item(t.ids["T001"], 100)
     await order_for_seat(it2.seat_id, None, (cat["cola"], 1))

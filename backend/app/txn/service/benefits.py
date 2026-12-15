@@ -92,6 +92,8 @@ class Redemption:
     amount_fen: int
     description: str
     snapshot: dict[str, Any] = field(default_factory=dict)
+    desc_code: str = "MEMBER_PRICE"
+    desc_params: dict[str, Any] = field(default_factory=dict)
 
 
 def _evaluate(
@@ -150,6 +152,7 @@ async def apply_benefits(
                 seat_id=seat.seat_id,
                 amount_fen=amount,
                 description=f"{seat.label} 会员优惠（{card.product_name}）",
+                desc_params={"label": seat.label, "plan": card.product_name},
                 snapshot={
                     "membership_id": str(card.membership_id),
                     "benefit_version_id": str(card.benefit_version_id),

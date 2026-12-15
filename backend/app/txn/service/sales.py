@@ -76,6 +76,8 @@ async def create_membership_order(
                     "benefit_version_id": str(plan.benefit_version_id),
                     "name": plan.name,
                 },
+                desc_code="MEMBERSHIP_CARD",
+                desc_params={"plan": plan.name},
             )
         ],
         source_type=SRC_MEMBERSHIP,
@@ -106,6 +108,8 @@ async def create_topup_order(
                 plan.principal_fen,
                 desc,
                 snapshot={"principal_fen": plan.principal_fen, "bonus_fen": plan.bonus_fen},
+                desc_code="TOPUP",
+                desc_params={"principal_fen": plan.principal_fen, "bonus_fen": plan.bonus_fen},
             )
         ],
         source_type=SRC_TOPUP,
@@ -163,6 +167,8 @@ async def pay_with_wallet(
                 ref_type="PAYMENT",
                 ref_id=payment_id,
                 description=f"储值支付折扣（{pct}%）",
+                desc_code="WALLET_PAY_DISCOUNT",
+                desc_params={"pct": pct},
                 amount_fen=-plan.discount_fen,
                 snapshot={"pct": pct, "covered_fen": plan.covered_discountable_fen},
                 created_at=now,

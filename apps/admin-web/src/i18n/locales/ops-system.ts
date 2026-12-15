@@ -178,7 +178,7 @@ const dict: Dict = {
   '已恢复': ['Recovered', '復旧済み'],
   '玩家 …{{id}} 计时 {{hours}} 小时': ['Player …{{id}} timer {{hours}} h', 'プレイヤー …{{id}} 計時 {{hours}}時間'],
   '玩家 …{{id}} 到下一个营业日还没结账': ['Player …{{id}} not checked out by the next business day', 'プレイヤー …{{id}} は翌営業日まで未会計'],
-  '{{type}} 投递 {{n}} 次失败': ['{{type}} failed {{n}} deliveries', '{{type}} の配信が{{n}}回失敗'],
+  '{{type}} 投递 {{n}} 次失败': [{ one: '{{type}} failed {{n}} delivery', other: '{{type}} failed {{n}} deliveries' }, '{{type}} の配信が{{n}}回失敗'],
   '任务 {{id}} 最近一次执行报错（详情看服务器日志）': [
     'Job {{id}} failed on its last run (see server logs for details)',
     'ジョブ {{id}} の直近の実行でエラー（詳細はサーバーログを参照）'
@@ -241,7 +241,7 @@ const dict: Dict = {
   '文件': ['File', 'ファイル'],
   '大小': ['Size', 'サイズ'],
   '完整环境每天自动备份一次，保留最新 14 份（BACKUP_INTERVAL_HOURS、BACKUP_KEEP 可改）；超过 {{hours}} 小时没有新备份会在 M-11 数据质量里报警。恢复只能在服务器上做：恢复演练 make restore-drill（恢复到临时库并核验），覆盖正在用的库 scripts/restore.sh 备份文件 --into-live。备份含个人资料，不要拷贝到不受控的地方。': [
-    'The full environment backs up once a day and keeps the latest 14 (configurable via BACKUP_INTERVAL_HOURS and BACKUP_KEEP); if there is no new backup for over {{hours}} hours, M-11 Data quality raises an alert. Restoring can only be done on the server: run make restore-drill for a drill (restores to a temp database and verifies), or scripts/restore.sh <backup file> --into-live to overwrite the live database. Backups contain personal data; do not copy them to uncontrolled places.',
+    { by: 'hours', one: 'The full environment backs up once a day and keeps the latest 14 (configurable via BACKUP_INTERVAL_HOURS and BACKUP_KEEP); if there is no new backup for over {{hours}} hour, M-11 Data quality raises an alert. Restoring can only be done on the server: run make restore-drill for a drill (restores to a temp database and verifies), or scripts/restore.sh <backup file> --into-live to overwrite the live database. Backups contain personal data; do not copy them to uncontrolled places.', other: 'The full environment backs up once a day and keeps the latest 14 (configurable via BACKUP_INTERVAL_HOURS and BACKUP_KEEP); if there is no new backup for over {{hours}} hours, M-11 Data quality raises an alert. Restoring can only be done on the server: run make restore-drill for a drill (restores to a temp database and verifies), or scripts/restore.sh <backup file> --into-live to overwrite the live database. Backups contain personal data; do not copy them to uncontrolled places.' },
     '本番相当の環境では1日1回自動でバックアップし、最新14件を保持します（BACKUP_INTERVAL_HOURS、BACKUP_KEEP で変更可）。{{hours}}時間以上新しいバックアップがないと、M-11 データ品質で警告します。復元はサーバー上でのみ可能です。復元訓練は make restore-drill（一時DBに復元して検証）、稼働中のDBを上書きする場合は scripts/restore.sh バックアップファイル --into-live を使います。バックアップには個人情報が含まれるため、管理外の場所にコピーしないでください。'
   ],
   '系统状态': ['System status', 'システム状態'],
@@ -269,7 +269,7 @@ const dict: Dict = {
     'Subscribers that already succeeded will not run again. First make sure the cause of the failure has been fixed.',
     '成功済みの購読者は再実行されません。まず失敗の原因が解消されていることを確認してください。'
   ],
-  '已重新投递 {{n}} 条': ['Redelivered {{n}} events', '{{n}}件を再配信しました'],
+  '已重新投递 {{n}} 条': [{ one: 'Redelivered {{n}} event', other: 'Redelivered {{n}} events' }, '{{n}}件を再配信しました'],
   '设置入口': ['Settings shortcuts', '設定への入口'],
   '门店信息、营业时间、地图（M-04）': ['Store info, hours, map (M-04)', '店舗情報、営業時間、マップ（M-04）'],
   '价格、会员、活动与规则（M-06）': ['Pricing, members, events and rules (M-06)', '料金、会員、イベントとルール（M-06）'],

@@ -8,8 +8,9 @@ export const mockPay: PayAdapter = {
     const res = await Taro.showModal({
       title: t('模拟支付'),
       content: t('订单 {{id}}：选择支付结果', { id: params.orderId }),
-      confirmText: t('成功'),
-      cancelText: t('失败')
+      // H5 对话框按钮文字限 4 个汉字（英文 8 字符），所以用单独的短词条
+      confirmText: t('成功', { ctx: 'btn' }),
+      cancelText: t('失败', { ctx: 'btn' })
     })
     if (!res.confirm) return { status: 'failed', message: t('模拟失败') }
     // 开发环境：由后端构造签名回调走正式回调入口（S5a spec §4.4），生产环境没有这个接口

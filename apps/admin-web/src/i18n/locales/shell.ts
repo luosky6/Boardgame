@@ -40,7 +40,7 @@ const dict: Dict = {
   账号密码: ['Username & password', 'ID・パスワード'],
   刷新二维码: ['Refresh QR code', 'QRコードを更新'],
   '开发环境：模拟扫码': ['Dev environment: simulate scan', '開発環境：スキャンをシミュレート'],
-  模拟扫码并确认: ['Simulate scan and confirm', 'スキャンと確認をシミュレート']
+  模拟扫码并确认: ['Simulate scan and confirm', 'スキャン確認（模擬）']
 }
 
 export default dict

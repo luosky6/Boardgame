@@ -110,7 +110,7 @@ const dict: Dict = {
     'クラファン中・輸送中のタイトルは「すべてのゲーム」には表示されず、「入荷予定」にのみ表示されます。お客様は遊びたいリストに追加できます。'
   ],
   '到店日期在最近 {{days}} 天内的作品显示在“最新到店”（天数在 M-06 规则里可改）。': [
-    'Titles that arrived within the last {{days}} days appear in “New arrivals” (the number of days can be changed in the M-06 rules).',
+    { by: 'days', one: 'Titles that arrived within the last {{days}} day appear in “New arrivals” (the number of days can be changed in the M-06 rules).', other: 'Titles that arrived within the last {{days}} days appear in “New arrivals” (the number of days can be changed in the M-06 rules).' },
     '入荷日が直近{{days}}日以内のタイトルは「新入荷」に表示されます（日数は M-06 のルールで変更できます）。'
   ],
   '批量导入的旧库存不算新到，不填到店日期。': [
@@ -157,7 +157,7 @@ const dict: Dict = {
   入库: ['Add copies', '入庫'],
   库存详情: ['Copy details', '在庫詳細'],
   已入库: ['Copies added', '入庫しました'],
-  '已入库 {{n}} 盒：': ['{{n}} copies added:', '{{n}}箱を入庫しました：'],
+  '已入库 {{n}} 盒：': [{ one: '{{n}} copy added:', other: '{{n}} copies added:' }, '{{n}}箱を入庫しました：'],
   '可以在库存详情里为每盒发放标签。': ['You can issue tags for each copy in the copy details.', '在庫詳細で各箱にタグを発行できます。'],
   '盒数：': ['Number of copies:', '箱数：'],
   '这款作品还没有版本，请先在作品详情里新增': ['This title has no editions yet. Add one in the title details first.', 'このタイトルには版がありません。先にタイトル詳細で追加してください。'],
@@ -198,7 +198,7 @@ const dict: Dict = {
 
   // ---------- 配件清单与维修 ----------
   配件清单: ['Component list', 'コンポーネント一覧'],
-  '配件清单 · {{n}} 项': ['Component list · {{n}} items', 'コンポーネント一覧 · {{n}}件'],
+  '配件清单 · {{n}} 项': [{ one: 'Component list · {{n}} item', other: 'Component list · {{n}} items' }, 'コンポーネント一覧 · {{n}}件'],
   '＋ 录入': ['+ Add', '＋ 登録'],
   '还没有录入；录入后，归还时可以按清单清点配件': ['Nothing recorded yet. Once recorded, components can be counted against the list on return.', 'まだ登録されていません。登録すると返却時にリストでコンポーネントを確認できます。'],
   编辑配件清单: ['Edit component list', 'コンポーネント一覧を編集'],
@@ -223,7 +223,7 @@ const dict: Dict = {
   采购日期: ['Purchase date', '仕入日'],
   渠道: ['Channel', 'チャネル'],
   '还没有记录采购信息；记了采购价才能算回本': ['No purchase info recorded. Record the purchase price to calculate payback.', '仕入情報がまだありません。仕入価格を記録すると回収状況を計算できます。'],
-  '设置采购信息（{{n}} 盒）': ['Set purchase info ({{n}} copies)', '仕入情報を設定（{{n}}箱）'],
+  '设置采购信息（{{n}} 盒）': [{ one: 'Set purchase info ({{n}} copy)', other: 'Set purchase info ({{n}} copies)' }, '仕入情報を設定（{{n}}箱）'],
   采购信息: ['Purchase info', '仕入情報'],
   设置采购信息: ['Set purchase info', '仕入情報を設定'],
   '设置采购信息（{{n}}）': ['Set purchase info ({{n}})', '仕入情報を設定（{{n}}）'],
@@ -254,7 +254,7 @@ const dict: Dict = {
     'Import complete: {{titles}} new titles, {{editions}} new editions, {{copies}} new copies, {{matched}} already existing',
     'インポート完了：新規タイトル {{titles}}、新規の版 {{editions}}、新規在庫 {{copies}}、既存 {{matched}}'
   ],
-  '有 {{n}} 处错误，整批不会导入。修改文件后重新选择并预览。': ['{{n}} errors found; nothing will be imported. Fix the file, then choose it again and preview.', '{{n}}件のエラーがあるため、一括インポートされません。ファイルを修正し、再度選択してプレビューしてください。'],
+  '有 {{n}} 处错误，整批不会导入。修改文件后重新选择并预览。': [{ one: '{{n}} error found; nothing will be imported. Fix the file, then choose it again and preview.', other: '{{n}} errors found; nothing will be imported. Fix the file, then choose it again and preview.' }, '{{n}}件のエラーがあるため、一括インポートされません。ファイルを修正し、再度選択してプレビューしてください。'],
   '提醒（不影响导入）': ['Warnings (do not block import)', '注意（インポートには影響しません）'],
   行号: ['Line', '行番号'],
   问题: ['Issue', '問題'],

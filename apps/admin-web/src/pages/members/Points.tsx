@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
-import { N_, useT } from '../../i18n'
+import { N_, tt, useT } from '../../i18n'
 import { TIER_NAMES } from '@boardgame/badge-art'
 import { fmtTime, useWrite } from '../common'
 import { TierMedal } from '../rules/Points'
@@ -82,7 +82,7 @@ export function UserPoints({ uid }: { uid: string }) {
           { colKey: 'kind', title: t('类型'), width: 90, cell: ({ row }) => t(POINTS_KIND[row.kind] ?? row.kind) },
           { colKey: 'delta', title: t('积分'), width: 90, cell: ({ row }) => (row.delta > 0 ? `+${row.delta}` : row.delta) },
           { colKey: 'balance_after', title: t('余额'), width: 90 },
-          { colKey: 'note', title: t('说明'), ellipsis: true }
+          { colKey: 'note', title: t('说明'), ellipsis: true, cell: ({ row }) => (/^\d{4}-\d{2}-\d{2} 到店$/.test(row.note ?? '') ? t('{{date}} 到店', { date: (row.note ?? '').slice(0, 10), ctx: 'points' }) : tt(row.note)) } // i18n-exempt 后端积分流水说明「日期 到店」，按中文原句识别
         ]}
       />
       <Dialog

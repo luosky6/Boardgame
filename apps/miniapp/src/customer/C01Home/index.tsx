@@ -9,7 +9,7 @@ import StoreMap3D, { StoreMapLegend } from '@/components/StoreMap3D'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
-import { N_, useT } from '@/i18n'
+import { N_, tt, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
@@ -87,7 +87,7 @@ export default function C01Home() {
   const free = floor ? freeByFloor(elements, floor.tables) : {}
   const held = floor?.tables.filter((x) => x.status === 'HELD').length ?? 0
   const where = picked && floor ? roomOf(elements, picked.id) : undefined
-  const whereName = where && floors.find((f) => f.code === where.floor)?.name
+  const whereName = where && tt(floors.find((f) => f.code === where.floor)?.name)
 
   return (
     <View className='page home'>
@@ -158,7 +158,7 @@ export default function C01Home() {
               {floors.map((f) => (
                 <Text key={f.code} className={`home__floor ${shownLevel === f.code ? 'home__floor--on' : ''}`} onClick={() => setLevel(f.code)}>
                   <Text className='home__fcode'>{f.code}</Text>
-                  {f.name ? <Text className='home__fname'> {f.name} </Text> : ' '}
+                  {f.name && tt(f.name) !== f.code ? <Text className='home__fname'> {tt(f.name)} </Text> : ' '}
                   <Text className='home__free'> {t('空 {{n}}', { n: free[f.code] ?? 0 })}</Text>
                 </Text>
               ))}

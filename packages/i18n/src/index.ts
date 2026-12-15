@@ -15,6 +15,8 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = { zh: '简体中文', 
 export interface Plural {
   one: string
   other: string
+  /** 按哪个参数选单复数；默认先看 count，再看 n */
+  by?: string
 }
 export type Entry = readonly [en: string | Plural, ja: string]
 export type Dict = Readonly<Record<string, Entry>>
@@ -70,7 +72,8 @@ export function interpolate(s: string, params?: Params): string {
 
 function pick(v: string | Plural, lang: Lang, params?: Params): string {
   if (typeof v === 'string') return v
-  const n = typeof params?.count === 'number' ? params.count : 2
+  const pick1 = (k: string) => (typeof params?.[k] === 'number' ? (params[k] as number) : undefined)
+  const n = (v.by ? pick1(v.by) : (pick1('count') ?? pick1('n'))) ?? 2
   return new Intl.PluralRules(lang).select(n) === 'one' ? v.one : v.other
 }
 
@@ -87,6 +90,58 @@ export function tl(lang: Lang, key: string, params?: Params): string {
 
 /** 按当前语言翻译 */
 export const t = (key: string, params?: Params): string => tl(current, key, params)
+
+// ---------- 后端系统生成的中文文字 ----------
+
+let patternCache: { lang: Lang; size: number; list: { re: RegExp; names: string[]; key: string }[] } | undefined
+
+function patterns(lang: 'en' | 'ja') {
+  const table = tables[lang]
+  if (patternCache && patternCache.lang === lang && patternCache.size === table.size) return patternCache.list
+  const list: { re: RegExp; names: string[]; key: string }[] = []
+  for (const key of table.keys()) {
+    if (!key.includes('{{') || key.includes('|')) continue
+    if (/\}\}\s*\{\{/.test(key)) continue // 两个占位符紧挨着（如 '{{day}}{{rule}}'）会匹配任何文字，不作为后端模板句
+    const names: string[] = []
+    const src = key
+      .split(/(\{\{\s*\w+\s*\}\})/)
+      .map((part) => {
+        const m = /^\{\{\s*(\w+)\s*\}\}$/.exec(part)
+        if (m) {
+          names.push(m[1])
+          return '(.+?)'
+        }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      })
+      .join('')
+    list.push({ re: new RegExp(`^${src}$`, 's'), names, key })
+  }
+  // 固定字越多越优先
+  list.sort((a, b) => b.key.replace(/\{\{\w+\}\}/g, '').length - a.key.replace(/\{\{\w+\}\}/g, '').length)
+  patternCache = { lang, size: table.size, list }
+  return list
+}
+
+/**
+ * 翻译后端按模板生成的中文文字（订单行、取消原因、流水说明等，S22）：
+ * 先按整句查；再按带 {{占位}} 的模板句匹配（占位取中文原文里的值，值本身是词条时一并翻译）；都没有显示原文。
+ * 新的后端文字优先返回「模板码 + 参数」由前端按码翻译，这里是旧数据和固定句的兜底。
+ */
+export function tt(text: string | null | undefined, lang: Lang = current): string {
+  if (text === null || text === undefined || text === '' || lang === 'zh') return text ?? ''
+  if (tables[lang].has(text)) return tl(lang, text)
+  for (const p of patterns(lang)) {
+    const m = p.re.exec(text)
+    if (!m) continue
+    const params: Params = {}
+    p.names.forEach((name, i) => {
+      const v = m[i + 1]
+      params[name] = /^-?\d+$/.test(v) ? Number(v) : tables[lang].has(v) ? tl(lang, v) : v
+    })
+    return tl(lang, p.key, params)
+  }
+  return text
+}
 
 /** 当前语言下是否有这条译文（中文总是有） */
 export function has(key: string, lang: Lang = current): boolean {

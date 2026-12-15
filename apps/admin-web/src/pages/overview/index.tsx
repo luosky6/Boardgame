@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, Card, DateRangePicker, Select, Space, Table, Tooltip, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { fmtMonthDay, fmtTime, N_, t, useT } from '../../i18n'
+import { fmtMonthDay, fmtTime, N_, t, tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { shift, today } from '../ops/dates'
 import { StoreMap3D } from '../../components/StoreMap3D'
@@ -33,9 +33,9 @@ function Tile({ code, defs, value, cur, prev, note }: { code: string; defs: Map<
   const def = defs.get(code)
   return (
     <div style={{ minWidth: 132, padding: '8px 12px', border: '1px solid var(--td-component-stroke)', borderRadius: 6 }}>
-      <Tooltip content={def ? `${def.definition}（v${def.version}）` : code}>
+      <Tooltip content={def ? `${tt(def.definition)}（v${def.version}）` : code}>
         <Typography.Text theme='secondary' style={{ cursor: 'help', borderBottom: '1px dashed var(--td-component-stroke)' }}>
-          {def?.name ?? code}
+          {def ? tt(def.name) : code}
         </Typography.Text>
       </Tooltip>
       <div style={{ fontSize: 20, fontWeight: 600, margin: '4px 0' }}>{value}</div>
@@ -342,7 +342,7 @@ function Periods({ cur, prev, defs }: { cur: Period; prev: Period; defs: Map<str
             size='small'
             data={g.top_titles}
             columns={[
-              { colKey: 'name', title: t('作品') },
+              { colKey: 'name', title: t('作品'), cell: ({ row }) => tt(row.name) },
               { colKey: 'placements', title: t('在桌次数'), width: 90 },
               { colKey: 'hours', title: t('在桌小时'), width: 90 }
             ]}
@@ -369,11 +369,11 @@ function Periods({ cur, prev, defs }: { cur: Period; prev: Period; defs: Map<str
       </Space>
       <Typography.Text theme='secondary'>
         {t('数据质量：{{a}} {{av}} · {{b}} {{bv}} 人（时长按现在计，数字会变） · {{c}} {{cv}}（{{sessions}} 个桌位会话） · 对比上期 {{from}} ~ {{to}}', {
-          a: defs.get('correction_rate')?.name ?? t('修正率'),
+          a: tt(defs.get('correction_rate')?.name) || t('修正率'),
           av: pct(q.correction_rate),
-          b: defs.get('provisional_seats')?.name ?? t('计时未结束'),
+          b: tt(defs.get('provisional_seats')?.name) || t('计时未结束'),
           bv: q.provisional_seats,
-          c: defs.get('placement_coverage')?.name ?? t('在桌记录覆盖率'),
+          c: tt(defs.get('placement_coverage')?.name) || t('在桌记录覆盖率'),
           cv: pct(q.placement_coverage),
           sessions: q.table_sessions,
           from: prev.start,

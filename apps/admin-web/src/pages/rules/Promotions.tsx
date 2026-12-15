@@ -150,7 +150,7 @@ export function Promotions() {
           },
           { colKey: 'stackable', title: t('叠加'), width: 70, cell: ({ row }) => (row.stackable ? t('可叠加') : t('互斥')) },
           { colKey: 'version', title: t('版本'), width: 60 },
-          { colKey: 'active', title: t('状态'), width: 70, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
+          { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',

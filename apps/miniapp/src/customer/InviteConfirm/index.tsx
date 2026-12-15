@@ -2,7 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { setMode } from '@/services/mode'
@@ -54,7 +54,7 @@ export default function InviteConfirm() {
     return (
       <View className='page'>
         <View className='card'>
-          <Text>{t('你已经是本店员工（{{role}}），不需要再绑定。', { role: session.staff.role_name })}</Text>
+          <Text>{t('你已经是本店员工（{{role}}），不需要再绑定。', { role: tt(session.staff.role_name) })}</Text>
         </View>
         <Button onClick={() => nav.reLaunch(ROUTES.entry)}>{t('返回')}</Button>
       </View>

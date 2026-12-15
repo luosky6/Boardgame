@@ -74,6 +74,11 @@ async def test_purchase_activates_once_and_renews():
         alice.user_id,
         "MEMBERSHIP",
     )
+    assert order.lines[0].description == "会员卡：卡M1"
+    assert (order.lines[0].desc_code, order.lines[0].desc_params) == (
+        "MEMBERSHIP_CARD",
+        {"plan": "卡M1"},
+    )
     async with UnitOfWork() as s:
         init = await pay.initiate(s, order.pay_code, user=alice)
     for _ in range(3):
@@ -138,6 +143,9 @@ async def test_best_card_wins():
     await buy(alice, (await make_product("F", cfg(holiday="FREE"))).id)
     out = await quote(item(t.ids["T001"], 100, alice.user_id))
     assert reds(out) == [2000] and "卡F" in out.lines[1].description
+    red = out.lines[1]
+    assert (red.desc_code, red.desc_params["plan"]) == ("MEMBER_PRICE", "卡F")
+    assert red.description == f"{red.desc_params['label']} 会员优惠（卡F）"
 
 
 async def test_daily_limit_counts_paid_only():

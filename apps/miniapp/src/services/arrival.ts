@@ -3,7 +3,7 @@
  * 类型写成结构类型，不引用接口生成的类型（node --test 直接跑这个文件）。
  */
 
-import { t } from '@boardgame/i18n'
+import { getLang, t } from '@boardgame/i18n'
 
 export type Arrival = 'ARRIVED' | 'CROWDFUNDING' | 'IN_TRANSIT'
 export type Strategy = 'PLAYS' | 'POPULAR' | 'RATING' | 'MANUAL'
@@ -24,9 +24,13 @@ export function shipText(info: ArrivalInfo, narrow = false): string {
   if (info.arrival_status !== 'CROWDFUNDING') return ''
   if (!info.ship_on || !info.ship_precision) return narrow ? t('发货时间待定') : t('众筹中，发货时间待定')
   const [y, m, d] = ymd(info.ship_on)
+  // 中文月日不补零；其它语言按 ISO 样式补零，保证 2027/03/15 这类格式统一
+  const pad = (n: number): number | string => (getLang() === 'zh' ? n : String(n).padStart(2, '0'))
   if (info.ship_precision === 'MONTH')
-    return narrow ? t('预计 {{y}}/{{m}} 发货', { y, m }) : t('预计 {{y}} 年 {{m}} 月发货', { y, m })
-  return narrow ? t('预计 {{y}}/{{m}}/{{d}} 发货', { y, m, d }) : t('预计 {{y}} 年 {{m}} 月 {{d}} 日发货', { y, m, d })
+    return narrow ? t('预计 {{y}}/{{m}} 发货', { y, m: pad(m) }) : t('预计 {{y}} 年 {{m}} 月发货', { y, m: pad(m) })
+  return narrow
+    ? t('预计 {{y}}/{{m}}/{{d}} 发货', { y, m: pad(m), d: pad(d) })
+    : t('预计 {{y}} 年 {{m}} 月 {{d}} 日发货', { y, m: pad(m), d: pad(d) })
 }
 
 /** 最新到店卡片：「12/05 到店 · 2 盒可用」 */
@@ -63,7 +67,7 @@ export function metricText(
   if (item.pinned || strategy === 'MANUAL') return t('店长推荐')
   if (strategy === 'RATING') return item.title.rating_avg != null ? t('评分 {{score}}', { score: item.title.rating_avg.toFixed(1) }) : ''
   if (strategy === 'POPULAR' && item.wishers) return t('{{n}} 人想玩', { n: item.wishers })
-  return t('近 {{days}} 天玩了 {{n}} 次', { days: windowDays, n: item.plays ?? 0 })
+  return t('近 {{d}}玩了 {{n}} 次', { d: t('{{days}} 天', { days: windowDays }), n: item.plays ?? 0 })
 }
 
 /** 评分人数不足 3 人时不显示平均分 */

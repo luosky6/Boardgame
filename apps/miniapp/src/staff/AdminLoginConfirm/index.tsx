@@ -2,7 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import Icon from '@/components/Icon'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -71,7 +71,7 @@ export default function AdminLoginConfirm() {
             <Text className='al-hero__title'>{t('在电脑上登录店长后台？')}</Text>
             <Text className='muted'>
               {who[0]}
-              <Text className='al-hero__who'>{session?.staff?.role_name} · {session?.staff?.display_name}</Text>
+              <Text className='al-hero__who'>{tt(session?.staff?.role_name)} · {tt(session?.staff?.display_name)}</Text>
               {who[1]}
             </Text>
           </>

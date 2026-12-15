@@ -70,6 +70,8 @@ class OrderLineOut(_Out):
     ref_type: str | None
     ref_id: uuid.UUID | None
     description: str
+    desc_code: str | None
+    desc_params: dict[str, Any]
     minutes: int | None
     amount_fen: int
     snapshot: dict[str, Any]
@@ -154,6 +156,8 @@ class AdjustIn(BaseModel):
 
 class PayLineOut(BaseModel):
     description: str
+    desc_code: str | None
+    desc_params: dict[str, Any]
     minutes: int | None
     amount_fen: int
 

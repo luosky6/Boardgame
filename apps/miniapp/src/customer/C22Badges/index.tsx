@@ -2,18 +2,18 @@ import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { TIER_NAMES } from '@boardgame/badge-art'
-import { N_, t } from '@boardgame/i18n'
+import { N_, getLang, t } from '@boardgame/i18n'
 import BadgeMedal from '@/components/BadgeMedal'
 import Sheet from '@/components/Sheet'
 import { errorText } from '@/services/api'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { mbr, type Badge } from '@/services/mbr'
 import { dayText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 const UNIT: Record<string, string> = { TITLES_PLAYED: N_('款'), VISITS: N_('天'), MECHANIC: N_('款'), RATINGS: N_('次') }
-const unitText = (kind: string) => (UNIT[kind] ? t(UNIT[kind], { ctx: 'unit' }) : '')
+const unitText = (kind: string, count: number) => (UNIT[kind] ? t(UNIT[kind], { ctx: 'unit', count }) : '')
 
 /** 达成条件，由类型、门槛、机制生成（店长写的说明另外显示）；不传门槛时用下一级门槛 */
 export function badgeCondition(b: Pick<Badge, 'kind' | 'threshold' | 'mechanic'>, n = b.threshold): string {
@@ -22,6 +22,9 @@ export function badgeCondition(b: Pick<Badge, 'kind' | 'threshold' | 'mechanic'>
   if (b.kind === 'MECHANIC') return t('玩过 {{n}} 款「{{mechanic}}」桌游', { n, mechanic: b.mechanic ?? t('指定机制') })
   return t('给 {{n}} 款桌游打分', { n })
 }
+
+/** 徽章名加引号：中日文用「」，英文用 “” */
+const quoted = (name: string) => (getLang() === 'en' ? `“${name}”` : `「${name}」`)
 
 const levels = (b: Badge) => b.thresholds.length
 const maxed = (b: Badge) => b.tier >= levels(b)
@@ -36,7 +39,7 @@ function Bar({ b }: { b: Badge }) {
         <View className='c22__bar-fill' style={{ width: `${Math.round(ratio(b) * 100)}%` }} />
       </View>
       <Text className='muted c22__num'>
-        {b.progress} / {b.threshold} {unitText(b.kind)}
+        {b.progress} / {b.threshold} {unitText(b.kind, b.threshold)}
       </Text>
     </>
   )
@@ -69,9 +72,9 @@ export default function C22Badges() {
   const next = [...todo, ...got.filter((b) => !maxed(b))].sort((a, b) => ratio(b) - ratio(a))[0]
   const nextText = next
     ? t('离{{target}}还差 {{n}} {{unit}}', {
-        target: next.tier > 0 ? `「${next.name}」${tierName(next, next.tier + 1)}` : `「${next.name}」`,
+        target: next.tier > 0 ? `${quoted(tt(next.name))}${getLang() === 'en' ? ' ' : ''}${tierName(next, next.tier + 1)}` : quoted(tt(next.name)),
         n: next.threshold - next.progress,
-        unit: unitText(next.kind)
+        unit: unitText(next.kind, next.threshold - next.progress)
       })
     : t('全部集齐了')
 
@@ -102,7 +105,7 @@ export default function C22Badges() {
             {got.map((b) => (
               <View key={b.code} className='card c22__badge' onClick={() => setOpen(b)}>
                 {medal(b)}
-                <Text className='c22__name'>{b.name}</Text>
+                <Text className='c22__name'>{tt(b.name)}</Text>
                 <Text className='tag tag--success'>
                   {tierName(b) ? `${tierName(b)} · ` : ''}
                   {b.tier_awarded_at ? t('{{day}} 获得', { day: dayText(b.tier_awarded_at) }) : t('已获得')}
@@ -131,7 +134,7 @@ export default function C22Badges() {
             {todo.map((b) => (
               <View key={b.code} className='card c22__badge' onClick={() => setOpen(b)}>
                 {medal(b)}
-                <Text className='c22__name'>{b.name}</Text>
+                <Text className='c22__name'>{tt(b.name)}</Text>
                 <Text className='c22__cond'>{badgeCondition(b)}</Text>
                 <Bar b={b} />
               </View>
@@ -145,8 +148,8 @@ export default function C22Badges() {
         {open && (
           <View className='c22__detail'>
             {medal(open, 280, true)}
-            <Text className='c22__detail-name'>{open.name}</Text>
-            {open.description && <Text className='muted'>{open.description}</Text>}
+            <Text className='c22__detail-name'>{tt(open.name)}</Text>
+            {open.description && <Text className='muted'>{tt(open.description)}</Text>}
             {open.tier > 0 && (
               <Text className='tag tag--success'>
                 {tierName(open) ? `${tierName(open)} · ` : ''}

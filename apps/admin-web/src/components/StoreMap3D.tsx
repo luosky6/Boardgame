@@ -129,7 +129,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
         {LEGEND.map((l) => (
           <span key={l.status} className='m3-legend__item'>
             <span className='m3-legend__ring' style={{ borderColor: l.ring, borderStyle: l.dashed ? 'dashed' : 'solid' }} />
-            {l.text}
+            {t(l.text)}
           </span>
         ))}
       </div>

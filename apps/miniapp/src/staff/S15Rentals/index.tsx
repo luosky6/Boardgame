@@ -2,7 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { confirm, nav, scan, toast } from '@/adapters'
-import { fmtDateTime, useT } from '@/i18n'
+import { fmtDateTime, tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
@@ -218,7 +218,7 @@ export default function S15Rentals() {
         <View className='card'>
           <View className='row'>
             <Text className='list__title'>
-              {cur.title_name}（{cur.copy_code}）· {t(RENTAL_STATUS[cur.status])}
+              {t('{{title}}（{{n}}）', { title: cur.title_name, n: cur.copy_code })} · {t(RENTAL_STATUS[cur.status])}
             </Text>
             {overdue(cur) && <Text className='tag tag--danger'>{t('逾期')}</Text>}
           </View>
@@ -257,7 +257,7 @@ export default function S15Rentals() {
               </View>
             </View>
           )}
-          {cur.cancel_reason && <Text className='muted'>{t('取消原因：{{text}}', { text: cur.cancel_reason })}</Text>}
+          {cur.cancel_reason && <Text className='muted'>{t('取消原因：{{text}}', { text: tt(cur.cancel_reason) })}</Text>}
 
           <View className='row row--end'>
             {cur.status === 'PENDING' && cur.deposit_order_id && (
@@ -311,7 +311,7 @@ export default function S15Rentals() {
               </View>
               {quote && (
                 <Text className='muted'>
-                  {t('租 {{days}} 天，租金 {{rent}}；逾期 {{overdue}} 天，逾期费 {{fee}}', { days: quote.rented_days, rent: yuan(quote.rent_fen), overdue: quote.overdue_days, fee: yuan(quote.overdue_fen) })}
+                  {t('租 {{days}}，租金 {{rent}}；逾期 {{overdue}}，逾期费 {{fee}}', { days: t('{{days}} 天', { days: quote.rented_days }), rent: yuan(quote.rent_fen), overdue: t('{{days}} 天', { days: quote.overdue_days }), fee: yuan(quote.overdue_fen) })}
                 </Text>
               )}
               <Input className='field' placeholder={cond === 'OK' ? t('说明（选填）') : t('缺了什么 / 哪里损坏（必填）')} maxlength={200} value={text} onInput={(e) => setText(e.detail.value)} />

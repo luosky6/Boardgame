@@ -1,6 +1,6 @@
 import { Text, View } from '@tarojs/components'
 import type { ReactNode } from 'react'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { minutesText, slotText } from '@/services/reserveTime'
 import { EXPERIENCE, PARTY_STATUS, partySize, type Party } from '@/services/rsv'
 import './index.scss'
@@ -30,13 +30,13 @@ export default function PartyCard({ party: p, onClick, children, active }: Props
               {active ? '✓ ' : ''}
               {p.title?.name ?? t('开放局')}
             </Text>
-            <Text className={`tag ${STATUS_TONE[p.status] ?? ''}`}>{PARTY_STATUS[p.status]}</Text>
+            <Text className={`tag ${STATUS_TONE[p.status] ?? ''}`}>{t(PARTY_STATUS[p.status])}</Text>
           </View>
           <Text className='party-card__time'>
             {slotText(p.start_at, p.end_at)} · {minutesText(p.minutes)}
           </Text>
           <View className='party-card__tags'>
-            <Text className='tag'>{EXPERIENCE[p.experience]}</Text>
+            <Text className='tag'>{t(EXPERIENCE[p.experience])}</Text>
             {p.beginner_friendly && <Text className='tag tag--success'>{t('新手友好')}</Text>}
           </View>
         </View>
@@ -55,7 +55,7 @@ export default function PartyCard({ party: p, onClick, children, active }: Props
         {t('发起人：')}{p.organizer_nickname}
         {p.organizer ? t('（我）') : p.joined ? ` · ${t('我已加入')}` : ''}
       </View>
-      {p.cancel_reason && p.status === 'CANCELLED' && <View className='muted'>{t('取消原因：')}{p.cancel_reason}</View>}
+      {p.cancel_reason && p.status === 'CANCELLED' && <View className='muted'>{t('取消原因：')}{tt(p.cancel_reason)}</View>}
       {children}
     </View>
   )

@@ -43,7 +43,9 @@ export const toast = (title: string) => Taro.showToast({ title, icon: 'none' })
 
 /** 确认框：用户点确认返回 true */
 export async function confirm(title: string, content: string): Promise<boolean> {
-  const res = await Taro.showModal({ title, content })
+  // H5 的对话框按钮默认是中文「取消 / 确定」，要按界面语言传；微信小程序的按钮文字限 4 字，且由系统按手机语言显示，不传
+  const buttons = process.env.TARO_ENV === 'h5' ? { cancelText: t('取消', { ctx: 'btn' }), confirmText: t('确定', { ctx: 'btn' }) } : {}
+  const res = await Taro.showModal({ title, content, ...buttons })
   return res.confirm
 }
 

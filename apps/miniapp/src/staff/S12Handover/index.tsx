@@ -3,7 +3,7 @@ import { useDidShow } from "@tarojs/taro";
 import { useCallback, useState } from "react";
 import { confirm, toast, track } from "@/adapters";
 import "@/components/GameBlocks/index.scss";
-import { useT } from "@/i18n";
+import { tt, useT } from "@/i18n";
 import { useSession } from "@/hooks/useSession";
 import { errorText } from "@/services/api";
 import { yuan } from "@/services/money";
@@ -138,7 +138,7 @@ export default function S12Handover() {
           <View className='card card--bar-warn'>
             <View className='row'>
               <Text className='list__title'>
-                {t('{{name}} 交班，等待接班', { name: pending.from_name })}
+                {t('{{name}} 交班，等待接班', { name: tt(pending.from_name) })}
               </Text>
               <Text className='muted'>{clockText(pending.created_at)}</Text>
             </View>
@@ -165,7 +165,7 @@ export default function S12Handover() {
                     if (
                       await confirm(
                         t('确认接班'),
-                        t('接班后 {{name}} 手上处理中的工单会转给你。', { name: pending.from_name }),
+                        t('接班后 {{name}} 手上处理中的工单会转给你。', { name: tt(pending.from_name) }),
                       )
                     )
                       run(() => ops.acknowledge(pending.id), t('已接班'));
@@ -221,8 +221,8 @@ export default function S12Handover() {
           <View key={h.id} className='list__row' onClick={() => setOpenId(openId === h.id ? undefined : h.id)}>
             <View className='list__main'>
               <Text className='list__title'>
-                {dayText(h.created_at).replace("-", "/")} {clockText(h.created_at)} {h.from_name}{" "}
-                → {h.status === "ACKNOWLEDGED" ? h.to_name : t('（已撤回）')}
+                {dayText(h.created_at).replace("-", "/")} {clockText(h.created_at)} {tt(h.from_name)}{" "}
+                → {h.status === "ACKNOWLEDGED" ? tt(h.to_name) : t('（已撤回）')}
               </Text>
               <Text className='muted'>
                 {h.status === "ACKNOWLEDGED" ? t('已接班') : t('已撤回')} · {t('转交工单 {{count}} 个', { count: h.summary.tickets.length })}

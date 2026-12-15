@@ -2,7 +2,7 @@ import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useRef, useState } from 'react'
 import { nav } from '@/adapters'
-import { useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import TabBar from '@/components/TabBar'
 import { usePageView } from '@/hooks/usePageView'
 import { useSession } from '@/hooks/useSession'
@@ -59,7 +59,7 @@ export default function M01Overview() {
   return (
     <View className='page page--with-bar m01'>
       <View className='m01__head'>
-        <Text className='m01__store'>{t('{{name}} · 店长模式', { name: session?.staff?.display_name ?? t('店长') })}</Text>
+        <Text className='m01__store'>{t('{{name}} · 店长模式', { name: session?.staff?.display_name ? tt(session.staff.display_name) : t('店长') })}</Text>
         <Text className='page__title'>{t('今日总览')}</Text>
       </View>
       {error && <View className='card error'>{error}</View>}

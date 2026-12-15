@@ -49,7 +49,7 @@ export function Orders() {
             {
               colKey: 'status',
               title: t('状态'),
-              width: 100,
+              width: 110,
               cell: ({ row }) => (
                 <Tag theme={row.status === 'PAID' ? 'success' : row.status === 'OUTSTANDING' ? 'warning' : 'default'}>
                   {t(STATUS[row.status] ?? row.status)}

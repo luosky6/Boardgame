@@ -2,7 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
-import { fmtMonthDay, fmtTime, fmtYmd, fmtYmdHm, N_, useT } from '@/i18n'
+import { fmtMonthDay, fmtTime, fmtYmd, fmtYmdHm, N_, tt, useT } from '@/i18n'
 import Cover from '@/components/Cover'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -180,7 +180,7 @@ export default function S06Copy() {
                 {copy.title_name}
               </Text>
               <Text className='muted'>
-                {copy.code} · {copy.edition_name}（{copy.language}）
+                {copy.code} · {t('{{title}}（{{n}}）', { title: copy.edition_name, n: copy.language })}
               </Text>
               <View>
                 <Text className={`tag ${copy.status === 'ON_SHELF' ? 'tag--success' : copy.status === 'MAINTENANCE' ? 'tag--danger' : 'tag--brand'}`}>
@@ -199,8 +199,8 @@ export default function S06Copy() {
             <View className='kv'>
               <Text className='kv__k'>{t('标签')}</Text>
               <Text className='kv__v'>
-                NFC {tagOk('NFC')}　{t('二维码')} {tagOk('QR')}
-                {copy.tags.some((tk) => tk.kind === 'UHF') ? `　UHF ${tagOk('UHF')}` : ''}
+                NFC {tagOk('NFC')}{'\u00a0\u00a0'}{t('二维码')} {tagOk('QR')}
+                {copy.tags.some((tk) => tk.kind === 'UHF') ? `\u00a0\u00a0UHF ${tagOk('UHF')}` : ''}
               </Text>
             </View>
             <View className='kv'>
@@ -330,7 +330,7 @@ export default function S06Copy() {
                 <View key={m.id} className='list__row'>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {t(MAINT_KIND[m.kind])} · {m.description}
+                      {t(MAINT_KIND[m.kind])} · {tt(m.description)}
                     </Text>
                     <Text className='muted'>
                       {fmt(m.opened_at)} {m.closed_at ? t('至 {{time}}', { time: fmt(m.closed_at) }) : t('（进行中）')}

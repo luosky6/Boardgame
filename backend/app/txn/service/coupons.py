@@ -147,6 +147,8 @@ def _add_line(
     coupon_id: uuid.UUID | None,
     snapshot: dict[str, Any],
     actor: Principal,
+    desc_code: str,
+    desc_params: dict[str, Any],
 ) -> OrderLine:
     line = OrderLine(
         id=new_id(),
@@ -156,6 +158,8 @@ def _add_line(
         ref_type="COUPON",
         ref_id=coupon_id,
         description=description,
+        desc_code=desc_code,
+        desc_params=desc_params,
         minutes=None,
         amount_fen=amount,
         snapshot=snapshot,
@@ -197,6 +201,8 @@ async def attach(
             "seat_cuts": cuts,
         },
         actor,
+        "COUPON",
+        {"name": coupon.name},
     )
     coupon.status, coupon.order_id = COUPON_LOCKED, order.id
     coupon.version += 1
@@ -229,6 +235,12 @@ async def detach(
                 "seat_cuts": {k: -int(v) for k, v in dict(x.snapshot["seat_cuts"]).items()},
             },
             actor,
+            "LINE_REVERSAL",
+            {
+                "inner_code": x.desc_code,
+                "inner_params": x.desc_params,
+                "inner_description": x.description,
+            },
         )
     if coupon is not None:
         coupon.status, coupon.order_id = COUPON_AVAILABLE, None

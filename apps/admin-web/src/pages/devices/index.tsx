@@ -22,7 +22,7 @@ import {
 import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
-import { fmtYmdHm, N_, t, useT } from '../../i18n'
+import { fmtYmdHm, N_, t, tt, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
 
 type Device = Schemas['DeviceOut']
@@ -112,7 +112,7 @@ function Devices({ manage }: { manage: boolean }) {
           {
             colKey: 'online',
             title: t('状态'),
-            width: 90,
+            width: 110,
             cell: ({ row }) =>
               !row.active ? <Tag>{t('已停用')}</Tag> : row.online ? <Tag theme='success'>{t('在线')}</Tag> : <Tag theme='danger'>{row.last_seen_at ? t('离线') : t('未连接')}</Tag>
           },
@@ -123,7 +123,7 @@ function Devices({ manage }: { manage: boolean }) {
                 {
                   colKey: 'op',
                   title: t('操作'),
-                  width: 220,
+                  width: 270,
                   cell: ({ row }: { row: Device }) => (
                     <Space size={4}>
                       <Button variant='text' theme='primary' onClick={() => setForm({ ...row })}>
@@ -352,7 +352,7 @@ function Suggestions() {
                   </Space>
                 )
               }
-            : { colKey: 'close_reason', title: t('结果'), width: 220, cell: ({ row }) => `${row.close_reason ?? ''}${row.misread ? t('（误读）') : ''}` }
+            : { colKey: 'close_reason', title: t('结果'), width: 220, cell: ({ row }) => `${tt(row.close_reason)}${row.misread ? t('（误读）') : ''}` }
         ]}
       />
       <Dialog

@@ -24,7 +24,7 @@ import en_US from 'tdesign-react/es/locale/en_US'
 import ja_JP from 'tdesign-react/es/locale/ja_JP'
 import zh_CN from 'tdesign-react/es/locale/zh_CN'
 
-export { N_, t, fmtDateTime, fmtDateWeek, fmtFullDate, fmtMonthDay, fmtTime, fmtWeekday, fmtYearMonth, fmtYmd, fmtYmdHm, formatFen } from '@boardgame/i18n'
+export { N_, t, tt, fmtDateTime, fmtDateWeek, fmtFullDate, fmtMonthDay, fmtTime, fmtWeekday, fmtYearMonth, fmtYmd, fmtYmdHm, formatFen } from '@boardgame/i18n'
 export type { Lang } from '@boardgame/i18n'
 
 const KEY = 'admin.lang'

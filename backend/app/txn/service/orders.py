@@ -352,6 +352,7 @@ class _Priced:
     minutes: int
     amount_fen: int
     description: str
+    desc_params: dict[str, object]
     seat: PricedSeat
 
 
@@ -400,6 +401,7 @@ async def _price_item(
         minutes=minutes,
         amount_fen=fee.amount_fen,
         description=f"{item.label} 时长费 {minutes} 分钟",
+        desc_params={"label": item.label, "minutes": minutes},
         seat=PricedSeat(
             seat_id=item.seat_id,
             label=item.label,
@@ -421,6 +423,8 @@ class _Line:
     ref_id: uuid.UUID | None = None
     minutes: int | None = None
     snapshot: dict[str, object] = field(default_factory=dict)
+    desc_code: str | None = None  # 说明模板码 + 参数，前端按码翻译（S22）；旧行没有
+    desc_params: dict[str, object] = field(default_factory=dict)
 
 
 async def _returning_users(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
@@ -498,6 +502,8 @@ async def _seat_lines(
                 it.seat_id,
                 p.minutes,
                 p.snapshot,
+                "SEAT_TIME_FEE",
+                p.desc_params,
             )
         )
         choice = _choose_discounts(p.seat, red, promos, returning)
@@ -513,6 +519,8 @@ async def _seat_lines(
                         uuid.UUID(str(r.snapshot["membership_id"])),
                         None,
                         r.snapshot,
+                        r.desc_code,
+                        r.desc_params,
                     )
                 )
                 continue
@@ -536,6 +544,8 @@ async def _seat_lines(
                         "business_day": p.seat.business_day.isoformat(),
                         "raw_fen": cand.amount_fen,
                     },
+                    "PROMOTION",
+                    {"label": it.label, "name": promo.name},
                 )
             )
     return lines, sorted({str(p.version_id) for p in priced})
@@ -624,6 +634,8 @@ async def product_lines(
                 "blocked_cut": _share(cut, blocked, base),
                 "for_others": others,
             },
+            "MEMBER_PRODUCT_DISCOUNT",
+            {"label": label, "plan": card.product_name, "pct": pct},
         )
     )
     return lines
@@ -701,6 +713,8 @@ async def _create_order(
                 ref_type=x.ref_type,
                 ref_id=x.ref_id,
                 description=x.description,
+                desc_code=x.desc_code,
+                desc_params=x.desc_params,
                 minutes=x.minutes,
                 amount_fen=x.amount_fen,
                 snapshot=x.snapshot,
@@ -1022,15 +1036,15 @@ async def adjust(
         if data.rate_pct is None:
             raise AppError("TXN_ADJUST_INVALID", "请填写折扣")
         cut = order.total_fen - round_half_up(order.total_fen * Fraction(data.rate_pct, 100))
-        desc = f"打折（{data.rate_pct}%）"
+        desc, code, params = f"打折（{data.rate_pct}%）", "DISCOUNT_RATE", {"rate": data.rate_pct}
     elif data.kind == "ROUND_OFF":
         if data.amount_fen is None or data.amount_fen <= 0:
             raise AppError("TXN_ADJUST_INVALID", "请填写抹零金额")
         cut = data.amount_fen
-        desc = "抹零"
+        desc, code, params = "抹零", "ROUND_OFF", {}
     else:
         cut = due
-        desc = "免单"
+        desc, code, params = "免单", "FREE_ORDER", {}
     if cut > due:
         raise AppError("TXN_ADJUST_TOO_MUCH", "改价后应付金额不能小于已付金额")
     if cut <= 0:
@@ -1046,6 +1060,8 @@ async def adjust(
             seq=(seq or 0) + 1,
             kind=LINE_ADJUSTMENT,
             description=desc,
+            desc_code=code,
+            desc_params=params,
             amount_fen=-cut,
             snapshot={"kind": data.kind, "rate_pct": data.rate_pct},
             reason=data.reason,

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, DateRangePicker, Input, MessagePlugin, Select, Space, Table } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../api'
-import { N_, useT } from '../i18n'
+import { N_, tt, useT } from '../i18n'
 import { fmtTime } from './common'
 
 type Entry = Schemas['AuditEntry']
@@ -64,7 +64,7 @@ export function Audit() {
   const set = (patch: Partial<Filters>) => setDraft({ ...draft, ...patch })
   // 员工姓名：actor_id 是用户 ID；查不到（系统、已删除的员工）时显示原值
   const { data: staff = [] } = useQuery({ queryKey: ['staff'], queryFn: () => unwrap(api.GET('/api/v1/iam/staff')), retry: false })
-  const names = new Map(staff.map((m) => [m.user.id, m.display_name]))
+  const names = new Map(staff.map((m) => [m.user.id, tt(m.display_name)]))
   const who = (id: string) => names.get(id) ?? id
   const [exporting, setExporting] = useState(false)
   const exportCsv = async () => {
@@ -103,7 +103,7 @@ export function Audit() {
             creatable
             placeholder={t('员工或用户 ID')}
             value={draft.actor_id || undefined}
-            options={staff.map((m) => ({ label: m.display_name, value: m.user.id }))}
+            options={staff.map((m) => ({ label: tt(m.display_name), value: m.user.id }))}
             onChange={(v) => set({ actor_id: v ? String(v) : '' })}
           />
           <Select
@@ -140,7 +140,7 @@ export function Audit() {
             { colKey: 'action', title: t('动作') },
             { colKey: 'actor_id', title: t('操作人'), ellipsis: true, cell: ({ row }: { row: Entry }) => (row.actor_type === 'USER' ? who(row.actor_id) : `${row.actor_type}:${row.actor_id}`) },
             { colKey: 'target', title: t('对象'), ellipsis: true, cell: ({ row }: { row: Entry }) => `${row.target_type}:${row.target_id}` },
-            { colKey: 'reason', title: t('原因') }
+            { colKey: 'reason', title: t('原因'), cell: ({ row }: { row: Entry }) => tt(row.reason) }
           ]}
         />
         {q.hasNextPage && (

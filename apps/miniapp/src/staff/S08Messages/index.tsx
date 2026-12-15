@@ -2,14 +2,15 @@ import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
-import { N_, useT } from '@/i18n'
+import { fmtDateTime, N_, tt, useT } from '@/i18n'
 import '@/components/GameBlocks/index.scss'
 import { useSession } from '@/hooks/useSession'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { notices, useRealtime } from '@/services/notices'
+import { notices, useRealtime, type Notice } from '@/services/notices'
+import { noticeTarget, noticeText } from '@/services/noticeText'
 import { EXCEPTION_TEXT, STAFF_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type ExceptionCase, type Ticket, type TicketType } from '@/services/ops'
 import { ses } from '@/services/ses'
 import { clockText } from '@/services/timer'
@@ -56,6 +57,8 @@ export default function S08Messages() {
   const [teachFor, setTeachFor] = useState<string>()
   const [teachTitle, setTeachTitle] = useState<PickedTitle>()
   const [teachPlayers, setTeachPlayers] = useState(0)
+  const [notes, setNotes] = useState<Notice[]>([])
+  const [allNotes, setAllNotes] = useState(false)
 
   const loadTickets = useCallback(async (v: View_) => {
     try {
@@ -72,10 +75,24 @@ export default function S08Messages() {
     }
   }, [])
 
+  // 先取通知列表（read 字段记下哪些是新的），再标记已读，铃铛红点随之清零（S22）
+  const loadNotes = useCallback(() => {
+    notices
+      .list()
+      .then(setNotes)
+      .catch(() => setNotes([]))
+      .finally(() => notices.read().catch(() => undefined))
+  }, [])
+  const openNote = (n: Notice) => {
+    const target = noticeTarget(n.template)
+    if (target === 'handover') nav.to(ROUTES.staff.S12Handover)
+    else if (target) setTab(target)
+  }
+
   useDidShow(() => {
     loadTickets(view)
     loadCases(excView)
-    notices.read().catch(() => undefined)
+    loadNotes()
     ses
       .board()
       .then((b) => setTables(b.tables.map((tk) => ({ id: tk.table_id, code: tk.code }))))
@@ -87,7 +104,7 @@ export default function S08Messages() {
   useRealtime(['tickets', 'exceptions', 'notifications'], () => {
     loadTickets(view)
     loadCases(excView)
-    notices.read().catch(() => undefined)
+    loadNotes()
   })
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
@@ -137,7 +154,7 @@ export default function S08Messages() {
       </View>
       {tk.copy_label && <View className='muted'>{tk.copy_label}</View>}
       {tk.note && <View className='muted'>{t('备注：{{note}}', { note: tk.note })}</View>}
-      {tk.cancel_reason && tk.status === 'CANCELLED' && <View className='muted'>{t('取消原因：{{reason}}', { reason: tk.cancel_reason })}</View>}
+      {tk.cancel_reason && tk.status === 'CANCELLED' && <View className='muted'>{t('取消原因：{{reason}}', { reason: tt(tk.cancel_reason) })}</View>}
       {teachFor === tk.id && (
         <View>
           <Text className='muted'>{t('教了哪款、几位客人（可跳过；教学不收费，只记工作量）')}</Text>
@@ -280,6 +297,22 @@ export default function S08Messages() {
       </View>
       {tab === 'tickets' && (
         <>
+          {notes.length > 0 && (
+            <View className='card s08-notes'>
+              <Text className='card__title'>{t('通知')}</Text>
+              {(allNotes ? notes : notes.slice(0, 5)).map((n) => (
+                <View key={n.id} className={`s08-note${n.read ? '' : ' s08-note--new'}`} onClick={() => openNote(n)}>
+                  <Text className='s08-note__text'>{noticeText(n)}</Text>
+                  <Text className='muted'>{fmtDateTime(n.created_at)}</Text>
+                </View>
+              ))}
+              {notes.length > 5 && (
+                <Text className='muted s08-notes__more' onClick={() => setAllNotes(!allNotes)}>
+                  {allNotes ? t('收起') : t('查看全部 {{n}} 条', { n: notes.length })}
+                </Text>
+              )}
+            </View>
+          )}
           <View className='chips'>
             {(Object.keys(VIEW_TEXT) as View_[]).map((v) => (
               <Text key={v} className={`chip ${view === v ? 'chip--on' : ''}`} onClick={() => (setView(v), loadTickets(v))}>
