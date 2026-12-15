@@ -3,6 +3,7 @@ import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import './layout.css'
 import { Dropdown, Loading } from 'tdesign-react'
 import { CrumbContext } from './crumb'
+import { LangSwitch, useT } from './i18n'
 import { HealthTag } from './HealthTag'
 import { MENU } from './menu'
 import { NavIcon } from './NavIcon'
@@ -16,6 +17,7 @@ import { trackPage } from './track'
  */
 export function Layout() {
   const { pathname } = useLocation()
+  const { t } = useT()
   const [sub, setSub] = useState<string | undefined>()
   useEffect(() => {
     const item = MENU.find((m) => m.path === pathname.split('/')[1])
@@ -32,7 +34,7 @@ export function Layout() {
   if (!current) {
     return items.length ? <Navigate to={`/${items[0].path}`} replace /> : <Navigate to='/login' replace />
   }
-  const role = session.staff?.role_name ?? '员工'
+  const role = session.staff?.role_name ?? t('员工')
   return (
     <div className='app'>
       <aside className='app-aside'>
@@ -43,7 +45,7 @@ export function Layout() {
               <span className='app-nav__icon'>
                 <NavIcon name={m.icon} />
               </span>
-              {m.title}
+              {t(m.title)}
             </NavLink>
           ))}
         </nav>
@@ -53,21 +55,22 @@ export function Layout() {
           <div className='app-crumb'>
             {sub ? (
               <>
-                <span>{current.title}</span>
+                <span>{t(current.title)}</span>
                 <span>/</span>
                 <span className='app-crumb__cur'>{sub}</span>
               </>
             ) : (
               <>
-                <span>首页</span>
+                <span>{t('首页')}</span>
                 <span>/</span>
-                <span className='app-crumb__cur'>{current.title}</span>
+                <span className='app-crumb__cur'>{t(current.title)}</span>
               </>
             )}
           </div>
           <div className='app-header__right'>
             <HealthTag />
-            <Dropdown options={[{ content: '退出登录', value: 'logout' }]} onClick={logout} trigger='click'>
+            <LangSwitch />
+            <Dropdown options={[{ content: t('退出登录'), value: 'logout' }]} onClick={logout} trigger='click'>
               <span className='app-user' role='button'>
                 <span className='app-user__avatar'>{(session.staff?.display_name ?? role).slice(0, 1)}</span>
                 {session.staff?.display_name}

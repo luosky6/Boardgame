@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Dialog, Input, Select, Space, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
+import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import { CHANNEL } from './labels'
 
@@ -11,6 +12,7 @@ import { CHANNEL } from './labels'
  * 团购券只能整张撤销。退款只追加记录，不改原支付。
  */
 export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+  const { t } = useT()
   const { data } = useQuery({
     queryKey: ['refund-options', orderId],
     queryFn: () => unwrap(api.GET('/api/v1/txn/orders/{order_id}/refund-options', { params: { path: { order_id: orderId } } }))
@@ -30,8 +32,8 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
   const submit = useWrite(
     async () => {
       const amount_fen = yuanToFen(amount)
-      if (!opt || !amount_fen) throw new Error('金额格式不对')
-      if (!reason.trim()) throw new Error('请填写退款原因')
+      if (!opt || !amount_fen) throw new Error(t('金额格式不对'))
+      if (!reason.trim()) throw new Error(t('请填写退款原因'))
       return unwrap(
         api.POST('/api/v1/txn/orders/{order_id}/refunds', {
           params: { path: { order_id: orderId } },
@@ -40,19 +42,19 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
       )
     },
     [['order', orderId], ['orders']],
-    '已退款'
+    t('已退款')
   )
 
   return (
     <Dialog
       visible
-      header='退款'
-      confirmBtn={{ content: '确认退款', theme: 'danger', loading: submit.isPending, disabled: !opt }}
+      header={t('退款')}
+      confirmBtn={{ content: t('确认退款'), theme: 'danger', loading: submit.isPending, disabled: !opt }}
       onConfirm={() => submit.mutate(undefined, { onSuccess: onClose })}
       onClose={onClose}
     >
       {!options.length ? (
-        <Typography.Text>没有可以退的支付。</Typography.Text>
+        <Typography.Text>{t('没有可以退的支付。')}</Typography.Text>
       ) : (
         <Space direction='vertical' style={{ width: '100%' }}>
           <Select
@@ -60,17 +62,18 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
             onChange={(v) => setPaymentId(v as string)}
             options={options.map((o) => ({
               value: o.payment_id,
-              label: `${CHANNEL[o.channel] ?? o.channel} · 已付 ${yuan(o.paid_fen)} · 可退 ${yuan(o.refundable_fen)}`
+              label: t('{{channel}} · 已付 {{paid}} · 可退 {{refundable}}', { channel: t(CHANNEL[o.channel] ?? o.channel), paid: yuan(o.paid_fen), refundable: yuan(o.refundable_fen) })
             }))}
           />
           {opt && (
             <Typography.Text theme='secondary'>
-              参考金额 {yuan(opt.suggested_fen)}：{opt.note}
+              {t('参考金额 {{amount}}：', { amount: yuan(opt.suggested_fen) })}
+              {opt.note}
             </Typography.Text>
           )}
-          <Input suffix='元' disabled={opt?.full_only} value={amount} onChange={(v) => setAmount(String(v))} />
-          <Input placeholder='退款原因（必填）' maxlength={64} value={reason} onChange={(v) => setReason(String(v))} />
-          <Typography.Text theme='warning'>退款后不能撤销。</Typography.Text>
+          <Input suffix={t('元')} disabled={opt?.full_only} value={amount} onChange={(v) => setAmount(String(v))} />
+          <Input placeholder={t('退款原因（必填）')} maxlength={64} value={reason} onChange={(v) => setReason(String(v))} />
+          <Typography.Text theme='warning'>{t('退款后不能撤销。')}</Typography.Text>
         </Space>
       )}
     </Dialog>

@@ -1,4 +1,5 @@
 import type { paths } from '@boardgame/api-client'
+import { t } from '@boardgame/i18n'
 import { request } from '@/adapters'
 
 export type Health = paths['/health']['get']['responses'][200]['content']['application/json']
@@ -7,8 +8,8 @@ export type Health = paths['/health']['get']['responses'][200]['content']['appli
 export async function fetchHealth(): Promise<string> {
   try {
     const res = await request<Health>('/health')
-    return res.status === 200 ? `正常（${res.data.status}）` : `异常（HTTP ${res.status}）`
+    return res.status === 200 ? t('正常（{{status}}）', { status: res.data.status }) : t('异常（HTTP {{status}}）', { status: res.status })
   } catch {
-    return '无法连接'
+    return t('无法连接')
   }
 }

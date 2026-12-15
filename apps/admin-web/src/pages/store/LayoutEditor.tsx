@@ -12,6 +12,7 @@ import {
   Typography,
 } from "tdesign-react";
 import { api, errorText, unwrap, ApiError } from "../../api";
+import { N_, useT } from "../../i18n";
 import {
   byLayer,
   Cell,
@@ -41,16 +42,16 @@ type El = LayoutElement & {
 
 const CELL = 18;
 const KIND_TEXT: Record<Kind, string> = {
-  TABLE: "桌位",
-  SHELF: "货架",
-  WALL: "墙",
-  DOOR: "门",
-  LABEL: "文字",
-  ROOM: "区域",
-  STAIRS: "楼梯",
-  PLANT: "绿植",
-  DESK: "前台",
-  WINDOW: "窗",
+  TABLE: N_("桌位"),
+  SHELF: N_("货架"),
+  WALL: N_("墙"),
+  DOOR: N_("门"),
+  LABEL: N_("文字"),
+  ROOM: N_("区域"),
+  STAIRS: N_("楼梯"),
+  PLANT: N_("绿植"),
+  DESK: N_("前台"),
+  WINDOW: N_("窗"),
 };
 const DEFAULT_SIZE: Record<Kind, [number, number]> = {
   TABLE: [4, 3],
@@ -65,11 +66,11 @@ const DEFAULT_SIZE: Record<Kind, [number, number]> = {
   WINDOW: [8, 1],
 };
 const DEFAULT_LABEL: Partial<Record<Kind, string>> = {
-  DOOR: "门",
-  LABEL: "文字",
-  ROOM: "包厢",
-  STAIRS: "楼梯",
-  DESK: "前台",
+  DOOR: N_("门"),
+  LABEL: N_("文字"),
+  ROOM: N_("包厢"),
+  STAIRS: N_("楼梯"),
+  DESK: N_("前台"),
 };
 /** 可以写文字的元素（桌位、货架显示自己的编号） */
 const LABELED: Kind[] = [
@@ -95,6 +96,7 @@ const clamp = (v: number, lo: number, hi: number) =>
  * 保存是整张图替换（楼层和元素一起），版本不一致时提示刷新。顾客首页（C-01）和 M-01 都用这张图。
  */
 export function LayoutEditor() {
+  const { t } = useT();
   const qc = useQueryClient();
   const layout = useQuery({
     queryKey: ["layout"],
@@ -198,7 +200,7 @@ export function LayoutEditor() {
       key: ++seq,
       kind,
       ref_id: ref_id ?? null,
-      label: DEFAULT_LABEL[kind] ?? null,
+      label: DEFAULT_LABEL[kind] ? t(DEFAULT_LABEL[kind]) : null, // 默认文字存成店长可改的数据，按当前语言写入
       x: 0,
       y: 0,
       w,
@@ -251,10 +253,10 @@ export function LayoutEditor() {
   const onLevel = els.filter((e) => e.floor === level);
 
   const placed = new Set(els.map((e) => e.ref_id).filter(Boolean));
-  const tableName = new Map(tables.map((t) => [t.id, t.short_code]));
+  const tableName = new Map(tables.map((tb) => [tb.id, tb.short_code]));
   const shelfName = new Map(shelves.map((s) => [s.id, s.name || s.code]));
   const typeName = (refId: string | null | undefined) =>
-    types.find((t) => t.id === tables.find((x) => x.id === refId)?.table_type_id)?.name;
+    types.find((ty) => ty.id === tables.find((x) => x.id === refId)?.table_type_id)?.name;
   const text = (e: El) =>
     (e.kind === "TABLE"
       ? tableName.get(e.ref_id ?? "")
@@ -336,11 +338,11 @@ export function LayoutEditor() {
       );
       qc.setQueryData(["layout"], out);
       qc.invalidateQueries({ queryKey: ["floor"] });
-      MessagePlugin.success("地图已保存");
+      MessagePlugin.success(t("地图已保存"));
     } catch (e) {
       MessagePlugin.error(
         e instanceof ApiError && e.status === 409
-          ? "地图已被别人修改，请点「放弃修改」后重新编辑"
+          ? t("地图已被别人修改，请点「放弃修改」后重新编辑")
           : errorText(e),
       );
     } finally {
@@ -354,7 +356,7 @@ export function LayoutEditor() {
       <span>{label}</span>
     </div>
   );
-  const freeTables = tables.filter((t) => !placed.has(t.id));
+  const freeTables = tables.filter((tb) => !placed.has(tb.id));
   const freeShelves = shelves.filter((s) => !s.parent_id && !placed.has(s.id));
 
   return (
@@ -375,14 +377,14 @@ export function LayoutEditor() {
               className={`m04-floors__add${floors.length >= MAX_FLOORS ? " is-off" : ""}`}
               onClick={() => floors.length < MAX_FLOORS && addFloor()}
             >
-              ＋ 新增楼层
+              {t('＋ 新增楼层')}
             </span>
           </span>
           <Input
             size="small"
             style={{ width: 96 }}
             maxlength={16}
-            placeholder={`${level} 的名称`}
+            placeholder={t('{{level}} 的名称', { level })}
             value={floors[floorIndex]?.name ?? ""}
             onChange={(v) => renameFloor(String(v))}
           />
@@ -402,66 +404,66 @@ export function LayoutEditor() {
           >
             →
           </Button>
-          <Popconfirm content={`删除 ${level}？`} onConfirm={removeFloor}>
+          <Popconfirm content={t('删除 {{level}}？', { level })} onConfirm={removeFloor}>
             <Button
               size="small"
               theme="danger"
               variant="text"
               disabled={floors.length < 2 || onLevel.length > 0}
-              title="楼层上还有元素时不能删"
+              title={t('楼层上还有元素时不能删')}
             >
-              删除本层
+              {t('删除本层')}
             </Button>
           </Popconfirm>
         </Space>
         <Space align="center">
           <Typography.Text theme="secondary">
-            {floors.length} 层 · {els.length} 个元素 · 版本 {version}
-            {dirty ? " · 未保存" : ""}
+            {t('{{floors}} 层 · {{els}} 个元素 · 版本 {{version}}', { floors: floors.length, els: els.length, version })}
+            {dirty ? t(' · 未保存') : ""}
           </Typography.Text>
           <Button
             variant="outline"
             onClick={() => window.open(customerHome, "_blank", "noopener")}
           >
-            预览顾客首页
+            {t('预览顾客首页')}
           </Button>
           <Button
             variant="outline"
             disabled={!dirty}
             onClick={() => layout.refetch().then((r) => r.data && load(r.data))}
           >
-            放弃修改
+            {t('放弃修改')}
           </Button>
           <Button theme="primary" loading={saving} disabled={!dirty} onClick={save}>
-            保存地图
+            {t('保存地图')}
           </Button>
         </Space>
       </div>
 
       <div className="m04-body">
         <div className="m04-panel m04-pal-panel">
-          <div className="m04-panel__title">桌位（绑定桌位资料）</div>
+          <div className="m04-panel__title">{t('桌位（绑定桌位资料）')}</div>
           {freeTables.length === 0 && (
-            <Typography.Text theme="secondary">桌位都已摆放</Typography.Text>
+            <Typography.Text theme="secondary">{t('桌位都已摆放')}</Typography.Text>
           )}
-          {freeTables.map((t) =>
+          {freeTables.map((tb) =>
             palette(
               "TABLE",
-              `${t.code}${t.name ? ` ${t.name}` : ""}`,
-              () => add("TABLE", t.id),
-              t.id,
+              `${tb.code}${tb.name ? ` ${tb.name}` : ""}`,
+              () => add("TABLE", tb.id),
+              tb.id,
             ),
           )}
-          <div className="m04-panel__title">结构</div>
+          <div className="m04-panel__title">{t('结构')}</div>
           {(["ROOM", "WALL", "WINDOW", "DOOR", "STAIRS"] as Kind[]).map((k) =>
-            palette(k, KIND_TEXT[k], () => add(k)),
+            palette(k, t(KIND_TEXT[k]), () => add(k)),
           )}
-          <div className="m04-panel__title">陈设</div>
+          <div className="m04-panel__title">{t('陈设')}</div>
           {freeShelves.map((sh) =>
-            palette("SHELF", `货架 ${sh.name || sh.code}`, () => add("SHELF", sh.id), sh.id),
+            palette("SHELF", `${t('货架')} ${sh.name || sh.code}`, () => add("SHELF", sh.id), sh.id),
           )}
           {(["DESK", "PLANT", "LABEL"] as Kind[]).map((k) =>
-            palette(k, KIND_TEXT[k], () => add(k)),
+            palette(k, t(KIND_TEXT[k]), () => add(k)),
           )}
         </div>
 
@@ -508,21 +510,21 @@ export function LayoutEditor() {
             <span>{Math.round(zoom * 100)}%</span>
             <span onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.25).toFixed(2)))}>+</span>
           </div>
-          <div className="m04-hint">拖动吸附到网格 · 按住 Shift 只沿一个方向移动</div>
+          <div className="m04-hint">{t('拖动吸附到网格 · 按住 Shift 只沿一个方向移动')}</div>
         </div>
 
         <div className="m04-panel m04-inspect">
           <div className="m04-inspect__head">
             <span className="m04-inspect__title">
               {cur
-                ? `${cur.kind === "TABLE" ? (typeName(cur.ref_id) ?? KIND_TEXT.TABLE) : KIND_TEXT[cur.kind]}${text(cur) ? ` · ${text(cur)}` : ""}`
-                : "未选中"}
+                ? `${cur.kind === "TABLE" ? (typeName(cur.ref_id) ?? t(KIND_TEXT.TABLE)) : t(KIND_TEXT[cur.kind])}${text(cur) ? ` · ${text(cur)}` : ""}`
+                : t("未选中")}
             </span>
-            {cur && <span className="m04-inspect__pill">已选中</span>}
+            {cur && <span className="m04-inspect__pill">{t('已选中')}</span>}
           </div>
           {!cur && (
             <Typography.Text theme="secondary">
-              在画布上点一个元素，这里改位置、大小、文字、形状和旋转。
+              {t('在画布上点一个元素，这里改位置、大小、文字、形状和旋转。')}
             </Typography.Text>
           )}
           {cur && (
@@ -530,11 +532,11 @@ export function LayoutEditor() {
               <div className="m04-fields">
                 {(["x", "y", "w", "h"] as const).map((k) => (
                   <label key={k} className="m04-field">
-                    <span>{{ x: "位置 X", y: "位置 Y", w: "宽", h: "深" }[k]}</span>
+                    <span>{{ x: t("位置 X"), y: t("位置 Y"), w: t("宽"), h: t("深") }[k]}</span>
                     <InputNumber
                       size="small"
                       theme="normal"
-                      suffix="格"
+                      suffix={t("格")}
                       value={cur[k]}
                       min={k === "w" || k === "h" ? 1 : 0}
                       onChange={(v) => update(cur.key, { [k]: Number(v) })}
@@ -548,10 +550,10 @@ export function LayoutEditor() {
                   maxlength={16}
                   placeholder={
                     cur.kind === "ROOM"
-                      ? "区域名称（必填）"
+                      ? t("区域名称（必填）")
                       : cur.kind === "STAIRS"
-                        ? '去向，如"上二楼"'
-                        : "文字（可空）"
+                        ? t('去向，如"上二楼"')
+                        : t("文字（可空）")
                   }
                   value={cur.label ?? ""}
                   onChange={(v) => update(cur.key, { label: String(v) })}
@@ -564,13 +566,13 @@ export function LayoutEditor() {
                   value={cur.shape ?? "RECT"}
                   onChange={(v) => update(cur.key, { shape: String(v) })}
                 >
-                  <Radio.Button value="RECT">方桌 / 长桌</Radio.Button>
-                  <Radio.Button value="ROUND">圆桌</Radio.Button>
+                  <Radio.Button value="RECT">{t('方桌 / 长桌')}</Radio.Button>
+                  <Radio.Button value="ROUND">{t('圆桌')}</Radio.Button>
                 </Radio.Group>
               )}
               <div className="m04-field m04-field--wide">
-                <span>旋转</span>
-                <div className="m04-seg" role="radiogroup" aria-label="旋转">
+                <span>{t('旋转')}</span>
+                <div className="m04-seg" role="radiogroup" aria-label={t("旋转")}>
                   {[0, 90, 180, 270].map((d) => (
                     <span
                       key={d}
@@ -593,7 +595,7 @@ export function LayoutEditor() {
               {floors.length > 1 && (
                 <Select
                   size="small"
-                  prefixIcon={<span style={{ paddingLeft: 4 }}>楼层</span>}
+                  prefixIcon={<span style={{ paddingLeft: 4 }}>{t('楼层')}</span>}
                   value={cur.floor}
                   options={floors.map((f) => ({
                     label: f.name ? `${f.code} ${f.name}` : f.code,
@@ -607,7 +609,7 @@ export function LayoutEditor() {
               )}
               {cur.kind === "TABLE" && (
                 <div className="m04-note">
-                  座位数、桌型从桌位资料读取，在「门店 › 桌位」里改。
+                  {t('座位数、桌型从桌位资料读取，在「门店 › 桌位」里改。')}
                 </div>
               )}
               <Button
@@ -617,7 +619,7 @@ export function LayoutEditor() {
                 block
                 onClick={() => remove(cur.key)}
               >
-                删除
+                {t('删除')}
               </Button>
             </>
           )}

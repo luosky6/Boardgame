@@ -2,6 +2,7 @@ import { Text, View } from '@tarojs/components'
 import { layout } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
+import { N_, useT } from '@/i18n'
 import { isNewSeat, seatName, type BoardSeat, type BoardTable as Table } from '@/services/ses'
 import { tableTone } from '@/services/staffMap'
 import { clockText, shadeLevels } from '@/services/timer'
@@ -23,34 +24,35 @@ interface Props {
   children?: React.ReactNode
 }
 
-const WORD: Record<string, string> = { free: '空闲', held: '预定', off: '停用' }
+const WORD: Record<string, string> = { free: N_('空闲'), held: N_('预定'), off: N_('停用') }
 
 /**
  * 一张桌（S14d；平面图、列表共用）：桌号、人数 / 容量、玩家标记（会员昵称 / 访客编号，越早越深，红点 = 新绑定，选中为深色）、
  * 最早计时、预定提示；边框颜色表示状态。保留 `tb-<桌>` 的 id 供拖动换桌和冒烟测试定位。
  */
-export default function BoardTable({ table: t, offset, selectedIds, box, focus, canPlus, onTap, onSeat, onSeatLong, onPlus, children }: Props) {
-  const tone = tableTone(t)
-  const shades = shadeLevels(t.seats.map((s) => s.started_at))
+export default function BoardTable({ table: tbl, offset, selectedIds, box, focus, canPlus, onTap, onSeat, onSeatLong, onPlus, children }: Props) {
+  const { t } = useT()
+  const tone = tableTone(tbl)
+  const shades = shadeLevels(tbl.seats.map((s) => s.started_at))
   const style = box
     ? { left: layout.px(box.x), top: layout.px(box.y), width: layout.px(box.w), height: layout.px(box.h), position: 'absolute' as const }
     : undefined
   return (
     <View
-      id={`tb-${t.table_id}`}
-      className={`board-table board-table--${tone} ${t.session_id ? 'board-table--busy' : ''} ${box ? 'board-table--placed' : ''} ${box?.round ? 'board-table--round' : ''} ${focus ? 'board-table--focus' : ''}`}
+      id={`tb-${tbl.table_id}`}
+      className={`board-table board-table--${tone} ${tbl.session_id ? 'board-table--busy' : ''} ${box ? 'board-table--placed' : ''} ${box?.round ? 'board-table--round' : ''} ${focus ? 'board-table--focus' : ''}`}
       style={style}
       onClick={onTap}
     >
       <View className='board-table__head'>
-        <Text className='board-table__code'>{t.short_code}</Text>
+        <Text className='board-table__code'>{tbl.short_code}</Text>
         <Text className='board-table__count'>
-          {WORD[tone] && !t.seats.length ? WORD[tone] : `${t.seats.length}/${t.capacity}${t.over_capacity ? ' 超' : ''}`}
+          {WORD[tone] && !tbl.seats.length ? t(WORD[tone]) : `${tbl.seats.length}/${tbl.capacity}${tbl.over_capacity ? ` ${t('超')}` : ''}`}
         </Text>
       </View>
-      {t.seats.length > 0 && (
+      {tbl.seats.length > 0 && (
         <View className='board-seats'>
-          {t.seats.map((s, i) => {
+          {tbl.seats.map((s, i) => {
             const chosen = selectedIds.includes(s.id)
             return (
               <View
@@ -60,27 +62,27 @@ export default function BoardTable({ table: t, offset, selectedIds, box, focus, 
                 onLongPress={(e) => onSeatLong(s, e)}
               >
                 <Text>{seatName(s)}</Text>
-                {s.status === 'QUOTED' && <Text className='seat__note'>结账中</Text>}
+                {s.status === 'QUOTED' && <Text className='seat__note'>{t('结账中')}</Text>}
                 {s.note && <Text className='seat__note'>{s.note}</Text>}
-                {t.session_id && isNewSeat(t.session_id, s) && <Text className='seat__new' />}
+                {tbl.session_id && isNewSeat(tbl.session_id, s) && <Text className='seat__new' />}
               </View>
             )
           })}
         </View>
       )}
       <View className='board-table__foot'>
-        {t.locked_at && (
+        {tbl.locked_at && (
           <View className='board-table__timer'>
             <Icon name='clock' size={20} />
-            <Elapsed className='board-table__time' startedAt={t.locked_at} offset={offset} />
+            <Elapsed className='board-table__time' startedAt={tbl.locked_at} offset={offset} />
           </View>
         )}
-        {!t.session_id && t.held && (
+        {!tbl.session_id && tbl.held && (
           <Text className='board-table__held'>
-            已预定 {clockText(t.held.start_at)} · {t.held.party_size} 人
+            {t('已预定 {{time}} · {{n}} 人', { time: clockText(tbl.held.start_at), n: tbl.held.party_size })}
           </Text>
         )}
-        {tone === 'off' && <Text className='board-table__held'>停用中</Text>}
+        {tone === 'off' && <Text className='board-table__held'>{t('停用中')}</Text>}
         {canPlus && tone !== 'free' && (
           <Text className='board-table__plus' onClick={(e) => (e.stopPropagation(), onPlus())}>
             +1
@@ -90,7 +92,7 @@ export default function BoardTable({ table: t, offset, selectedIds, box, focus, 
       {canPlus && tone === 'free' && (
         <View className='board-table__enter-wrap'>
           <Text className='board-table__enter' onClick={(e) => (e.stopPropagation(), onPlus())}>
-            入桌
+            {t('入桌')}
           </Text>
         </View>
       )}

@@ -1,9 +1,11 @@
+import { UNMET_KIND } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
+import { N_, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -13,7 +15,13 @@ import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
-const KIND_TEXT: Record<Kind, string> = { TABLE_FULL: '满桌被拒', GAME_UNAVAILABLE: '想玩的桌游没有', CHURN: '流失原因', OTHER: '其他' }
+// 流失原因是本页自己的分类；其余是未满足需求的类型，中文名统一取 @boardgame/labels
+const KIND_TEXT: Record<Kind, string> = {
+  TABLE_FULL: UNMET_KIND.TABLE_FULL,
+  GAME_UNAVAILABLE: UNMET_KIND.GAME_UNAVAILABLE,
+  CHURN: N_('流失原因'),
+  OTHER: UNMET_KIND.OTHER
+}
 const SIZES = Array.from({ length: 12 }, (_, i) => i + 1)
 
 /**
@@ -22,6 +30,7 @@ const SIZES = Array.from({ length: 12 }, (_, i) => i + 1)
  */
 export default function S13Register() {
   usePageView('S-13')
+  const { t } = useT()
   useSession({ staff: true })
   const [kind, setKind] = useState<Kind>('TABLE_FULL')
   const [size, setSize] = useState(2)
@@ -49,10 +58,10 @@ export default function S13Register() {
 
   const body = (): RegistrationIn | string => {
     const n = note.trim() || null
-    if (kind === 'CHURN') return reason ? { kind: 'CHURN', churn: { reason, note: n } } : '请选流失原因'
+    if (kind === 'CHURN') return reason ? { kind: 'CHURN', churn: { reason, note: n } } : t('请选流失原因')
     if (kind === 'TABLE_FULL') return { kind: 'UNMET', unmet: { kind, party_size: size, note: n } }
-    if (kind === 'GAME_UNAVAILABLE') return title ? { kind: 'UNMET', unmet: { kind, title_id: title.id, note: n } } : '请选想玩的桌游'
-    return n ? { kind: 'UNMET', unmet: { kind, note: n } } : '其他类请写备注'
+    if (kind === 'GAME_UNAVAILABLE') return title ? { kind: 'UNMET', unmet: { kind, title_id: title.id, note: n } } : t('请选想玩的桌游')
+    return n ? { kind: 'UNMET', unmet: { kind, note: n } } : t('其他类请写备注')
   }
 
   const submit = async () => {
@@ -61,7 +70,7 @@ export default function S13Register() {
     setBusy(true)
     try {
       await ops.register(b)
-      toast('已登记')
+      toast(t('已登记'))
       setNote('')
       setTitle(undefined)
       await load()
@@ -75,7 +84,7 @@ export default function S13Register() {
   const remove = async (r: Registration) => {
     try {
       await ops.unregister(r.kind, r.id)
-      toast('已删除')
+      toast(t('已删除'))
       await load()
     } catch (e) {
       toast(errorText(e))
@@ -88,7 +97,7 @@ export default function S13Register() {
       <View className='kind-grid'>
         {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
           <Text key={k} className={`kind-grid__item ${kind === k ? 'kind-grid__item--on' : ''}`} onClick={() => setKind(k)}>
-            {KIND_TEXT[k]}
+            {t(KIND_TEXT[k])}
           </Text>
         ))}
       </View>
@@ -96,7 +105,7 @@ export default function S13Register() {
         <View className='list'>
           {kind === 'TABLE_FULL' && (
             <View className='list__row s13__count'>
-              <Text className='list__main list__title'>几位客人</Text>
+              <Text className='list__main list__title'>{t('几位客人')}</Text>
               <View className='stepper'>
                 <Text className='stepper__btn' onClick={() => setSize(Math.max(1, size - 1))}>
                   −
@@ -111,7 +120,7 @@ export default function S13Register() {
           {kind === 'GAME_UNAVAILABLE' && (
             <View className='list__row'>
               <View className='list__main'>
-                <TitlePicker value={title} onChange={setTitle} placeholder='搜想玩的作品' />
+                <TitlePicker value={title} onChange={setTitle} placeholder={t('搜想玩的作品')} />
               </View>
             </View>
           )}
@@ -130,43 +139,43 @@ export default function S13Register() {
       )}
       <Input
         className='s13__note'
-        placeholder={kind === 'OTHER' ? '写清楚情况（必填，不要写个人资料）' : '备注（可不填，不要写个人资料）'}
+        placeholder={kind === 'OTHER' ? t('写清楚情况（必填，不要写个人资料）') : t('备注（可不填，不要写个人资料）')}
         maxlength={100}
         value={note}
         onInput={(e) => setNote(e.detail.value)}
       />
       <Button type='primary' disabled={busy || undefined} onClick={submit}>
-        登记
+        {t('登记')}
       </Button>
       <View className='group'>
-        <Text className='s13__gtitle'>今天的登记</Text>
+        <Text className='s13__gtitle'>{t('今天的登记')}</Text>
         <View className='s13__ghint'>
-          <Text>10 分钟内可删除自己的</Text>
-          <Text onClick={() => nav.to(ROUTES.staff.S05Games)}>维修登记 → 桌游</Text>
+          <Text>{t('10 分钟内可删除自己的')}</Text>
+          <Text onClick={() => nav.to(ROUTES.staff.S05Games)}>{t('维修登记 → 桌游')}</Text>
         </View>
       </View>
       <View className='list'>
         {rows.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>今天还没有登记</Text>
+            <Text className='muted'>{t('今天还没有登记')}</Text>
           </View>
         )}
         {rows.map((r) => (
           <View key={r.id} className='list__row'>
             <View className='list__main'>
               <Text className='list__title'>
-                {r.kind === 'CHURN' ? `流失原因 · ${r.sub_kind}` : UNMET_TEXT[r.sub_kind as keyof typeof UNMET_TEXT]}
-                {r.party_size ? ` · ${r.party_size} 位` : ''}
+                {r.kind === 'CHURN' ? `${t('流失原因')} · ${r.sub_kind}` : t(UNMET_TEXT[r.sub_kind as keyof typeof UNMET_TEXT])}
+                {r.party_size ? ` · ${t('{{count}} 位', { count: r.party_size })}` : ''}
                 {r.title_name ? ` · ${r.title_name}` : ''}
               </Text>
               <Text className='muted'>
-                {clockText(r.created_at)} · {r.source === 'USER' ? '顾客点"想玩"' : (r.staff_name ?? '店员')}
+                {clockText(r.created_at)} · {r.source === 'USER' ? t('顾客点"想玩"') : (r.staff_name ?? t('店员'))}
                 {r.note ? ` · ${r.note}` : ''}
               </Text>
             </View>
             {r.deletable && (
               <Text className='btn btn--ghost btn--small' onClick={() => remove(r)}>
-                删除
+                {t('删除')}
               </Text>
             )}
           </View>

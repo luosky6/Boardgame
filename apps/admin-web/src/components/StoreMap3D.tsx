@@ -1,6 +1,7 @@
 import { layoutMap, LEGEND, spinGesture, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
 import '@boardgame/store-map/store-map.css'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useT } from '../i18n'
 import { FLOOR_STATUS, type Floor, type FloorTable } from './FloorMap'
 
 /**
@@ -8,6 +9,7 @@ import { FLOOR_STATUS, type Floor, type FloorTable } from './FloorMap'
  * "全店"各层分解叠放。点桌在图下显示这张桌的状态。只显示桌位状态和在桌桌游，不画人。
  */
 export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor; level: string; tilt: boolean; height?: number }) {
+  const { t } = useT()
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<FloorTable>()
@@ -27,7 +29,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
     return () => ro.disconnect()
   }, [])
 
-  const byId = new Map(floor.tables.map((t) => [t.id, t]))
+  const byId = new Map(floor.tables.map((tb) => [tb.id, tb]))
   const rooms = layoutMap(
     { cols: floor.cols, rows: floor.rows, floors: floor.floors, elements: floor.elements as unknown as MapElement[], tables: floor.tables as SceneTable[] },
     { level, tilt, width: width || 600, height, picked: picked?.id, spin }
@@ -59,13 +61,13 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
         </div>
       )
     }
-    const t = p.table ? byId.get(p.table) : undefined
+    const tb = p.table ? byId.get(p.table) : undefined
     return (
       <div
         key={p.key}
-        className={`m3__p ${t ? 'm3__p--table' : ''}`}
+        className={`m3__p ${tb ? 'm3__p--table' : ''}`}
         style={css(p.style)}
-        onClick={t ? () => !dragged.current && setPicked(picked?.id === t.id ? undefined : t) : undefined}
+        onClick={tb ? () => !dragged.current && setPicked(picked?.id === tb.id ? undefined : tb) : undefined}
       >
         {p.kids?.map((k, i) => <div key={i} className='m3__k' style={css(k)} />)}
       </div>
@@ -101,7 +103,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
       >
         {canSpin && Math.abs(spin) > 1 && (
           <div className='m3__reset' onClick={() => setSpin(0)}>
-            回正
+            {t('回正')}
           </div>
         )}
         {rooms.map((r) => (
@@ -134,8 +136,8 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
       {picked && (
         <div style={{ marginTop: 8, textAlign: 'center', fontSize: 13 }}>
           {picked.code}
-          {picked.name ? ` · ${picked.name}` : ''} · {picked.capacity} 人桌 · {FLOOR_STATUS[picked.status]}
-          {picked.status === 'BUSY' && picked.games.length > 0 ? ` · 在玩：${picked.games.join('、')}` : ''}
+          {picked.name ? ` · ${picked.name}` : ''} · {t('{{n}} 人桌', { n: picked.capacity })} · {t(FLOOR_STATUS[picked.status])}
+          {picked.status === 'BUSY' && picked.games.length > 0 ? t(' · 在玩：{{games}}', { games: picked.games.join('、') }) : ''}
         </div>
       )}
     </div>

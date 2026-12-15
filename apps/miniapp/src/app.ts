@@ -1,4 +1,6 @@
 import type { PropsWithChildren } from 'react'
+// 多语言最先初始化：登记词典并恢复上次选择的语言（S22）
+import '@/i18n'
 import { adapterMode, layoutMode, storage, track } from '@/adapters'
 import { TOKEN_KEY } from '@/services/api'
 

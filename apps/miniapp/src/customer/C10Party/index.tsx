@@ -5,6 +5,7 @@ import { confirm, nav, toast } from '@/adapters'
 import PartyCard from '@/components/PartyCard'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
+import { fmtMonthDay, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
@@ -32,6 +33,7 @@ const RSV_TONE: Partial<Record<Reservation['status'], string>> = { CONFIRMED: 't
  */
 export default function C10Party() {
   usePageView('C-10')
+  const { t } = useT()
   const { session } = useSession()
   const [tab, setTab] = useState<Tab>('reserve')
   const [settings, setSettings] = useState<RsvSettings>()
@@ -72,16 +74,16 @@ export default function C10Party() {
   const openParty = (p: Party) => nav.to(`${ROUTES.customer.PartyDetail}?id=${p.id}`)
 
   const cancel = async (r: Reservation) => {
-    let text = '确定取消这条预约？'
+    let text = t('确定取消这条预约？')
     if (r.deposit_status === 'PAID' && settings) {
       const late = Date.parse(r.start_at) - Date.now() < settings.deposit_refund_hours * 3600 * 1000
-      text = late ? `距开始不足 ${settings.deposit_refund_hours} 小时，押金不退。确定取消？` : '押金将原路退回。确定取消？'
+      text = late ? t('距开始不足 {{hours}} 小时，押金不退。确定取消？', { hours: settings.deposit_refund_hours }) : t('押金将原路退回。确定取消？')
     }
-    if (!(await confirm('取消预约', text))) return
+    if (!(await confirm(t('取消预约'), text))) return
     setBusy(true)
     try {
       await rsv.cancel(r.id)
-      toast('已取消')
+      toast(t('已取消'))
       await load()
     } catch (e) {
       toast(errorText(e))
@@ -92,33 +94,33 @@ export default function C10Party() {
 
   const depositText = (r: Reservation) => {
     if (!r.deposit_fen) return ''
-    if (r.deposit_forfeited) return ` · 押金 ${yuan(r.deposit_fen)} 未退`
-    if (r.deposit_refunded_fen) return ` · 押金已退 ${yuan(r.deposit_refunded_fen)}`
-    if (r.deposit_status === 'PAID') return ` · 押金 ${yuan(r.deposit_fen)} 已付`
-    return ` · 押金 ${yuan(r.deposit_fen)}`
+    if (r.deposit_forfeited) return ` · ${t('押金 {{amount}} 未退', { amount: yuan(r.deposit_fen) })}`
+    if (r.deposit_refunded_fen) return ` · ${t('押金已退 {{amount}}', { amount: yuan(r.deposit_refunded_fen) })}`
+    if (r.deposit_status === 'PAID') return ` · ${t('押金 {{amount}} 已付', { amount: yuan(r.deposit_fen) })}`
+    return ` · ${t('押金 {{amount}}', { amount: yuan(r.deposit_fen) })}`
   }
 
   return (
     <View className='page c10'>
       {/* 定稿 C-10：页标题 + 通栏深色分段 */}
-      <Text className='page__title c10__title'>组局</Text>
+      <Text className='page__title c10__title'>{t('组局')}</Text>
       <View className='seg seg--dark c10__seg'>
         <Text className={`seg__item ${tab === 'reserve' ? 'seg__item--active' : ''}`} onClick={() => setTab('reserve')}>
-          预约
+          {t('预约')}
         </Text>
         <Text className={`seg__item ${tab === 'party' ? 'seg__item--active' : ''}`} onClick={() => setTab('party')}>
-          拼团
+          {t('拼团')}
         </Text>
       </View>
       {tab === 'party' && session && settings && (
         <>
           <View className='chips chips--scroll'>
             <Text className={`chip ${!filter.day ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, day: undefined })}>
-              全部日期
+              {t('全部日期')}
             </Text>
             {days.map((d, i) => (
               <Text key={d} className={`chip ${filter.day === d ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, day: d })}>
-                {i === 0 ? '今天' : i === 1 ? '明天' : d.slice(5)}
+                {i === 0 ? t('今天') : i === 1 ? t('明天') : fmtMonthDay(d)}
               </Text>
             ))}
           </View>
@@ -127,31 +129,31 @@ export default function C10Party() {
               className={`chip ${filter.beginner_friendly ? 'chip--on' : ''}`}
               onClick={() => pickFilter({ ...filter, beginner_friendly: !filter.beginner_friendly })}
             >
-              新手友好
+              {t('新手友好')}
             </Text>
             <Text className={`chip ${filter.has_spots ? 'chip--on' : ''}`} onClick={() => pickFilter({ ...filter, has_spots: !filter.has_spots })}>
-              只看有空位
+              {t('只看有空位')}
             </Text>
           </View>
           {myParties.length > 0 && (
             <>
-              <Text className='card__title'>我的拼团</Text>
+              <Text className='card__title'>{t('我的拼团')}</Text>
               {myParties.map((p) => (
                 <PartyCard key={p.id} party={p} onClick={() => openParty(p)} />
               ))}
             </>
           )}
-          <Text className='card__title'>组局大厅</Text>
+          <Text className='card__title'>{t('组局大厅')}</Text>
           {lobby.length === 0 && (
             <View className='card center muted'>
-              <Text>暂时没有拼团，发起一个吧</Text>
+              <Text>{t('暂时没有拼团，发起一个吧')}</Text>
             </View>
           )}
           {lobby.map((p) => (
             <PartyCard key={p.id} party={p} onClick={() => openParty(p)} />
           ))}
           <View className='c10__fab' onClick={() => nav.to(ROUTES.customer.PartyNew)}>
-            <Text>发起拼团</Text>
+            <Text>{t('发起拼团')}</Text>
           </View>
         </>
       )}
@@ -159,48 +161,48 @@ export default function C10Party() {
         <>
           <View className='card c10__new' onClick={() => nav.to(ROUTES.customer.ReserveNew)}>
             <View>
-              <Text className='c10__new-title'>新建预约</Text>
-              <View className='muted'>选好时间和人数，店员到时为你安排桌位</View>
+              <Text className='c10__new-title'>{t('新建预约')}</Text>
+              <View className='muted'>{t('选好时间和人数，店员到时为你安排桌位')}</View>
             </View>
-            <Text className='btn btn--primary btn--small'>预约</Text>
+            <Text className='btn btn--primary btn--small'>{t('预约')}</Text>
           </View>
-          <Text className='card__title'>我的预约</Text>
+          <Text className='card__title'>{t('我的预约')}</Text>
           {mine.length === 0 && (
             <View className='card center muted'>
-              <Text>还没有预约</Text>
+              <Text>{t('还没有预约')}</Text>
             </View>
           )}
           {mine.map((r) => (
             <View key={r.id} className='card c10__rsv'>
               <View className='row'>
                 <Text className='c10__rsv-time'>{slotText(r.start_at, r.end_at)}</Text>
-                <Text className={`tag ${RSV_TONE[r.status] ?? ''}`}>{RSV_STATUS[r.status]}</Text>
+                <Text className={`tag ${RSV_TONE[r.status] ?? ''}`}>{t(RSV_STATUS[r.status])}</Text>
               </View>
               <Text className='muted'>
-                {r.party_size} 人 · {minutesText(r.minutes)}
+                {t('{{count}} 人', { count: r.party_size })} · {minutesText(r.minutes)}
                 {depositText(r)}
               </Text>
-              {r.held_table_code && <View className='c10__held'>已为你预留 {r.held_table_code}</View>}
-              {r.wish_titles.length > 0 && <View className='muted'>想玩：{r.wish_titles.map((t) => t.name).join('、')}</View>}
-              {r.cancel_reason && r.status === 'CANCELLED' && <View className='muted'>原因：{r.cancel_reason}</View>}
+              {r.held_table_code && <View className='c10__held'>{t('已为你预留 {{code}}', { code: r.held_table_code })}</View>}
+              {r.wish_titles.length > 0 && <View className='muted'>{t('想玩：{{names}}', { names: r.wish_titles.map((w) => w.name).join(t('、')) })}</View>}
+              {r.cancel_reason && r.status === 'CANCELLED' && <View className='muted'>{t('原因：{{reason}}', { reason: r.cancel_reason })}</View>}
               {ACTIVE(r) && (
                 <View className='c10__actions'>
                   {r.deposit_pay_code && (
                     <Text className='btn btn--primary btn--small' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${r.deposit_pay_code}`)}>
-                      付押金
+                      {t('付押金')}
                     </Text>
                   )}
                   <Text className='btn btn--ghost btn--small' onClick={() => nav.to(`${ROUTES.customer.ReserveNew}?id=${r.id}`)}>
-                    修改
+                    {t('修改')}
                   </Text>
                   <Text className={`btn btn--ghost btn--small ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && cancel(r)}>
-                    取消预约
+                    {t('取消预约')}
                   </Text>
                 </View>
               )}
             </View>
           ))}
-          <Text className='muted'>到店后告诉店员你的预约，店员会为你安排桌位。</Text>
+          <Text className='muted'>{t('到店后告诉店员你的预约，店员会为你安排桌位。')}</Text>
         </>
       )}
       <TabBar tabs={CUSTOMER_TABS} current={ROUTES.customer.C10Party} />

@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { t } from '@boardgame/i18n'
 
 export { layoutMode } from './layoutMode'
 export type { LayoutMode } from './layoutMode'
@@ -23,7 +24,7 @@ export const nav = {
       return 'opened'
     }
     await Taro.setClipboardData({ data: url })
-    await Taro.showToast({ title: '已复制网址，请在电脑浏览器打开', icon: 'none' })
+    await Taro.showToast({ title: t('已复制网址，请在电脑浏览器打开'), icon: 'none' })
     return 'copied'
   }
 }
@@ -67,7 +68,7 @@ export const share = {
       await Taro.setClipboardData({ data: `${origin}${pathname}#${path}` })
       return 'copied'
     }
-    await Taro.showToast({ title: '点右上角 ··· 转发给朋友', icon: 'none' })
+    await Taro.showToast({ title: t('点右上角 ··· 转发给朋友'), icon: 'none' })
     return 'menu'
   }
 }

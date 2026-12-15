@@ -3,6 +3,7 @@ import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import { fmtDateTime, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
@@ -10,7 +11,7 @@ import { errorText } from '@/services/api'
 import { INSPECT_REASON, INSPECT_RESULT, inspections, type Inspection, type InspectionResult } from '@/services/inspections'
 import './index.scss'
 
-const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
+const fmt = (iso?: string | null) => (iso ? fmtDateTime(iso) : '—')
 const RESULTS: InspectionResult[] = ['OK', 'MISSING', 'DAMAGED']
 type View_ = 'OPEN' | 'DONE'
 
@@ -20,6 +21,7 @@ type View_ = 'OPEN' | 'DONE'
  */
 export default function S16Inspections() {
   usePageView('S-16')
+  const { t } = useT()
   const { params } = useRouter()
   const { session, can } = useSession({ staff: true })
   const [view, setView] = useState<View_>('OPEN')
@@ -38,7 +40,7 @@ export default function S16Inspections() {
       .then((l) => {
         setList(l)
         if (params.id && !cur) {
-          const hit = l.find((t) => t.id === params.id)
+          const hit = l.find((x) => x.id === params.id)
           if (hit) pick(hit)
         }
       })
@@ -52,8 +54,8 @@ export default function S16Inspections() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, view])
 
-  const pick = (t: Inspection) => {
-    setCur(t)
+  const pick = (x: Inspection) => {
+    setCur(x)
     setResult('OK')
     setMissing([])
     setNote('')
@@ -76,16 +78,16 @@ export default function S16Inspections() {
 
   const complete = () => {
     if (!cur) return
-    if (result !== 'OK' && !note.trim()) return toast('缺件或损坏请写说明')
-    run(() => inspections.complete(cur.id, { result, note: note.trim() || null, missing: result === 'OK' ? [] : missing }), result === 'OK' ? '已完成' : '已完成，已送修')
+    if (result !== 'OK' && !note.trim()) return toast(t('缺件或损坏请写说明'))
+    run(() => inspections.complete(cur.id, { result, note: note.trim() || null, missing: result === 'OK' ? [] : missing }), result === 'OK' ? t('已完成') : t('已完成，已送修'))
   }
   const cancel = () => {
     if (!cur) return
-    if (!note.trim()) return toast('请写取消原因')
-    run(() => inspections.cancel(cur.id, note.trim()), '已取消')
+    if (!note.trim()) return toast(t('请写取消原因'))
+    run(() => inspections.cancel(cur.id, note.trim()), t('已取消'))
   }
 
-  if (!list) return <View className='page muted'>加载中…</View>
+  if (!list) return <View className='page muted'>{t('加载中…')}</View>
 
   if (cur) {
     const toggle = (n: string) => setMissing(missing.includes(n) ? missing.filter((x) => x !== n) : [...missing, n])
@@ -100,26 +102,26 @@ export default function S16Inspections() {
               <Text className='s16__code'>{cur.copy_code.split('-').pop()}</Text>
             </Text>
             <Text className='muted'>
-              {INSPECT_REASON[cur.reason]}（上次检查后用了 {cur.uses_at_create} 次） · {cur.shelf ?? '无货架'}
+              {t('{{reason}}（上次检查后用了 {{n}} 次）', { reason: t(INSPECT_REASON[cur.reason]), n: cur.uses_at_create })} · {cur.shelf ?? t('无货架')}
             </Text>
             <View>
               <Text className={`tag ${cur.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
-                {cur.status === 'OPEN' ? '待检查' : cur.status === 'DONE' ? INSPECT_RESULT[cur.result!] : '已取消'}
+                {cur.status === 'OPEN' ? t('待检查') : cur.status === 'DONE' ? t(INSPECT_RESULT[cur.result!]) : t('已取消')}
               </Text>
               <Text className='muted' onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${cur.copy_id}`)}>
                 {' '}
-                库存页 ›
+                {t('库存页')} ›
               </Text>
             </View>
           </View>
         </View>
         <View className='group'>
-          <Text>配件清单{editing && result !== 'OK' ? ' · 点标记缺了哪些' : ''}</Text>
+          <Text>{t('配件清单')}{editing && result !== 'OK' ? ` · ${t('点标记缺了哪些')}` : ''}</Text>
         </View>
         <View className='list'>
           {cur.manifest.length === 0 && (
             <View className='list__row'>
-              <Text className='muted'>这盒还没有配件清单，可以先在库存页填写；也可以直接按「完好」完成</Text>
+              <Text className='muted'>{t('这盒还没有配件清单，可以先在库存页填写；也可以直接按「完好」完成')}</Text>
             </View>
           )}
           {cur.manifest.map((i) => {
@@ -128,9 +130,9 @@ export default function S16Inspections() {
               <View key={i.name} className='list__row' onClick={() => editing && result !== 'OK' && toggle(i.name)}>
                 <View className='list__main'>
                   <Text className='list__title'>{i.name}</Text>
-                  <Text className='muted'>应有 {i.qty}</Text>
+                  <Text className='muted'>{t('应有 {{qty}}', { qty: i.qty })}</Text>
                 </View>
-                <Text className={`tag ${miss ? 'tag--danger' : 'tag--success'}`}>{miss ? '缺' : '齐'}</Text>
+                <Text className={`tag ${miss ? 'tag--danger' : 'tag--success'}`}>{miss ? t('缺') : t('齐')}</Text>
               </View>
             )
           })}
@@ -141,7 +143,7 @@ export default function S16Inspections() {
               <View className='chips' style={{ marginTop: 0 }}>
                 {RESULTS.map((r) => (
                   <Text key={r} className={result === r ? 'chip chip--on' : 'chip'} onClick={() => setResult(r)}>
-                    {INSPECT_RESULT[r]}
+                    {t(INSPECT_RESULT[r])}
                   </Text>
                 ))}
               </View>
@@ -150,36 +152,36 @@ export default function S16Inspections() {
               <Input
                 className='field'
                 maxlength={cancelling ? 100 : 200}
-                placeholder={cancelling ? '取消原因，例如刚检查过' : '说明 · 缺件或损坏必填'}
+                placeholder={cancelling ? t('取消原因，例如刚检查过') : t('说明 · 缺件或损坏必填')}
                 value={note}
                 onInput={(e) => setNote(e.detail.value)}
               />
             )}
-            {!cancelling && result !== 'OK' && <Text className='muted'>提交后这盒改为维修中，并开一条维修记录。</Text>}
+            {!cancelling && result !== 'OK' && <Text className='muted'>{t('提交后这盒改为维修中，并开一条维修记录。')}</Text>}
           </View>
         )}
         {editing && (
           <View className='bottom-bar'>
-            <Button onClick={() => (cancelling ? setCancelling(false) : setCur(undefined))}>返回</Button>
-            {!cancelling && <Button onClick={() => (setCancelling(true), setNote(''))}>取消任务</Button>}
+            <Button onClick={() => (cancelling ? setCancelling(false) : setCur(undefined))}>{t('返回')}</Button>
+            {!cancelling && <Button onClick={() => (setCancelling(true), setNote(''))}>{t('取消任务')}</Button>}
             <View style={{ flex: 1 }} />
             <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={cancelling ? cancel : complete}>
-              {cancelling ? '确认取消' : '完成检查'}
+              {cancelling ? t('确认取消') : t('完成检查')}
             </Button>
           </View>
         )}
         {cur.status !== 'OPEN' && (
           <View className='card'>
             <Text>
-              {cur.status === 'DONE' ? `检查结果：${INSPECT_RESULT[cur.result!]}` : '已取消'} · {fmt(cur.closed_at)}
+              {cur.status === 'DONE' ? t('检查结果：{{result}}', { result: t(INSPECT_RESULT[cur.result!]) }) : t('已取消')} · {fmt(cur.closed_at)}
             </Text>
-            {cur.missing.length > 0 && <Text className='muted'>缺：{cur.missing.join('、')}</Text>}
+            {cur.missing.length > 0 && <Text className='muted'>{t('缺：{{names}}', { names: cur.missing.join(t('、')) })}</Text>}
             {cur.note && <Text className='muted'>{cur.note}</Text>}
           </View>
         )}
         {!editing && (
           <Text className='btn btn--ghost' onClick={() => setCur(undefined)}>
-            返回
+            {t('返回')}
           </Text>
         )}
       </View>
@@ -191,29 +193,29 @@ export default function S16Inspections() {
       <View className='seg seg--dark'>
         {(['OPEN', 'DONE'] as View_[]).map((v) => (
           <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>
-            {v === 'OPEN' ? '待检查' : '最近完成'}
+            {v === 'OPEN' ? t('待检查') : t('最近完成')}
           </Text>
         ))}
       </View>
       <View className='list'>
         {list.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>{view === 'OPEN' ? '没有待检查的桌游' : '还没有完成的检查'}</Text>
+            <Text className='muted'>{view === 'OPEN' ? t('没有待检查的桌游') : t('还没有完成的检查')}</Text>
           </View>
         )}
-        {list.map((t) => (
-          <View key={t.id} className='list__row' onClick={() => pick(t)}>
-            <Text className='cover'>{t.title_name.slice(0, 1)}</Text>
+        {list.map((x) => (
+          <View key={x.id} className='list__row' onClick={() => pick(x)}>
+            <Text className='cover'>{x.title_name.slice(0, 1)}</Text>
             <View className='list__main'>
               <Text className='list__title'>
-                {t.title_name} <Text className='muted'>{t.copy_code}</Text>
+                {x.title_name} <Text className='muted'>{x.copy_code}</Text>
               </Text>
               <Text className='muted'>
-                {t.shelf ?? '无货架'} · {INSPECT_REASON[t.reason]}
+                {x.shelf ?? t('无货架')} · {t(INSPECT_REASON[x.reason])}
               </Text>
             </View>
-            <Text className={`tag ${t.result && t.result !== 'OK' ? 'tag--danger' : t.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
-              {t.status === 'OPEN' ? fmt(t.created_at) : t.result ? INSPECT_RESULT[t.result] : '已取消'}
+            <Text className={`tag ${x.result && x.result !== 'OK' ? 'tag--danger' : x.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
+              {x.status === 'OPEN' ? fmt(x.created_at) : x.result ? t(INSPECT_RESULT[x.result]) : t('已取消')}
             </Text>
           </View>
         ))}

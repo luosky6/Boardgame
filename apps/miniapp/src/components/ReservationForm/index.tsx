@@ -1,6 +1,7 @@
 import { Input, Picker, Text, View } from '@tarojs/components'
 import { useMemo, useState } from 'react'
 import { scan, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { query, type TitleBrief } from '@/services/games'
@@ -39,6 +40,7 @@ interface Props {
 
 /** 预约表单（C-10 顾客、S-10 店员共用；S14c 定稿）：日期条、时段格、时长、人数、想玩的桌游；店员另有桌位、备注、会员码。 */
 export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel, page }: Props) {
+  const { t } = useT()
   const now = Date.now()
   const days = useMemo(
     () => Array.from({ length: settings.max_days_ahead + 1 }, (_, i) => dayOf(now, i)),
@@ -65,15 +67,15 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
 
   const slots = slotsOf(day, now)
   const durIndex = Math.max(0, durations.indexOf(minutes))
-  const tableOptions = [{ id: '', code: '不指定' }, ...tables]
-  const tableIndex = Math.max(0, tableOptions.findIndex((t) => t.id === (table ?? '')))
+  const tableOptions = [{ id: '', code: t('不指定') }, ...tables]
+  const tableIndex = Math.max(0, tableOptions.findIndex((o) => o.id === (table ?? '')))
   const end = (() => {
     const [h, m] = time.split(':').map(Number)
-    const t = h * 60 + m + minutes
-    return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+    const total = h * 60 + m + minutes
+    return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
   })()
   const dayIdx = Math.max(0, days.indexOf(day))
-  const summary = `${dayChip(day, dayIdx).top} ${time} – ${end} · ${party} 人`
+  const summary = `${dayChip(day, dayIdx).top} ${time} – ${end} · ${t('{{count}} 人', { count: party })}`
 
   const search = async () => {
     try {
@@ -83,10 +85,10 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
     }
   }
 
-  const add = (t: TitleBrief) => {
-    if (wish.some((w) => w.id === t.id)) return
-    if (wish.length >= 5) return toast('最多选 5 个')
-    setWish([...wish, { id: t.id, name: t.name }])
+  const add = (it: TitleBrief) => {
+    if (wish.some((w) => w.id === it.id)) return
+    if (wish.length >= 5) return toast(t('最多选 5 个'))
+    setWish([...wish, { id: it.id, name: it.name }])
   }
 
   const scanUser = async () => {
@@ -107,7 +109,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
 
   const submitBtn = (
     <View className={`btn btn--primary ${busy ? 'btn--disabled' : ''}`} onClick={submit}>
-      {busy ? '提交中…' : submitText}
+      {busy ? t('提交中…') : submitText}
     </View>
   )
 
@@ -126,7 +128,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
       </View>
 
       <View className='card'>
-        <Text className='muted rsv-form__label'>开始时间</Text>
+        <Text className='muted rsv-form__label'>{t('开始时间')}</Text>
         <View className='rsv-form__slots'>
           {slots.map((s) => (
             <Text
@@ -139,21 +141,21 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
           ))}
         </View>
         <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
-          <Text className='rsv-form__other muted'>其他时间：{time} ›</Text>
+          <Text className='rsv-form__other muted'>{t('其他时间：{{time}}', { time })} ›</Text>
         </Picker>
       </View>
 
       <View className='card rsv-form__fields'>
         <Picker mode='selector' range={durations.map(minutesText)} value={durIndex} onChange={(e) => setMinutes(durations[Number(e.detail.value)])}>
           <View className='form-row'>
-            <Text>时长</Text>
+            <Text>{t('时长')}</Text>
             <Text className='muted rsv-form__dur'>{minutesText(minutes)} ›</Text>
           </View>
         </Picker>
         <View className='form-row'>
           <View>
-            <Text>人数</Text>
-            {!staff && <View className='muted'>到店人数，可在前台修改</View>}
+            <Text>{t('人数')}</Text>
+            {!staff && <View className='muted'>{t('到店人数，可在前台修改')}</View>}
           </View>
           <View className='stepper'>
             <Text className='stepper__btn' onClick={() => setParty(Math.max(1, party - 1))}>
@@ -167,7 +169,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         </View>
         <View className='rsv-form__wish'>
           <Text>
-            想玩的桌游 <Text className='muted'>可选，最多 5 个</Text>
+            {t('想玩的桌游')} <Text className='muted'>{t('可选，最多 5 个')}</Text>
           </Text>
           <View className='chips'>
             {wish.map((w) => (
@@ -177,17 +179,17 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
             ))}
           </View>
           <View className='row'>
-            <Input className='field' style={{ flex: 1 }} placeholder='搜作品名' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
+            <Input className='field' style={{ flex: 1 }} placeholder={t('搜作品名')} value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={search} />
             <View className='btn btn--soft btn--small' onClick={search}>
-              搜索
+              {t('搜索')}
             </View>
           </View>
           {found && (
             <View className='chips'>
-              {found.length === 0 && <Text className='muted'>没有找到</Text>}
-              {found.map((t) => (
-                <Text key={t.id} className='chip' onClick={() => add(t)}>
-                  + {t.name}
+              {found.length === 0 && <Text className='muted'>{t('没有找到')}</Text>}
+              {found.map((it) => (
+                <Text key={it.id} className='chip' onClick={() => add(it)}>
+                  + {it.name}
                 </Text>
               ))}
             </View>
@@ -195,18 +197,18 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         </View>
         {staff && (
           <>
-            <Picker mode='selector' range={tableOptions.map((t) => t.code)} value={tableIndex} onChange={(e) => setTable(tableOptions[Number(e.detail.value)].id || null)}>
+            <Picker mode='selector' range={tableOptions.map((o) => o.code)} value={tableIndex} onChange={(e) => setTable(tableOptions[Number(e.detail.value)].id || null)}>
               <View className='form-row'>
-                <Text>预留桌位</Text>
+                <Text>{t('预留桌位')}</Text>
                 <Text className='muted'>{tableOptions[tableIndex].code} ›</Text>
               </View>
             </Picker>
-            <Input className='field' placeholder='备注（最多 64 字，不要写电话等个人资料）' maxlength={64} value={note} onInput={(e) => setNote(e.detail.value)} />
+            <Input className='field' placeholder={t('备注（最多 64 字，不要写电话等个人资料）')} maxlength={64} value={note} onInput={(e) => setNote(e.detail.value)} />
             {!initial && (
               <View className='form-row'>
-                <Text className='muted'>{code ? '已扫会员码，将关联该顾客' : '可扫顾客会员码关联（可选）'}</Text>
+                <Text className='muted'>{code ? t('已扫会员码，将关联该顾客') : t('可扫顾客会员码关联（可选）')}</Text>
                 <View className='btn btn--soft btn--small' onClick={code ? () => setCode(undefined) : scanUser}>
-                  {code ? '清除' : '扫会员码'}
+                  {code ? t('清除') : t('扫会员码')}
                 </View>
               </View>
             )}
@@ -218,9 +220,9 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         <View className='note note--warn'>
           <Text>
             {settings.deposit_fen > 0
-              ? `需付押金 ${yuan(settings.deposit_fen)}；到店后原路退回，开始前 ${settings.deposit_refund_hours} 小时内取消或未到店不退。`
-              : '不收押金。'}
-            店员会按人数安排桌位。
+              ? t('需付押金 {{amount}}；到店后原路退回，开始前 {{hours}} 小时内取消或未到店不退。', { amount: yuan(settings.deposit_fen), hours: settings.deposit_refund_hours })
+              : t('不收押金。')}
+            {t('店员会按人数安排桌位。')}
           </Text>
         </View>
       )}
@@ -229,7 +231,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
         <View className='bottom-bar'>
           <View className='rsv-form__sum'>
             <Text className='muted'>{summary}</Text>
-            <Text className='rsv-form__sum-main'>想玩 {wish.length} 款</Text>
+            <Text className='rsv-form__sum-main'>{t('想玩 {{n}} 款', { n: wish.length })}</Text>
           </View>
           {submitBtn}
         </View>
@@ -238,7 +240,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
           {submitBtn}
           {onCancel && (
             <View className='btn btn--ghost' onClick={onCancel}>
-              取消
+              {t('取消')}
             </View>
           )}
         </View>

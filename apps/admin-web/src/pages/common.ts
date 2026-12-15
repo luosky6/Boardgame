@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MessagePlugin } from 'tdesign-react'
 import { errorText } from '../api'
+import { getLang, t } from '@boardgame/i18n'
 
 /** 写操作：成功提示并刷新相关查询，失败弹出后端给的错误信息 */
-export function useWrite<A, R>(fn: (a: A) => Promise<R>, invalidate: string[][], ok = '已保存') {
+export function useWrite<A, R>(fn: (a: A) => Promise<R>, invalidate: string[][], ok?: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      MessagePlugin.success(ok)
+      MessagePlugin.success(ok ? t(ok) : t('已保存'))
       invalidate.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
     },
     onError: (e) => {
@@ -18,5 +19,6 @@ export function useWrite<A, R>(fn: (a: A) => Promise<R>, invalidate: string[][],
 }
 
 /** 展示时间统一用门店时区（硬性规则 3） */
+const LOCALES = { zh: 'zh-CN', en: 'en-GB', ja: 'ja-JP' } as const
 export const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+  new Date(iso).toLocaleString(LOCALES[getLang()], { timeZone: 'Asia/Shanghai', hour12: false })

@@ -3,6 +3,8 @@
  * 类型写成结构类型，不引用接口生成的类型（node --test 直接跑这个文件）。
  */
 
+import { t } from '@boardgame/i18n'
+
 export type Arrival = 'ARRIVED' | 'CROWDFUNDING' | 'IN_TRANSIT'
 export type Strategy = 'PLAYS' | 'POPULAR' | 'RATING' | 'MANUAL'
 
@@ -12,28 +14,29 @@ interface ArrivalInfo {
   ship_precision?: 'MONTH' | 'DAY' | null
 }
 
-export const ARRIVAL_BADGE: Record<Arrival, string> = { ARRIVED: '已到店', CROWDFUNDING: '众筹中', IN_TRANSIT: '在路上' }
+export { ARRIVAL as ARRIVAL_BADGE } from '@boardgame/labels'
 
 const ymd = (iso: string) => iso.split('-').map(Number) as [number, number, number]
 
 /** 预计发货：到日「预计 2027 年 3 月 15 日发货」（窄卡片「预计 2027/3/15 发货」）；到月「预计 2027 年 3 月发货」（窄卡片「预计 2027/3 发货」）；在路上「已发货，快到了」 */
-export function shipText(t: ArrivalInfo, narrow = false): string {
-  if (t.arrival_status === 'IN_TRANSIT') return '已发货，快到了'
-  if (t.arrival_status !== 'CROWDFUNDING') return ''
-  if (!t.ship_on || !t.ship_precision) return narrow ? '发货时间待定' : '众筹中，发货时间待定'
-  const [y, m, d] = ymd(t.ship_on)
-  if (t.ship_precision === 'MONTH') return narrow ? `预计 ${y}/${m} 发货` : `预计 ${y} 年 ${m} 月发货`
-  return narrow ? `预计 ${y}/${m}/${d} 发货` : `预计 ${y} 年 ${m} 月 ${d} 日发货`
+export function shipText(info: ArrivalInfo, narrow = false): string {
+  if (info.arrival_status === 'IN_TRANSIT') return t('已发货，快到了')
+  if (info.arrival_status !== 'CROWDFUNDING') return ''
+  if (!info.ship_on || !info.ship_precision) return narrow ? t('发货时间待定') : t('众筹中，发货时间待定')
+  const [y, m, d] = ymd(info.ship_on)
+  if (info.ship_precision === 'MONTH')
+    return narrow ? t('预计 {{y}}/{{m}} 发货', { y, m }) : t('预计 {{y}} 年 {{m}} 月发货', { y, m })
+  return narrow ? t('预计 {{y}}/{{m}}/{{d}} 发货', { y, m, d }) : t('预计 {{y}} 年 {{m}} 月 {{d}} 日发货', { y, m, d })
 }
 
 /** 最新到店卡片：「12/05 到店 · 2 盒可用」 */
-export function arrivedText(t: { arrived_on?: string | null; available_count: number }): string {
+export function arrivedText(info: { arrived_on?: string | null; available_count: number }): string {
   const parts: string[] = []
-  if (t.arrived_on) {
-    const [, m, d] = ymd(t.arrived_on)
-    parts.push(`${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')} 到店`)
+  if (info.arrived_on) {
+    const [, m, d] = ymd(info.arrived_on)
+    parts.push(t('{{date}} 到店', { date: `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}` }))
   }
-  parts.push(t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用')
+  parts.push(info.available_count > 0 ? t('{{n}} 盒可用', { n: info.available_count }) : t('暂无可用'))
   return parts.join(' · ')
 }
 
@@ -41,13 +44,13 @@ export function arrivedText(t: { arrived_on?: string | null; available_count: nu
 export function showcaseHeading(strategy: Strategy, windowDays: number): { title: string; sub: string } {
   switch (strategy) {
     case 'POPULAR':
-      return { title: '人气桌游', sub: `近 ${windowDays} 天想玩和游玩次数综合排序` }
+      return { title: t('人气桌游'), sub: t('近 {{days}} 天想玩和游玩次数综合排序', { days: windowDays }) }
     case 'RATING':
-      return { title: '高分桌游', sub: '按顾客评分排序' }
+      return { title: t('高分桌游'), sub: t('按顾客评分排序') }
     case 'MANUAL':
-      return { title: '店长推荐', sub: '店长精选' }
+      return { title: t('店长推荐'), sub: t('店长精选') }
     default:
-      return { title: '热门桌游', sub: `近 ${windowDays} 天游玩次数最多` }
+      return { title: t('热门桌游'), sub: t('近 {{days}} 天游玩次数最多', { days: windowDays }) }
   }
 }
 
@@ -57,15 +60,15 @@ export function metricText(
   strategy: Strategy,
   windowDays: number
 ): string {
-  if (item.pinned || strategy === 'MANUAL') return '店长推荐'
-  if (strategy === 'RATING') return item.title.rating_avg != null ? `评分 ${item.title.rating_avg.toFixed(1)}` : ''
-  if (strategy === 'POPULAR' && item.wishers) return `${item.wishers} 人想玩`
-  return `近 ${windowDays} 天玩了 ${item.plays ?? 0} 次`
+  if (item.pinned || strategy === 'MANUAL') return t('店长推荐')
+  if (strategy === 'RATING') return item.title.rating_avg != null ? t('评分 {{score}}', { score: item.title.rating_avg.toFixed(1) }) : ''
+  if (strategy === 'POPULAR' && item.wishers) return t('{{n}} 人想玩', { n: item.wishers })
+  return t('近 {{days}} 天玩了 {{n}} 次', { days: windowDays, n: item.plays ?? 0 })
 }
 
 /** 评分人数不足 3 人时不显示平均分 */
 export function ratingText(r: { avg?: number | null; count?: number }): string {
-  if (!r.count) return '还没有评分'
-  if (r.avg == null) return `评分人数不足（${r.count} 人）`
-  return `${r.avg.toFixed(1)} 分 · ${r.count} 人评分`
+  if (!r.count) return t('还没有评分')
+  if (r.avg == null) return t('评分人数不足（{{n}} 人）', { n: r.count })
+  return t('{{score}} 分 · {{n}} 人评分', { score: r.avg.toFixed(1), n: r.count })
 }

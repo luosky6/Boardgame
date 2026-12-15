@@ -177,6 +177,12 @@ importers:
       '@boardgame/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@boardgame/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@boardgame/labels':
+        specifier: workspace:*
+        version: link:../../packages/labels
       '@boardgame/store-map':
         specifier: workspace:*
         version: link:../../packages/store-map
@@ -235,6 +241,12 @@ importers:
       '@boardgame/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@boardgame/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@boardgame/labels':
+        specifier: workspace:*
+        version: link:../../packages/labels
       '@boardgame/store-map':
         specifier: workspace:*
         version: link:../../packages/store-map
@@ -370,6 +382,10 @@ importers:
   packages/badge-art: {}
 
   packages/design-tokens: {}
+
+  packages/i18n: {}
+
+  packages/labels: {}
 
   packages/store-map: {}
 

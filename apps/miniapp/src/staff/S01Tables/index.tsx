@@ -2,6 +2,7 @@ import { Input, ScrollView, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, layout, nav, storage, toast, track } from '@/adapters'
+import { N_, useT } from '@/i18n'
 import BoardTableCard from '@/components/BoardTable'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
@@ -44,6 +45,7 @@ interface Drag {
  */
 export default function S01Tables() {
   usePageView('S-01')
+  const { t } = useT()
   const { can } = useSession({ staff: true })
   const [board, setBoard] = useState<Board>()
   const [offset, setOffset] = useState(0)
@@ -69,7 +71,7 @@ export default function S01Tables() {
       const b = await ses.board()
       setOffset(clockOffset(b.server_time))
       setBoard(b)
-      const alive = new Set(b.tables.flatMap((t) => t.seats.map((s) => s.id)))
+      const alive = new Set(b.tables.flatMap((tb) => tb.seats.map((s) => s.id)))
       setSelected((sel) => sel.filter((s) => alive.has(s.id)))
     } catch (e) {
       toast(errorText(e))
@@ -94,30 +96,30 @@ export default function S01Tables() {
   useEffect(() => stop, [])
 
   const tables = board?.tables ?? []
-  const tableOf = (id: string) => tables.find((t) => t.table_id === id)
+  const tableOf = (id: string) => tables.find((tb) => tb.table_id === id)
 
-  const pick = (t: BoardTable, s: BoardSeat): PickedSeat => ({ id: s.id, tableId: t.table_id, name: seatName(s) })
+  const pick = (tb: BoardTable, s: BoardSeat): PickedSeat => ({ id: s.id, tableId: tb.table_id, name: seatName(s) })
 
   const doMove = async (seats: PickedSeat[], targetId: string) => {
     const target = tableOf(targetId)
     if (!target) return
     const moving = seats.filter((s) => s.tableId !== targetId)
-    const emptied = tables.filter((t) => t.seats.length && t.seats.every((s) => moving.some((m) => m.id === s.id))).map((t) => t.code)
+    const emptied = tables.filter((tb) => tb.seats.length && tb.seats.every((s) => moving.some((m) => m.id === s.id))).map((tb) => tb.code)
     const text = moveText(
       seats,
       targetId,
       { code: target.code, free: !target.session_id, activeCount: target.seats.length, capacity: target.capacity },
       emptied
     )
-    if (!text) return toast('已在这张桌')
-    if (target.service_status === 'MAINTENANCE') return toast('该桌停用中')
-    if (!(await confirm('换桌', text))) return
+    if (!text) return toast(t('已在这张桌'))
+    if (target.service_status === 'MAINTENANCE') return toast(t('该桌停用中'))
+    if (!(await confirm(t('换桌'), text))) return
     try {
       const out = await ses.move(
         moving.map((s) => s.id),
         targetId
       )
-      toast(out.released_session_ids.length ? '已换桌，原桌已释放' : '已换桌')
+      toast(out.released_session_ids.length ? t('已换桌，原桌已释放') : t('已换桌'))
       setSelected([])
       setPicking(false)
       setMore(false)
@@ -127,35 +129,35 @@ export default function S01Tables() {
     }
   }
 
-  const tapTable = (t: BoardTable) => {
-    if (picking) return doMove(selected, t.table_id)
-    if (t.session_id) return setSheet(t.table_id)
-    if (t.service_status === 'MAINTENANCE') return toast('该桌停用中')
-    nav.to(`${ROUTES.staff.S02Register}?table_id=${t.table_id}&code=${t.code}&capacity=${t.capacity}`)
+  const tapTable = (tb: BoardTable) => {
+    if (picking) return doMove(selected, tb.table_id)
+    if (tb.session_id) return setSheet(tb.table_id)
+    if (tb.service_status === 'MAINTENANCE') return toast(t('该桌停用中'))
+    nav.to(`${ROUTES.staff.S02Register}?table_id=${tb.table_id}&code=${tb.code}&capacity=${tb.capacity}`)
   }
 
-  const plusOne = async (t: BoardTable) => {
-    if (t.held && !t.session_id && !(await confirm('已预定', `此桌 ${clockText(t.held.start_at)} 已预定（${t.held.party_size} 人），确定继续登记？`))) return
+  const plusOne = async (tb: BoardTable) => {
+    if (tb.held && !tb.session_id && !(await confirm(t('已预定'), t('此桌 {{time}} 已预定（{{n}} 人），确定继续登记？', { time: clockText(tb.held.start_at), n: tb.held.party_size })))) return
     try {
       track.track('staff_action', { action: 'quick_add' })
-      const out = await ses.register(t.table_id, 1, [], { confirmHeld: !!t.held })
-      toast(out.over_capacity ? `已登记 1 位，超过建议人数 ${out.capacity}` : '已登记 1 位')
+      const out = await ses.register(tb.table_id, 1, [], { confirmHeld: !!tb.held })
+      toast(out.over_capacity ? t('已登记 1 位，超过建议人数 {{n}}', { n: out.capacity }) : t('已登记 1 位'))
       await load()
     } catch (e) {
       toast(errorText(e))
     }
   }
 
-  const tapSeat = (t: BoardTable, s: BoardSeat) => {
-    if (picking) return doMove(selected, t.table_id)
-    setSelected((sel) => toggle(sel, pick(t, s)))
+  const tapSeat = (tb: BoardTable, s: BoardSeat) => {
+    if (picking) return doMove(selected, tb.table_id)
+    setSelected((sel) => toggle(sel, pick(tb, s)))
   }
 
-  const startDrag = (t: BoardTable, s: BoardSeat, e: { touches?: Array<{ clientX: number; clientY: number }> }) => {
+  const startDrag = (tb: BoardTable, s: BoardSeat, e: { touches?: Array<{ clientX: number; clientY: number }> }) => {
     const touch = e.touches?.[0]
-    const me = pick(t, s)
+    const me = pick(tb, s)
     const seats = selected.some((x) => x.id === s.id) ? selected : [me]
-    toast(`${seatName(s)} 开始 ${clockText(s.started_at)} · 已 ${elapsed(s.started_at, Date.now() + offset)}`)
+    toast(t('{{name}} 开始 {{time}} · 已 {{elapsed}}', { name: seatName(s), time: clockText(s.started_at), elapsed: elapsed(s.started_at, Date.now() + offset) }))
     setDrag({ seats, x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 })
   }
 
@@ -177,16 +179,16 @@ export default function S01Tables() {
     if (hit && current.seats.some((s) => s.tableId !== hit)) await doMove(current.seats, hit)
   }
 
-  const toggleService = async (t: BoardTable) => {
-    if (!reason.trim()) return toast('请填写原因')
+  const toggleService = async (tb: BoardTable) => {
+    if (!reason.trim()) return toast(t('请填写原因'))
     setBusy(true)
     try {
-      const next = t.service_status === 'IN_SERVICE' ? 'MAINTENANCE' : 'IN_SERVICE'
-      await call(`/api/v1/str/tables/${t.table_id}/service`, {
+      const next = tb.service_status === 'IN_SERVICE' ? 'MAINTENANCE' : 'IN_SERVICE'
+      await call(`/api/v1/str/tables/${tb.table_id}/service`, {
         method: 'POST',
-        body: { service_status: next, reason: reason.trim(), version: t.version }
+        body: { service_status: next, reason: reason.trim(), version: tb.version }
       })
-      toast(next === 'MAINTENANCE' ? '已停用' : '已恢复')
+      toast(next === 'MAINTENANCE' ? t('已停用') : t('已恢复'))
       setEditing(undefined)
       setReason('')
       await load()
@@ -198,16 +200,16 @@ export default function S01Tables() {
   }
 
   const opSeats: OpSeat[] = selected.flatMap((p) => {
-    const t = tableOf(p.tableId)
-    const s = t?.seats.find((x) => x.id === p.id)
-    return t?.session_id && s
+    const tb = tableOf(p.tableId)
+    const s = tb?.seats.find((x) => x.id === p.id)
+    return tb?.session_id && s
       ? [
           {
             id: s.id,
             label: s.label,
             nickname: s.nickname,
             bound: s.bound,
-            sessionId: t.session_id,
+            sessionId: tb.session_id,
             startedAt: s.started_at,
             status: s.status,
             checkoutId: s.checkout_id
@@ -219,46 +221,46 @@ export default function S01Tables() {
   const stats = boardStats(tables)
   const floors = map?.floors ?? []
   const floor = currentFloor(floors, floorPick)
-  const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((t) => t.table_id)) : undefined
-  const unplaced = layoutMap ? tables.filter((t) => layoutMap.unplaced.includes(t.table_id)) : tables
+  const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((tb) => tb.table_id)) : undefined
+  const unplaced = layoutMap ? tables.filter((tb) => layoutMap.unplaced.includes(tb.table_id)) : tables
   const showMap = view === 'map' && !!layoutMap && layoutMap.tables.length + layoutMap.unplaced.length > 0
   const sheetTable = sheet ? tableOf(sheet) : undefined
-  const canPlus = (t: BoardTable) => t.service_status !== 'MAINTENANCE' && can('ses.seat.add') && (!!t.session_id || can('ses.table.lock'))
+  const canPlus = (tb: BoardTable) => tb.service_status !== 'MAINTENANCE' && can('ses.seat.add') && (!!tb.session_id || can('ses.table.lock'))
 
-  const card = (t: BoardTable, box?: { x: number; y: number; w: number; h: number; round: boolean }) => (
+  const card = (tb: BoardTable, box?: { x: number; y: number; w: number; h: number; round: boolean }) => (
     <BoardTableCard
-      key={t.table_id}
-      table={t}
+      key={tb.table_id}
+      table={tb}
       offset={offset}
       selectedIds={selected.map((x) => x.id)}
       box={box}
-      focus={sheet === t.table_id}
-      canPlus={canPlus(t)}
-      onTap={() => tapTable(t)}
-      onSeat={(s) => tapSeat(t, s)}
-      onSeatLong={(s, e) => startDrag(t, s, e as never)}
-      onPlus={() => plusOne(t)}
+      focus={sheet === tb.table_id}
+      canPlus={canPlus(tb)}
+      onTap={() => tapTable(tb)}
+      onSeat={(s) => tapSeat(tb, s)}
+      onSeatLong={(s, e) => startDrag(tb, s, e as never)}
+      onPlus={() => plusOne(tb)}
     >
-      {!box && can('str.table.maintain') && !t.session_id && editing !== t.table_id && (
-        <Text className='board-table__link' onClick={(e) => (e.stopPropagation(), setEditing(t.table_id), setReason(''))}>
-          {t.service_status === 'MAINTENANCE' ? '恢复' : '停用'}
+      {!box && can('str.table.maintain') && !tb.session_id && editing !== tb.table_id && (
+        <Text className='board-table__link' onClick={(e) => (e.stopPropagation(), setEditing(tb.table_id), setReason(''))}>
+          {tb.service_status === 'MAINTENANCE' ? t('恢复') : t('停用')}
         </Text>
       )}
-      {!box && editing === t.table_id && (
+      {!box && editing === tb.table_id && (
         <View onClick={(e) => e.stopPropagation()}>
           <Input
             className='field'
-            placeholder={t.service_status === 'MAINTENANCE' ? '恢复说明（必填）' : '停用原因（必填）'}
+            placeholder={tb.service_status === 'MAINTENANCE' ? t('恢复说明（必填）') : t('停用原因（必填）')}
             maxlength={200}
             value={reason}
             onInput={(e) => setReason(e.detail.value)}
           />
           <View className='row'>
-            <Text className={`btn btn--primary btn--small ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && toggleService(t)}>
-              确认
+            <Text className={`btn btn--primary btn--small ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && toggleService(tb)}>
+              {t('确认')}
             </Text>
             <Text className='btn btn--ghost btn--small' onClick={() => setEditing(undefined)}>
-              取消
+              {t('取消')}
             </Text>
           </View>
         </View>
@@ -277,7 +279,7 @@ export default function S01Tables() {
     <View className='page s01' onTouchMove={(e) => moveDrag(e as never)} onTouchEnd={endDrag}>
       <MessageBell />
       <View className='s01__head'>
-        <Text className='page__title s01__title'>桌况</Text>
+        <Text className='page__title s01__title'>{t('桌况')}</Text>
         {floors.length > 1 && view === 'map' && (
           <View className='seg s01__floors'>
             {floors.map((f) => (
@@ -298,29 +300,29 @@ export default function S01Tables() {
       </View>
       <View className='s01__stats'>
         <View className='s01__stat'>
-          <Text className='muted'>在店</Text>
-          <Text className='s01__stat-value'>{stats.people} 人</Text>
+          <Text className='muted'>{t('在店')}</Text>
+          <Text className='s01__stat-value'>{t('{{count}} 人', { count: stats.people })}</Text>
         </View>
         <View className='s01__stat'>
-          <Text className='muted'>空桌</Text>
+          <Text className='muted'>{t('空桌')}</Text>
           <Text className='s01__stat-value'>
             {stats.free} / {stats.total}
           </Text>
         </View>
         <View className='s01__stat' onClick={() => nav.to(ROUTES.staff.S10Reservations)}>
-          <Text className='muted'>待到店</Text>
-          <Text className='s01__stat-value'>{waiting ?? '—'} 组</Text>
+          <Text className='muted'>{t('待到店')}</Text>
+          <Text className='s01__stat-value'>{waiting === undefined ? '—' : t('{{count}} 组', { count: waiting })}</Text>
         </View>
         <View className='s01__stat' onClick={() => nav.to(ROUTES.staff.S05Games)}>
-          <Text className='muted'>待归位</Text>
-          <Text className={`s01__stat-value ${reshelve ? 's01__stat-value--warn' : ''}`}>{reshelve ?? '—'} 盒</Text>
+          <Text className='muted'>{t('待归位')}</Text>
+          <Text className={`s01__stat-value ${reshelve ? 's01__stat-value--warn' : ''}`}>{reshelve === undefined ? '—' : t('{{count}} 盒', { count: reshelve })}</Text>
         </View>
       </View>
       {picking && (
         <View className='card board-hint'>
-          <Text>请点目标桌（{selected.length} 位）</Text>
+          <Text>{t('请点目标桌（{{n}} 位）', { n: selected.length })}</Text>
           <Text className='btn btn--ghost btn--small' onClick={() => setPicking(false)}>
-            取消
+            {t('取消')}
           </Text>
         </View>
       )}
@@ -337,8 +339,8 @@ export default function S01Tables() {
               </View>
             ))}
             {layoutMap.tables.map((b) => {
-              const t = tableOf(b.ref_id ?? '')
-              return t ? card(t, b) : null
+              const tb = tableOf(b.ref_id ?? '')
+              return tb ? card(tb, b) : null
             })}
           </View>
         </ScrollView>
@@ -346,15 +348,15 @@ export default function S01Tables() {
       {showMap && (
         <View className='s01-legend'>
           {[
-            ['free', '空闲'],
-            ['busy', '使用中'],
-            ['held', '预定'],
-            ['alert', '超员 / 结账中'],
-            ['off', '停用']
+            ['free', N_('空闲')],
+            ['busy', N_('使用中')],
+            ['held', N_('预定')],
+            ['alert', N_('超员 / 结账中')],
+            ['off', N_('停用')]
           ].map(([k, text]) => (
             <View key={k} className='s01-legend__item'>
               <Text className={`s01-legend__dot s01-legend__dot--${k}`} />
-              <Text>{text}</Text>
+              <Text>{t(text)}</Text>
             </View>
           ))}
           {/* 定稿外：席位按同桌入座先后分深浅，图例沿用图例行的样式 */}
@@ -364,12 +366,12 @@ export default function S01Tables() {
               <Text className='s01-legend__shade s01-legend__shade--2' />
               <Text className='s01-legend__shade s01-legend__shade--3' />
             </View>
-            <Text>同桌越早入座越深</Text>
+            <Text>{t('同桌越早入座越深')}</Text>
           </View>
         </View>
       )}
-      {showMap && unplaced.length > 0 && <Text className='card__title'>没摆进地图的桌</Text>}
-      <View className='board'>{(showMap ? unplaced : tables).map((t) => card(t))}</View>
+      {showMap && unplaced.length > 0 && <Text className='card__title'>{t('没摆进地图的桌')}</Text>}
+      <View className='board'>{(showMap ? unplaced : tables).map((tb) => card(tb))}</View>
 
       {selected.length > 0 && !picking && (
         <View className='s01-pick'>
@@ -382,11 +384,11 @@ export default function S01Tables() {
             <Text className='s01-pick__text'>{pickedText(selected, (id) => tableOf(id)?.short_code ?? '')}</Text>
             {can('ses.seats.move') && (
               <Text className='s01-pick__btn' onClick={() => setPicking(true)}>
-                移到…
+                {t('移到…')}
               </Text>
             )}
             <Text className='s01-pick__btn s01-pick__btn--primary' onClick={() => setMore(!more)}>
-              {more ? '收起' : '操作'}
+              {more ? t('收起') : t('操作')}
             </Text>
             <Text className='s01-pick__close' onClick={() => (setSelected([]), setMore(false))}>
               ×
@@ -410,9 +412,12 @@ export default function S01Tables() {
                   {sheetTable.name ? ` · ${sheetTable.name}` : ''}
                 </Text>
                 <View className='muted'>
-                  {sheetTable.locked_at ? `锁桌 ${clockText(sheetTable.locked_at)} · ` : ''}
-                  {sheetTable.seats.length} 人（会员 {sheetTable.seats.filter((x) => x.bound).length}，访客{' '}
-                  {sheetTable.seats.filter((x) => !x.bound).length}）
+                  {sheetTable.locked_at ? `${t('锁桌 {{time}}', { time: clockText(sheetTable.locked_at) })} · ` : ''}
+                  {t('{{count}} 人（会员 {{members}}，访客 {{guests}}）', {
+                    count: sheetTable.seats.length,
+                    members: sheetTable.seats.filter((x) => x.bound).length,
+                    guests: sheetTable.seats.filter((x) => !x.bound).length
+                  })}
                 </View>
               </View>
               <Text className={`tag ${sheetTable.over_capacity ? 'tag--danger' : 'tag--brand'}`}>
@@ -428,20 +433,20 @@ export default function S01Tables() {
               ))}
             </View>
             <View className='s01-sheet__grid'>
-              {canPlus(sheetTable) && quick('加人', 'plus', () => (setSheet(undefined), plusOne(sheetTable)))}
-              {quick('登记桌游', 'box', () => nav.to(`${ROUTES.staff.S05Games}?pick=${sheetTable.table_id}&code=${sheetTable.code}`))}
-              {quick('点单', 'cup', () => {
+              {canPlus(sheetTable) && quick(t('加人'), 'plus', () => (setSheet(undefined), plusOne(sheetTable)))}
+              {quick(t('登记桌游'), 'box', () => nav.to(`${ROUTES.staff.S05Games}?pick=${sheetTable.table_id}&code=${sheetTable.code}`))}
+              {quick(t('点单'), 'cup', () => {
                 // 定稿 S-01 点桌：一位玩家直接代点；多位进会话详情选人
                 const only = sheetTable.seats.length === 1 ? sheetTable.seats[0] : undefined
                 nav.to(only ? `${ROUTES.staff.S10Order}?seat=${only.id}&label=${encodeURIComponent(seatName(only))}` : `${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`)
               })}
-              {quick('换 / 合 / 拆', 'refresh', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
-              {quick('改开始时间', 'clock', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
-              {quick('呼叫记录', 'bell', () => nav.to(ROUTES.staff.S08Messages))}
-              {quick('详情', 'list', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
+              {quick(t('换 / 合 / 拆'), 'refresh', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
+              {quick(t('改开始时间'), 'clock', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
+              {quick(t('呼叫记录'), 'bell', () => nav.to(ROUTES.staff.S08Messages))}
+              {quick(t('详情'), 'list', () => nav.to(`${ROUTES.staff.S03Session}?id=${sheetTable.session_id}`))}
               {can('ses.checkout.assist') &&
                 quick(
-                  '整桌结账',
+                  t('整桌结账'),
                   'coin',
                   () => {
                     setSheet(undefined)

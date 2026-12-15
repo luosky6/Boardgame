@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Alert, Button, Input, Space, Typography } from 'tdesign-react'
 import { api, errorText, setToken, unwrap, type Schemas } from '../api'
+import { useT } from '../i18n'
 
 type LoginOut = Schemas['LoginOut']
 
@@ -11,6 +12,7 @@ type LoginOut = Schemas['LoginOut']
  * 用初始密码登录时后端不发令牌，本页切换到"修改密码"，改完直接进入后台。
  */
 export function PasswordLogin() {
+  const { t } = useT()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [username, setUsername] = useState('admin')
@@ -30,7 +32,7 @@ export function PasswordLogin() {
   const submit = async () => {
     setError('')
     if (mustChange && newPassword !== confirm) {
-      setError('两次输入的新密码不一致')
+      setError(t('两次输入的新密码不一致'))
       return
     }
     setBusy(true)
@@ -61,11 +63,11 @@ export function PasswordLogin() {
   return (
     <Space direction='vertical' size={16} style={{ width: '100%' }}>
       {field(
-        '账号',
+        t('账号'),
         <Input value={username} onChange={(v) => setUsername(String(v))} disabled={mustChange} autocomplete='username' />
       )}
       {field(
-        mustChange ? '原密码' : '密码',
+        mustChange ? t('原密码') : t('密码'),
         <Input
           type='password'
           value={password}
@@ -77,13 +79,13 @@ export function PasswordLogin() {
       )}
       {mustChange && (
         <>
-          <Alert theme='warning' message='首次登录（或密码已被重置）必须修改密码：至少 8 个字符，不能是账号名或初始密码。' />
+          <Alert theme='warning' message={t('首次登录（或密码已被重置）必须修改密码：至少 8 个字符，不能是账号名或初始密码。')} />
           {field(
-            '新密码',
+            t('新密码'),
             <Input type='password' value={newPassword} onChange={(v) => setNewPassword(String(v))} autocomplete='new-password' />
           )}
           {field(
-            '确认新密码',
+            t('确认新密码'),
             <Input
               type='password'
               value={confirm}
@@ -96,7 +98,7 @@ export function PasswordLogin() {
       )}
       {error && <Alert theme='error' message={error} />}
       <Button theme='primary' block loading={busy} onClick={submit}>
-        {mustChange ? '修改密码并登录' : '登录'}
+        {mustChange ? t('修改密码并登录') : t('登录')}
       </Button>
     </Space>
   )

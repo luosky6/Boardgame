@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { RadioGroup } from "tdesign-react";
 import type { Schemas } from "../api";
+import { N_, useT } from "../i18n";
 
 export type Floor = Schemas["FloorOut"];
 export type FloorTable = Schemas["FloorTable"];
@@ -19,10 +20,10 @@ export type LayoutElement = {
 };
 
 export const FLOOR_STATUS: Record<FloorTable["status"], string> = {
-  FREE: "空闲",
-  BUSY: "使用中",
-  HELD: "已预留",
-  OFF: "停用",
+  FREE: N_("空闲"),
+  BUSY: N_("使用中"),
+  HELD: N_("已预留"),
+  OFF: N_("停用"),
 };
 
 /** 绘制顺序（S14b）：区域在最底层，然后墙、窗、门，再家具，文字最上 */
@@ -212,12 +213,13 @@ export function FloorMap({
   floor: Floor;
   cell?: number;
 }) {
+  const { t } = useT();
   const [level, setLevel] = useState<string>();
   const current =
     level && floor.floors.some((f) => f.code === level)
       ? level
       : (floor.floors[0]?.code ?? "1F");
-  const tables = new Map(floor.tables.map((t) => [t.id, t]));
+  const tables = new Map(floor.tables.map((tb) => [tb.id, tb]));
   const elements = (
     floor.elements as unknown as (LayoutElement & { id: string })[]
   ).filter((e) => (e.floor ?? "1F") === current);
@@ -234,32 +236,32 @@ export function FloorMap({
         }}
       >
         {byLayer(elements).map((e) => {
-          const t =
+          const tb =
             e.kind === "TABLE" && e.ref_id ? tables.get(e.ref_id) : undefined;
-          if (e.kind === "TABLE" && !t) return null;
+          if (e.kind === "TABLE" && !tb) return null;
           return (
             <Cell
               key={e.id}
               el={e}
               cell={cell}
-              style={elementStyle(e.kind, t?.status)}
+              style={elementStyle(e.kind, tb?.status)}
               title={
-                t
-                  ? `${t.code} ${FLOOR_STATUS[t.status]}${t.games.length ? `：${t.games.join("、")}` : ""}`
+                tb
+                  ? `${tb.code} ${t(FLOOR_STATUS[tb.status])}${tb.games.length ? `：${tb.games.join("、")}` : ""}`
                   : undefined
               }
             >
-              {t ? (
+              {tb ? (
                 <>
-                  <b>{t.short_code}</b>
+                  <b>{tb.short_code}</b>
                   <span>
-                    {t.status === "BUSY" && t.games[0]
-                      ? t.games[0]
-                      : FLOOR_STATUS[t.status]}
+                    {tb.status === "BUSY" && tb.games[0]
+                      ? tb.games[0]
+                      : t(FLOOR_STATUS[tb.status])}
                   </span>
                 </>
               ) : (
-                e.label || (e.kind === "SHELF" ? "货架" : "")
+                e.label || (e.kind === "SHELF" ? t("货架") : "")
               )}
             </Cell>
           );

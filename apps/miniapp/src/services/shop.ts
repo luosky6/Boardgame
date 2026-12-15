@@ -1,4 +1,5 @@
 import type { components } from '@boardgame/api-client'
+import { t } from '@boardgame/i18n'
 import { call } from '@/services/api'
 import type { Order } from '@/services/txn'
 
@@ -29,15 +30,9 @@ export const shop = {
     call<Order>(`/api/v1/txn/orders/${orderId}/refunds`, { method: 'POST', body })
 }
 
-export const CHANNEL_TEXT: Record<string, string> = {
-  WECHAT: '微信支付',
-  CASH: '现金',
-  OTHER_OFFLINE: '店内收款码 / 其他',
-  WALLET: '储值',
-  VOUCHER: '团购券'
-}
+export { PAY_CHANNEL as CHANNEL_TEXT } from '@boardgame/labels'
 
 export function voucherText(v: VoucherType, yuan: (fen: number) => string): string {
-  const what = v.kind === 'HOURS' ? `抵 ${v.hours} 小时` : `抵 ${yuan(v.face_fen ?? 0)}`
+  const what = v.kind === 'HOURS' ? t('抵 {{h}} 小时', { h: v.hours }) : t('抵 {{amount}}', { amount: yuan(v.face_fen ?? 0) })
   return `${v.platform} · ${v.name}（${what}）`
 }

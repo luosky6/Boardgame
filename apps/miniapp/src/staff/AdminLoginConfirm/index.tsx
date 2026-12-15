@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import Icon from '@/components/Icon'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -17,6 +18,7 @@ type Status = 'loading' | 'ready' | 'done' | 'error'
  */
 export default function AdminLoginConfirm() {
   usePageView('AdminLogin')
+  const { t } = useT()
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const { session } = useSession({ staff: true })
@@ -34,6 +36,9 @@ export default function AdminLoginConfirm() {
       })
   }, [session, text])
 
+  // 「以 X 的身份登录」里 X 单独加粗：用占位符切开，各语言语序自己决定
+  const who = t('以 {{who}} 的身份登录', { who: '\u0001' }).split('\u0001')
+
   const decide = async (ok: boolean) => {
     setBusy(true)
     try {
@@ -43,8 +48,8 @@ export default function AdminLoginConfirm() {
         idempotent: false
       })
       setStatus('done')
-      setMessage(ok ? '已确认，后台正在登录' : '已拒绝，这个二维码不能再用')
-      toast(ok ? '已确认登录' : '已拒绝')
+      setMessage(ok ? t('已确认，后台正在登录') : t('已拒绝，这个二维码不能再用'))
+      toast(ok ? t('已确认登录') : t('已拒绝'))
     } catch (e) {
       setStatus('error')
       setMessage(errorText(e))
@@ -60,32 +65,34 @@ export default function AdminLoginConfirm() {
         <View className='al-hero__icon'>
           <Icon name='monitor' size={88} />
         </View>
-        {status === 'loading' && <Text className='muted'>正在读取登录请求…</Text>}
+        {status === 'loading' && <Text className='muted'>{t('正在读取登录请求…')}</Text>}
         {status === 'ready' && (
           <>
-            <Text className='al-hero__title'>在电脑上登录店长后台？</Text>
+            <Text className='al-hero__title'>{t('在电脑上登录店长后台？')}</Text>
             <Text className='muted'>
-              以 <Text className='al-hero__who'>{session?.staff?.role_name} · {session?.staff?.display_name}</Text> 的身份登录
+              {who[0]}
+              <Text className='al-hero__who'>{session?.staff?.role_name} · {session?.staff?.display_name}</Text>
+              {who[1]}
             </Text>
           </>
         )}
         {(status === 'done' || status === 'error') && <Text className={status === 'error' ? 'error' : ''}>{message}</Text>}
       </View>
       {status === 'ready' && (
-        <View className='note note--warn'>扫码只通知后台“已扫码”。必须点“确认登录”后台才会登录；点“拒绝”这个二维码作废。不是你本人在操作请拒绝。</View>
+        <View className='note note--warn'>{t('扫码只通知后台“已扫码”。必须点“确认登录”后台才会登录；点“拒绝”这个二维码作废。不是你本人在操作请拒绝。')}</View>
       )}
       <View className='bottom-bar al-bar'>
         {status === 'ready' ? (
           <>
             <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={() => decide(true)}>
-              确认登录
+              {t('确认登录')}
             </Button>
             <Button disabled={busy || undefined} onClick={() => decide(false)}>
-              拒绝
+              {t('拒绝')}
             </Button>
           </>
         ) : (
-          <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>返回</Button>
+          <Button onClick={() => nav.backOr(ROUTES.staff.S09More)}>{t('返回')}</Button>
         )}
       </View>
     </View>

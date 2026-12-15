@@ -2,6 +2,7 @@ import { Button, Image, Input, Text, Textarea, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { toast } from '@/adapters'
+import { useT } from '@/i18n'
 import Cover from '@/components/Cover'
 import Sheet from '@/components/Sheet'
 import TabBar from '@/components/TabBar'
@@ -34,6 +35,7 @@ const toForm = (d: TitleDraft): Form => ({
  */
 export default function M02Games() {
   usePageView('M-02')
+  const { t } = useT()
   useSession({ staff: true, manager: true })
   const [q, setQ] = useState('')
   const [titles, setTitles] = useState<TitleBrief[]>()
@@ -69,7 +71,7 @@ export default function M02Games() {
     if (!draft || !form) return
     setBusy(true)
     try {
-      const t = await manager.createTitle({
+      const created = await manager.createTitle({
         kind: 'BASE',
         name: form.name.trim(),
         aliases: draft.aliases,
@@ -81,7 +83,7 @@ export default function M02Games() {
         rules_summary: draft.rules_summary,
         term_ids: draft.term_ids
       })
-      toast(`已新增 ${t.code}`)
+      toast(t('已新增 {{code}}', { code: created.code }))
       setOpen(false)
       setDraft(undefined)
       setForm(undefined)
@@ -103,63 +105,65 @@ export default function M02Games() {
 
   return (
     <View className='page page--with-bar m02'>
-      <Text className='page__title'>桌游</Text>
+      <Text className='page__title'>{t('桌游')}</Text>
       <View className='search'>
-        <Input className='search__input' placeholder='按名称或编号搜索' value={q} confirmType='search' onInput={(e) => setQ(e.detail.value)} onConfirm={() => search()} />
+        <Input className='search__input' placeholder={t('按名称或编号搜索')} value={q} confirmType='search' onInput={(e) => setQ(e.detail.value)} onConfirm={() => search()} />
       </View>
       <View className='card'>
-        {titles?.length === 0 && <Text className='muted'>没有找到作品</Text>}
-        {titles?.map((t) => (
-          <View key={t.id} className='list__row'>
-            <Cover name={t.name} url={t.cover_url} />
+        {titles?.length === 0 && <Text className='muted'>{t('没有找到作品')}</Text>}
+        {titles?.map((it) => (
+          <View key={it.id} className='list__row'>
+            <Cover name={it.name} url={it.cover_url} />
             <View className='list__main'>
-              <Text className='list__title'>{t.name}</Text>
+              <Text className='list__title'>{it.name}</Text>
               <Text className='muted'>
-                {t.code} · {t.min_players === t.max_players ? t.min_players : `${t.min_players}~${t.max_players}`} 人 · {t.duration_min} 分钟
+                {it.code} · {t('{{n}} 人', { n: it.min_players === it.max_players ? it.min_players : `${it.min_players}~${it.max_players}` })} ·{' '}
+                {t('{{n}} 分钟', { n: it.duration_min })}
               </Text>
             </View>
-            <Text className={`tag ${t.available_count ? 'tag--success' : 'tag--warning'}`}>在架 {t.available_count}</Text>
+            <Text className={`tag ${it.available_count ? 'tag--success' : 'tag--warning'}`}>{t('在架 {{n}}', { n: it.available_count })}</Text>
           </View>
         ))}
       </View>
       <View className='fab' onClick={() => setOpen(true)}>
-        <Text>＋ 新增作品</Text>
+        <Text>{t('＋ 新增作品')}</Text>
       </View>
 
       <Sheet open={open} onClose={() => setOpen(false)} dim>
         <View className='m02-sheet'>
-          <Text className='sec__title'>新增作品</Text>
+          <Text className='sec__title'>{t('新增作品')}</Text>
           <View className='m02-link'>
-            <Input className='m02-link__input' placeholder='粘贴集石作品页链接' value={link} onInput={(e) => setLink(e.detail.value)} />
+            <Input className='m02-link__input' placeholder={t('粘贴集石作品页链接')} value={link} onInput={(e) => setLink(e.detail.value)} />
             <Button size='mini' loading={busy || undefined} disabled={!link.trim() || busy || undefined} onClick={fill}>
-              从集石填写
+              {t('从集石填写')}
             </Button>
           </View>
-          {!draft && <Text className='muted m02-hint'>在集石搜到这款游戏，复制作品页链接粘贴到这里。需要细改的字段到电脑后台编辑。</Text>}
+          {!draft && <Text className='muted m02-hint'>{t('在集石搜到这款游戏，复制作品页链接粘贴到这里。需要细改的字段到电脑后台编辑。')}</Text>}
           {draft && form && (
             <>
               <View className='m02-draft'>
                 {draft.cover_url ? <Image className='m02-draft__cover' src={draft.cover_url} mode='aspectFill' /> : <View className='m02-draft__cover' />}
                 <View className='m02-draft__body'>
-                  <Text className='muted'>{draft.aliases.join('，') || '无英文名'}</Text>
+                  <Text className='muted'>{draft.aliases.join('，') || t('无英文名')}</Text>
                   <Text className='muted'>
-                    {draft.publisher ? `出版社 ${draft.publisher} · ` : ''}机制和标签 {draft.term_ids.length} 个
+                    {draft.publisher ? `${t('出版社 {{name}}', { name: draft.publisher })} · ` : ''}
+                    {t('机制和标签 {{n}} 个', { n: draft.term_ids.length })}
                   </Text>
-                  {draft.unmatched_modes.length > 0 && <Text className='muted'>词表里没有：{draft.unmatched_modes.join('、')}</Text>}
+                  {draft.unmatched_modes.length > 0 && <Text className='muted'>{t('词表里没有：{{list}}', { list: draft.unmatched_modes.join('、') })}</Text>}
                 </View>
               </View>
-              {field('name', '名称')}
+              {field('name', t('名称'))}
               <View className='m02-row'>
-                {field('min', '人数下限')}
-                {field('max', '人数上限')}
+                {field('min', t('人数下限'))}
+                {field('max', t('人数上限'))}
               </View>
               <View className='m02-row'>
-                {field('duration', '时长（分钟）')}
-                {field('difficulty', '难度 1~5')}
+                {field('duration', t('时长（分钟）'))}
+                {field('difficulty', t('难度 1~5'))}
               </View>
               {draft.rules_summary && <Textarea className='m02-summary' value={draft.rules_summary} disabled autoHeight maxlength={-1} />}
               <Button type='primary' loading={busy || undefined} disabled={busy || !form.name.trim() || undefined} onClick={save}>
-                核对无误，保存
+                {t('核对无误，保存')}
               </Button>
             </>
           )}

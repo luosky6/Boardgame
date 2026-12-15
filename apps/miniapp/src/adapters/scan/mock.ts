@@ -1,3 +1,4 @@
+import { t } from '@boardgame/i18n'
 import Taro from '@tarojs/taro'
 import type { ScanAdapter, ScanResult } from './index'
 
@@ -10,7 +11,7 @@ const listeners = new Set<(r: ScanResult) => void>()
 async function readText(): Promise<string | null> {
   const prompt = (globalThis as { prompt?: (msg: string) => string | null }).prompt
   if (typeof prompt === 'function') {
-    const v = prompt('模拟扫码：粘贴码值（桌位链接、bg:login:…、bg:invite:…、bg:id:…）')
+    const v = prompt(t('模拟扫码：粘贴码值（桌位链接、bg:login:…、bg:invite:…、bg:id:…）'))
     return v?.trim() || null
   }
   const clip = await Taro.getClipboardData()

@@ -3,6 +3,7 @@ import { useDidShow } from "@tarojs/taro";
 import { useCallback, useState } from "react";
 import { confirm, toast, track } from "@/adapters";
 import "@/components/GameBlocks/index.scss";
+import { useT } from "@/i18n";
 import { useSession } from "@/hooks/useSession";
 import { errorText } from "@/services/api";
 import { yuan } from "@/services/money";
@@ -28,35 +29,36 @@ function Summary({
   title?: string;
   detail?: boolean;
 }) {
+  const { t } = useT();
   return (
     <View className='list'>
       <View className='list__head'>
-        <Text>{title ?? "系统汇总"}</Text>
+        <Text>{title ?? t('系统汇总')}</Text>
       </View>
       <View className='stats' style={{ paddingBottom: "12px" }}>
         <View className='stats__cell'>
-          <Text className='stats__k'>未完成工单</Text>
+          <Text className='stats__k'>{t('未完成工单')}</Text>
           <Text className='stats__v'>{s.tickets.length}</Text>
         </View>
         <View className='stats__cell'>
-          <Text className='stats__k'>打开的异常</Text>
+          <Text className='stats__k'>{t('打开的异常')}</Text>
           <Text className='stats__v'>{s.exceptions.length}</Text>
         </View>
         <View className='stats__cell'>
-          <Text className='stats__k'>没勾的检查项</Text>
+          <Text className='stats__k'>{t('没勾的检查项')}</Text>
           <Text className='stats__v'>{s.checklist.length}</Text>
         </View>
       </View>
       {detail &&
-        s.tickets.map((t) => (
-          <View key={t.id} className='kv'>
+        s.tickets.map((tk) => (
+          <View key={tk.id} className='kv'>
             <Text className='kv__k'>
-              工单 · {t.table_code ? `${t.table_code} ` : ""}
-              {TICKET_TEXT[t.type]}
+              {t('工单')} · {tk.table_code ? `${tk.table_code} ` : ""}
+              {t(TICKET_TEXT[tk.type])}
             </Text>
             <Text className='kv__v'>
-              {TICKET_STATUS[t.status]}
-              {t.assignee_name ? ` · ${t.assignee_name}` : ""}
+              {t(TICKET_STATUS[tk.status])}
+              {tk.assignee_name ? ` · ${tk.assignee_name}` : ""}
             </Text>
           </View>
         ))}
@@ -64,8 +66,8 @@ function Summary({
         s.exceptions.map((e) => (
           <View key={e.id} className='kv'>
             <Text className='kv__k'>
-              异常 · {e.table_code ? `${e.table_code} ` : ""}
-              {EXCEPTION_TEXT[e.type]}
+              {t('异常')} · {e.table_code ? `${e.table_code} ` : ""}
+              {t(EXCEPTION_TEXT[e.type])}
             </Text>
             <Text className='kv__v'>
               {e.amount_fen != null ? yuan(e.amount_fen) : ""}
@@ -75,7 +77,7 @@ function Summary({
       {detail &&
         s.checklist.map((c, i) => (
           <View key={i} className='kv'>
-            <Text className='kv__k'>检查 · {c.template_name}</Text>
+            <Text className='kv__k'>{t('检查 · {{name}}', { name: c.template_name })}</Text>
             <Text className='kv__v'>{c.text}</Text>
           </View>
         ))}
@@ -89,6 +91,7 @@ function Summary({
  */
 export default function S12Handover() {
   usePageView("S-12");
+  const { t } = useT();
   useSession({ staff: true });
   const [list, setList] = useState<Handover[]>([]);
   const [preview, setPreview] = useState<HandoverSummary>();
@@ -135,12 +138,12 @@ export default function S12Handover() {
           <View className='card card--bar-warn'>
             <View className='row'>
               <Text className='list__title'>
-                {pending.from_name} 交班，等待接班
+                {t('{{name}} 交班，等待接班', { name: pending.from_name })}
               </Text>
               <Text className='muted'>{clockText(pending.created_at)}</Text>
             </View>
             {pending.note && (
-              <Text className='muted'>交班备注：{pending.note}</Text>
+              <Text className='muted'>{t('交班备注：{{text}}', { text: pending.note })}</Text>
             )}
             <View className='row row--end'>
               {pending.mine ? (
@@ -148,10 +151,10 @@ export default function S12Handover() {
                   size='mini'
                   disabled={busy || undefined}
                   onClick={() =>
-                    run(() => ops.cancelHandover(pending.id), "已撤回")
+                    run(() => ops.cancelHandover(pending.id), t('已撤回'))
                   }
                 >
-                  撤回交班
+                  {t('撤回交班')}
                 </Button>
               ) : (
                 <Button
@@ -161,33 +164,33 @@ export default function S12Handover() {
                   onClick={async () => {
                     if (
                       await confirm(
-                        "确认接班",
-                        `接班后 ${pending.from_name} 手上处理中的工单会转给你。`,
+                        t('确认接班'),
+                        t('接班后 {{name}} 手上处理中的工单会转给你。', { name: pending.from_name }),
                       )
                     )
-                      run(() => ops.acknowledge(pending.id), "已接班");
+                      run(() => ops.acknowledge(pending.id), t('已接班'));
                   }}
                 >
-                  确认接班
+                  {t('确认接班')}
                 </Button>
               )}
             </View>
           </View>
-          <Summary s={pending.summary} title='交班时的汇总' detail />
+          <Summary s={pending.summary} title={t('交班时的汇总')} detail />
         </>
       ) : (
         <>
           {preview && <Summary s={preview} />}
           <Textarea
             className='s12__note'
-            placeholder='交班备注 · 最多 200 字，不要写个人资料'
+            placeholder={t('交班备注 · 最多 200 字，不要写个人资料')}
             placeholderClass='s12__ph'
             maxlength={200}
             value={note}
             onInput={(e) => setNote(e.detail.value)}
           />
           <View className='note'>
-            交班后，你手上处理中的工单会转给接班人。全店同时只有一条待接班。不排班、不打卡。
+            {t('交班后，你手上处理中的工单会转给接班人。全店同时只有一条待接班。不排班、不打卡。')}
           </View>
           <View className='bottom-bar'>
             <Button
@@ -196,21 +199,21 @@ export default function S12Handover() {
               disabled={busy || undefined}
               onClick={() => (
                 track.track("staff_action", { action: "handover" }),
-                run(() => ops.handOver(note.trim()), "已交班，等待接班")
+                run(() => ops.handOver(note.trim()), t('已交班，等待接班'))
               )}
             >
-              我要交班
+              {t('我要交班')}
             </Button>
           </View>
         </>
       )}
       <View className='group'>
-        <Text>最近 7 天</Text>
+        <Text>{t('最近 7 天')}</Text>
       </View>
       <View className='list'>
         {history.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>还没有交接记录</Text>
+            <Text className='muted'>{t('还没有交接记录')}</Text>
           </View>
         )}
         {history.map((h) => (
@@ -219,19 +222,19 @@ export default function S12Handover() {
             <View className='list__main'>
               <Text className='list__title'>
                 {dayText(h.created_at).replace("-", "/")} {clockText(h.created_at)} {h.from_name}{" "}
-                → {h.status === "ACKNOWLEDGED" ? h.to_name : "（已撤回）"}
+                → {h.status === "ACKNOWLEDGED" ? h.to_name : t('（已撤回）')}
               </Text>
               <Text className='muted'>
-                {h.status === "ACKNOWLEDGED" ? "已接班" : "已撤回"} · 转交工单 {h.summary.tickets.length} 个
+                {h.status === "ACKNOWLEDGED" ? t('已接班') : t('已撤回')} · {t('转交工单 {{count}} 个', { count: h.summary.tickets.length })}
               </Text>
               {openId === h.id && (
                 <Text className='muted'>
-                  异常 {h.summary.exceptions.length} · 检查项 {h.summary.checklist.length}
-                  {h.note ? ` · 备注：${h.note}` : ""}
+                  {t('异常 {{n}} · 检查项 {{m}}', { n: h.summary.exceptions.length, m: h.summary.checklist.length })}
+                  {h.note ? ` · ${t('备注：{{text}}', { text: h.note })}` : ""}
                 </Text>
               )}
             </View>
-            <Text className='muted'>{openId === h.id ? "收起" : "›"}</Text>
+            <Text className='muted'>{openId === h.id ? t('收起') : '›'}</Text>
           </View>
         ))}
       </View>

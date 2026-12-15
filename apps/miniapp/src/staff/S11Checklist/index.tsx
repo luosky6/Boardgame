@@ -3,6 +3,7 @@ import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import { fmtMonthDay, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
@@ -16,6 +17,7 @@ import './index.scss'
  */
 export default function S11Checklist() {
   usePageView('S-11')
+  const { t } = useT()
   useSession({ staff: true })
   const [lists, setLists] = useState<ChecklistToday[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -49,15 +51,14 @@ export default function S11Checklist() {
   }
 
   const cur = lists.find((l) => l.template_id === pick) ?? lists[0]
-  const [, mm, dd] = dayOf(Date.now()).split('-').map(Number)
-  const today = `${mm} 月 ${dd} 日`
+  const today = fmtMonthDay(dayOf(Date.now()))
   return (
     <View className='page s11'>
       {/* 定稿 S-11：日期在页头右侧 */}
       <Text className='nav-aside'>{today}</Text>
       {loaded && lists.length === 0 && (
         <View className='card center muted'>
-          <Text>还没有检查清单，请店长在后台「模板」里添加</Text>
+          <Text>{t('还没有检查清单，请店长在后台「模板」里添加')}</Text>
         </View>
       )}
       {lists.length > 0 && (
@@ -70,7 +71,7 @@ export default function S11Checklist() {
                 className={`ck-tab ${cur?.template_id === c.template_id ? 'ck-tab--on' : ''}`}
                 onClick={() => setPick(c.template_id)}
               >
-                <Text className='muted'>{CHECKLIST_KIND[c.kind]}</Text>
+                <Text className='muted'>{t(CHECKLIST_KIND[c.kind])}</Text>
                 <Text className={`ck-tab__v ${full ? 'ck-tab__v--done' : ''}`}>
                   {c.done_count} / {c.items.length}
                 </Text>
@@ -88,7 +89,7 @@ export default function S11Checklist() {
       {cur && (
         <>
           <View className='group'>
-            <Text>{CHECKLIST_KIND[cur.kind]}</Text>
+            <Text>{t(CHECKLIST_KIND[cur.kind])}</Text>
           </View>
           <View className='list'>
             {cur.items.map((i) => {
@@ -100,7 +101,7 @@ export default function S11Checklist() {
                   </Text>
                   <View className='list__main' onClick={() => !busy && save(cur, i.key, !i.done, i.note)}>
                     <Text className={i.done ? 'list__title--done' : ''}>{i.text}</Text>
-                    {i.note && <Text className='ck-note'>备注：{i.note}</Text>}
+                    {i.note && <Text className='ck-note'>{t('备注：{{text}}', { text: i.note })}</Text>}
                   </View>
                   <View className='list__side'>
                     {i.done && i.staff_name && (
@@ -109,7 +110,7 @@ export default function S11Checklist() {
                       </Text>
                     )}
                     <Text className='muted' onClick={() => (setNoteFor(id), setNote(i.note ?? ''))}>
-                      备注
+                      {t('备注')}
                     </Text>
                   </View>
                   {noteFor === id && (
@@ -117,13 +118,13 @@ export default function S11Checklist() {
                       <Input
                         className='field'
                         style={{ flex: 1 }}
-                        placeholder='备注（最多 100 字）'
+                        placeholder={t('备注（最多 100 字）')}
                         maxlength={100}
                         value={note}
                         onInput={(e) => setNote(e.detail.value)}
                       />
                       <Button size='mini' type='primary' disabled={busy || undefined} onClick={() => save(cur, i.key, i.done, note.trim())}>
-                        保存
+                        {t('保存')}
                       </Button>
                     </View>
                   )}
@@ -131,7 +132,7 @@ export default function S11Checklist() {
               )
             })}
           </View>
-          <View className='note'>每项第一次勾选时记录当时的条目文字；当天店长改模板不影响已开始的清单。</View>
+          <View className='note'>{t('每项第一次勾选时记录当时的条目文字；当天店长改模板不影响已开始的清单。')}</View>
         </>
       )}
     </View>

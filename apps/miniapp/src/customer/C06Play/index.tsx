@@ -6,6 +6,7 @@ import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
 import type { IconName } from '@/components/Icon/paths'
 import { useSession } from '@/hooks/useSession'
+import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { placement, type MyTableGames } from '@/services/games'
@@ -29,6 +30,7 @@ const CALL_ICON: Record<(typeof CUSTOMER_TYPES)[number], IconName> = { CALL: 'ha
 
 export default function C06Play() {
   usePageView('C-06')
+  const { t } = useT()
   const { session } = useSession()
   const [seat, setSeat] = useState<MySeat | null>()
   const [offset, setOffset] = useState(0)
@@ -39,22 +41,22 @@ export default function C06Play() {
 
   const load = () =>
     Promise.all([ses.myCurrent(), shop.myCharges(), placement.mine(), ops.myTickets()])
-      .then(([s, c, g, t]) => {
+      .then(([s, c, g, tk]) => {
         if (s) setOffset(clockOffset(s.server_time))
         setSeat(s)
         setCharges(c)
         setGames(g)
-        setCalls(t)
+        setCalls(tk)
       })
       .catch((e) => toast(errorText(e)))
 
-  const callFor = (type: CustomerTicketType) => calls.find((t) => t.type === type)
+  const callFor = (type: CustomerTicketType) => calls.find((x) => x.type === type)
   const doCall = async (type: CustomerTicketType) => {
     track.track('service_call_click', { type })
     setBusy(true)
     try {
       const r = await ops.call(type)
-      toast(r.existing ? '已在处理，请稍候' : '已通知店员')
+      toast(r.existing ? t('已在处理，请稍候') : t('已通知店员'))
       setCalls(await ops.myTickets())
     } catch (e) {
       toast(errorText(e))
@@ -62,10 +64,10 @@ export default function C06Play() {
       setBusy(false)
     }
   }
-  const withdraw = async (t: MyTicket) => {
-    if (!(await confirm('撤回呼叫', `撤回"${TICKET_TEXT[t.type]}"？`))) return
+  const withdraw = async (tk: MyTicket) => {
+    if (!(await confirm(t('撤回呼叫'), t('撤回“{{name}}”？', { name: t(TICKET_TEXT[tk.type]) })))) return
     try {
-      await ops.withdraw(t.id)
+      await ops.withdraw(tk.id)
       setCalls(await ops.myTickets())
     } catch (e) {
       toast(errorText(e))
@@ -79,16 +81,16 @@ export default function C06Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
-  if (!session || seat === undefined) return <View className='page muted'>加载中…</View>
+  if (!session || seat === undefined) return <View className='page muted'>{t('加载中…')}</View>
   if (!seat)
     return (
       <View className='page'>
         <View className='card center c06__empty'>
           <Icon name='clock' size={40} />
-          <Text className='muted'>你当前没有在计时。到店后请店员登记，再扫桌上的二维码绑定。</Text>
+          <Text className='muted'>{t('你当前没有在计时。到店后请店员登记，再扫桌上的二维码绑定。')}</Text>
         </View>
         <View className='btn btn--soft' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
-          返回首页
+          {t('返回首页')}
         </View>
       </View>
     )
@@ -98,33 +100,33 @@ export default function C06Play() {
       <Text className='nav-aside nav-aside--tag'>{seat.table_code}</Text>
       <View className='c06__hero'>
         <View className='c06__hero-top'>
-          <Text className='c06__label'>我的计时 · {clockText(seat.started_at)} 开始</Text>
-          <Text className='c06__table'>计时中</Text>
+          <Text className='c06__label'>{t('我的计时 · {{time}} 开始', { time: clockText(seat.started_at) })}</Text>
+          <Text className='c06__table'>{t('计时中')}</Text>
         </View>
         <View className='play-elapsed'>
           <Elapsed startedAt={seat.started_at} offset={offset} withSeconds />
         </View>
-        <Text className='c06__since'>从店员登记入桌时开始计时；费用在前台结账时由店员报价</Text>
+        <Text className='c06__since'>{t('从店员登记入桌时开始计时；费用在前台结账时由店员报价')}</Text>
       </View>
 
       <View className='card'>
         <View className='row'>
-          <Text className='card__title'>本桌桌游</Text>
+          <Text className='card__title'>{t('本桌桌游')}</Text>
           <View className='c06__head-right'>
-            {!!games?.games.length && <Text className='c06__count'>{games.games.length} 盒</Text>}
+            {!!games?.games.length && <Text className='c06__count'>{t('{{n}} 盒', { n: games.games.length })}</Text>}
             <Text className='c06__link' onClick={() => nav.to(ROUTES.customer.C18Matches)}>
-              记一局 ›
+              {t('记一局 ›')}
             </Text>
           </View>
         </View>
-        {!games?.games.length && <Text className='muted'>还没有登记。扫一下盒子上的码就能登记到本桌</Text>}
+        {!games?.games.length && <Text className='muted'>{t('还没有登记。扫一下盒子上的码就能登记到本桌')}</Text>}
         {games?.games.map((g) => (
           <View key={g.copy_id} className='c06__game' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${g.title_id}`)}>
             <View className='c06__cover'>{g.title_name.slice(0, 1)}</View>
             <View className='c06__game-body'>
               <Text className='c06__game-name'>{g.title_name}</Text>
               <Text className='muted'>
-                {g.edition_name} · {clockText(g.placed_at)} 登记
+                {g.edition_name} · {t('{{time}} 登记', { time: clockText(g.placed_at) })}
               </Text>
             </View>
             <Text className='muted'>›</Text>
@@ -132,44 +134,44 @@ export default function C06Play() {
         ))}
         <View className='c06__scan' onClick={() => scanAndOpen(false)}>
           <Icon name='scan' size={36} />
-          <Text className='c06__scan-text'>扫盒子登记</Text>
+          <Text className='c06__scan-text'>{t('扫盒子登记')}</Text>
         </View>
-        <View className='muted'>玩完放在桌上即可，店员会归位</View>
+        <View className='muted'>{t('玩完放在桌上即可，店员会归位')}</View>
       </View>
 
       <View className='card'>
         <View className='row'>
-          <Text className='card__title'>我的点单</Text>
+          <Text className='card__title'>{t('我的点单')}</Text>
           <Text className='btn btn--soft btn--small' onClick={() => nav.to(ROUTES.customer.C09Order)}>
-            点单
+            {t('点单')}
           </Text>
         </View>
-        {charges.length === 0 && <Text className='muted'>还没有点单</Text>}
+        {charges.length === 0 && <Text className='muted'>{t('还没有点单')}</Text>}
         {charges.map((c) => (
           <View key={c.id} className='row'>
             <Text>
               {c.name} × {c.qty}
             </Text>
             <Text className='muted'>
-              挂到结账 · <Text className='c06__amount'>{yuan(c.unit_price_fen * c.qty)}</Text>
+              {t('挂到结账')} · <Text className='c06__amount'>{yuan(c.unit_price_fen * c.qty)}</Text>
             </Text>
           </View>
         ))}
-        {charges.length > 0 && <Text className='muted'>结账时一起付；要取消请找店员</Text>}
+        {charges.length > 0 && <Text className='muted'>{t('结账时一起付；要取消请找店员')}</Text>}
       </View>
 
       <View className='c06__calls'>
           {CUSTOMER_TYPES.map((type) => {
-            const t = callFor(type)
+            const tk = callFor(type)
             return (
               <View
                 key={type}
-                className={`c06__call ${t ? 'c06__call--on' : ''}`}
-                onClick={() => (t ? t.status === 'OPEN' && withdraw(t) : !busy && doCall(type))}
+                className={`c06__call ${tk ? 'c06__call--on' : ''}`}
+                onClick={() => (tk ? tk.status === 'OPEN' && withdraw(tk) : !busy && doCall(type))}
               >
                 <Icon name={CALL_ICON[type]} size={40} />
-                <Text>{TICKET_TEXT[type]}</Text>
-                {t && <Text className='c06__call-state'>{TICKET_STATUS[t.status]}</Text>}
+                <Text>{t(TICKET_TEXT[type])}</Text>
+                {tk && <Text className='c06__call-state'>{t(TICKET_STATUS[tk.status])}</Text>}
               </View>
             )
           })}
@@ -177,7 +179,7 @@ export default function C06Play() {
 
       <View className='c06__foot'>
         <Icon name='qr' size={36} />
-        <Text>结账请到前台，出示会员码即可</Text>
+        <Text>{t('结账请到前台，出示会员码即可')}</Text>
       </View>
     </View>
   )

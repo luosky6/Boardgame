@@ -4,6 +4,7 @@ import { nav, toast } from '@/adapters'
 import { ROUTES } from '@/routes'
 import { setMode } from '@/services/mode'
 import { loadSession, type SessionInfo } from '@/services/session'
+import { t } from '@boardgame/i18n'
 
 interface Options {
   /** 未登录时跳到登录页（默认 true） */
@@ -25,13 +26,13 @@ export function useSession({ required = true, staff = false, manager = false }: 
           return
         }
         if (s && staff && !s.staff) {
-          toast('你不是本店员工')
+          toast(t('你不是本店员工'))
           setMode('customer')
           nav.reLaunch(ROUTES.customer.C01Home)
           return
         }
         if (s && manager && s.staff && s.staff.role_code !== 'manager') {
-          toast('店长模式只给店长使用')
+          toast(t('店长模式只给店长使用'))
           setMode('staff')
           nav.reLaunch(ROUTES.staff.S01Tables)
           return
@@ -39,7 +40,7 @@ export function useSession({ required = true, staff = false, manager = false }: 
         setSession(s)
       })
       .catch(() => {
-        toast('无法连接服务器')
+        toast(t('无法连接服务器'))
         setSession(null)
       })
   })

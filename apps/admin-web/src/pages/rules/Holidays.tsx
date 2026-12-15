@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react'
 import { Button, DatePicker, Input, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
+import { useT } from '../../i18n'
 
 type Item = Schemas['HolidayItem']
 
 /** 节假日日历：覆盖"周六日为周末节假日"的默认规则（法定节假日设为周末节假日，调休上班日设为工作日）。整年替换。 */
 export function Holidays() {
+  const { t } = useT()
   const [year, setYear] = useState(new Date().getFullYear())
   const { data } = useQuery({
     queryKey: ['holidays', year],
@@ -34,40 +36,40 @@ export function Holidays() {
           style={{ width: 120 }}
           value={year}
           onChange={(v) => setYear(Number(v))}
-          options={[-1, 0, 1].map((d) => ({ value: new Date().getFullYear() + d, label: `${new Date().getFullYear() + d} 年` }))}
+          options={[-1, 0, 1].map((d) => ({ value: new Date().getFullYear() + d, label: t('{{year}} 年', { year: new Date().getFullYear() + d }) }))}
         />
-        <DatePicker value={day} onChange={(v) => setDay(String(v ?? ''))} placeholder={`选择 ${year} 年的日期`} />
+        <DatePicker value={day} onChange={(v) => setDay(String(v ?? ''))} placeholder={t('选择 {{year}} 年的日期', { year })} />
         <Button variant='outline' onClick={add}>
-          添加
+          {t('添加')}
         </Button>
         <Button loading={save.isPending} onClick={() => save.mutate(items)}>
-          保存 {year} 年
+          {t('保存 {{year}} 年', { year })}
         </Button>
       </Space>
-      <Typography.Text theme='secondary'>没有列出的日期：周六、周日按周末节假日，其余按工作日。</Typography.Text>
+      <Typography.Text theme='secondary'>{t('没有列出的日期：周六、周日按周末节假日，其余按工作日。')}</Typography.Text>
       <Table
         rowKey='day'
         data={items}
         columns={[
-          { colKey: 'day', title: '日期', width: 140 },
+          { colKey: 'day', title: t('日期'), width: 140 },
           {
             colKey: 'day_type',
-            title: '按',
+            title: t('按'),
             width: 180,
             cell: ({ rowIndex, row }) => (
               <Select
                 value={row.day_type}
                 onChange={(v) => update(rowIndex, { day_type: v as Item['day_type'] })}
                 options={[
-                  { value: 'HOLIDAY', label: '周末节假日' },
-                  { value: 'WORKDAY', label: '工作日（调休上班）' }
+                  { value: 'HOLIDAY', label: t('周末节假日') },
+                  { value: 'WORKDAY', label: t('工作日（调休上班）') }
                 ]}
               />
             )
           },
           {
             colKey: 'note',
-            title: '说明',
+            title: t('说明'),
             cell: ({ rowIndex, row }) => (
               <Input maxlength={32} value={row.note ?? ''} onChange={(v) => update(rowIndex, { note: String(v) || null })} />
             )
@@ -78,7 +80,7 @@ export function Holidays() {
             width: 80,
             cell: ({ rowIndex }) => (
               <Button variant='text' theme='danger' onClick={() => setItems(items.filter((_, j) => j !== rowIndex))}>
-                删除
+                {t('删除')}
               </Button>
             )
           }

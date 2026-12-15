@@ -45,20 +45,6 @@ export const txn = {
     call<Order>(`${API}/topup-orders`, { method: 'POST', body: { amount_fen: amountFen, user_id: userId ?? null } })
 }
 
-export const ORDER_STATUS: Record<string, string> = {
-  QUOTED: '待支付',
-  OUTSTANDING: '欠款待补缴',
-  PAID: '已付清',
-  VOIDED: '已作废',
-  WRITTEN_OFF: '已登记坏账'
-}
+/** 订单状态、来源的中文名在 @boardgame/labels 统一定义 */
+export { ORDER_STATUS, ORDER_SOURCE as SOURCE_TEXT } from '@boardgame/labels'
 
-export const SOURCE_TEXT: Record<string, string> = {
-  CHECKOUT: '结账',
-  SEAT_DEBT: '欠款',
-  WRITE_OFF: '坏账',
-  MEMBERSHIP: '会员卡',
-  TOPUP: '储值充值',
-  PRODUCT: '点单',
-  RSV_DEPOSIT: '预约押金'
-}

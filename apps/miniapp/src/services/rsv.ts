@@ -1,4 +1,5 @@
 import type { components } from '@boardgame/api-client'
+import { t } from '@boardgame/i18n'
 import { call } from '@/services/api'
 
 export type Reservation = components['schemas']['ReservationOut']
@@ -12,13 +13,7 @@ export type Arrivals = components['schemas']['Arrivals']
 
 const API = '/api/v1/rsv'
 
-export const RSV_STATUS: Record<Reservation['status'], string> = {
-  PENDING: '待付押金',
-  CONFIRMED: '已确认',
-  CANCELLED: '已取消',
-  ARRIVED: '已到店',
-  NO_SHOW: '爽约'
-}
+export { RSV_STATUS, PARTY_STATUS, PARTY_EXPERIENCE as EXPERIENCE } from '@boardgame/labels'
 
 export const ACTIVE = (r: Reservation) => r.status === 'PENDING' || r.status === 'CONFIRMED'
 
@@ -36,23 +31,10 @@ export const rsv = {
   arrivals: () => call<Arrivals>(`${API}/arrivals`)
 }
 
-export const PARTY_STATUS: Record<Party['status'], string> = {
-  OPEN: '招募中',
-  CONFIRMED: '已成团',
-  CANCELLED: '已取消',
-  COMPLETED: '已结束'
-}
-
-export const EXPERIENCE: Record<Party['experience'], string> = {
-  ANY: '经验不限',
-  PLAYED: '需玩过',
-  EXPERT: '需熟练'
-}
-
 export const PARTY_ACTIVE = (p: Party) => p.status === 'OPEN' || p.status === 'CONFIRMED'
 
 /** 拼团人数文字：已加入 / 最少~最多 */
-export const partySize = (p: Party) => `${p.member_count} 人已加入 · ${p.min_size}~${p.max_size} 人${p.full ? ' · 已满' : ''}`
+export const partySize = (p: Party) => `${t('{{n}} 人已加入 · {{min}}~{{max}} 人', { n: p.member_count, min: p.min_size, max: p.max_size })}${p.full ? ` · ${t('已满')}` : ''}`
 
 export interface LobbyFilter {
   day?: string

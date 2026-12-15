@@ -1,4 +1,5 @@
 /** S-01 店员版平面图的纯函数（S14d）：按楼层裁剪地图、放大桌子、算统计和状态色。只算几何，颜色在样式表里。 */
+import { t } from '@boardgame/i18n'
 import type { MapElement } from './floorMap'
 
 export interface MapBox {
@@ -131,19 +132,19 @@ interface ToneTable {
 }
 
 /** 桌子状态色：停用 > 超员或有人结账中 > 使用中 > 预定 > 空闲 */
-export function tableTone(t: ToneTable): TableTone {
-  if (t.service_status === 'MAINTENANCE') return 'off'
-  if (t.session_id && (t.over_capacity || t.seats.some((s) => s.status === 'QUOTED'))) return 'alert'
-  if (t.session_id) return 'busy'
-  if (t.held) return 'held'
+export function tableTone(tb: ToneTable): TableTone {
+  if (tb.service_status === 'MAINTENANCE') return 'off'
+  if (tb.session_id && (tb.over_capacity || tb.seats.some((s) => s.status === 'QUOTED'))) return 'alert'
+  if (tb.session_id) return 'busy'
+  if (tb.held) return 'held'
   return 'free'
 }
 
 /** 在店人数、空桌数（无会话且未停用）、总桌数 */
 export function boardStats(tables: ToneTable[]): { people: number; free: number; total: number } {
   return {
-    people: tables.reduce((n, t) => n + t.seats.length, 0),
-    free: tables.filter((t) => !t.session_id && t.service_status !== 'MAINTENANCE').length,
+    people: tables.reduce((n, tb) => n + tb.seats.length, 0),
+    free: tables.filter((tb) => !tb.session_id && tb.service_status !== 'MAINTENANCE').length,
     total: tables.length
   }
 }
@@ -151,7 +152,8 @@ export function boardStats(tables: ToneTable[]): { people: number; free: number;
 /** 浮条文字："已选 2 位 · 跨 T2、T5" */
 export function pickedText(picked: { tableId: string }[], codeOf: (tableId: string) => string): string {
   const codes = [...new Set(picked.map((p) => p.tableId))].map(codeOf)
-  return `已选 ${picked.length} 位 · ${codes.length > 1 ? '跨 ' : ''}${codes.join('、')}`
+  const joined = codes.join(t('、'))
+  return t('已选 {{n}} 位 · {{codes}}', { n: picked.length, codes: codes.length > 1 ? t('跨 {{codes}}', { codes: joined }) : joined })
 }
 
 export type BoardView = 'map' | 'list'

@@ -1,6 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 import { toast } from '@/adapters'
+import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { cartCount, cartItems, cartTotal, setQty, timingText, type Cart } from '@/services/cart'
 import { yuan } from '@/services/money'
@@ -17,6 +18,7 @@ interface Props {
  * "记到结账"的商品结账时一起付；"下单即付"的商品生成订单，提交后去支付。金额以后端为准。
  */
 export default function ProductPicker({ seatId, onDone }: Props) {
+  const { t } = useT()
   const [catalog, setCatalog] = useState<Catalog>()
   const [tab, setTab] = useState(0)
   const [cart, setCart] = useState<Cart>({})
@@ -29,8 +31,8 @@ export default function ProductPicker({ seatId, onDone }: Props) {
       .catch((e) => toast(errorText(e)))
   }, [])
 
-  if (!catalog) return <View className='muted'>加载中…</View>
-  if (!catalog.categories.length) return <View className='card center muted'>暂时没有可点的商品</View>
+  if (!catalog) return <View className='muted'>{t('加载中…')}</View>
+  if (!catalog.categories.length) return <View className='card center muted'>{t('暂时没有可点的商品')}</View>
   const products = catalog.categories.flatMap((c) => c.products)
   const current = catalog.categories[Math.min(tab, catalog.categories.length - 1)]
   const immediate = new Set(
@@ -40,7 +42,7 @@ export default function ProductPicker({ seatId, onDone }: Props) {
 
   const submit = async () => {
     const items = cartItems(cart, products)
-    if (!items.length) return toast('请先选择商品')
+    if (!items.length) return toast(t('请先选择商品'))
     setBusy(true)
     try {
       const out = await shop.placeOrder(items, seatId)
@@ -91,16 +93,16 @@ export default function ProductPicker({ seatId, onDone }: Props) {
           </View>
         ))}
       </View>
-      {hasImmediate && <View className='note'>含“下单即付”的商品，提交后去支付；会员折扣以支付页为准</View>}
+      {hasImmediate && <View className='note'>{t('含“下单即付”的商品，提交后去支付；会员折扣以支付页为准')}</View>}
       <View className='bottom-bar'>
         <View className='list__main'>
-          <Text className='muted'>本次 {count} 件</Text>
+          <Text className='muted'>{t('本次 {{n}} 件', { n: count })}</Text>
           <Text className='list__title list__title--lg'>
             {yuan(cartTotal(cart, products))}
           </Text>
         </View>
         <Button className='picker-submit' type='primary' loading={busy || undefined} disabled={busy || !count || undefined} onClick={submit}>
-          {seatId ? '记到结账' : '提交点单'}
+          {seatId ? t('记到结账') : t('提交点单')}
         </Button>
       </View>
     </View>

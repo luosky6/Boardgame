@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { nav, toast, track } from '@/adapters'
 import ReservationForm, { type FormValues } from '@/components/ReservationForm'
 import { useSession } from '@/hooks/useSession'
+import { useT } from '@/i18n'
 import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -12,6 +13,7 @@ import { rsv, timeChange, type Reservation, type RsvSettings } from '@/services/
 /** 新建 / 修改预约（C-10 子页，S14c）：整页表单，底部固定提交条。`?id=` 为修改自己的预约。 */
 export default function ReserveNew() {
   usePageView('ReserveNew')
+  const { t } = useT()
   const { params } = useRouter()
   const id = params.id
   const { session } = useSession()
@@ -45,7 +47,7 @@ export default function ReserveNew() {
             clear_table: false
           })
         : await rsv.create({ start_at: v.start_at, minutes: v.minutes, party_size: v.party_size, wish_title_ids: v.wish_title_ids })
-      toast(initial ? '已修改' : '已预约')
+      toast(initial ? t('已修改') : t('已预约'))
       if (r.deposit_pay_code) nav.redirect(`${ROUTES.customer.C07Pay}?code=${r.deposit_pay_code}`)
       else nav.backOr(ROUTES.customer.C10Party)
     } catch (e) {
@@ -65,7 +67,7 @@ export default function ReserveNew() {
           settings={settings}
           initial={initial}
           busy={busy}
-          submitText={initial ? '保存修改' : '提交预约'}
+          submitText={initial ? t('保存修改') : t('提交预约')}
           onSubmit={submit}
         />
       )}

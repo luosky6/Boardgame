@@ -2,6 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import Cover from '@/components/Cover'
@@ -24,6 +25,7 @@ const PAGE = 100
  */
 export default function S05Games() {
   usePageView('S-05')
+  const { t } = useT()
   const { params } = useRouter()
   const pick = params.pick ? { id: params.pick, code: params.code ?? '' } : undefined
   const { can } = useSession({ staff: true })
@@ -62,10 +64,10 @@ export default function S05Games() {
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
 
   const reshelve = async () => {
-    if (!chosen.length || !(await confirm('归位', `这 ${chosen.length} 盒已放回货架？`))) return
+    if (!chosen.length || !(await confirm(t('归位'), t('这 {{n}} 盒已放回货架？', { n: chosen.length })))) return
     try {
       const out = await placement.reshelve(chosen)
-      toast(`已归位 ${out.reshelved} 盒`)
+      toast(t('已归位 {{n}} 盒', { n: out.reshelved }))
       load(status)
     } catch (e) {
       toast(errorText(e))
@@ -76,7 +78,7 @@ export default function S05Games() {
     if (!pick) return
     try {
       const out = await placement.place(c.id, { table_id: pick.id })
-      toast(out.warnings[0] ?? `已登记到 ${pick.code}`)
+      toast(out.warnings[0] ?? t('已登记到 {{code}}', { code: pick.code }))
       nav.backOr(ROUTES.staff.S01Tables)
     } catch (e) {
       toast(errorText(e))
@@ -95,34 +97,34 @@ export default function S05Games() {
     <View className='page s05'>
       <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
-        <Text className='page__title'>{pick ? `登记到 ${pick.code}` : '桌游'}</Text>
+        <Text className='page__title'>{pick ? t('登记到 {{code}}', { code: pick.code }) : t('桌游')}</Text>
       </View>
       <View className='search'>
         <Icon name='search' size={32} />
-        <Input className='search__input' placeholder='编号或作品名' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={() => load(status)} />
+        <Input className='search__input' placeholder={t('编号或作品名')} confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={() => load(status)} />
         {q && (
           <Text className='muted' onClick={() => load(status)}>
-            搜索
+            {t('搜索')}
           </Text>
         )}
       </View>
       <View className='chips chips--scroll'>
         {tabs.map((s) => (
           <Text key={s} className={`chip ${status === s ? 'chip--on' : ''}`} onClick={() => switchTo(s)}>
-            {COPY_STATUS[s]}
+            {t(COPY_STATUS[s])}
             {s === 'TO_RESHELVE' && todo > 0 ? ` ${todo}` : ''}
           </Text>
         ))}
       </View>
       {picking && status === 'TO_RESHELVE' && items.length > 0 && (
         <View className='note note--warn' style={{ marginTop: '12px' }}>
-          <Text>点选后可批量归位；看单盒详情请扫盒子码或点名称。</Text>
+          <Text>{t('点选后可批量归位；看单盒详情请扫盒子码或点名称。')}</Text>
         </View>
       )}
       <View className='list' style={{ marginTop: '12px' }}>
         {items.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>没有{COPY_STATUS[status]}的库存</Text>
+            <Text className='muted'>{t('没有{{status}}的库存', { status: t(COPY_STATUS[status]) })}</Text>
           </View>
         )}
         {items.map((c) => {
@@ -143,8 +145,8 @@ export default function S05Games() {
                   {c.title_name} <Text className='muted'>{c.code}</Text>
                 </Text>
                 <Text className='muted'>
-                  {c.table_code ? `${c.status === 'ON_TABLE' ? '在' : '原在'} ${c.table_code} · ` : ''}
-                  {c.home_shelf_code ? `归 ${c.home_shelf_code}` : '无归属层'} · {c.edition_name}
+                  {c.table_code ? `${c.status === 'ON_TABLE' ? t('在 {{code}}', { code: c.table_code }) : t('原在 {{code}}', { code: c.table_code })} · ` : ''}
+                  {c.home_shelf_code ? t('归 {{code}}', { code: c.home_shelf_code }) : t('无归属层')} · {c.edition_name}
                 </Text>
               </View>
             </View>
@@ -153,20 +155,20 @@ export default function S05Games() {
       </View>
       {more && (
         <Text className='btn btn--ghost btn--small' onClick={() => load(status, items[items.length - 1]?.code)}>
-          加载更多
+          {t('加载更多')}
         </Text>
       )}
       {picking && chosen.length > 0 && (
         <View className='dock'>
-          <Text>已选 {chosen.length} 盒</Text>
+          <Text>{t('已选 {{n}} 盒', { n: chosen.length })}</Text>
           <Button size='mini' type='primary' onClick={reshelve}>
-            批量归位
+            {t('批量归位')}
           </Button>
         </View>
       )}
       {pick ? (
         <Text className='btn btn--ghost' onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
-          取消
+          {t('取消')}
         </Text>
       ) : (
         <TabBar tabs={STAFF_TABS} current={ROUTES.staff.S05Games} />

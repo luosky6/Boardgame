@@ -1,7 +1,9 @@
 import { Button, Input, Text, View } from '@tarojs/components'
+import LangSwitch from '@/components/LangSwitch'
 import { useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import { auth, nav, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
@@ -17,6 +19,7 @@ import { usePageView } from '@/hooks/usePageView'
  */
 export default function C15Login() {
   usePageView('C-15')
+  const { t } = useT()
   const { params } = useRouter()
   const { session, setSession } = useSession({ required: false })
   const [busy, setBusy] = useState(false)
@@ -45,16 +48,17 @@ export default function C15Login() {
     return (
       <View className='page center'>
         <View className='page__title'>
-          <Text>欢迎来到桌游店</Text>
+          <Text>{t('欢迎来到桌游店')}</Text>
         </View>
         <View className='page__hint'>
-          <Text>首次登录会自动创建账户，不需要手机号。</Text>
+          <Text>{t('首次登录会自动创建账户，不需要手机号。')}</Text>
         </View>
         <View className='actions'>
           <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={doLogin}>
-            微信登录
+            {t('微信登录')}
           </Button>
         </View>
+        <LangSwitch />
       </View>
     )
   }
@@ -77,7 +81,7 @@ export default function C15Login() {
         }
       })
       update(u)
-      toast('已保存')
+      toast(t('已保存'))
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -89,7 +93,7 @@ export default function C15Login() {
     if (!code) return
     try {
       update(await call<MeOut>('/api/v1/iam/me/phone', { method: 'POST', body: { code } }))
-      toast('手机号已授权')
+      toast(t('手机号已授权'))
     } catch (e) {
       toast(errorText(e))
     }
@@ -99,44 +103,44 @@ export default function C15Login() {
     <View className='page'>
       <View className='card'>
         <View className='card__title'>
-          <Text>我的资料</Text>
+          <Text>{t('我的资料')}</Text>
         </View>
         <View className='muted'>
-          <Text>用户编号 {user.code}（昵称不填时，店员看到的是编号）</Text>
+          <Text>{t('用户编号 {{code}}（昵称不填时，店员看到的是编号）', { code: user.code })}</Text>
         </View>
         <Input
           className='field'
-          placeholder='昵称（可不填）'
+          placeholder={t('昵称（可不填）')}
           maxlength={20}
           value={nickname ?? user.nickname ?? ''}
           onInput={(e) => setNickname(e.detail.value)}
         />
         <Input
           className='field'
-          placeholder='头像链接（可不填）'
+          placeholder={t('头像链接（可不填）')}
           value={avatar ?? user.avatar_url ?? ''}
           onInput={(e) => setAvatar(e.detail.value)}
         />
         <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={save}>
-          保存
+          {t('保存')}
         </Button>
       </View>
       <View className='card'>
         <View className='row'>
-          <Text>手机号</Text>
-          <Text className='muted'>{user.phone_masked ?? '未授权'}</Text>
+          <Text>{t('手机号')}</Text>
+          <Text className='muted'>{user.phone_masked ?? t('未授权')}</Text>
         </View>
         <View className='muted'>
-          <Text>可选。只加密保存，店员只能看到脱敏号码，不影响任何功能。</Text>
+          <Text>{t('可选。只加密保存，店员只能看到脱敏号码，不影响任何功能。')}</Text>
         </View>
         <Button size='mini' onClick={bindPhone}>
-          {user.phone_masked ? '更换手机号' : '授权手机号'}
+          {user.phone_masked ? t('更换手机号') : t('授权手机号')}
         </Button>
       </View>
       <View className='actions'>
-        <Button onClick={() => nav.reLaunch(homeOf(modeFor(session.staff)))}>完成</Button>
+        <Button onClick={() => nav.reLaunch(homeOf(modeFor(session.staff)))}>{t('完成')}</Button>
         <Button size='mini' onClick={() => nav.backOr(ROUTES.customer.C11Me)}>
-          返回
+          {t('返回')}
         </Button>
       </View>
     </View>

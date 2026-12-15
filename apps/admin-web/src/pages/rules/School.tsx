@@ -4,6 +4,7 @@ import { Button, DatePicker, Dialog, Input, Popconfirm, Select, Space, Table, Ty
 import { api, unwrap, type Schemas } from '../../api'
 import { SCHOOL } from '../analytics/External'
 import { useWrite } from '../common'
+import { useT } from '../../i18n'
 
 type Kind = Schemas['SchoolPeriodIn']['kind']
 
@@ -18,6 +19,7 @@ interface Form {
 
 /** 校历（DAT-09，S13d spec §3.2）：上课、考试周、假期时段；只用于外部因素报表，不影响计价。 */
 export function SchoolRules() {
+  const { t } = useT()
   const { data } = useQuery({ queryKey: ['dat-school'], queryFn: () => unwrap(api.GET('/api/v1/dat/school-periods')) })
   const [form, setForm] = useState<Form>()
   const save = useWrite(
@@ -29,35 +31,35 @@ export function SchoolRules() {
     },
     [['dat-school'], ['dat-external']]
   )
-  const remove = useWrite((id: string) => unwrap(api.DELETE('/api/v1/dat/school-periods/{period_id}', { params: { path: { period_id: id } } })), [['dat-school'], ['dat-external']], '已删除')
+  const remove = useWrite((id: string) => unwrap(api.DELETE('/api/v1/dat/school-periods/{period_id}', { params: { path: { period_id: id } } })), [['dat-school'], ['dat-external']], t('已删除'))
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <Button onClick={() => setForm({ name: '', kind: 'TERM', start_day: '', end_day: '' })}>新建时段</Button>
-        <Typography.Text theme='secondary'>同类型的时段不能重叠；考试周可以落在上课时段里；假期不能和上课、考试周重叠。没有时段的日子在报表里算"未录入"。</Typography.Text>
+        <Button onClick={() => setForm({ name: '', kind: 'TERM', start_day: '', end_day: '' })}>{t('新建时段')}</Button>
+        <Typography.Text theme='secondary'>{t('同类型的时段不能重叠；考试周可以落在上课时段里；假期不能和上课、考试周重叠。没有时段的日子在报表里算"未录入"。')}</Typography.Text>
       </Space>
       <Table
         rowKey='id'
         size='small'
         data={data ?? []}
-        empty='还没有校历'
+        empty={t('还没有校历')}
         columns={[
-          { colKey: 'name', title: '名称', width: 200 },
-          { colKey: 'kind', title: '类型', width: 100, cell: ({ row }) => SCHOOL[row.kind] },
-          { colKey: 'period', title: '时间（含首尾）', cell: ({ row }) => `${row.start_day} ~ ${row.end_day}` },
+          { colKey: 'name', title: t('名称'), width: 200 },
+          { colKey: 'kind', title: t('类型'), width: 100, cell: ({ row }) => t(SCHOOL[row.kind]) },
+          { colKey: 'period', title: t('时间（含首尾）'), cell: ({ row }) => `${row.start_day} ~ ${row.end_day}` },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 140,
             cell: ({ row }) => (
               <Space size={4}>
                 <Button variant='text' theme='primary' onClick={() => setForm({ ...row })}>
-                  编辑
+                  {t('编辑')}
                 </Button>
-                <Popconfirm content='删除这个时段？' onConfirm={() => remove.mutate(row.id)}>
+                <Popconfirm content={t('删除这个时段？')} onConfirm={() => remove.mutate(row.id)}>
                   <Button variant='text' theme='danger'>
-                    删除
+                    {t('删除')}
                   </Button>
                 </Popconfirm>
               </Space>
@@ -67,19 +69,19 @@ export function SchoolRules() {
       />
       <Dialog
         visible={!!form}
-        header={form?.id ? '编辑时段' : '新建时段'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
+        header={form?.id ? t('编辑时段') : t('新建时段')}
+        confirmBtn={{ content: t('保存'), loading: save.isPending }}
         onClose={() => setForm(undefined)}
         onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
       >
         {form && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Input placeholder='名称，例如 2026 秋季学期（最多 32 字）' maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
-            <Select value={form.kind} options={Object.entries(SCHOOL).map(([value, label]) => ({ value, label }))} onChange={(v) => setForm({ ...form, kind: v as Kind })} />
+            <Input placeholder={t('名称，例如 2026 秋季学期（最多 32 字）')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
+            <Select value={form.kind} options={Object.entries(SCHOOL).map(([value, label]) => ({ value, label: t(label) }))} onChange={(v) => setForm({ ...form, kind: v as Kind })} />
             <Space align='center'>
-              <span>开始</span>
+              <span>{t('开始')}</span>
               <DatePicker value={form.start_day} onChange={(v) => setForm({ ...form, start_day: String(v) })} />
-              <span>结束</span>
+              <span>{t('结束')}</span>
               <DatePicker value={form.end_day} onChange={(v) => setForm({ ...form, end_day: String(v) })} />
             </Space>
           </Space>

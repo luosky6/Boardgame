@@ -2,34 +2,37 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Button, Dialog, MessagePlugin, Slider } from 'tdesign-react'
 import { api, unwrap } from '../api'
+import { useT } from '../i18n'
 import { useWrite } from '../pages/common'
 
 const useStore = () => useQuery({ queryKey: ['store'], queryFn: () => unwrap(api.GET('/api/v1/str/store')) })
 
 /** 门店 logo（侧栏左上角品牌标）；没上传时显示占位「桌」。 */
 export function BrandMark({ size = 36 }: { size?: number }) {
+  const { t } = useT()
   const { data } = useStore()
   const style = { width: size, height: size }
   return data?.logo_url ? (
     <img className='app-brand__mark app-brand__mark--img' style={style} src={data.logo_url} alt='' />
   ) : (
     <span className='app-brand__mark' style={style}>
-      桌
+      {t('桌', { ctx: 'mark' })}
     </span>
   )
 }
 
 /** 侧栏品牌区：logo + 门店名 + 「管理后台」。 */
 export function Brand() {
+  const { t } = useT()
   const { data } = useStore()
   return (
     <div className='app-brand'>
       <BrandMark />
       <div className='app-brand__text'>
         <div className='app-brand__name' title={data?.name}>
-          {data?.name ?? '桌游店'}
+          {data?.name ?? t('桌游店')}
         </div>
-        <div className='app-brand__sub'>管理后台</div>
+        <div className='app-brand__sub'>{t('管理后台')}</div>
       </div>
     </div>
   )
@@ -60,6 +63,7 @@ function toDataUrl(img: HTMLImageElement, c: Crop): string {
 
 /** 裁切弹窗：拖动方框选位置，拖右下角或滑块调大小，只能是正方形。 */
 function CropDialog({ src, onCancel, onDone }: { src: string; onCancel: () => void; onDone: (dataUrl: string) => void }) {
+  const { t } = useT()
   const [img, setImg] = useState<HTMLImageElement>()
   const [crop, setCrop] = useState<Crop>()
   const small = useRef<HTMLCanvasElement>(null)
@@ -115,7 +119,7 @@ function CropDialog({ src, onCancel, onDone }: { src: string; onCancel: () => vo
   }
 
   return (
-    <Dialog visible header='裁切 logo' width={440} onClose={onCancel} confirmBtn='使用这个区域' onConfirm={() => onDone(toDataUrl(img, crop))}>
+    <Dialog visible header={t('裁切 logo')} width={440} onClose={onCancel} confirmBtn={t('使用这个区域')} onConfirm={() => onDone(toDataUrl(img, crop))}>
       <div
         className='logo-crop'
         style={{ width: W * k, height: H * k }}
@@ -134,7 +138,7 @@ function CropDialog({ src, onCancel, onDone }: { src: string; onCancel: () => vo
       <div className='logo-crop__preview'>
         <canvas ref={small} />
         <canvas ref={big} />
-        <span>拖动方框选择位置，拖右下角或滑块调整大小；只保留图形、去掉文字会更清楚。</span>
+        <span>{t('拖动方框选择位置，拖右下角或滑块调整大小；只保留图形、去掉文字会更清楚。')}</span>
       </div>
     </Dialog>
   )
@@ -142,33 +146,34 @@ function CropDialog({ src, onCancel, onDone }: { src: string; onCancel: () => vo
 
 /** 门店页里的 logo 设置：预览、上传（先裁切）、恢复默认。 */
 export function LogoField() {
+  const { t } = useT()
   const input = useRef<HTMLInputElement>(null)
   const [src, setSrc] = useState<string>()
   const { data } = useStore()
-  const upload = useWrite((data_url: string) => unwrap(api.PUT('/api/v1/str/store/logo', { body: { data_url } })), [['store']], 'logo 已更新')
-  const clear = useWrite(() => unwrap(api.DELETE('/api/v1/str/store/logo')), [['store']], '已恢复默认')
+  const upload = useWrite((data_url: string) => unwrap(api.PUT('/api/v1/str/store/logo', { body: { data_url } })), [['store']], t('logo 已更新'))
+  const clear = useWrite(() => unwrap(api.DELETE('/api/v1/str/store/logo')), [['store']], t('已恢复默认'))
   const close = () => {
     if (src) URL.revokeObjectURL(src)
     setSrc(undefined)
   }
   const pick = (f?: File) => {
     if (!f) return
-    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return MessagePlugin.error('只支持 PNG、JPG、WebP 图片')
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return MessagePlugin.error(t('只支持 PNG、JPG、WebP 图片'))
     setSrc(URL.createObjectURL(f))
   }
   return (
     <div className='logo-field'>
       <BrandMark size={56} />
       <div className='logo-field__body'>
-        <div className='logo-field__title'>门店 logo</div>
-        <div className='logo-field__hint'>显示在后台左上角。PNG / JPG / WebP，选好图片后裁成正方形，会自动缩到 256 像素以内。</div>
+        <div className='logo-field__title'>{t('门店 logo')}</div>
+        <div className='logo-field__hint'>{t('显示在后台左上角。PNG / JPG / WebP，选好图片后裁成正方形，会自动缩到 256 像素以内。')}</div>
         <div className='logo-field__ops'>
           <Button size='small' loading={upload.isPending} onClick={() => input.current?.click()}>
-            {data?.logo_url ? '更换' : '上传'}
+            {data?.logo_url ? t('更换') : t('上传')}
           </Button>
           {data?.logo_url && (
             <Button size='small' variant='outline' loading={clear.isPending} onClick={() => clear.mutate(undefined)}>
-              恢复默认
+              {t('恢复默认')}
             </Button>
           )}
         </div>

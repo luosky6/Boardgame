@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, DateRangePicker, Input, MessagePlugin, Select, Space, Table } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../api'
+import { N_, useT } from '../i18n'
 import { fmtTime } from './common'
 
 type Entry = Schemas['AuditEntry']
@@ -16,16 +17,16 @@ interface Filters {
 const EMPTY: Filters = { actor_id: '', target_type: '', target_id: '', action_prefix: '', range: [] }
 const PAGE = 50
 const MODULES: [string, string][] = [
-  ['iam.', '身份与员工'],
-  ['str.', '门店'],
-  ['ses.', '桌位会话'],
-  ['gam.', '桌游'],
-  ['txn.', '交易'],
-  ['mbr.', '会员'],
-  ['rsv.', '预约拼团'],
-  ['ops.', '运营'],
-  ['dat.', '数据'],
-  ['plt.', '平台']
+  ['iam.', N_('身份与员工')],
+  ['str.', N_('门店')],
+  ['ses.', N_('桌位会话')],
+  ['gam.', N_('桌游')],
+  ['txn.', N_('交易')],
+  ['mbr.', N_('会员')],
+  ['rsv.', N_('预约拼团')],
+  ['ops.', N_('运营')],
+  ['dat.', N_('数据')],
+  ['plt.', N_('平台')]
 ]
 
 /** 门店本地日期 → UTC 时间（日期按 Asia/Shanghai 理解） */
@@ -45,6 +46,7 @@ const query = (f: Filters) => ({
  * 导出 CSV 最多 5000 行，不含变更前后内容，导出本身也记审计。
  */
 export function Audit() {
+  const { t } = useT()
   const [draft, setDraft] = useState<Filters>(EMPTY)
   const [f, setF] = useState<Filters>(EMPTY)
   const q = useInfiniteQuery({
@@ -74,7 +76,7 @@ export function Audit() {
           .clone()
           .json()
           .catch(() => ({}))) as { message?: string; code?: string }
-        throw new ApiError(response.status, body.code ?? `HTTP_${response.status}`, body.message ?? `导出失败（${response.status}）`)
+        throw new ApiError(response.status, body.code ?? `HTTP_${response.status}`, body.message ?? t('导出失败（{{status}}）', { status: response.status }))
       }
       const url = URL.createObjectURL(data)
       const a = document.createElement('a')
@@ -90,38 +92,38 @@ export function Audit() {
   }
 
   return (
-    <Card title='审计'>
+    <Card title={t('审计')}>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space breakLine>
           <Select
             style={{ width: 200 }}
-            label='操作人：'
+            label={t('操作人：')}
             clearable
             filterable
             creatable
-            placeholder='员工或用户 ID'
+            placeholder={t('员工或用户 ID')}
             value={draft.actor_id || undefined}
             options={staff.map((m) => ({ label: m.display_name, value: m.user.id }))}
             onChange={(v) => set({ actor_id: v ? String(v) : '' })}
           />
           <Select
             style={{ width: 200 }}
-            label='模块：'
+            label={t('模块：')}
             clearable
             value={MODULES.some(([p]) => p === draft.action_prefix) ? draft.action_prefix : undefined}
-            options={MODULES.map(([value, label]) => ({ label, value }))}
+            options={MODULES.map(([value, label]) => ({ label: t(label), value }))}
             onChange={(v) => set({ action_prefix: v ? String(v) : '' })}
           />
-          <Input label='对象类型：' placeholder='如 table、staff' value={draft.target_type} onChange={(v) => set({ target_type: String(v) })} />
-          <Input label='对象 ID：' value={draft.target_id} onChange={(v) => set({ target_id: String(v) })} />
-          <Input label='动作前缀：' placeholder='如 str.table、iam.staff' value={draft.action_prefix} onChange={(v) => set({ action_prefix: String(v) })} />
+          <Input label={t('对象类型：')} placeholder={t('如 table、staff')} value={draft.target_type} onChange={(v) => set({ target_type: String(v) })} />
+          <Input label={t('对象 ID：')} value={draft.target_id} onChange={(v) => set({ target_id: String(v) })} />
+          <Input label={t('动作前缀：')} placeholder={t('如 str.table、iam.staff')} value={draft.action_prefix} onChange={(v) => set({ action_prefix: String(v) })} />
           <DateRangePicker value={draft.range} onChange={(v) => set({ range: (v as string[]) ?? [] })} />
-          <Button onClick={() => setF(draft)}>查询</Button>
+          <Button onClick={() => setF(draft)}>{t('查询')}</Button>
           <Button variant='outline' onClick={() => (setDraft(EMPTY), setF(EMPTY))}>
-            重置
+            {t('重置')}
           </Button>
           <Button variant='outline' loading={exporting} onClick={exportCsv}>
-            导出 CSV
+            {t('导出 CSV')}
           </Button>
         </Space>
         <Table
@@ -134,16 +136,16 @@ export function Audit() {
             </pre>
           )}
           columns={[
-            { colKey: 'occurred_at', title: '时间', width: 180, cell: ({ row }: { row: Entry }) => fmtTime(row.occurred_at) },
-            { colKey: 'action', title: '动作' },
-            { colKey: 'actor_id', title: '操作人', ellipsis: true, cell: ({ row }: { row: Entry }) => (row.actor_type === 'USER' ? who(row.actor_id) : `${row.actor_type}:${row.actor_id}`) },
-            { colKey: 'target', title: '对象', ellipsis: true, cell: ({ row }: { row: Entry }) => `${row.target_type}:${row.target_id}` },
-            { colKey: 'reason', title: '原因' }
+            { colKey: 'occurred_at', title: t('时间'), width: 180, cell: ({ row }: { row: Entry }) => fmtTime(row.occurred_at) },
+            { colKey: 'action', title: t('动作') },
+            { colKey: 'actor_id', title: t('操作人'), ellipsis: true, cell: ({ row }: { row: Entry }) => (row.actor_type === 'USER' ? who(row.actor_id) : `${row.actor_type}:${row.actor_id}`) },
+            { colKey: 'target', title: t('对象'), ellipsis: true, cell: ({ row }: { row: Entry }) => `${row.target_type}:${row.target_id}` },
+            { colKey: 'reason', title: t('原因') }
           ]}
         />
         {q.hasNextPage && (
           <Button variant='outline' loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-            加载更多
+            {t('加载更多')}
           </Button>
         )}
       </Space>

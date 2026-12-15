@@ -2,6 +2,8 @@
  * 预约的日期时间换算（纯函数，test/reserve-time.test.mjs）。门店在上海时区；后端存 UTC。
  */
 
+import { fmtWeekday, t } from '@boardgame/i18n'
+
 const SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
 const DAY_MS = 24 * 3600 * 1000
 
@@ -38,16 +40,14 @@ export function slotText(startIso: string, endIso: string): string {
 
 /** 时长 "3 小时" / "1.5 小时" / "45 分钟" */
 export function minutesText(minutes: number): string {
-  if (minutes < 60) return `${minutes} 分钟`
-  return `${Number((minutes / 60).toFixed(1))} 小时`
+  if (minutes < 60) return t('{{count}} 分钟', { count: minutes })
+  return t('{{count}} 小时', { count: Number((minutes / 60).toFixed(1)) })
 }
-
-const WEEK = ['日', '一', '二', '三', '四', '五', '六']
 
 /** 日期条上的一格："今天 / 明天 / 周三" + "12/09"（S14c） */
 export function dayChip(day: string, index: number): { top: string; bottom: string } {
   const w = new Date(`${day}T00:00:00Z`).getUTCDay()
-  return { top: index === 0 ? '今天' : index === 1 ? '明天' : `周${WEEK[w]}`, bottom: day.slice(5).replace('-', '/') }
+  return { top: index === 0 ? t('今天') : index === 1 ? t('明天') : fmtWeekday(w), bottom: day.slice(5).replace('-', '/') }
 }
 
 /** 开始时间的可选时段（每 30 分钟一格，from~to 含两端）；今天已过去的时段标记 past（S14c） */

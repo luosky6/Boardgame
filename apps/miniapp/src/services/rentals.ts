@@ -1,4 +1,5 @@
 import type { components } from '@boardgame/api-client'
+import { t } from '@boardgame/i18n'
 import { call } from '@/services/api'
 
 export type Rental = components['schemas']['RentalOut']
@@ -8,27 +9,19 @@ export type Condition = components['schemas']['RentalReturnIn']['condition']
 
 const API = '/api/v1/gam'
 
-export const RENTAL_STATUS: Record<Rental['status'], string> = {
-  PENDING: '待付押金',
-  ACTIVE: '租借中',
-  OVERDUE: '已逾期',
-  RETURNED: '已归还',
-  CANCELLED: '已取消',
-  LOST: '已丢失'
-}
+export { RENTAL_STATUS, COMPONENT_CONDITION as CONDITION } from '@boardgame/labels'
 
-export const CONDITION: Record<Condition, string> = { OK: '完好', MISSING: '缺件', DAMAGED: '损坏' }
 
 export const isOpen = (r: Rental) => r.status === 'PENDING' || r.status === 'ACTIVE' || r.status === 'OVERDUE'
 
 /** 押金状态文字（金额 0 表示不收） */
 export function depositText(r: Rental): string {
-  if (!r.deposit_fen) return '不收押金'
-  if (r.deposit_forfeited) return '已没收'
-  if (r.deposit_refunded_fen > 0) return '已退回'
-  if (r.deposit_status === 'PAID') return '已付'
-  if (r.deposit_status === 'VOIDED') return '已作废'
-  return '待付'
+  if (!r.deposit_fen) return t('不收押金')
+  if (r.deposit_forfeited) return t('已没收')
+  if (r.deposit_refunded_fen > 0) return t('已退回')
+  if (r.deposit_status === 'PAID') return t('已付')
+  if (r.deposit_status === 'VOIDED') return t('已作废')
+  return t('待付')
 }
 
 /** S12b：租借。租出、归还等都由店员操作，金额全部后端算。 */

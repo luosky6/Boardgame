@@ -30,7 +30,7 @@ BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote
+        lint-frontend lint-i18n lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote
 
 help: ## 列出全部命令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -106,7 +106,7 @@ test-backend:
 test-frontend:
 	pnpm -r --if-present run test
 
-lint: lint-backend lint-frontend lint-docs ## 运行全部检查（代码风格、模块边界、前端规则、文档链接与验收追溯）
+lint: lint-backend lint-frontend lint-i18n lint-docs ## 运行全部检查（代码风格、模块边界、前端规则、多语言、文档链接与验收追溯）
 
 lint-docs: ## 文档相对链接有效；每条 MVP 验收场景都有自动化测试（S11）
 	python3 scripts/check_links.py
@@ -126,6 +126,9 @@ lint-backend:
 
 lint-frontend:
 	pnpm -r --if-present run lint
+
+lint-i18n: ## 两端没有未翻译的硬编码中文、每个键都有英文和日文译文（S22，docs/architecture/i18n.md）
+	NODE_NO_WARNINGS=1 node scripts/check-i18n.mjs
 
 smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --filter @boardgame/smoke install-browser；HTTPS 用 SMOKE_BASE_URL；自动带上 .env 的站点密码）
 	BASE_URL=$${SMOKE_BASE_URL:-http://localhost:$(WEB_PORT)} \

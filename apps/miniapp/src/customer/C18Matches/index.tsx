@@ -5,6 +5,7 @@ import { confirm, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { usePageView } from '@/hooks/usePageView'
+import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { matches, RESULT, type Match, type MatchOptions, type MatchResult, type MyMatches } from '@/services/matches'
 
@@ -17,6 +18,7 @@ const int = (s: string) => (s.trim() === '' ? null : Number.parseInt(s, 10))
  */
 export default function C18Matches() {
   usePageView('C-18')
+  const { t } = useT()
   const [data, setData] = useState<MyMatches>()
   const [opts, setOpts] = useState<MatchOptions>()
   const [open, setOpen] = useState(false)
@@ -58,9 +60,9 @@ export default function C18Matches() {
 
   const submit = async () => {
     const n = int(players)
-    if (!title) return toast('请选择桌游')
-    if (!n || n < 1 || n > 20) return toast('人数 1~20')
-    if (mates.length + 1 > n) return toast('一起玩的人比人数多')
+    if (!title) return toast(t('请选择桌游'))
+    if (!n || n < 1 || n > 20) return toast(t('人数 1~20'))
+    if (mates.length + 1 > n) return toast(t('一起玩的人比人数多'))
     setBusy(true)
     try {
       await matches.record({
@@ -72,7 +74,7 @@ export default function C18Matches() {
         note: note.trim() || null,
         mates
       })
-      toast('已记录')
+      toast(t('已记录'))
       setOpen(false)
       load()
     } catch (e) {
@@ -94,7 +96,7 @@ export default function C18Matches() {
   }
 
   const leave = async (m: Match) => {
-    const ok = await confirm(m.recorded_by_me ? '删除这局' : '不是我', m.recorded_by_me ? '删除后所有人都看不到这局。' : '把自己从这局里移出？')
+    const ok = await confirm(m.recorded_by_me ? t('删除这局') : t('不是我'), m.recorded_by_me ? t('删除后所有人都看不到这局。') : t('把自己从这局里移出？'))
     if (!ok) return
     try {
       await matches.leave(m.id)
@@ -104,28 +106,28 @@ export default function C18Matches() {
     }
   }
 
-  if (!data) return <View className='page muted'>加载中…</View>
+  if (!data) return <View className='page muted'>{t('加载中…')}</View>
   const st = data.stats
   const toggleMate = (id: string) => setMates(mates.includes(id) ? mates.filter((x) => x !== id) : [...mates, id])
 
   return (
     <View className='page'>
-      <View className='page__hint'>自己记着玩，仅作参考，不影响任何费用和统计</View>
+      <View className='page__hint'>{t('自己记着玩，仅作参考，不影响任何费用和统计')}</View>
 
       <View className='card'>
         <View className='row'>
-          <Text>总局数</Text>
+          <Text>{t('总局数')}</Text>
           <Text>{st.total}</Text>
         </View>
         <View className='row'>
-          <Text>胜率</Text>
-          <Text>{st.win_rate == null ? '—' : `${Math.round(st.win_rate * 100)}%（${st.wins}/${st.decided} 局记了胜负）`}</Text>
+          <Text>{t('胜率')}</Text>
+          <Text>{st.win_rate == null ? '—' : t('{{pct}}%（{{wins}}/{{decided}} 局记了胜负）', { pct: Math.round(st.win_rate * 100), wins: st.wins, decided: st.decided })}</Text>
         </View>
         {st.top_titles.length > 0 && (
           <View className='chips'>
-            {st.top_titles.map((t) => (
-              <Text key={t.title_id} className='chip chip--tag'>
-                {t.name} {t.matches} 局
+            {st.top_titles.map((it) => (
+              <Text key={it.title_id} className='chip chip--tag'>
+                {t('{{name}} {{n}} 局', { name: it.name, n: it.matches })}
               </Text>
             ))}
           </View>
@@ -134,48 +136,48 @@ export default function C18Matches() {
 
       {!open && (
         <Button type='primary' onClick={startNew}>
-          记一局
+          {t('记一局')}
         </Button>
       )}
       {open && (
         <View className='card'>
-          <Text className='card__title'>记一局</Text>
-          <Text className='muted'>桌游</Text>
+          <Text className='card__title'>{t('记一局')}</Text>
+          <Text className='muted'>{t('桌游')}</Text>
           {!title && opts && opts.titles.length > 0 && (
             <View className='chips'>
-              {opts.titles.map((t) => (
-                <Text key={t.title_id} className='chip' onClick={() => setTitle({ id: t.title_id, name: t.name })}>
-                  本桌 · {t.name}
+              {opts.titles.map((it) => (
+                <Text key={it.title_id} className='chip' onClick={() => setTitle({ id: it.title_id, name: it.name })}>
+                  {t('本桌')} · {it.name}
                 </Text>
               ))}
             </View>
           )}
           <TitlePicker value={title} onChange={setTitle} />
           <View className='row'>
-            <Text>人数</Text>
+            <Text>{t('人数')}</Text>
             <Input className='field' type='number' style={{ width: '120px' }} value={players} onInput={(e) => setPlayers(e.detail.value)} />
           </View>
-          <Text className='muted'>我的结果</Text>
+          <Text className='muted'>{t('我的结果')}</Text>
           <View className='chips'>
             {RESULTS.map((r) => (
               <Text key={r} className={result === r ? 'chip chip--on' : 'chip'} onClick={() => setResult(r)}>
-                {RESULT[r]}
+                {t(RESULT[r])}
               </Text>
             ))}
           </View>
           <View className='row'>
-            <Text>我的得分</Text>
-            <Input className='field' type='number' style={{ width: '120px' }} placeholder='选填' value={score} onInput={(e) => setScore(e.detail.value)} />
+            <Text>{t('我的得分')}</Text>
+            <Input className='field' type='number' style={{ width: '120px' }} placeholder={t('选填')} value={score} onInput={(e) => setScore(e.detail.value)} />
           </View>
           <View className='row'>
-            <Text>时长（分钟）</Text>
-            <Input className='field' type='number' style={{ width: '120px' }} placeholder='选填' value={minutes} onInput={(e) => setMinutes(e.detail.value)} />
+            <Text>{t('时长（分钟）')}</Text>
+            <Input className='field' type='number' style={{ width: '120px' }} placeholder={t('选填')} value={minutes} onInput={(e) => setMinutes(e.detail.value)} />
           </View>
-          <Input className='field' placeholder='备注（选填，只有自己看得到）' maxlength={100} value={note} onInput={(e) => setNote(e.detail.value)} />
-          <Text className='muted'>一起玩的人</Text>
+          <Input className='field' placeholder={t('备注（选填，只有自己看得到）')} maxlength={100} value={note} onInput={(e) => setNote(e.detail.value)} />
+          <Text className='muted'>{t('一起玩的人')}</Text>
           {opts?.at_table ? (
             <View className='chips'>
-              {opts.mates.length === 0 && <Text className='muted'>本桌没有其他登录的顾客</Text>}
+              {opts.mates.length === 0 && <Text className='muted'>{t('本桌没有其他登录的顾客')}</Text>}
               {opts.mates.map((m) => (
                 <Text key={m.user_id} className={mates.includes(m.user_id) ? 'chip chip--on' : 'chip'} onClick={() => toggleMate(m.user_id)}>
                   {m.display}
@@ -183,63 +185,64 @@ export default function C18Matches() {
               ))}
             </View>
           ) : (
-            <Text className='muted'>在桌时可以选同桌的顾客</Text>
+            <Text className='muted'>{t('在桌时可以选同桌的顾客')}</Text>
           )}
           <View className='actions'>
             <Button size='mini' onClick={() => setOpen(false)}>
-              取消
+              {t('取消')}
             </Button>
             <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-              保存
+              {t('保存')}
             </Button>
           </View>
         </View>
       )}
 
-      {data.items.length === 0 && <View className='card muted'>还没有对局记录</View>}
+      {data.items.length === 0 && <View className='card muted'>{t('还没有对局记录')}</View>}
       {data.items.map((m) => (
         <View key={m.id} className='card'>
           <View className='row'>
             <Text className='card__title'>{m.title_name}</Text>
             <Text className='muted'>
-              {m.business_day} · {m.players} 人{m.duration_minutes ? ` · ${m.duration_minutes} 分钟` : ''}
+              {m.business_day} · {t('{{n}} 人', { n: m.players })}
+              {m.duration_minutes ? ` · ${t('{{n}} 分钟', { n: m.duration_minutes })}` : ''}
             </Text>
           </View>
           <View className='row'>
             <Text>
-              我：{RESULT[m.my_result]}
-              {m.my_score != null ? ` · ${m.my_score} 分` : ''}
+              {t('我：{{result}}', { result: t(RESULT[m.my_result]) })}
+              {m.my_score != null ? ` · ${t('{{n}} 分', { n: m.my_score })}` : ''}
             </Text>
-            <Text className='muted'>{m.recorded_by_me ? '我记的' : '由同桌顾客记录'}</Text>
+            <Text className='muted'>{m.recorded_by_me ? t('我记的') : t('由同桌顾客记录')}</Text>
           </View>
-          {m.mates.length > 0 && <Text className='muted'>一起玩：{m.mates.join('、')}</Text>}
-          {m.note && <Text className='muted'>备注：{m.note}</Text>}
+          {m.mates.length > 0 && <Text className='muted'>{t('一起玩：{{list}}', { list: m.mates.join('、') })}</Text>}
+          {m.note && <Text className='muted'>{t('备注：{{note}}', { note: m.note })}</Text>}
           {edit?.id === m.id ? (
             <View>
               <View className='chips'>
                 {RESULTS.map((r) => (
                   <Text key={r} className={edit.result === r ? 'chip chip--on' : 'chip'} onClick={() => setEdit({ ...edit, result: r })}>
-                    {RESULT[r]}
+                    {t(RESULT[r])}
                   </Text>
                 ))}
               </View>
-              <Input className='field' type='number' placeholder='得分（选填）' value={edit.score} onInput={(e) => setEdit({ ...edit, score: e.detail.value })} />
+              <Input className='field' type='number' placeholder={t('得分（选填）')} value={edit.score} onInput={(e) => setEdit({ ...edit, score: e.detail.value })} />
               <View className='actions'>
                 <Button size='mini' onClick={() => setEdit(undefined)}>
-                  取消
+                  {t('取消')}
                 </Button>
                 <Button size='mini' type='primary' onClick={saveMine}>
-                  保存
+                  {t('保存')}
                 </Button>
               </View>
             </View>
           ) : (
             <View className='actions'>
               <Button size='mini' onClick={() => setEdit({ id: m.id, result: m.my_result, score: m.my_score == null ? '' : String(m.my_score) })}>
-                改我的结果
+                {t('改我的结果')}
               </Button>
               <Button size='mini' onClick={() => leave(m)}>
-                {m.recorded_by_me ? '删除' : '不是我'}
+                {m.recorded_by_me ? t('删除') : t('不是我')}
               </Button>
             </View>
           )}

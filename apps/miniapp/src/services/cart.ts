@@ -1,3 +1,5 @@
+import { t } from '@boardgame/i18n'
+
 /** 点单购物车（纯函数，S5c）：数量 1~99，金额只用于展示，最终以后端为准。 */
 
 export interface CartProduct {
@@ -37,5 +39,5 @@ export function cartItems(cart: Cart, products: CartProduct[]): Array<{ product_
 
 /** 按支付时机拆分提示文案 */
 export function timingText(payTiming: string): string {
-  return payTiming === 'IMMEDIATE' ? '下单即付' : '记到结账'
+  return payTiming === 'IMMEDIATE' ? t('下单即付') : t('记到结账')
 }

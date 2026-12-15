@@ -358,3 +358,16 @@ body {
   display: flex;
   gap: 8px;
 }
+
+/* 语言切换（S22）：顶栏右侧固定位置 */
+.app-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #5b6474;
+}
+.app-lang:hover {
+  color: var(--bg-color-primary, #3b5bdb);
+}

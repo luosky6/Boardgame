@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Card, InputNumber, Radio, Space, Switch, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
+import { fmtDateWeek, N_, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
@@ -10,15 +11,13 @@ import { SCHOOL, WEATHER } from './External'
 type Settings = Schemas['DatSettings']
 type Day = Schemas['ForecastDay']
 
-const DAY_TYPE: Record<string, string> = { WORKDAY: '工作日', WEEKEND: '周末', HOLIDAY: '节假日' }
+const DAY_TYPE: Record<string, string> = { WORKDAY: N_('工作日'), WEEKEND: N_('周末'), HOLIDAY: N_('节假日') }
 const BASIS: Record<string, string> = {
-  SAME_WEEKDAY: '同类型同星期',
-  SAME_TYPE: '同类型',
-  TYPE_ONLY: '同类型（不分校历）',
-  INSUFFICIENT: '数据不足'
+  SAME_WEEKDAY: N_('同类型同星期'),
+  SAME_TYPE: N_('同类型'),
+  TYPE_ONLY: N_('同类型（不分校历）'),
+  INSUFFICIENT: N_('数据不足')
 }
-const WEEK = '日一二三四五六'
-
 const factor = (f: number | null | undefined) => (f == null ? '—' : `×${f.toFixed(2)}`)
 
 /** 横向条：长度按本表最大值归一，只做相对比较 */
@@ -33,6 +32,7 @@ function Bar({ value, max }: { value: number | null | undefined; max: number }) 
 
 /** 参数（forecast.md §3，◐ 可配置占位）：和数据质量阈值同一组数据设置，版本化保存、审计 */
 function Params() {
+  const { t } = useT()
   const { can } = useSession()
   const { data } = useQuery({ queryKey: ['dat-settings'], queryFn: () => unwrap(api.GET('/api/v1/dat/settings')) })
   const [f, setF] = useState<Settings>()
@@ -43,15 +43,15 @@ function Params() {
   if (!f) return null
   const editable = can('plt.config.manage')
   return (
-    <Card title='预测参数' bordered size='small'>
+    <Card title={t('预测参数')} bordered size='small'>
       <Space align='center' breakLine>
-        <span>回看</span>
+        <span>{t('回看')}</span>
         <InputNumber disabled={!editable} min={2} max={26} value={f.forecast_weeks} onChange={(v) => setF({ ...f, forecast_weeks: Number(v) })} />
-        <span>周；每档至少</span>
+        <span>{t('周；每档至少')}</span>
         <InputNumber disabled={!editable} min={1} max={10} value={f.forecast_min_samples} onChange={(v) => setF({ ...f, forecast_min_samples: Number(v) })} />
-        <span>天；天气修正</span>
+        <span>{t('天；天气修正')}</span>
         <Switch disabled={!editable} value={f.forecast_weather} onChange={(v) => setF({ ...f, forecast_weather: Boolean(v) })} />
-        <span>同天气至少</span>
+        <span>{t('同天气至少')}</span>
         <InputNumber
           disabled={!editable}
           min={2}
@@ -59,7 +59,7 @@ function Params() {
           value={f.forecast_weather_min_days}
           onChange={(v) => setF({ ...f, forecast_weather_min_days: Number(v) })}
         />
-        <span>天，修正上限 ±</span>
+        <span>{t('天，修正上限 ±')}</span>
         <InputNumber
           disabled={!editable}
           min={0}
@@ -70,7 +70,7 @@ function Params() {
         <span>%</span>
         {editable && (
           <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
-            保存
+            {t('保存')}
           </Button>
         )}
       </Space>
@@ -80,6 +80,7 @@ function Params() {
 
 /** 经营预测（DAT-10，S15 spec；规则 docs/data/forecast.md）：未来每天的人次、经营收入，仅供参考 */
 export function ForecastPage() {
+  const { t } = useT()
   const [days, setDays] = useState(14)
   const { data, error } = useQuery({
     queryKey: ['dat-forecast', days],
@@ -94,16 +95,16 @@ export function ForecastPage() {
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center' breakLine>
         <Radio.Group variant='default-filled' value={days} onChange={(v) => setDays(Number(v))}>
-          <Radio.Button value={7}>7 天</Radio.Button>
-          <Radio.Button value={14}>14 天</Radio.Button>
-          <Radio.Button value={31}>31 天</Radio.Button>
+          <Radio.Button value={7}>{t('{{count}} 天', { count: 7 })}</Radio.Button>
+          <Radio.Button value={14}>{t('{{count}} 天', { count: 14 })}</Radio.Button>
+          <Radio.Button value={31}>{t('{{count}} 天', { count: 31 })}</Radio.Button>
         </Radio.Group>
         {data && (
           <Typography.Text theme='secondary'>
-            回看 {data.weeks} 周（{data.history_days} 个营业日）· 天气修正{data.weather ? '开' : '关'} ·{' '}
+            {t('回看 {{weeks}} 周（{{days}} 个营业日）· 天气修正{{state}}', { weeks: data.weeks, days: data.history_days, state: data.weather ? t('开') : t('关') })} ·{' '}
             {data.mae_visits == null
-              ? `回测样本不足（${data.backtest_days} 天）`
-              : `近 28 天回测 ${data.backtest_days} 天：人次平均误差 ±${data.mae_visits}，收入平均误差 ±${yuan(data.mae_revenue_fen ?? 0)}`}
+              ? t('回测样本不足（{{n}} 天）', { n: data.backtest_days })
+              : t('近 28 天回测 {{n}} 天：人次平均误差 ±{{visits}}，收入平均误差 ±{{revenue}}', { n: data.backtest_days, visits: data.mae_visits, revenue: yuan(data.mae_revenue_fen ?? 0) })}
           </Typography.Text>
         )}
         {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
@@ -115,26 +116,26 @@ export function ForecastPage() {
         columns={[
           {
             colKey: 'day',
-            title: '日期',
+            title: t('日期'),
             width: 120,
-            cell: ({ row }: { row: Day }) => `${row.day.slice(5)} 周${WEEK[new Date(`${row.day}T12:00:00+08:00`).getDay()]}`
+            cell: ({ row }: { row: Day }) => fmtDateWeek(row.day)
           },
           {
             colKey: 'day_type',
-            title: '日子',
+            title: t('日子'),
             width: 150,
             cell: ({ row }: { row: Day }) =>
-              [DAY_TYPE[row.day_type], row.school_kind ? SCHOOL[row.school_kind] : '', row.weather_kind ? WEATHER[row.weather_kind] : '']
+              [t(DAY_TYPE[row.day_type]), row.school_kind ? t(SCHOOL[row.school_kind]) : '', row.weather_kind ? t(WEATHER[row.weather_kind]) : '']
                 .filter(Boolean)
                 .join(' · ')
           },
           {
             colKey: 'visits',
-            title: '预测人次',
+            title: t('预测人次'),
             width: 200,
             cell: ({ row }: { row: Day }) =>
               !row.open ? (
-                <Typography.Text theme='secondary'>不营业</Typography.Text>
+                <Typography.Text theme='secondary'>{t('不营业')}</Typography.Text>
               ) : (
                 <div>
                   {range(row.visits, data?.mae_visits, (n) => n.toFixed(1))}
@@ -144,7 +145,7 @@ export function ForecastPage() {
           },
           {
             colKey: 'revenue_fen',
-            title: '预测经营收入',
+            title: t('预测经营收入'),
             width: 240,
             cell: ({ row }: { row: Day }) =>
               row.open ? (
@@ -158,13 +159,13 @@ export function ForecastPage() {
           },
           {
             colKey: 'basis',
-            title: '依据',
+            title: t('依据'),
             width: 170,
-            cell: ({ row }: { row: Day }) => (row.basis ? `${BASIS[row.basis]}${row.samples ? ` · ${row.samples} 天` : ''}` : '—')
+            cell: ({ row }: { row: Day }) => (row.basis ? `${t(BASIS[row.basis])}${row.samples ? ` · ${t('{{count}} 天', { count: row.samples })}` : ''}` : '—')
           },
           {
             colKey: 'weather_factor_visits',
-            title: '天气修正（人次 / 收入）',
+            title: t('天气修正（人次 / 收入）'),
             width: 170,
             cell: ({ row }: { row: Day }) =>
               row.weather_factor_visits == null && row.weather_factor_revenue == null
@@ -174,8 +175,7 @@ export function ForecastPage() {
         ]}
       />
       <Typography.Text theme='secondary'>
-        仅供参考：按同类型日子（工作日 / 周末 / 节假日、星期几、是否校历假期）的历史平均预测，录了天气的天再按同天气的历史比值修正；括号里是“± 回测平均误差”的范围。不营业的天不预测。规则见
-        docs/data/forecast.md。
+        {t('仅供参考：按同类型日子（工作日 / 周末 / 节假日、星期几、是否校历假期）的历史平均预测，录了天气的天再按同天气的历史比值修正；括号里是“± 回测平均误差”的范围。不营业的天不预测。规则见 docs/data/forecast.md。')}
       </Typography.Text>
       <Params />
     </Space>

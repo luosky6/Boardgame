@@ -3,6 +3,7 @@ import '@boardgame/store-map/store-map.css'
 import { Text, View, type ITouchEvent } from '@tarojs/components'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { layout } from '@/adapters'
+import { useT } from '@/i18n'
 import type { Floor, FloorTable } from '@/services/games'
 
 /** 地图高度范围（像素）：按屏幕剩余高度撑满，但不太矮也不太高 */
@@ -28,6 +29,7 @@ export default function StoreMap3D({
   picked?: string
   onTable?: (t: FloorTable) => void
 }) {
+  const { t } = useT()
   const [box, setBox] = useState({ width: 0, height: 0 })
   // 立体图横向拖动旋转（S14h-AC-12）；竖向仍滚动页面；拖动过后松手不当点桌
   const [spin, setSpin] = useState(0)
@@ -39,8 +41,8 @@ export default function StoreMap3D({
   const canSpin = tilt || (level === 'all' && floor.floors.length > 1)
   // Taro 把 onTouch* 的参数标成通用事件，实际带 touches
   const touch = (e: unknown) => {
-    const t = e as ITouchEvent
-    return t.touches[0] ?? t.changedTouches[0]
+    const te = e as ITouchEvent
+    return te.touches[0] ?? te.changedTouches[0]
   }
   // 电脑浏览器里用鼠标拖（H5 才有；小程序走上面的触摸）
   useEffect(() => {
@@ -60,10 +62,10 @@ export default function StoreMap3D({
     })
   }, [canSpin, gesture])
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout>
+    let timer: ReturnType<typeof setTimeout>
     const read = () => {
-      clearTimeout(t)
-      t = setTimeout(
+      clearTimeout(timer)
+      timer = setTimeout(
         () =>
           layout.measure('.m3').then((r) => {
             if (!r[0]?.width) return
@@ -76,12 +78,12 @@ export default function StoreMap3D({
     read()
     const off = layout.onResize(read)
     return () => {
-      clearTimeout(t)
+      clearTimeout(timer)
       off()
     }
   }, [])
 
-  const byId = new Map(floor.tables.map((t) => [t.id, t]))
+  const byId = new Map(floor.tables.map((ft) => [ft.id, ft]))
   const height = Math.max(MIN_H, Math.min(MAX_H, box.height || 420))
   const rooms = layoutMap(
     { cols: floor.cols, rows: floor.rows, floors: floor.floors, elements: floor.elements as unknown as MapElement[], tables: floor.tables as SceneTable[] },
@@ -89,10 +91,10 @@ export default function StoreMap3D({
   )
 
   // 桌号气泡 / 平面图桌号也能点：包里的气泡只带短编号，按短编号找桌（楼层签不走这里）
-  const byShort = new Map(floor.tables.map((t) => [t.short_code, t]))
+  const byShort = new Map(floor.tables.map((ft) => [ft.short_code, ft]))
   const pick = (code: string) => {
-    const t = byShort.get(code)
-    return t && onTable ? () => !dragged.current && onTable(t) : undefined
+    const tb = byShort.get(code)
+    return tb && onTable ? () => !dragged.current && onTable(tb) : undefined
   }
 
   const draw = (p: Piece) => {
@@ -124,13 +126,13 @@ export default function StoreMap3D({
         </View>
       )
     }
-    const t = p.table ? byId.get(p.table) : undefined
+    const tb = p.table ? byId.get(p.table) : undefined
     return (
       <View
         key={p.key}
-        className={`m3__p ${t ? 'm3__p--table' : ''}`}
+        className={`m3__p ${tb ? 'm3__p--table' : ''}`}
         style={p.style}
-        onClick={t && onTable ? () => !dragged.current && onTable(t) : undefined}
+        onClick={tb && onTable ? () => !dragged.current && onTable(tb) : undefined}
       >
         {p.kids?.map((k, i) => <View key={i} className='m3__k' style={k} />)}
       </View>
@@ -168,7 +170,7 @@ export default function StoreMap3D({
     >
       {canSpin && Math.abs(spin) > 1 && (
         <View className='m3__reset' onClick={() => setSpin(0)}>
-          <Text>回正</Text>
+          <Text>{t('回正')}</Text>
         </View>
       )}
       {rooms.map((r) => (

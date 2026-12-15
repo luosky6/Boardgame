@@ -1,3 +1,5 @@
+import { t } from '@boardgame/i18n'
+
 /**
  * 桌况页的纯逻辑（不依赖平台，便于单元测试）：选择集合、换桌确认文案。
  */
@@ -33,11 +35,11 @@ export function moveText(
 ): string | undefined {
   const moving = seats.filter((s) => s.tableId !== targetTableId)
   if (!moving.length) return undefined
-  const parts = [`把 ${moving.map((s) => s.name).join('、')} 移到 ${target.code}`]
-  if (target.free) parts.push('该桌空闲，将自动锁桌')
+  const parts = [t('把 {{names}} 移到 {{code}}', { names: moving.map((s) => s.name).join(t('、')), code: target.code })]
+  if (target.free) parts.push(t('该桌空闲，将自动锁桌'))
   const after = target.activeCount + moving.length
-  if (after > target.capacity) parts.push(`移入后 ${after} 人，超过建议人数 ${target.capacity}`)
-  if (emptied.length) parts.push(`${emptied.join('、')} 将释放`)
-  parts.push('计时不中断')
-  return parts.join('；')
+  if (after > target.capacity) parts.push(t('移入后 {{after}} 人，超过建议人数 {{cap}}', { after, cap: target.capacity }))
+  if (emptied.length) parts.push(t('{{codes}} 将释放', { codes: emptied.join(t('、')) }))
+  parts.push(t('计时不中断'))
+  return parts.join(t('；'))
 }

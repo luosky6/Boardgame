@@ -1,6 +1,7 @@
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useState } from 'react'
 import { confirm, nav, scan, toast, track } from '@/adapters'
+import { N_, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { ses } from '@/services/ses'
@@ -30,14 +31,14 @@ interface Props {
 type Op = 'unbind' | 'swap' | 'note' | 'correct' | 'remove' | 'leave' | 'debt' | 'writeoff'
 
 const TITLES: Record<Op, string> = {
-  unbind: '解除绑定',
-  swap: '调换绑定',
-  note: '备注',
-  correct: '修正开始时间',
-  remove: '移除',
-  leave: '按实际离开时间结账',
-  debt: '代结账转欠款',
-  writeoff: '登记坏账'
+  unbind: N_('解除绑定'),
+  swap: N_('调换绑定'),
+  note: N_('备注'),
+  correct: N_('修正开始时间'),
+  remove: N_('移除'),
+  leave: N_('按实际离开时间结账'),
+  debt: N_('代结账转欠款'),
+  writeoff: N_('登记坏账')
 }
 
 /** 需要选离开时间的操作（不选 = 此刻） */
@@ -48,13 +49,14 @@ const TIMED: Op[] = ['correct', 'leave', 'debt', 'writeoff']
  * 需原因的操作都在这里填原因；扫会员码后先确认再提交（硬性规则 7）。
  */
 export default function SeatOps({ seats, can, offset, onDone }: Props) {
+  const { t } = useT()
   const [op, setOp] = useState<Op>()
   const [text, setText] = useState('')
   const [time, setTime] = useState('')
   const [busy, setBusy] = useState(false)
   const one = seats.length === 1 ? seats[0] : undefined
   const sameSession = seats.length === 2 && seats[0].sessionId === seats[1].sessionId
-  const names = seats.map((s) => s.nickname || s.label).join('、')
+  const names = seats.map((s) => s.nickname || s.label).join(t('、'))
   const quoted = seats.filter((s) => s.status === 'QUOTED')
   const allBound = seats.every((s) => s.bound)
   const noneBound = seats.every((s) => !s.bound)
@@ -78,8 +80,8 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     if (!one) return
     const result = await scan.scan()
     if (!result) return
-    if (!(await confirm('绑定会员', `确认把顾客绑定到 ${one.label}？`))) return
-    await run(() => ses.bind(one.id, result.value), '已绑定')
+    if (!(await confirm(t('绑定会员'), t('确认把顾客绑定到 {{label}}？', { label: one.label })))) return
+    await run(() => ses.bind(one.id, result.value), t('已绑定'))
   }
 
   const open = (next: Op) => {
@@ -92,7 +94,7 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
   const payerText = async (): Promise<string | undefined> => {
     const mode = await txn.memberPricing().catch(() => null)
     if (mode?.identity !== 'PAYER') return undefined
-    if (!(await confirm('会员价按付款人算', '要扫付款人的会员码吗？不扫则按每位玩家本人的会员卡计算。'))) return undefined
+    if (!(await confirm(t('会员价按付款人算'), t('要扫付款人的会员码吗？不扫则按每位玩家本人的会员卡计算。')))) return undefined
     return (await scan.scan())?.value
   }
 
@@ -122,22 +124,22 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
 
   const submit = () => {
     const reason = text.trim()
-    if (op !== 'note' && !reason) return toast('请填写原因')
-    if (op === 'unbind' && one) return run(() => ses.unbind(one.id, reason), '已解除绑定')
-    if (op === 'swap') return run(() => ses.swap(seats[0].id, seats[1].id, reason), '已调换')
-    if (op === 'note' && one) return run(() => ses.note(one.id, reason), '已保存备注')
+    if (op !== 'note' && !reason) return toast(t('请填写原因'))
+    if (op === 'unbind' && one) return run(() => ses.unbind(one.id, reason), t('已解除绑定'))
+    if (op === 'swap') return run(() => ses.swap(seats[0].id, seats[1].id, reason), t('已调换'))
+    if (op === 'note' && one) return run(() => ses.note(one.id, reason), t('已保存备注'))
     if (op === 'remove')
-      return run(() => ses.remove(seats.map((s) => s.id), reason), '已移除')
+      return run(() => ses.remove(seats.map((s) => s.id), reason), t('已移除'))
     if (op === 'leave') {
-      if (!time) return toast('请选择离开时间')
+      if (!time) return toast(t('请选择离开时间'))
       return checkout({ at: endIso() as string, reason })
     }
-    if (op === 'debt') return run(() => ses.debt(ids(), reason, endIso()), '已转欠款')
-    if (op === 'writeoff') return run(() => ses.writeOff(ids(), reason, endIso()), '已登记坏账')
+    if (op === 'debt') return run(() => ses.debt(ids(), reason, endIso()), t('已转欠款'))
+    if (op === 'writeoff') return run(() => ses.writeOff(ids(), reason, endIso()), t('已登记坏账'))
     if (op === 'correct') {
-      if (!time) return toast('请选择开始时间')
+      if (!time) return toast(t('请选择开始时间'))
       const iso = timeToIso(time, Date.now() + offset)
-      return run(() => ses.correctStart(seats.map((s) => s.id), iso, reason), '已修正')
+      return run(() => ses.correctStart(seats.map((s) => s.id), iso, reason), t('已修正'))
     }
   }
 
@@ -147,28 +149,28 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
     return (
       <View className='card seat-ops'>
         <Text className='muted'>
-          {quoted.map((s) => s.nickname || s.label).join('、')} 正在结账中，其他操作要先取消结账
+          {t('{{names}} 正在结账中，其他操作要先取消结账', { names: quoted.map((s) => s.nickname || s.label).join(t('、')) })}
         </Text>
         <Button
           size='mini'
           type='primary'
           onClick={() => nav.to(checkoutId ? `${ROUTES.staff.S07Checkout}?id=${checkoutId}` : ROUTES.staff.S07Checkout)}
         >
-          查看结账单
+          {t('查看结账单')}
         </Button>
       </View>
     )
   }
   return (
     <View className='card seat-ops'>
-      <Text className='muted'>已选 {seats.length} 位：{names}</Text>
+      <Text className='muted'>{t('已选 {{n}} 位：{{names}}', { n: seats.length, names })}</Text>
       {!op && can('ses.checkout.assist') && (
         <View className='seat-ops__buttons'>
           <Button size='mini' type='primary' loading={busy || undefined} onClick={() => checkout()}>
-            结账（{seats.length} 位）
+            {t('结账（{{n}} 位）', { n: seats.length })}
           </Button>
           <Button size='mini' onClick={() => open('leave')}>
-            按离开时间结账
+            {t('按离开时间结账')}
           </Button>
         </View>
       )}
@@ -176,22 +178,22 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
         <View className='seat-ops__buttons'>
           {one && !one.bound && can('ses.seat.bind') && (
             <Button size='mini' type='primary' onClick={bind}>
-              扫会员码绑定
+              {t('扫会员码绑定')}
             </Button>
           )}
           {one && one.bound && can('ses.seat.bind') && (
             <Button size='mini' onClick={() => open('unbind')}>
-              解除绑定
+              {t('解除绑定')}
             </Button>
           )}
           {sameSession && seats.some((s) => s.bound) && can('ses.seat.bind') && (
             <Button size='mini' onClick={() => open('swap')}>
-              调换绑定
+              {t('调换绑定')}
             </Button>
           )}
           {one && (
             <Button size='mini' onClick={() => open('note')}>
-              备注
+              {t('备注')}
             </Button>
           )}
           {one && (
@@ -199,59 +201,59 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
               size='mini'
               onClick={() => nav.to(`${ROUTES.staff.S10Order}?seat=${one.id}&label=${encodeURIComponent(one.nickname || one.label)}`)}
             >
-              点单
+              {t('点单')}
             </Button>
           )}
           {can('ses.seat.correct_start') && (
             <Button size='mini' onClick={() => open('correct')}>
-              修正开始时间
+              {t('修正开始时间')}
             </Button>
           )}
           {can('ses.seat.remove') && (
             <Button size='mini' onClick={() => open('remove')}>
-              移除
+              {t('移除')}
             </Button>
           )}
           {allBound && can('ses.checkout.debt') && (
             <Button size='mini' onClick={() => open('debt')}>
-              转欠款
+              {t('转欠款')}
             </Button>
           )}
           {noneBound && can('ses.checkout.write_off') && (
             <Button size='mini' onClick={() => open('writeoff')}>
-              登记坏账
+              {t('登记坏账')}
             </Button>
           )}
         </View>
       )}
       {op && (
         <View>
-          <Text className='card__title'>{TITLES[op]}</Text>
+          <Text className='card__title'>{t(TITLES[op])}</Text>
           {TIMED.includes(op) && (
             <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
               <View className='field'>
-                {op === 'correct' ? '新的开始时间' : '实际离开时间'}：{time || (op === 'leave' ? '请选择' : '此刻（可选）')}
+                {op === 'correct' ? t('新的开始时间') : t('实际离开时间')}：{time || (op === 'leave' ? t('请选择') : t('此刻（可选）'))}
               </View>
             </Picker>
           )}
           {(op === 'debt' || op === 'writeoff') && (
             <Text className='muted'>
-              {op === 'debt' ? '按离开时间计费，生成欠款订单；顾客补缴前不能再入桌。' : '按离开时间计费，记为坏账，不计入收入。'}
+              {op === 'debt' ? t('按离开时间计费，生成欠款订单；顾客补缴前不能再入桌。') : t('按离开时间计费，记为坏账，不计入收入。')}
             </Text>
           )}
           <Input
             className='field'
             maxlength={op === 'note' ? 20 : 200}
-            placeholder={op === 'note' ? '例如：灰色外套（不要写姓名、手机号）' : '原因（必填）'}
+            placeholder={op === 'note' ? t('例如：灰色外套（不要写姓名、手机号）') : t('原因（必填）')}
             value={text}
             onInput={(e) => setText(e.detail.value)}
           />
           <View className='row'>
             <Button size='mini' type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-              确认
+              {t('确认')}
             </Button>
             <Button size='mini' onClick={() => setOp(undefined)}>
-              取消
+              {t('取消')}
             </Button>
           </View>
         </View>

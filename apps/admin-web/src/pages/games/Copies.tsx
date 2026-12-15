@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../components/Detail'
+import { N_, useT } from '../../i18n'
 import { Qr, qrDataUrl } from '../../components/Qr'
 import { fmtTime, useWrite } from '../common'
 import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
@@ -16,6 +17,7 @@ type TagIssued = Schemas['AssetTagIssued']
 
 /** 库存：筛选、入库、详情抽屉（归属层、状态、退役、标签发放 / 撤销、位置历史；S6 配件清单、维修记录、在桌记录） */
 export function Copies() {
+  const { t } = useT()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<CopyStatus | ''>('')
   const [shelf, setShelf] = useState<string>('')
@@ -52,17 +54,17 @@ export function Copies() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space>
-        <Input placeholder='编号或作品名' value={q} onChange={(v) => setQ(String(v))} clearable style={{ width: 220 }} />
+        <Input placeholder={t('编号或作品名')} value={q} onChange={(v) => setQ(String(v))} clearable style={{ width: 220 }} />
         <Select
-          placeholder='状态（默认不含退役）'
+          placeholder={t('状态（默认不含退役）')}
           clearable
           style={{ width: 200 }}
           value={status}
-          options={Object.entries(STATUS).map(([value, s]) => ({ label: s.label, value }))}
+          options={Object.entries(STATUS).map(([value, s]) => ({ label: t(s.label), value }))}
           onChange={(v) => setStatus((v as CopyStatus) ?? '')}
         />
         <Select
-          placeholder='归属货架层'
+          placeholder={t('归属货架层')}
           clearable
           filterable
           style={{ width: 160 }}
@@ -70,13 +72,13 @@ export function Copies() {
           options={layers.map((l) => ({ label: l.code, value: l.id }))}
           onChange={(v) => setShelf((v as string) ?? '')}
         />
-        <Button onClick={() => setApplied({ q: q.trim(), status, shelf })}>查询</Button>
+        <Button onClick={() => setApplied({ q: q.trim(), status, shelf })}>{t('查询')}</Button>
         <Button theme='primary' onClick={() => setAdding(true)}>
-          入库
+          {t('入库')}
         </Button>
         {pricing && (
           <Button variant='outline' disabled={!picked.length} onClick={() => setBuying(true)}>
-            设置采购信息{picked.length ? `（${picked.length}）` : ''}
+            {picked.length ? t('设置采购信息（{{n}}）', { n: picked.length }) : t('设置采购信息')}
           </Button>
         )}
       </Space>
@@ -88,19 +90,19 @@ export function Copies() {
         onSelectChange={(keys) => setPicked(keys.map(String))}
         columns={[
           ...(pricing ? [{ colKey: 'row-select', type: 'multiple' as const, width: 46 }] : []),
-          { colKey: 'code', title: '编号', width: 200 },
-          { colKey: 'title_name', title: '作品' },
-          { colKey: 'edition_name', title: '版本', cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
-          { colKey: 'status', title: '状态', width: 100, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Pill> },
-          { colKey: 'home_shelf_code', title: '归属层', width: 110 },
-          { colKey: 'note', title: '备注', ellipsis: true },
+          { colKey: 'code', title: t('编号'), width: 200 },
+          { colKey: 'title_name', title: t('作品') },
+          { colKey: 'edition_name', title: t('版本'), cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
+          { colKey: 'status', title: t('状态'), width: 100, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{t(STATUS[row.status].label)}</Pill> },
+          { colKey: 'home_shelf_code', title: t('归属层'), width: 110 },
+          { colKey: 'note', title: t('备注'), ellipsis: true },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 90,
             cell: ({ row }: { row: Copy }) => (
               <Button variant='text' onClick={() => setOpenId(row.id)}>
-                详情
+                {t('详情')}
               </Button>
             )
           }
@@ -108,7 +110,7 @@ export function Copies() {
       />
       {list.hasNextPage && (
         <Button variant='outline' loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-          加载更多
+          {t('加载更多')}
         </Button>
       )}
       {adding && <AddCopies onClose={() => setAdding(false)} />}
@@ -121,7 +123,7 @@ export function Copies() {
           }}
         />
       )}
-      <Drawer className='detail-drawer' visible={!!openId} size='640px' header='库存详情' footer={false} onClose={() => setOpenId(undefined)}>
+      <Drawer className='detail-drawer' visible={!!openId} size='640px' header={t('库存详情')} footer={false} onClose={() => setOpenId(undefined)}>
         {openId && <CopyPanel id={openId} />}
       </Drawer>
     </Space>
@@ -129,6 +131,7 @@ export function Copies() {
 }
 
 function AddCopies({ onClose }: { onClose: () => void }) {
+  const { t } = useT()
   const { data: titles = [] } = useAllTitles()
   const { data: layers = [] } = useLayers()
   const [titleId, setTitleId] = useState<string>()
@@ -149,52 +152,52 @@ function AddCopies({ onClose }: { onClose: () => void }) {
         })
       ),
     [['gam']],
-    '已入库'
+    t('已入库')
   )
   return (
     <Dialog
       visible
       width={600}
-      header='入库'
+      header={t('入库')}
       onClose={onClose}
-      confirmBtn={created ? '完成' : '入库'}
+      confirmBtn={created ? t('完成') : t('入库')}
       confirmLoading={save.isPending}
       onConfirm={() => (created ? onClose() : f.edition_id && save.mutate(undefined, { onSuccess: setCreated }))}
     >
       {created ? (
         <Space direction='vertical'>
-          <Typography.Text>已入库 {created.length} 盒：</Typography.Text>
+          <Typography.Text>{t('已入库 {{n}} 盒：', { n: created.length })}</Typography.Text>
           {created.map((c) => (
             <Typography.Text key={c.id} copyable>
               {c.code}
             </Typography.Text>
           ))}
-          <Typography.Text theme='secondary'>可以在库存详情里为每盒发放标签。</Typography.Text>
+          <Typography.Text theme='secondary'>{t('可以在库存详情里为每盒发放标签。')}</Typography.Text>
         </Space>
       ) : (
         <Space direction='vertical' style={{ width: '100%' }}>
           <Select
-            label='作品：'
+            label={t('作品：')}
             filterable
             value={titleId}
-            options={titles.map((t) => ({ label: `${t.code} ${t.name}`, value: t.id }))}
+            options={titles.map((it) => ({ label: `${it.code} ${it.name}`, value: it.id }))}
             onChange={(v) => {
               setTitleId(String(v))
               setF({ ...f, edition_id: undefined })
             }}
           />
           <Select
-            label='版本：'
+            label={t('版本：')}
             value={f.edition_id}
             disabled={!title}
-            placeholder={title && !title.editions.length ? '这款作品还没有版本，请先在作品详情里新增' : ''}
+            placeholder={title && !title.editions.length ? t('这款作品还没有版本，请先在作品详情里新增') : ''}
             options={(title?.editions ?? []).map((e) => ({ label: `${e.code} ${e.name}（${e.language}）`, value: e.id }))}
             onChange={(v) => setF({ ...f, edition_id: String(v) })}
           />
-          <InputNumber label='盒数：' min={1} max={50} value={f.count} onChange={(v) => setF({ ...f, count: Number(v) })} />
-          {f.count === 1 && <Input label='编号：' placeholder='留空自动分配' value={f.code} onChange={(v) => setF({ ...f, code: String(v) })} />}
-          <Select label='归属货架层：' clearable filterable value={f.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setF({ ...f, shelf: (v as string) || undefined })} />
-          <Input label='备注：' maxlength={200} value={f.note} onChange={(v) => setF({ ...f, note: String(v) })} />
+          <InputNumber label={t('盒数：')} min={1} max={50} value={f.count} onChange={(v) => setF({ ...f, count: Number(v) })} />
+          {f.count === 1 && <Input label={t('编号：')} placeholder={t('留空自动分配')} value={f.code} onChange={(v) => setF({ ...f, code: String(v) })} />}
+          <Select label={t('归属货架层：')} clearable filterable value={f.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setF({ ...f, shelf: (v as string) || undefined })} />
+          <Input label={t('备注：')} maxlength={200} value={f.note} onChange={(v) => setF({ ...f, note: String(v) })} />
         </Space>
       )}
     </Dialog>
@@ -202,6 +205,7 @@ function AddCopies({ onClose }: { onClose: () => void }) {
 }
 
 function CopyPanel({ id }: { id: string }) {
+  const { t } = useT()
   const { data: c } = useQuery({
     queryKey: ['gam', 'copy', id],
     queryFn: () => unwrap(api.GET('/api/v1/gam/copies/{copy_id}', { params: { path: { copy_id: id } } }))
@@ -232,18 +236,18 @@ function CopyPanel({ id }: { id: string }) {
         })
       ),
     [['gam']],
-    '状态已更新'
+    t('状态已更新')
   )
   const issue = useWrite(
     (kind: 'NFC' | 'QR' | 'UHF') =>
       unwrap(api.POST('/api/v1/gam/copies/{copy_id}/tags', { params: { path: { copy_id: id } }, body: { kind, epc: kind === 'UHF' ? epc : null } })),
     [['gam']],
-    '已发放'
+    t('已发放')
   )
   const revoke = useWrite(
     (tagId: string) => unwrap(api.POST('/api/v1/gam/tags/{tag_id}/revoke', { params: { path: { tag_id: tagId } } })),
     [['gam']],
-    '已撤销'
+    t('已撤销')
   )
 
   if (!c) return null
@@ -251,7 +255,7 @@ function CopyPanel({ id }: { id: string }) {
     if (!issued?.url) return
     const w = window.open('', '_blank')
     if (!w) return
-    w.document.title = `桌游 ${c.code}`
+    w.document.title = t('桌游 {{code}}', { code: c.code })
     w.document.body.innerHTML = `<div style="text-align:center;font-family:sans-serif">
       <h2>${c.title_name}</h2><img src="${qrDataUrl(issued.url, 8)}" /><p>${c.code}</p></div>`
     w.print()
@@ -266,30 +270,30 @@ function CopyPanel({ id }: { id: string }) {
         coverText={c.title_name.slice(0, 1)}
         code={c.code}
         title={c.title_name}
-        status={<Pill tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Pill>}
+        status={<Pill tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Pill>}
         sub={`${c.edition_code} ${c.edition_name}（${c.language}）`}
         actions={
           !retired && (
             <Button variant='outline' onClick={() => setHome({ shelf: c.home_shelf_zone_id ?? undefined, note: c.note ?? '' })}>
-              改归属层 / 备注
+              {t('改归属层 / 备注')}
             </Button>
           )
         }
         stats={[
-          { label: '当前位置', value: c.table_code ? `${c.status === 'ON_TABLE' ? '' : '原在 '}${c.table_code}` : c.status === 'ON_SHELF' ? '货架' : '—' },
-          { label: '归属层', value: c.home_shelf_code ?? '未设置' },
-          { label: '有效标签', value: activeTags.length ? activeTags.map((x) => x.kind).join(' · ') : '无' }
+          { label: t('当前位置'), value: c.table_code ? (c.status === 'ON_TABLE' ? c.table_code : t('原在 {{code}}', { code: c.table_code })) : c.status === 'ON_SHELF' ? t('货架') : '—' },
+          { label: t('归属层'), value: c.home_shelf_code ?? t('未设置') },
+          { label: t('有效标签'), value: activeTags.length ? activeTags.map((x) => x.kind).join(' · ') : t('无') }
         ]}
       />
 
       {(c.note || (!retired && TRANSITIONS[c.status].length > 0)) && (
-        <Section title='状态与备注'>
-          {c.note && <InfoGrid items={[['备注', c.note]]} />}
+        <Section title={t('状态与备注')}>
+          {c.note && <InfoGrid items={[[t('备注'), c.note]]} />}
           {!retired && TRANSITIONS[c.status].length > 0 && (
             <div className='detail-toolbar' style={{ marginTop: c.note ? 12 : 0 }}>
               {TRANSITIONS[c.status].map((s) => (
                 <Button key={s} variant='outline' theme={s === 'RETIRED' ? 'danger' : 'default'} onClick={() => setNext({ status: s, reason: '' })}>
-                  {s === 'RETIRED' ? '退役' : `改为${STATUS[s].label}`}
+                  {s === 'RETIRED' ? t('退役') : t('改为{{status}}', { status: t(STATUS[s].label) })}
                 </Button>
               ))}
             </div>
@@ -302,16 +306,16 @@ function CopyPanel({ id }: { id: string }) {
       <MaintenanceSection copy={c} />
 
       <Section
-        title='标签'
+        title={t('标签')}
         flush={c.tags.length > 0}
         extra={
           !retired && (
             <>
               <Button variant='text' onClick={() => issue.mutate('NFC', { onSuccess: setIssued })}>
-                发放 NFC
+                {t('发放 NFC')}
               </Button>
               <Button variant='text' onClick={() => issue.mutate('QR', { onSuccess: setIssued })}>
-                发放二维码
+                {t('发放二维码')}
               </Button>
             </>
           )
@@ -319,24 +323,24 @@ function CopyPanel({ id }: { id: string }) {
       >
         {!retired && (
           <div className='detail-toolbar detail-toolbar--pad'>
-            <Input placeholder='UHF EPC（十六进制）' value={epc} onChange={(v) => setEpc(String(v))} style={{ width: 240 }} />
+            <Input placeholder={t('UHF EPC（十六进制）')} value={epc} onChange={(v) => setEpc(String(v))} style={{ width: 240 }} />
             <Button variant='outline' disabled={!epc.trim()} onClick={() => issue.mutate('UHF', { onSuccess: () => setEpc('') })}>
-              登记 UHF
+              {t('登记 UHF')}
             </Button>
           </div>
         )}
         {c.tags.length === 0 ? (
-          <Empty>还没有发放标签；再次发放同类标签会让旧标签失效</Empty>
+          <Empty>{t('还没有发放标签；再次发放同类标签会让旧标签失效')}</Empty>
         ) : (
           <Table
             rowKey='id'
             size='small'
             data={c.tags}
             columns={[
-              { colKey: 'kind', title: '类型', width: 70 },
+              { colKey: 'kind', title: t('类型'), width: 70 },
               { colKey: 'epc', title: 'EPC', ellipsis: true, cell: ({ row }: { row: Schemas['TagOut'] }) => row.epc ?? '—' },
-              { colKey: 'status', title: '状态', width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Pill tone='green'>有效</Pill> : <Pill>已撤销</Pill>) },
-              { colKey: 'bound_at', title: '发放时间', cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
+              { colKey: 'status', title: t('状态'), width: 80, cell: ({ row }: { row: Schemas['TagOut'] }) => (row.status === 'ACTIVE' ? <Pill tone='green'>{t('有效')}</Pill> : <Pill>{t('已撤销')}</Pill>) },
+              { colKey: 'bound_at', title: t('发放时间'), cell: ({ row }: { row: Schemas['TagOut'] }) => fmtTime(row.bound_at) },
               {
                 colKey: 'op',
                 title: '',
@@ -344,9 +348,9 @@ function CopyPanel({ id }: { id: string }) {
                 align: 'right',
                 cell: ({ row }: { row: Schemas['TagOut'] }) =>
                   row.status === 'ACTIVE' && (
-                    <Popconfirm content='撤销后这个标签立即失效，确定？' onConfirm={() => revoke.mutate(row.id)}>
+                    <Popconfirm content={t('撤销后这个标签立即失效，确定？')} onConfirm={() => revoke.mutate(row.id)}>
                       <Button variant='text' theme='danger'>
-                        撤销
+                        {t('撤销')}
                       </Button>
                     </Popconfirm>
                   )
@@ -356,18 +360,18 @@ function CopyPanel({ id }: { id: string }) {
         )}
       </Section>
 
-      <Section title='位置历史' flush={c.locations.length > 0}>
+      <Section title={t('位置历史')} flush={c.locations.length > 0}>
         {c.locations.length === 0 ? (
-          <Empty>暂无记录</Empty>
+          <Empty>{t('暂无记录')}</Empty>
         ) : (
           <Table
             rowKey='from_at'
             size='small'
             data={c.locations}
             columns={[
-              { colKey: 'location_code', title: '位置', cell: ({ row }: { row: Schemas['LocationOut'] }) => row.location_code ?? row.location_type },
-              { colKey: 'from_at', title: '开始', cell: ({ row }: { row: Schemas['LocationOut'] }) => fmtTime(row.from_at) },
-              { colKey: 'to_at', title: '结束', cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : '当前') }
+              { colKey: 'location_code', title: t('位置'), cell: ({ row }: { row: Schemas['LocationOut'] }) => row.location_code ?? row.location_type },
+              { colKey: 'from_at', title: t('开始'), cell: ({ row }: { row: Schemas['LocationOut'] }) => fmtTime(row.from_at) },
+              { colKey: 'to_at', title: t('结束'), cell: ({ row }: { row: Schemas['LocationOut'] }) => (row.to_at ? fmtTime(row.to_at) : t('当前')) }
             ]}
           />
         )}
@@ -377,29 +381,29 @@ function CopyPanel({ id }: { id: string }) {
 
       <Dialog
         visible={!!home}
-        header='归属层与备注'
+        header={t('归属层与备注')}
         onClose={() => setHome(undefined)}
         confirmLoading={update.isPending}
         onConfirm={() => update.mutate(c, { onSuccess: () => setHome(undefined) })}
       >
         {home && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Select label='归属货架层：' clearable filterable value={home.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setHome({ ...home, shelf: (v as string) || undefined })} />
-            <Input label='备注：' maxlength={200} value={home.note} onChange={(v) => setHome({ ...home, note: String(v) })} />
+            <Select label={t('归属货架层：')} clearable filterable value={home.shelf} options={layers.map((l) => ({ label: l.code, value: l.id }))} onChange={(v) => setHome({ ...home, shelf: (v as string) || undefined })} />
+            <Input label={t('备注：')} maxlength={200} value={home.note} onChange={(v) => setHome({ ...home, note: String(v) })} />
           </Space>
         )}
       </Dialog>
 
       <Dialog
         visible={!!next}
-        header={next?.status === 'RETIRED' ? '退役（不可恢复）' : `改为${next ? STATUS[next.status].label : ''}`}
+        header={next?.status === 'RETIRED' ? t('退役（不可恢复）') : t('改为{{status}}', { status: next ? t(STATUS[next.status].label) : '' })}
         onClose={() => setNext(undefined)}
         confirmLoading={change.isPending}
         onConfirm={() => change.mutate(c, { onSuccess: () => setNext(undefined) })}
       >
         {next && (
           <Input
-            label={next.status === 'RETIRED' ? '原因（必填）：' : '备注：'}
+            label={next.status === 'RETIRED' ? t('原因（必填）：') : t('备注：')}
             maxlength={200}
             value={next.reason}
             onChange={(v) => setNext({ ...next, reason: String(v) })}
@@ -409,9 +413,9 @@ function CopyPanel({ id }: { id: string }) {
 
       <Dialog
         visible={!!issued}
-        header={issued ? `${c.code} 的${issued.kind === 'NFC' ? ' NFC ' : issued.kind === 'QR' ? '二维码' : ' UHF '}标签` : ''}
+        header={issued ? t(issued.kind === 'NFC' ? N_('{{code}} 的 NFC 标签') : issued.kind === 'QR' ? N_('{{code}} 的二维码标签') : N_('{{code}} 的 UHF 标签'), { code: c.code }) : ''}
         cancelBtn={null}
-        confirmBtn={issued?.kind === 'QR' ? '打印' : '完成'}
+        confirmBtn={issued?.kind === 'QR' ? t('打印') : t('完成')}
         onConfirm={() => (issued?.kind === 'QR' ? print() : setIssued(undefined))}
         onClose={() => setIssued(undefined)}
       >
@@ -420,8 +424,8 @@ function CopyPanel({ id }: { id: string }) {
             {issued.kind === 'QR' && <Qr text={issued.url} />}
             <Typography.Text copyable>{issued.url}</Typography.Text>
             <Typography.Text theme='warning'>
-              链接只显示这一次，关掉后无法再查看；同一盒同类旧标签已失效。
-              {issued.kind === 'NFC' ? '请用写卡工具把链接写入 NFC 标签。' : ''}
+              {t('链接只显示这一次，关掉后无法再查看；同一盒同类旧标签已失效。')}
+              {issued.kind === 'NFC' ? t('请用写卡工具把链接写入 NFC 标签。') : ''}
             </Typography.Text>
           </Space>
         )}

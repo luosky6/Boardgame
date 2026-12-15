@@ -1,3 +1,5 @@
+import { formatFen } from '@boardgame/i18n'
+
 /**
  * 金额换算（纯函数，test/money.test.mjs）。后端一律整数分；前端只在显示和输入时换算，不做任何计费。
  */
@@ -9,8 +11,8 @@ export function fenToYuan(fen: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
 }
 
-/** "¥12.50"；负数 "-¥12.50" */
-export const yuan = (fen: number) => (fen < 0 ? `-¥${fenToYuan(-fen)}` : `¥${fenToYuan(fen)}`)
+/** "¥12.50"；负数 "-¥12.50"（英文 / 日文 "CN¥12.50"，S22 spec §3） */
+export const yuan = (fen: number) => formatFen(fen)
 
 /** 输入的元 → 分：只接受非负、最多两位小数；不合法返回 null。按字符串拆分，避免浮点误差。 */
 export function yuanToFen(text: string): number | null {

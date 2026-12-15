@@ -1,3 +1,4 @@
+import { t, translateError } from '@boardgame/i18n'
 import { nav, request, storage } from '@/adapters'
 import { ROUTES } from '@/routes'
 
@@ -51,12 +52,12 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
   try {
     res = await request<T | ApiErrorBody>(path, { method, data: opts.body, header })
   } catch {
-    throw new ApiError(0, 'NETWORK', '网络不可用，请稍后重试')
+    throw new ApiError(0, 'NETWORK', t('网络不可用，请稍后重试'))
   }
   if (res.status >= 200 && res.status < 300) return res.data as T
 
   const body = (res.data ?? {}) as Partial<ApiErrorBody>
-  const err = new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.message ?? `请求失败（${res.status}）`, body.details ?? {})
+  const err = new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.message ?? t('请求失败（{{status}}）', { status: res.status }), body.details ?? {})
   if (res.status === 401 && !opts.quiet401) {
     storage.set(TOKEN_KEY, '')
     nav.reLaunch(ROUTES.customer.C15Login)
@@ -64,5 +65,5 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
   throw err
 }
 
-/** 页面里展示错误用 */
-export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : '操作失败，请重试')
+/** 页面里展示错误用：中文显示后端原文，英文 / 日文按错误码翻译，没有译文显示原文（S22 spec §1） */
+export const errorText = (e: unknown) => (e instanceof ApiError ? translateError(e.code, e.message) : t('操作失败，请重试'))

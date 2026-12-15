@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import { nav, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
@@ -23,6 +24,7 @@ export default function C13Bills() {
 }
 
 function BillList() {
+  const { t } = useT()
   const [list, setList] = useState<OrderBrief[]>()
   const [more, setMore] = useState(false)
 
@@ -39,8 +41,8 @@ function BillList() {
     load()
   })
 
-  if (!list) return <View className='page muted'>加载中…</View>
-  if (!list.length) return <View className='page card center muted'>还没有账单</View>
+  if (!list) return <View className='page muted'>{t('加载中…')}</View>
+  if (!list.length) return <View className='page card center muted'>{t('还没有账单')}</View>
   return (
     <View className='page'>
       <View className='card'>
@@ -48,25 +50,26 @@ function BillList() {
           <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.customer.C13Bills}?id=${o.id}`)}>
             <View>
               <View>
-                {SOURCE_TEXT[o.source_type] ?? o.source_type} · {yuan(o.total_fen)}
+                {t(SOURCE_TEXT[o.source_type] ?? o.source_type)} · {yuan(o.total_fen)}
               </View>
               <Text className='muted'>
                 {dayText(o.created_at)} {clockText(o.created_at)} · {o.code}
               </Text>
             </View>
             <Text className={o.status === 'OUTSTANDING' ? 'error' : o.status === 'PAID' ? '' : 'muted'}>
-              {ORDER_STATUS[o.status] ?? o.status}
-              {o.refunded_fen > 0 ? ` · 已退 ${yuan(o.refunded_fen)}` : ''} ›
+              {t(ORDER_STATUS[o.status] ?? o.status)}
+              {o.refunded_fen > 0 ? ` · ${t('已退 {{amount}}', { amount: yuan(o.refunded_fen) })}` : ''} ›
             </Text>
           </View>
         ))}
       </View>
-      {more && <Button onClick={() => load(list[list.length - 1].created_at)}>加载更多</Button>}
+      {more && <Button onClick={() => load(list[list.length - 1].created_at)}>{t('加载更多')}</Button>}
     </View>
   )
 }
 
 function BillDetail({ id }: { id: string }) {
+  const { t } = useT()
   const [order, setOrder] = useState<Order>()
   const [error, setError] = useState('')
   useDidShow(() => {
@@ -77,16 +80,16 @@ function BillDetail({ id }: { id: string }) {
   })
 
   if (error) return <View className='page card center error'>{error}</View>
-  if (!order) return <View className='page muted'>加载中…</View>
+  if (!order) return <View className='page muted'>{t('加载中…')}</View>
   const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
   return (
     <View className='page'>
       <View className='card'>
         <View className='row'>
           <Text className='card__title'>
-            {SOURCE_TEXT[order.source_type] ?? order.source_type} · {order.code}
+            {t(SOURCE_TEXT[order.source_type] ?? order.source_type)} · {order.code}
           </Text>
-          <Text>{ORDER_STATUS[order.status] ?? order.status}</Text>
+          <Text>{t(ORDER_STATUS[order.status] ?? order.status)}</Text>
         </View>
         <Text className='muted'>
           {dayText(order.created_at)} {clockText(order.created_at)}
@@ -98,7 +101,7 @@ function BillDetail({ id }: { id: string }) {
           </View>
         ))}
         <View className='row'>
-          <Text className='card__title'>合计</Text>
+          <Text className='card__title'>{t('合计')}</Text>
           <Text className='card__title'>{yuan(order.total_fen)}</Text>
         </View>
       </View>
@@ -110,7 +113,7 @@ function BillDetail({ id }: { id: string }) {
             .map((p) => (
               <View key={p.id} className='row'>
                 <Text className='muted'>
-                  已付 · {CHANNEL_TEXT[p.channel] ?? p.channel}
+                  {t('已付')} · {t(CHANNEL_TEXT[p.channel] ?? p.channel)}
                   {p.confirmed_at ? ` · ${clockText(p.confirmed_at)}` : ''}
                 </Text>
                 <Text>{yuan(p.amount_fen)}</Text>
@@ -119,8 +122,8 @@ function BillDetail({ id }: { id: string }) {
           {order.vouchers.map((v) => (
             <View key={v.id} className='row'>
               <Text className='muted'>
-                团购券 {v.platform} {v.code}
-                {v.status === 'REVERSED' ? '（已撤销）' : ''}
+                {t('团购券')} {v.platform} {v.code}
+                {v.status === 'REVERSED' ? t('（已撤销）') : ''}
               </Text>
               <Text className='muted'>{yuan(v.amount_fen)}</Text>
             </View>
@@ -128,8 +131,8 @@ function BillDetail({ id }: { id: string }) {
           {order.refunds.map((r) => (
             <View key={r.id} className='row'>
               <Text className='muted'>
-                退款 · {CHANNEL_TEXT[r.channel] ?? r.channel}
-                {r.status === 'SUCCEEDED' ? '' : '（处理中）'}
+                {t('退款')} · {t(CHANNEL_TEXT[r.channel] ?? r.channel)}
+                {r.status === 'SUCCEEDED' ? '' : t('（处理中）')}
               </Text>
               <Text>-{yuan(r.amount_fen)}</Text>
             </View>
@@ -139,7 +142,7 @@ function BillDetail({ id }: { id: string }) {
 
       {payable && (
         <Button type='primary' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${order.pay_code}`)}>
-          去支付 {yuan(order.total_fen - order.paid_fen)}
+          {t('去支付 {{amount}}', { amount: yuan(order.total_fen - order.paid_fen) })}
         </Button>
       )}
     </View>

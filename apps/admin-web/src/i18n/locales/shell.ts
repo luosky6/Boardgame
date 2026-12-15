@@ -1,0 +1,46 @@
+/** 后台外框：侧栏菜单、顶栏、登录页（S22） */
+import type { Dict } from '@boardgame/i18n'
+
+const dict: Dict = {
+  桌游店后台: ['Board Game Café Admin', 'ボードゲームカフェ管理画面'],
+  首页: ['Home', 'ホーム'],
+  退出登录: ['Log out', 'ログアウト'],
+  店铺状况: ['Store overview', '店舗状況'],
+  '实时桌况地图、今日营收和人数、营业日报': ['Live table map, today’s revenue and headcount, daily report', 'リアルタイムの卓状況マップ、本日の売上と人数、営業日報'],
+  运营分析: ['Analytics', '運営分析'],
+  各类报表: ['Reports', '各種レポート'],
+  现场管理: ['Floor', '現場管理'],
+  店员端全部功能的网页版: ['Web version of all staff features', 'スタッフ機能のWeb版'],
+  '门店信息与营业时间、桌位与桌型、货架、标签、地图编辑器': ['Store info and hours, tables and table types, shelves, tags, map editor', '店舗情報と営業時間、テーブルとテーブルタイプ、棚、タグ、マップエディタ'],
+  '作品、版本、库存、扩展与兼容关系、标签凭证、批量导入': ['Titles, editions, copies, expansions and compatibility, tag credentials, bulk import', 'タイトル、版、在庫、拡張と互換性、タグ、一括インポート'],
+  规则配置: ['Rules', 'ルール設定'],
+  '价格、节假日、促销、优惠券、会员产品、储值档位、商品分类规则': ['Pricing, holidays, promotions, coupons, membership products, top-up tiers, product categories', '料金、祝日、プロモーション、クーポン、会員商品、チャージ金額、商品カテゴリ'],
+  用户与会员: ['Users & members', 'ユーザーと会員'],
+  '用户、会员卡、储值、欠款、学生资格': ['Users, membership cards, stored value, outstanding balances, student status', 'ユーザー、会員カード、チャージ残高、未払い、学生資格'],
+  财务: ['Finance', '財務'],
+  '订单、支付、退款、对账': ['Orders, payments, refunds, reconciliation', '注文、支払い、返金、照合'],
+  '员工、角色与权限点、工作量': ['Staff, roles and permissions, workload', 'スタッフ、ロールと権限、作業量'],
+  模板: ['Templates', 'テンプレート'],
+  '工单模板、检查清单模板': ['Service ticket templates, checklist templates', 'サービス依頼テンプレート、チェックリストテンプレート'],
+  数据质量: ['Data quality', 'データ品質'],
+  数据质量监控: ['Data quality monitoring', 'データ品質の監視'],
+  审计: ['Audit', '監査'],
+  审计日志: ['Audit log', '監査ログ'],
+  设备: ['Devices', 'デバイス'],
+  'RFID 读写器、识别区域、标签推断、影子模式建议': ['RFID readers, detection zones, tag inference, shadow-mode suggestions', 'RFIDリーダー、検知エリア、タグ推定、シャドーモードの提案'],
+  系统: ['System', 'システム'],
+  '系统状态、设置入口、数据导出、备份': ['System status, settings, data export, backups', 'システム状態、設定、データエクスポート、バックアップ'],
+  '请用小程序（店员模式 → 更多 → 扫一扫）扫描二维码': ['Scan the QR code with the mini program (Staff mode → More → Scan)', 'ミニプログラム（スタッフモード → もっと見る → スキャン）でQRコードを読み取ってください'],
+  '已扫码，请在小程序里点"确认登录"': ['Scanned. Tap "Confirm login" in the mini program.', '読み取りました。ミニプログラムで「ログインを確認」をタップしてください'],
+  已在小程序里拒绝登录: ['Login was rejected in the mini program', 'ミニプログラムでログインが拒否されました'],
+  二维码已过期: ['QR code expired', 'QRコードの有効期限が切れました'],
+  '演示店长（demo-manager）': ['Demo manager (demo-manager)', 'デモ店長（demo-manager）'],
+  '演示店员（demo-staff）': ['Demo staff (demo-staff)', 'デモスタッフ（demo-staff）'],
+  扫码登录: ['QR login', 'QRログイン'],
+  账号密码: ['Username & password', 'ID・パスワード'],
+  刷新二维码: ['Refresh QR code', 'QRコードを更新'],
+  '开发环境：模拟扫码': ['Dev environment: simulate scan', '開発環境：スキャンをシミュレート'],
+  模拟扫码并确认: ['Simulate scan and confirm', 'スキャンと確認をシミュレート']
+}
+
+export default dict

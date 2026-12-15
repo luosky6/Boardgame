@@ -6,8 +6,7 @@ export type InspectionResult = NonNullable<Inspection['result']>
 
 const API = '/api/v1/gam'
 
-export const INSPECT_REASON: Record<Inspection['reason'], string> = { USAGE: '使用次数到了', AGE: '间隔天数到了', MANUAL: '手动发起' }
-export const INSPECT_RESULT: Record<InspectionResult, string> = { OK: '完好', MISSING: '缺件', DAMAGED: '损坏' }
+export { INSPECT_REASON, COMPONENT_CONDITION as INSPECT_RESULT } from '@boardgame/labels'
 
 /** S13c：配件检查任务（GAM-09）。缺件、损坏由后端送修并开维修记录。 */
 export const inspections = {

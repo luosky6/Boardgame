@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Button, Checkbox, Dialog, Input, InputNumber, Select, Space, Table, Tag, Textarea, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
-import { fmtTime, useWrite } from '../common'
+import { useWrite } from '../common'
+import { fmtYmdHm, N_, t, useT } from '../../i18n'
 
 type Product = Schemas['ProductOut']
 type Benefit = Schemas['BenefitConfig']
@@ -11,13 +12,13 @@ type Mode = 'FREE' | 'DISCOUNT' | 'NONE'
 type DayType = 'WORKDAY' | 'HOLIDAY'
 
 const DAYS: [DayType, string][] = [
-  ['WORKDAY', '工作日'],
-  ['HOLIDAY', '周末节假日']
+  ['WORKDAY', N_('工作日')],
+  ['HOLIDAY', N_('周末节假日')]
 ]
 const MODES = [
-  { value: 'NONE', label: '不适用' },
-  { value: 'FREE', label: '免时长费' },
-  { value: 'DISCOUNT', label: '打折' }
+  { value: 'NONE', label: N_('不适用') },
+  { value: 'FREE', label: N_('免时长费') },
+  { value: 'DISCOUNT', label: N_('打折') }
 ]
 
 interface RuleForm {
@@ -51,9 +52,9 @@ function toBenefitForm(b: Benefit | undefined, typeIds: string[]): BenefitForm {
   for (const [d] of DAYS) {
     const day = b?.time_rules?.[d]
     rules[d] = { '': { mode: (day?.default?.mode as Mode) ?? 'NONE', rate: day?.default?.rate_pct ?? 90 } }
-    for (const t of typeIds) {
-      const r = day?.by_table_type?.[t]
-      rules[d][t] = r ? { mode: r.mode as Mode, rate: r.rate_pct ?? 90 } : { mode: 'INHERIT', rate: 90 }
+    for (const tid of typeIds) {
+      const r = day?.by_table_type?.[tid]
+      rules[d][tid] = r ? { mode: r.mode as Mode, rate: r.rate_pct ?? 90 } : { mode: 'INHERIT', rate: 90 }
     }
   }
   return {
@@ -73,7 +74,7 @@ function toBenefit(f: BenefitForm): Benefit {
   const time_rules: Benefit['time_rules'] = {}
   for (const [d] of DAYS) {
     const by: Record<string, ReturnType<typeof rule>> = {}
-    for (const [t, r] of Object.entries(f.rules[d])) if (t && r.mode !== 'INHERIT') by[t] = rule(r)
+    for (const [tid, r] of Object.entries(f.rules[d])) if (tid && r.mode !== 'INHERIT') by[tid] = rule(r)
     time_rules[d] = { default: rule(f.rules[d]['']), by_table_type: by }
   }
   return {
@@ -90,21 +91,23 @@ function toBenefit(f: BenefitForm): Benefit {
 }
 
 const ruleText = (r?: { mode?: string; rate_pct?: number | null }) =>
-  !r || r.mode === 'NONE' || !r.mode ? '不适用' : r.mode === 'FREE' ? '免费' : `${r.rate_pct}%`
+  !r || r.mode === 'NONE' || !r.mode ? t('不适用') : r.mode === 'FREE' ? t('免费') : `${r.rate_pct}%`
 
 export const benefitSummary = (b: Benefit) =>
   [
-    `${b.valid_days} 天`,
+    t('{{count}} 天', { count: b.valid_days }),
     ...DAYS.map(([d, label]) => {
       const day = b.time_rules?.[d]
       const extra = Object.keys(day?.by_table_type ?? {}).length
-      return `${label}${ruleText(day?.default)}${extra ? `（${extra} 个桌型另设）` : ''}`
+      return extra
+        ? t('{{day}}{{rule}}（{{n}} 个桌型另设）', { day: t(label), rule: ruleText(day?.default), n: extra })
+        : t('{{day}}{{rule}}', { day: t(label), rule: ruleText(day?.default) })
     }),
-    b.include_overtime ? '含加班' : '',
-    b.daily_limit ? `每天限 ${b.daily_limit}` : '',
-    b.requires_student ? '学生' : '',
-    b.discount_for_others ? '折扣可替别人用' : '',
-    b.stackable ? '可叠加' : ''
+    b.include_overtime ? t('含加班') : '',
+    b.daily_limit ? t('每天限 {{n}}', { n: b.daily_limit }) : '',
+    b.requires_student ? t('学生') : '',
+    b.discount_for_others ? t('折扣可替别人用') : '',
+    b.stackable ? t('可叠加') : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -119,37 +122,39 @@ function BenefitEditor({
   types: { id: string; name: string }[]
   onChange: (v: BenefitForm) => void
 }) {
+  useT()
   const set = (patch: Partial<BenefitForm>) => onChange({ ...value, ...patch })
   const setRule = (d: DayType, t: string, patch: Partial<RuleForm>) =>
     onChange({ ...value, rules: { ...value.rules, [d]: { ...value.rules[d], [t]: { ...value.rules[d][t], ...patch } } } })
-  const rows = [{ id: '', name: '默认（所有桌型）' }, ...types]
+  const rows = [{ id: '', name: t('默认（所有桌型）') }, ...types]
   return (
     <Space direction='vertical' style={{ width: '100%' }}>
       <Space align='center'>
-        <span>有效期</span>
+        <span>{t('有效期')}</span>
         <InputNumber min={1} max={3660} value={value.valid_days} onChange={(v) => set({ valid_days: Number(v) || 1 })} />
-        <span>天（购买当天算第 1 天）</span>
-        <span>每天限用</span>
+        <span>{t('天（购买当天算第 1 天）')}</span>
+        <span>{t('每天限用')}</span>
         <InputNumber
           min={0}
           max={99}
           value={value.daily_limit ?? 0}
           onChange={(v) => set({ daily_limit: Number(v) || null })}
         />
-        <span>人次（0 = 不限）</span>
+        <span>{t('人次（0 = 不限）')}</span>
       </Space>
       <Table
         rowKey='id'
         size='small'
         data={rows}
         columns={[
-          { colKey: 'name', title: '桌型', width: 140 },
+          { colKey: 'name', title: t('桌型'), width: 140 },
           ...DAYS.map(([d, label]) => ({
             colKey: d,
-            title: `${label}时长费`,
+            title: t('{{day}}时长费', { day: t(label) }),
             cell: ({ row }: { row: { id: string } }) => {
               const r = value.rules[d][row.id]
-              const options = row.id ? [{ value: 'INHERIT', label: '同默认' }, ...MODES] : MODES
+              const modes = MODES.map((m) => ({ ...m, label: t(m.label) }))
+              const options = row.id ? [{ value: 'INHERIT', label: t('同默认') }, ...modes] : modes
               return (
                 <Space>
                   <Select
@@ -174,23 +179,23 @@ function BenefitEditor({
           }))
         ]}
       />
-      <Typography.Text theme='secondary'>打折填实付比例：9 折填 90。</Typography.Text>
+      <Typography.Text theme='secondary'>{t('打折填实付比例：9 折填 90。')}</Typography.Text>
       <Space>
         <Checkbox checked={value.include_overtime} onChange={(v) => set({ include_overtime: v })}>
-          加班时段也享受
+          {t('加班时段也享受')}
         </Checkbox>
         <Checkbox checked={value.requires_student} onChange={(v) => set({ requires_student: v })}>
-          购买需学生资格
+          {t('购买需学生资格')}
         </Checkbox>
         <Checkbox checked={value.discount_for_others} onChange={(v) => set({ discount_for_others: v })}>
-          折扣可用于别人的玩家（会员价按付款人算时）
+          {t('折扣可用于别人的玩家（会员价按付款人算时）')}
         </Checkbox>
         <Checkbox checked={value.stackable} onChange={(v) => set({ stackable: v })}>
-          可与其他优惠叠加
+          {t('可与其他优惠叠加')}
         </Checkbox>
       </Space>
       <Space align='center'>
-        <span>商品折扣（点单，S5c 起生效）</span>
+        <span>{t('商品折扣（点单，S5c 起生效）')}</span>
         <InputNumber
           min={1}
           max={100}
@@ -208,12 +213,13 @@ function BenefitEditor({
  * 改权益 = 新建权益版本，之后售出的卡按新版本，已售出的仍按购买时的版本。
  */
 export function MembershipProducts() {
+  useT()
   const { data = [] } = useQuery({ queryKey: ['mbr-products'], queryFn: () => unwrap(api.GET('/api/v1/mbr/admin/products')) })
   const { data: types = [] } = useQuery({ queryKey: ['table-types'], queryFn: () => unwrap(api.GET('/api/v1/str/table-types')) })
   const [form, setForm] = useState<ProductForm>()
   const [benefitOf, setBenefitOf] = useState<{ product: Product; form: BenefitForm }>()
   const [historyOf, setHistoryOf] = useState<Product>()
-  const typeIds = types.map((t) => t.id)
+  const typeIds = types.map((ty) => ty.id)
   const { data: history = [] } = useQuery({
     queryKey: ['mbr-benefits', historyOf?.id],
     enabled: !!historyOf,
@@ -224,7 +230,7 @@ export function MembershipProducts() {
   const save = useWrite(
     async (f: ProductForm) => {
       const price = yuanToFen(f.price)
-      if (price === null) throw new Error('售价格式不对（最多两位小数）')
+      if (price === null) throw new Error(t('售价格式不对（最多两位小数）'))
       if (f.id)
         return unwrap(
           api.PUT('/api/v1/mbr/admin/products/{product_id}', {
@@ -263,7 +269,7 @@ export function MembershipProducts() {
         })
       ),
     [['mbr-products'], ['mbr-benefits']],
-    '已发布新权益版本'
+    t('已发布新权益版本')
   )
 
   const set = (patch: Partial<ProductForm>) => form && setForm({ ...form, ...patch })
@@ -284,30 +290,30 @@ export function MembershipProducts() {
             })
           }
         >
-          新建会员产品
+          {t('新建会员产品')}
         </Button>
-        <Typography.Text theme='secondary'>售价、权益由店长决定；演示数据里的金额是虚构的。</Typography.Text>
+        <Typography.Text theme='secondary'>{t('售价、权益由店长决定；演示数据里的金额是虚构的。')}</Typography.Text>
       </Space>
       <Table
         rowKey='id'
         data={data}
         columns={[
-          { colKey: 'code', title: '编号', width: 90 },
-          { colKey: 'name', title: '名称', width: 140 },
-          { colKey: 'price_fen', title: '售价', width: 100, cell: ({ row }) => yuan(row.price_fen) },
+          { colKey: 'code', title: t('编号'), width: 90 },
+          { colKey: 'name', title: t('名称'), width: 140 },
+          { colKey: 'price_fen', title: t('售价'), width: 100, cell: ({ row }) => yuan(row.price_fen) },
           {
             colKey: 'status',
-            title: '状态',
+            title: t('状态'),
             width: 80,
             cell: ({ row }) => (
-              <Tag theme={row.status === 'ON_SALE' ? 'success' : 'default'}>{row.status === 'ON_SALE' ? '在售' : '停售'}</Tag>
+              <Tag theme={row.status === 'ON_SALE' ? 'success' : 'default'}>{row.status === 'ON_SALE' ? t('在售') : t('停售')}</Tag>
             )
           },
-          { colKey: 'current_version_no', title: '权益版本', width: 80, cell: ({ row }) => `v${row.current_version_no}` },
-          { colKey: 'benefit', title: '当前权益', ellipsis: true, cell: ({ row }) => benefitSummary(row.benefit) },
+          { colKey: 'current_version_no', title: t('权益版本'), width: 80, cell: ({ row }) => `v${row.current_version_no}` },
+          { colKey: 'benefit', title: t('当前权益'), ellipsis: true, cell: ({ row }) => benefitSummary(row.benefit) },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 230,
             cell: ({ row }) => (
               <Space>
@@ -327,13 +333,13 @@ export function MembershipProducts() {
                     })
                   }
                 >
-                  编辑
+                  {t('编辑')}
                 </Button>
                 <Button variant='text' theme='primary' onClick={() => setBenefitOf({ product: row, form: toBenefitForm(row.benefit, typeIds) })}>
-                  改权益
+                  {t('改权益')}
                 </Button>
                 <Button variant='text' onClick={() => setHistoryOf(row)}>
-                  历史
+                  {t('历史')}
                 </Button>
               </Space>
             )
@@ -344,36 +350,36 @@ export function MembershipProducts() {
       <Dialog
         visible={!!form}
         width={860}
-        header={form?.id ? '编辑会员产品' : '新建会员产品'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
+        header={form?.id ? t('编辑会员产品') : t('新建会员产品')}
+        confirmBtn={{ content: t('保存'), loading: save.isPending }}
         onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
         onClose={() => setForm(undefined)}
       >
         {form && (
           <Space direction='vertical' style={{ width: '100%' }}>
             <Space>
-              <Input label='编号：' disabled={!!form.id} value={form.code} onChange={(v) => set({ code: String(v) })} />
-              <Input label='名称：' value={form.name} onChange={(v) => set({ name: String(v) })} />
-              <Input label='售价：' suffix='元' value={form.price} onChange={(v) => set({ price: String(v) })} />
+              <Input label={t('编号：')} disabled={!!form.id} value={form.code} onChange={(v) => set({ code: String(v) })} />
+              <Input label={t('名称：')} value={form.name} onChange={(v) => set({ name: String(v) })} />
+              <Input label={t('售价：')} suffix={t('元')} value={form.price} onChange={(v) => set({ price: String(v) })} />
             </Space>
             <Space align='center'>
-              <span>排序</span>
+              <span>{t('排序')}</span>
               <InputNumber value={form.sort} onChange={(v) => set({ sort: Number(v) || 0 })} />
               {form.id && (
                 <Select
                   style={{ width: 120 }}
                   value={form.status}
                   options={[
-                    { value: 'ON_SALE', label: '在售' },
-                    { value: 'OFF_SALE', label: '停售' }
+                    { value: 'ON_SALE', label: t('在售') },
+                    { value: 'OFF_SALE', label: t('停售') }
                   ]}
                   onChange={(v) => set({ status: v as ProductForm['status'] })}
                 />
               )}
             </Space>
-            <Textarea placeholder='说明（顾客可见，可选）' value={form.description} onChange={(v) => set({ description: String(v) })} />
+            <Textarea placeholder={t('说明（顾客可见，可选）')} value={form.description} onChange={(v) => set({ description: String(v) })} />
             {form.id ? (
-              <Typography.Text theme='secondary'>权益请用"改权益"发布新版本；改售价不影响已售出的会员卡。</Typography.Text>
+              <Typography.Text theme='secondary'>{t('权益请用"改权益"发布新版本；改售价不影响已售出的会员卡。')}</Typography.Text>
             ) : (
               <BenefitEditor value={form.benefit} types={types} onChange={(benefit) => set({ benefit })} />
             )}
@@ -384,8 +390,8 @@ export function MembershipProducts() {
       <Dialog
         visible={!!benefitOf}
         width={860}
-        header={`「${benefitOf?.product.name ?? ''}」发布新权益版本`}
-        confirmBtn={{ content: '发布', loading: addBenefit.isPending }}
+        header={t('「{{name}}」发布新权益版本', { name: benefitOf?.product.name ?? '' })}
+        confirmBtn={{ content: t('发布'), loading: addBenefit.isPending }}
         onConfirm={() =>
           benefitOf && addBenefit.mutate({ id: benefitOf.product.id, form: benefitOf.form }, { onSuccess: () => setBenefitOf(undefined) })
         }
@@ -393,7 +399,7 @@ export function MembershipProducts() {
       >
         {benefitOf && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Typography.Text theme='secondary'>只影响之后售出的会员卡；已售出的卡始终按购买时的版本执行。</Typography.Text>
+            <Typography.Text theme='secondary'>{t('只影响之后售出的会员卡；已售出的卡始终按购买时的版本执行。')}</Typography.Text>
             <BenefitEditor value={benefitOf.form} types={types} onChange={(form) => setBenefitOf({ ...benefitOf, form })} />
           </Space>
         )}
@@ -402,7 +408,7 @@ export function MembershipProducts() {
       <Dialog
         visible={!!historyOf}
         width={760}
-        header={`「${historyOf?.name ?? ''}」权益版本`}
+        header={t('「{{name}}」权益版本', { name: historyOf?.name ?? '' })}
         footer={false}
         onClose={() => setHistoryOf(undefined)}
       >
@@ -412,8 +418,8 @@ export function MembershipProducts() {
           data={history}
           columns={[
             { colKey: 'version_no', title: '#', width: 50, cell: ({ row }) => `v${row.version_no}` },
-            { colKey: 'created_at', title: '发布时间', width: 170, cell: ({ row }) => fmtTime(row.created_at) },
-            { colKey: 'config', title: '权益', cell: ({ row }) => benefitSummary(row.config) }
+            { colKey: 'created_at', title: t('发布时间'), width: 170, cell: ({ row }) => fmtYmdHm(row.created_at) },
+            { colKey: 'config', title: t('权益'), cell: ({ row }) => benefitSummary(row.config) }
           ]}
         />
       </Dialog>

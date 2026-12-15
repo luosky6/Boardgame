@@ -1,7 +1,9 @@
+import { ARRIVAL } from '@boardgame/labels'
 import { Image, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { nav, toast, track } from '@/adapters'
+import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { ARRIVAL_BADGE, shipText } from '@/services/arrival'
@@ -18,6 +20,7 @@ type Tab = 'ALL' | 'CROWDFUNDING' | 'IN_TRANSIT'
  */
 export default function C20Upcoming() {
   usePageView('C-20')
+  const { t } = useT()
   const [items, setItems] = useState<TitleBrief[]>()
   const [wished, setWished] = useState<Set<string>>(new Set())
   const [tab, setTab] = useState<Tab>('ALL')
@@ -35,20 +38,20 @@ export default function C20Upcoming() {
     run().catch((e) => toast(errorText(e)))
   })
 
-  const toggle = async (t: TitleBrief) => {
+  const toggle = async (it: TitleBrief) => {
     if (busy) return
     if (!(await loadSession().catch(() => null))) return nav.to(ROUTES.customer.C15Login)
-    const on = !wished.has(t.id)
-    setBusy(t.id)
-    track.track('wishlist_toggle', { title_id: t.id, on })
+    const on = !wished.has(it.id)
+    setBusy(it.id)
+    track.track('wishlist_toggle', { title_id: it.id, on })
     try {
-      if (on) await gam.wish(t.id)
-      else await gam.unwish(t.id)
+      if (on) await gam.wish(it.id)
+      else await gam.unwish(it.id)
       const next = new Set(wished)
-      if (on) next.add(t.id)
-      else next.delete(t.id)
+      if (on) next.add(it.id)
+      else next.delete(it.id)
       setWished(next)
-      toast(on ? '已加入想玩，到店上架时通知你' : '已移出想玩清单')
+      toast(on ? t('已加入想玩，到店上架时通知你') : t('已移出想玩清单'))
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -56,12 +59,12 @@ export default function C20Upcoming() {
     }
   }
 
-  const count = (k: Tab) => (items ?? []).filter((t) => k === 'ALL' || t.arrival_status === k).length
-  const shown = (items ?? []).filter((t) => tab === 'ALL' || t.arrival_status === tab)
+  const count = (k: Tab) => (items ?? []).filter((x) => k === 'ALL' || x.arrival_status === k).length
+  const shown = (items ?? []).filter((x) => tab === 'ALL' || x.arrival_status === tab)
   const TABS: { k: Tab; label: string }[] = [
-    { k: 'ALL', label: '全部' },
-    { k: 'CROWDFUNDING', label: '众筹中' },
-    { k: 'IN_TRANSIT', label: '在路上' }
+    { k: 'ALL', label: t('全部') },
+    { k: 'CROWDFUNDING', label: t(ARRIVAL.CROWDFUNDING) },
+    { k: 'IN_TRANSIT', label: t(ARRIVAL.IN_TRANSIT) }
   ]
 
   return (
@@ -73,45 +76,45 @@ export default function C20Upcoming() {
           </Text>
         ))}
       </View>
-      {!items && <View className='center muted'>加载中…</View>}
+      {!items && <View className='center muted'>{t('加载中…')}</View>}
       {items && shown.length === 0 && (
         <View className='card center muted'>
-          <Text>暂时没有即将到店的桌游</Text>
+          <Text>{t('暂时没有即将到店的桌游')}</Text>
         </View>
       )}
-      {shown.map((t) => {
-        const on = wished.has(t.id)
-        const transit = t.arrival_status === 'IN_TRANSIT'
+      {shown.map((it) => {
+        const on = wished.has(it.id)
+        const transit = it.arrival_status === 'IN_TRANSIT'
         return (
-          <View key={t.id} className='card c20-row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
-            {t.cover_url ? (
-              <Image className='c20-row__cover' src={t.cover_url} mode='aspectFill' lazyLoad />
+          <View key={it.id} className='card c20-row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${it.id}`)}>
+            {it.cover_url ? (
+              <Image className='c20-row__cover' src={it.cover_url} mode='aspectFill' lazyLoad />
             ) : (
-              <View className='c20-row__cover c20-row__cover--empty'>{t.name.slice(0, 1)}</View>
+              <View className='c20-row__cover c20-row__cover--empty'>{it.name.slice(0, 1)}</View>
             )}
             <View className='c20-row__body'>
               <View className='c20-row__title'>
-                <Text className={`c20-badge ${transit ? 'c20-badge--transit' : 'c20-badge--cf'}`}>{ARRIVAL_BADGE[t.arrival_status ?? 'CROWDFUNDING']}</Text>
-                <Text className='c20-row__name'>{t.name}</Text>
+                <Text className={`c20-badge ${transit ? 'c20-badge--transit' : 'c20-badge--cf'}`}>{t(ARRIVAL_BADGE[it.arrival_status ?? 'CROWDFUNDING'])}</Text>
+                <Text className='c20-row__name'>{it.name}</Text>
               </View>
-              <Text className='c20-row__ship'>{shipText(t)}</Text>
+              <Text className='c20-row__ship'>{shipText(it)}</Text>
               <Text className='muted'>
-                {players(t)} · {t.duration_min} 分钟 · {stars(t.difficulty)}
+                {players(it)} · {t('{{n}} 分钟', { n: it.duration_min })} · {stars(it.difficulty)}
               </Text>
             </View>
             <Text
               className={`c20-wish ${on ? 'c20-wish--on' : ''}`}
               onClick={(e) => {
                 e.stopPropagation()
-                toggle(t)
+                toggle(it)
               }}
             >
-              {on ? '已想玩' : '想玩'}
+              {on ? t('已想玩') : t('想玩')}
             </Text>
           </View>
         )
       })}
-      {items && items.length > 0 && <View className='muted c20__note'>加入想玩后，到店上架时会通知你。发货时间以出版方为准。</View>}
+      {items && items.length > 0 && <View className='muted c20__note'>{t('加入想玩后，到店上架时会通知你。发货时间以出版方为准。')}</View>}
     </View>
   )
 }

@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 import { confirm, nav, scan, toast, track } from '@/adapters'
+import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { ApiError, errorText } from '@/services/api'
@@ -20,6 +21,7 @@ const MAX = 30
  */
 export default function S02Register() {
   usePageView('S-02')
+  const { t } = useT()
   const { params } = useRouter()
   const tableId = params.table_id ?? ''
   const code = params.code ?? ''
@@ -34,7 +36,7 @@ export default function S02Register() {
   const [linkedParty, setLinkedParty] = useState<Party>()
 
   useDidShow(() => {
-    if (code) nav.setTitle(`入桌登记 · ${code}`)
+    if (code) nav.setTitle(`${t('入桌登记')} · ${code}`)
   })
 
   // 没有 ses.seat.add 时接口 403，按没有预约处理
@@ -60,10 +62,10 @@ export default function S02Register() {
   }
 
   const scanCode = async () => {
-    if (codes.length >= count) return toast('会员码数量不能超过人数')
+    if (codes.length >= count) return toast(t('会员码数量不能超过人数'))
     const res = await scan.scan()
     if (!res) return
-    if (codes.includes(res.value)) return toast('这张会员码已扫过')
+    if (codes.includes(res.value)) return toast(t('这张会员码已扫过'))
     setCodes([...codes, res.value])
   }
 
@@ -72,12 +74,12 @@ export default function S02Register() {
     try {
       track.track('staff_action', { action: 'register', players: count, bound: codes.length })
       const out = await ses.register(tableId, count, codes, { reservationId: linked?.id, partyId: linkedParty?.id, confirmHeld })
-      toast(out.over_capacity ? `已登记，超过建议人数 ${out.capacity}` : `已登记 ${count} 位`)
+      toast(out.over_capacity ? t('已登记，超过建议人数 {{n}}', { n: out.capacity }) : t('已登记 {{count}} 位', { count }))
       nav.redirect(`${ROUTES.staff.S03Session}?id=${out.id}`)
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SES_TABLE_HELD') {
         setBusy(false)
-        if (await confirm('此桌已预定', e.message)) return submit(true)
+        if (await confirm(t('此桌已预定'), e.message)) return submit(true)
         return
       }
       toast(errorText(e))
@@ -89,15 +91,20 @@ export default function S02Register() {
   return (
     <View className='page page--with-bar'>
       <View className='head'>
-        <Text className='head__sub'>{capacity > 0 ? `${capacity} 人桌 · ` : ''}登记即锁桌</Text>
-        <Text className='tag tag--success'>空闲</Text>
+        <Text className='head__sub'>{capacity > 0 ? `${t('{{count}} 人桌', { count: capacity })} · ` : ''}
+          {t('登记即锁桌')}</Text>
+        <Text className='tag tag--success'>{t('空闲')}</Text>
       </View>
       <View className='list'>
         <View className='list__row'>
           <View className='list__main'>
-            <Text className='list__title'>人数</Text>
+            <Text className='list__title'>{t('人数')}</Text>
             <Text className={capacity > 0 && count > capacity ? 'error' : 'muted'}>
-              {capacity > 0 && count > capacity ? `超过建议人数 ${capacity}，仍可登记` : capacity > 0 ? `超过 ${capacity} 人只提示，不拒绝` : '超过建议人数只提示，不拒绝'}
+              {capacity > 0 && count > capacity
+                ? t('超过建议人数 {{n}}，仍可登记', { n: capacity })
+                : capacity > 0
+                  ? t('超过 {{n}} 人只提示，不拒绝', { n: capacity })
+                  : t('超过建议人数只提示，不拒绝')}
             </Text>
           </View>
           <View className='stepper'>
@@ -114,7 +121,7 @@ export default function S02Register() {
       {arrivals.length > 0 && (
         <>
           <View className='group'>
-            <Text>关联今天的预约（可选）</Text>
+            <Text>{t('关联今天的预约（可选）')}</Text>
           </View>
           <View className='list'>
             {arrivals.map((r) => {
@@ -124,15 +131,15 @@ export default function S02Register() {
                   <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {slotText(r.start_at, r.end_at)} · {r.party_size} 人
+                      {slotText(r.start_at, r.end_at)} · {t('{{count}} 人', { count: r.party_size })}
                     </Text>
                     <Text className='muted'>
-                      {r.user_id ? r.user_nickname || r.user_code : r.note || '电话预定'}
-                      {r.held_table_code ? ` · 预留 ${r.held_table_code}` : ''}
-                      {r.wish_titles.length > 0 ? ` · 想玩 ${r.wish_titles.map((t) => t.name).join('、')}` : ''}
+                      {r.user_id ? r.user_nickname || r.user_code : r.note || t('电话预定')}
+                      {r.held_table_code ? ` · ${t('预留 {{code}}', { code: r.held_table_code })}` : ''}
+                      {r.wish_titles.length > 0 ? ` · ${t('想玩 {{names}}', { names: r.wish_titles.map((w) => w.name).join('、') })}` : ''}
                     </Text>
                   </View>
-                  {on && <Text className='tag tag--brand'>人数已带入</Text>}
+                  {on && <Text className='tag tag--brand'>{t('人数已带入')}</Text>}
                 </View>
               )
             })}
@@ -142,8 +149,8 @@ export default function S02Register() {
       {parties.length > 0 && (
         <>
           <View className='group'>
-            <Text>关联今天已成团的拼团（可选）</Text>
-            {arrivals.length > 0 && <Text className='muted'>和预约只能选一个</Text>}
+            <Text>{t('关联今天已成团的拼团（可选）')}</Text>
+            {arrivals.length > 0 && <Text className='muted'>{t('和预约只能选一个')}</Text>}
           </View>
           <View className='list'>
             {parties.map((p) => {
@@ -153,11 +160,11 @@ export default function S02Register() {
                   <Text className={`check ${on ? 'check--on' : ''}`}>{on ? '✓' : ''}</Text>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {slotText(p.start_at, p.end_at)} {p.title?.name ?? '拼团'}
+                      {slotText(p.start_at, p.end_at)} {p.title?.name ?? t('拼团')}
                     </Text>
-                    <Text className='muted'>{p.member_count} 人成团</Text>
+                    <Text className='muted'>{t('{{count}} 人成团', { count: p.member_count })}</Text>
                   </View>
-                  {on && <Text className='tag tag--brand'>人数已带入</Text>}
+                  {on && <Text className='tag tag--brand'>{t('人数已带入')}</Text>}
                 </View>
               )
             })}
@@ -167,31 +174,31 @@ export default function S02Register() {
       <View className='list'>
         <View className='list__row'>
           <View className='list__main'>
-            <Text className='list__title'>会员码（可选） · 已扫 {codes.length} 张</Text>
+            <Text className='list__title'>{t('会员码（可选） · 已扫 {{n}} 张', { n: codes.length })}</Text>
             {codes.length > 0 && (
               <Text className='muted' onClick={() => setCodes([])}>
-                清空
+                {t('清空')}
               </Text>
             )}
           </View>
           {can('ses.seat.bind') && (
             <Text className='btn btn--soft btn--small' onClick={scanCode}>
-              扫会员码
+              {t('扫会员码')}
             </Text>
           )}
         </View>
       </View>
       <View className='note'>
-        计时从确认登记时开始。没有会员码的玩家以访客编号（{code}-01…）计时，之后可以扫码或由顾客自己绑定。
+        {t('计时从确认登记时开始。没有会员码的玩家以访客编号（{{code}}-01…）计时，之后可以扫码或由顾客自己绑定。', { code })}
       </View>
       <View className='bottom-bar'>
         <View className='list__main'>
           <Text className='muted'>
-            {count} 人 · 会员 {Math.min(codes.length, count)}、访客 {Math.max(0, count - codes.length)}
+            {t('{{count}} 人 · 会员 {{members}}、访客 {{guests}}', { count, members: Math.min(codes.length, count), guests: Math.max(0, count - codes.length) })}
           </Text>
         </View>
         <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId) || undefined} onClick={() => submit()}>
-          确认登记，开始计时
+          {t('确认登记，开始计时')}
         </Button>
       </View>
     </View>

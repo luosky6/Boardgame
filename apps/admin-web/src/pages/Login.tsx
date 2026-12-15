@@ -4,38 +4,46 @@ import { useNavigate } from 'react-router'
 import { Alert, Button, Card, Select, Space, Tabs, Typography } from 'tdesign-react'
 import { api, errorText, setToken, unwrap, type Schemas } from '../api'
 import { Qr } from '../components/Qr'
+import { LangSwitch, N_, useT } from '../i18n'
 import { PasswordLogin } from './PasswordLogin'
 
 type Ticket = Schemas['TicketOut']
 
 const STATUS_TEXT: Record<string, string> = {
-  PENDING: '请用小程序（店员模式 → 更多 → 扫一扫）扫描二维码',
-  SCANNED: '已扫码，请在小程序里点"确认登录"',
-  REJECTED: '已在小程序里拒绝登录',
-  EXPIRED: '二维码已过期'
+  PENDING: N_('请用小程序（店员模式 → 更多 → 扫一扫）扫描二维码'),
+  SCANNED: N_('已扫码，请在小程序里点"确认登录"'),
+  REJECTED: N_('已在小程序里拒绝登录'),
+  EXPIRED: N_('二维码已过期')
 }
 
-/** 演示身份（与后端种子数据一致）。模拟扫码只在后端允许模拟登录时可用，生产环境后端会拒绝。 */
-const DEMO = [
-  { label: '演示店长（demo-manager）', value: 'demo-manager' },
-  { label: '演示店员（demo-staff）', value: 'demo-staff' }
-]
+/** 模拟扫码：构建时 VITE_MOCK_LOGIN=false 关闭（正式镜像由 infra/docker-compose.prod.yml 关闭）。后端在生产环境也会拒绝模拟登录 */
 const MOCK_ENABLED = import.meta.env.VITE_MOCK_LOGIN !== 'false'
+/** 演示身份（与后端种子数据一致）；关闭模拟扫码时为空，正式产物里不留演示账号名 */
+const DEMO = MOCK_ENABLED
+  ? [
+      { label: N_('演示店长（demo-manager）'), value: 'demo-manager' },
+      { label: N_('演示店员（demo-staff）'), value: 'demo-staff' }
+    ]
+  : []
 
 /**
  * 后台登录页：扫码登录（员工），或账号密码登录（内置管理员，S11 spec §9.1）。
  */
 export function Login() {
+  const { t } = useT()
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Card title='桌游店后台' style={{ width: 440 }}>
+      <div style={{ position: 'fixed', top: 16, right: 24 }}>
+        <LangSwitch />
+      </div>
+      <Card title={t('桌游店后台')} style={{ width: 440 }}>
         <Tabs defaultValue='qr'>
-          <Tabs.TabPanel value='qr' label='扫码登录' destroyOnHide>
+          <Tabs.TabPanel value='qr' label={t('扫码登录')} destroyOnHide>
             <div style={{ paddingTop: 16 }}>
               <QrLogin />
             </div>
           </Tabs.TabPanel>
-          <Tabs.TabPanel value='password' label='账号密码' destroyOnHide>
+          <Tabs.TabPanel value='password' label={t('账号密码')} destroyOnHide>
             <div style={{ paddingTop: 16 }}>
               <PasswordLogin />
             </div>
@@ -50,12 +58,13 @@ export function Login() {
  * 后台扫码登录（IAM-06，permissions.md §5）：显示限时二维码 → 员工在小程序扫码并手动确认 → 本页轮询领取令牌。
  */
 function QrLogin() {
+  const { t } = useT()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [ticket, setTicket] = useState<Ticket>()
   const [status, setStatus] = useState('PENDING')
   const [error, setError] = useState('')
-  const [demo, setDemo] = useState('demo-manager')
+  const [demo, setDemo] = useState(DEMO[0]?.value ?? '')
   const [simulating, setSimulating] = useState(false)
   const done = useRef(false)
 
@@ -119,17 +128,17 @@ function QrLogin() {
   return (
         <Space direction='vertical' align='center' style={{ width: '100%' }}>
           {ticket && !['REJECTED', 'EXPIRED'].includes(status) && <Qr text={ticket.qr_text} />}
-          <Typography.Text>{STATUS_TEXT[status] ?? status}</Typography.Text>
+          <Typography.Text>{STATUS_TEXT[status] ? t(STATUS_TEXT[status]) : status}</Typography.Text>
           {['REJECTED', 'EXPIRED'].includes(status) && (
-            <Button onClick={newTicket}>刷新二维码</Button>
+            <Button onClick={newTicket}>{t('刷新二维码')}</Button>
           )}
           {error && <Alert theme='error' message={error} />}
           {MOCK_ENABLED && ticket && status !== 'REJECTED' && status !== 'EXPIRED' && (
-            <Card bordered style={{ width: '100%' }} title='开发环境：模拟扫码'>
+            <Card bordered style={{ width: '100%' }} title={t('开发环境：模拟扫码')}>
               <Space>
-                <Select value={demo} options={DEMO} onChange={(v) => setDemo(String(v))} style={{ width: 220 }} />
+                <Select value={demo} options={DEMO.map((d) => ({ ...d, label: t(d.label) }))} onChange={(v) => setDemo(String(v))} style={{ width: 220 }} />
                 <Button loading={simulating} onClick={simulate}>
-                  模拟扫码并确认
+                  {t('模拟扫码并确认')}
                 </Button>
               </Space>
             </Card>

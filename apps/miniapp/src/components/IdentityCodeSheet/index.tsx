@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from '@/adapters'
 import Icon from '@/components/Icon'
 import QrCode from '@/components/QrCode'
+import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
 import { secondsLeft, startCodeRefresh } from '@/services/identityCode'
 import { mbr, type MemberPanel } from '@/services/mbr'
@@ -24,6 +25,7 @@ interface Props {
  * 打开期间每 50 秒换码，关闭即停止。码只识别身份，扣款、入桌都要店员确认。
  */
 export default function IdentityCodeSheet({ open, onClose }: Props) {
+  const { t } = useT()
   const [code, setCode] = useState<IdentityCode | null>(null)
   const [user, setUser] = useState<MeOut | null>(null)
   const [member, setMember] = useState<MemberPanel>()
@@ -76,8 +78,8 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
             <View className='code-sheet__who'>
               <Text className='code-sheet__name'>{user ? displayName(user) : ' '}</Text>
               <Text className='muted'>
-                {card ? `${card.product_name} · ${membershipStateText(card.state)}` : '普通用户'}
-                {member?.wallet.total_fen ? ` · 储值 ${yuan(member.wallet.total_fen)}` : ''}
+                {card ? `${card.product_name} · ${membershipStateText(card.state)}` : t('普通用户')}
+                {member?.wallet.total_fen ? ` · ${t('储值')} ${yuan(member.wallet.total_fen)}` : ''}
               </Text>
             </View>
           </View>
@@ -86,16 +88,16 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
           </Text>
         </View>
         <View className='code-sheet__qr'>
-          {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>正在生成…</View>}
+          {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>{t('正在生成…')}</View>}
         </View>
         <View className='code-sheet__refresh'>
           <Icon name='refresh' size={28} />
-          <Text>动态码{code ? ` · ${secondsLeft(code.expires_at, now)} 秒后自动刷新，截图无效` : ''}</Text>
+          <Text>{t('动态码')}{code ? ` · ${t('{{n}} 秒后自动刷新，截图无效', { n: secondsLeft(code.expires_at, now) })}` : ''}</Text>
         </View>
         <View className='code-sheet__tip'>
-          <Text>结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。</Text>
+          <Text>{t('结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。')}</Text>
         </View>
-        <Text className='code-sheet__bright'>打开时屏幕自动调亮</Text>
+        <Text className='code-sheet__bright'>{t('打开时屏幕自动调亮')}</Text>
       </View>
     </View>
   )

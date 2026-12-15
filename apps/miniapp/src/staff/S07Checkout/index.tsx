@@ -2,6 +2,7 @@ import { Button, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, scan, toast } from '@/adapters'
+import { N_, useT } from '@/i18n'
 import CustomerPanel from '@/components/CustomerPanel'
 import Icon from '@/components/Icon'
 import OrderPanel from '@/components/OrderPanel'
@@ -28,6 +29,7 @@ const POLL_MS = 5000
  */
 export default function S07Checkout() {
   usePageView('S-07')
+  const { t } = useT()
   const { params } = useRouter()
   const checkoutId = params.id ?? ''
   const orderId = params.order ?? ''
@@ -100,11 +102,11 @@ export default function S07Checkout() {
 
   // ---------- 单张订单 / 结账单 ----------
   if (checkoutId || orderId) {
-    if (!order) return <View className='page muted'>加载中…</View>
+    if (!order) return <View className='page muted'>{t('加载中…')}</View>
     const open = checkout?.status === 'OPEN'
     const unpaid = order.status === 'QUOTED' && order.paid_fen === 0 && !order.payment_in_progress
     const paid = order.status === 'PAID'
-    const STEPS = ['选玩家', '截止', '报价', '收款']
+    const STEPS = [N_('选玩家'), N_('截止'), N_('报价'), N_('收款')]
     const tables = [...new Set(checkout?.seats.map((x) => x.table_code) ?? [])]
     const endAt = checkout?.seats[0]?.billing_end_at
     // 截止时间就是此刻（报价刚生成）时标"现在"；只是显示判断
@@ -113,15 +115,15 @@ export default function S07Checkout() {
     return (
       <View className={`page s07 ${showBar ? 'page--with-bar' : ''}`}>
         <MessageBell />
-        <Text className='page__title'>{checkout ? '收款核销' : '订单'}</Text>
+        <Text className='page__title'>{checkout ? t('收款核销') : t('订单')}</Text>
         {checkout && (
           <View className='steps'>
-            {STEPS.map((t, i) => {
+            {STEPS.map((step, i) => {
               const done = i < 3 || paid
               return (
-                <View key={t} className={`steps__item ${done ? 'steps__item--done' : 'steps__item--now'}`}>
+                <View key={step} className={`steps__item ${done ? 'steps__item--done' : 'steps__item--now'}`}>
                   <Text className='steps__dot'>{done ? '✓' : i + 1}</Text>
-                  <Text>{t}</Text>
+                  <Text>{t(step)}</Text>
                 </View>
               )
             })}
@@ -131,14 +133,14 @@ export default function S07Checkout() {
           <View className='list'>
             <View className='list__head'>
               <Text>
-                结账玩家 · {checkout.seats.length} 位
+                {t('结账玩家 · {{n}} 位', { n: checkout.seats.length })}
               </Text>
               {showBar ? (
                 // 增减（定稿）：作废本次报价、玩家回到计时，回桌况重新选人；后端不支持原地改人
                 <Text
                   className='s07__adjust'
                   onClick={async () => {
-                    if (busy || !(await confirm('增减结账玩家', '本次报价作废，玩家回到计时中（开始时间不变），回去重新选人。'))) return
+                    if (busy || !(await confirm(t('增减结账玩家'), t('本次报价作废，玩家回到计时中（开始时间不变），回去重新选人。')))) return
                     setBusy(true)
                     try {
                       await ses.cancelCheckout(checkout.id)
@@ -150,11 +152,11 @@ export default function S07Checkout() {
                     }
                   }}
                 >
-                  增减
+                  {t('增减')}
                 </Text>
               ) : (
                 <Text className={`tag ${checkout.status === 'COMPLETED' ? 'tag--success' : checkout.status === 'CANCELLED' ? '' : 'tag--warning'}`}>
-                  {checkout.status === 'COMPLETED' ? '已完成' : checkout.status === 'CANCELLED' ? '已取消' : '结账中'}
+                  {checkout.status === 'COMPLETED' ? t('已完成') : checkout.status === 'CANCELLED' ? t('已取消') : t('结账中')}
                 </Text>
               )}
             </View>
@@ -166,10 +168,10 @@ export default function S07Checkout() {
               ))}
             </View>
             <Text className='muted' style={{ display: 'block', padding: '8px 0 12px' }}>
-              {tables.length > 1 ? `跨桌：${tables.join('、')}` : tables[0]}
-              {endAt ? ` · 截止 ${clockText(endAt)}${isNow ? '（现在）' : ''}` : ''}
+              {tables.length > 1 ? t('跨桌：{{tables}}', { tables: tables.join('、') }) : tables[0]}
+              {endAt ? ` · ${t('截止 {{time}}', { time: clockText(endAt) })}${isNow ? t('（现在）') : ''}` : ''}
             </Text>
-            {checkout.status === 'OPEN' && paid && <Text className='muted'>已付清，正在结束玩家…</Text>}
+            {checkout.status === 'OPEN' && paid && <Text className='muted'>{t('已付清，正在结束玩家…')}</Text>}
           </View>
         )}
         <OrderPanel order={order} can={can} offset={offset} onChanged={(o) => (setOrder(o), load())} />
@@ -178,15 +180,15 @@ export default function S07Checkout() {
             <Button
               loading={busy || undefined}
               onClick={async () => {
-                if (await confirm('取消结账', '玩家回到计时中，开始时间不变。确认取消？'))
-                  await act(() => ses.cancelCheckout(checkoutId), '已取消结账')
+                if (await confirm(t('取消结账'), t('玩家回到计时中，开始时间不变。确认取消？')))
+                  await act(() => ses.cancelCheckout(checkoutId), t('已取消结账'))
               }}
             >
-              取消结账
+              {t('取消结账')}
             </Button>
             <View style={{ flex: 1 }} />
-            <Button type='primary' loading={busy || undefined} onClick={() => act(() => ses.renewQuote(checkoutId), '已按此刻重新报价')}>
-              重新报价
+            <Button type='primary' loading={busy || undefined} onClick={() => act(() => ses.renewQuote(checkoutId), t('已按此刻重新报价'))}>
+              {t('重新报价')}
             </Button>
           </View>
         )}
@@ -199,7 +201,7 @@ export default function S07Checkout() {
     <View className='page'>
       <MessageBell />
       <View className='head' style={{ marginBottom: '12px' }}>
-        <Text className='page__title'>收款核销</Text>
+        <Text className='page__title'>{t('收款核销')}</Text>
         <View className='icon-btn' onClick={lookup}>
           <Icon name='scan' size={36} />
         </View>
@@ -214,12 +216,12 @@ export default function S07Checkout() {
         />
       )}
       <View className='group'>
-        <Text>进行中的结账</Text>
+        <Text>{t('进行中的结账')}</Text>
       </View>
       <View className='list'>
         {list?.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>没有进行中的结账</Text>
+            <Text className='muted'>{t('没有进行中的结账')}</Text>
           </View>
         )}
         {list?.map((c) => (
@@ -227,9 +229,9 @@ export default function S07Checkout() {
             <View className='list__main'>
               <Text className='list__title'>{c.labels.join('、')}</Text>
               <Text className={c.expired ? 'error' : 'muted'}>
-                {c.order_code} · {clockText(c.requested_at)} 发起
-                {c.paid_fen > 0 ? ` · 已付 ${yuan(c.paid_fen)}` : ''}
-                {c.expired ? ' · 报价已过期' : ` · ${ORDER_STATUS.QUOTED}`}
+                {c.order_code} · {t('{{time}} 发起', { time: clockText(c.requested_at) })}
+                {c.paid_fen > 0 ? ` · ${t('已付 {{amount}}', { amount: yuan(c.paid_fen) })}` : ''}
+                {c.expired ? ` · ${t('报价已过期')}` : ` · ${t(ORDER_STATUS.QUOTED)}`}
               </Text>
             </View>
             <Text className='list__title'>{yuan(c.total_fen - c.paid_fen)}</Text>

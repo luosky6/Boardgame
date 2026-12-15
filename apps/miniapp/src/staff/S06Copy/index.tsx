@@ -2,6 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
+import { fmtMonthDay, fmtTime, fmtYmd, fmtYmdHm, N_, useT } from '@/i18n'
 import Cover from '@/components/Cover'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
@@ -13,28 +14,23 @@ import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
-const TAG_KIND = { NFC: 'NFC', QR: '二维码', UHF: 'UHF' } as const
-const fmt = (iso: string) => new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-
-const TZ = 'Asia/Shanghai'
-const dayOf = (d: Date) => d.toLocaleDateString('zh-CN', { timeZone: TZ })
+const TAG_KIND = { NFC: 'NFC', QR: N_('二维码'), UHF: 'UHF' } as const
+const fmt = (iso: string) => fmtYmdHm(iso)
 /** 只显示 hh:mm；不是今天的加 MM/DD */
 const shortTime = (iso: string) => {
-  const d = new Date(iso)
-  const hm = d.toLocaleTimeString('zh-CN', { timeZone: TZ, hour12: false, hour: '2-digit', minute: '2-digit' })
-  if (dayOf(d) === dayOf(new Date())) return hm
-  const md = d.toLocaleDateString('zh-CN', { timeZone: TZ, month: '2-digit', day: '2-digit' }).replace(/-/g, '/')
-  return `${md} ${hm}`
+  const hm = fmtTime(iso)
+  if (fmtYmd(iso) === fmtYmd(new Date())) return hm
+  return `${fmtMonthDay(iso)} ${hm}`
 }
-const locAction = (type: string, code?: string | null) =>
-  type === 'TABLE' ? `登记到 ${code ?? ''}`.trim() : type === 'SHELF' ? '归位' : (code ?? type)
+const locAction = (t: (k: string, p?: Record<string, string>) => string, type: string, code?: string | null) =>
+  type === 'TABLE' ? t('登记到 {{code}}', { code: code ?? '' }).trim() : type === 'SHELF' ? t('归位') : (code ?? type)
 
 const END_REASON: Record<string, string> = {
-  MOVED: '改桌',
-  CORRECTED: '修正桌号',
-  RESHELVED: '归位',
-  TABLE_RELEASED: '桌位释放',
-  MAINTENANCE: '送修'
+  MOVED: N_('改桌'),
+  CORRECTED: N_('修正桌号'),
+  RESHELVED: N_('归位'),
+  TABLE_RELEASED: N_('桌位释放'),
+  MAINTENANCE: N_('送修')
 }
 
 /**
@@ -45,6 +41,7 @@ const END_REASON: Record<string, string> = {
  */
 export default function S06Copy() {
   usePageView('S-06')
+  const { t } = useT()
   const { params } = useRouter()
   const { can } = useSession({ staff: true })
   const [copy, setCopy] = useState<CopyDetail>()
@@ -59,13 +56,13 @@ export default function S06Copy() {
     try {
       let id = params.id
       if (!id && params.tag) id = (await call<CopyPublic>(`/api/v1/gam/tags/${encodeURIComponent(params.tag)}`)).id
-      if (!id) return setError('链接不完整')
+      if (!id) return setError(t('链接不完整'))
       setCopy(await call<CopyDetail>(`/api/v1/gam/copies/${id}`))
     } catch (e) {
-      if (e instanceof ApiError && e.status === 410) setError('这个标签已失效，请到后台重新发放')
+      if (e instanceof ApiError && e.status === 410) setError(t('这个标签已失效，请到后台重新发放'))
       else setError(errorText(e))
     }
-  }, [params.id, params.tag])
+  }, [params.id, params.tag, t])
   useEffect(() => {
     load()
   }, [load])
@@ -74,8 +71,8 @@ export default function S06Copy() {
   const inspect = async () => {
     if (!copy) return
     try {
-      const t = await inspections.create(copy.id)
-      nav.to(`${ROUTES.staff.S16Inspections}?id=${t.id}`)
+      const tk = await inspections.create(copy.id)
+      nav.to(`${ROUTES.staff.S16Inspections}?id=${tk.id}`)
     } catch (e) {
       if (e instanceof ApiError && e.code === 'GAM_INSPECTION_OPEN') {
         const [open] = await inspections.list('OPEN', copy.id)
@@ -96,7 +93,7 @@ export default function S06Copy() {
       setCopy(out)
       setTarget(undefined)
       setNote('')
-      toast(`已改为${COPY_STATUS[out.status]}`)
+      toast(t('已改为{{status}}', { status: t(COPY_STATUS[out.status]) }))
     } catch (e) {
       toast(errorText(e))
       if (e instanceof ApiError && e.status === 409) load()
@@ -108,19 +105,19 @@ export default function S06Copy() {
   const pickTable = async (fix: boolean) => {
     try {
       const board = await ses.board()
-      setTables(board.tables.filter((t) => t.session_id && t.table_id !== copy?.table_id))
+      setTables(board.tables.filter((tk) => tk.session_id && tk.table_id !== copy?.table_id))
       setCorrect(fix)
     } catch (e) {
       toast(errorText(e))
     }
   }
 
-  const placeTo = async (t: BoardTable) => {
+  const placeTo = async (tk: BoardTable) => {
     if (!copy) return
     try {
-      const out = await placement.place(copy.id, { table_id: t.table_id, correct })
+      const out = await placement.place(copy.id, { table_id: tk.table_id, correct })
       setTables(undefined)
-      toast(out.warnings[0] ?? `已登记到 ${t.code}`)
+      toast(out.warnings[0] ?? t('已登记到 {{code}}', { code: tk.code }))
       load()
     } catch (e) {
       toast(errorText(e))
@@ -128,10 +125,10 @@ export default function S06Copy() {
   }
 
   const reshelve = async () => {
-    if (!copy || !(await confirm('归位', `${copy.code} 已放回货架？`))) return
+    if (!copy || !(await confirm(t('归位'), t('{{code}} 已放回货架？', { code: copy.code })))) return
     try {
       await placement.reshelve([copy.id])
-      toast('已归位')
+      toast(t('已归位'))
       load()
     } catch (e) {
       toast(errorText(e))
@@ -141,31 +138,31 @@ export default function S06Copy() {
   const placeable = copy && ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE'].includes(copy.status)
   const onTable = copy && (copy.status === 'ON_TABLE' || copy.status === 'TO_RESHELVE')
 
-  const tagOk = (k: keyof typeof TAG_KIND) => (copy?.tags.some((t) => t.kind === k && t.status === 'ACTIVE') ? '✓' : '—')
+  const tagOk = (k: keyof typeof TAG_KIND) => (copy?.tags.some((tk) => tk.kind === k && tk.status === 'ACTIVE') ? '✓' : '—')
   const ops: { key: string; label: string; cls: string; on: () => void }[] = []
   if (copy) {
     if (placeable && can('gam.placement.manage'))
-      ops.push({ key: 'place', label: copy.status === 'ON_TABLE' ? '改桌' : '登记在桌', cls: 'btn--ghost', on: () => pickTable(false) })
+      ops.push({ key: 'place', label: copy.status === 'ON_TABLE' ? t('改桌') : t('登记在桌'), cls: 'btn--ghost', on: () => pickTable(false) })
     if (copy.status === 'ON_TABLE' && can('gam.placement.manage'))
-      ops.push({ key: 'fix', label: '修正桌号', cls: 'btn--ghost', on: () => pickTable(true) })
-    if (onTable && can('gam.reshelve')) ops.push({ key: 'reshelve', label: '归位', cls: 'btn--soft', on: reshelve })
+      ops.push({ key: 'fix', label: t('修正桌号'), cls: 'btn--ghost', on: () => pickTable(true) })
+    if (onTable && can('gam.reshelve')) ops.push({ key: 'reshelve', label: t('归位'), cls: 'btn--soft', on: reshelve })
     if (can('gam.copy.status'))
-      for (const t of STAFF_TRANSITIONS[copy.status])
+      for (const tk of STAFF_TRANSITIONS[copy.status])
         ops.push({
-          key: t.to,
-          label: t.label,
-          cls: target === t.to ? 'btn--primary' : t.to === 'MAINTENANCE' ? 'btn--danger' : 'btn--ghost',
-          on: () => setTarget(target === t.to ? undefined : t.to)
+          key: tk.to,
+          label: t(tk.label),
+          cls: target === tk.to ? 'btn--primary' : tk.to === 'MAINTENANCE' ? 'btn--danger' : 'btn--ghost',
+          on: () => setTarget(target === tk.to ? undefined : tk.to)
         })
     if (can('gam.rental') && (copy.status === 'ON_SHELF' || copy.status === 'RENTED'))
       ops.push({
         key: 'rent',
-        label: copy.status === 'RENTED' ? '归还验收' : '租出',
+        label: copy.status === 'RENTED' ? t('归还验收') : t('租出'),
         cls: copy.status === 'RENTED' ? 'btn--primary' : 'btn--ghost',
         on: () => nav.to(`${ROUTES.staff.S15Rentals}?copy=${copy.id}`)
       })
     if (can('gam.copy.status') && (copy.status === 'ON_SHELF' || copy.status === 'INSPECTION'))
-      ops.push({ key: 'inspect', label: '发起配件检查', cls: 'btn--ghost s06__long', on: inspect })
+      ops.push({ key: 'inspect', label: t('发起配件检查'), cls: 'btn--ghost s06__long', on: inspect })
   }
   return (
     <View className='page s06'>
@@ -187,8 +184,8 @@ export default function S06Copy() {
               </Text>
               <View>
                 <Text className={`tag ${copy.status === 'ON_SHELF' ? 'tag--success' : copy.status === 'MAINTENANCE' ? 'tag--danger' : 'tag--brand'}`}>
-                  {COPY_STATUS[copy.status]}
-                  {copy.table_code ? ` · ${copy.status === 'ON_TABLE' ? '' : '原在 '}${copy.table_code}` : ''}
+                  {t(COPY_STATUS[copy.status])}
+                  {copy.table_code ? ` · ${copy.status === 'ON_TABLE' ? '' : `${t('原在')} `}${copy.table_code}` : ''}
                 </Text>
               </View>
             </View>
@@ -196,27 +193,27 @@ export default function S06Copy() {
 
           <View className='list'>
             <View className='kv'>
-              <Text className='kv__k'>归属货架层</Text>
-              <Text className='kv__v'>{copy.home_shelf_code ?? '未设置'}</Text>
+              <Text className='kv__k'>{t('归属货架层')}</Text>
+              <Text className='kv__v'>{copy.home_shelf_code ?? t('未设置')}</Text>
             </View>
             <View className='kv'>
-              <Text className='kv__k'>标签</Text>
+              <Text className='kv__k'>{t('标签')}</Text>
               <Text className='kv__v'>
-                NFC {tagOk('NFC')}　二维码 {tagOk('QR')}
-                {copy.tags.some((t) => t.kind === 'UHF') ? `　UHF ${tagOk('UHF')}` : ''}
+                NFC {tagOk('NFC')}　{t('二维码')} {tagOk('QR')}
+                {copy.tags.some((tk) => tk.kind === 'UHF') ? `　UHF ${tagOk('UHF')}` : ''}
               </Text>
             </View>
             <View className='kv'>
-              <Text className='kv__k'>配件清单</Text>
-              <Text className='kv__v'>{copy.manifest?.items.length ? `${copy.manifest.items.length} 项` : '还没有录入'}</Text>
+              <Text className='kv__k'>{t('配件清单')}</Text>
+              <Text className='kv__v'>{copy.manifest?.items.length ? t('{{n}} 项', { n: copy.manifest.items.length }) : t('还没有录入')}</Text>
             </View>
             <View className='kv'>
-              <Text className='kv__k'>累计在桌</Text>
-              <Text className='kv__v'>{copy.placements?.length ?? 0} 次</Text>
+              <Text className='kv__k'>{t('累计在桌')}</Text>
+              <Text className='kv__v'>{t('{{n}} 次', { n: copy.placements?.length ?? 0 })}</Text>
             </View>
             {copy.note && (
               <View className='kv'>
-                <Text className='kv__k'>备注</Text>
+                <Text className='kv__k'>{t('备注')}</Text>
                 <Text className='kv__v'>{copy.note}</Text>
               </View>
             )}
@@ -235,20 +232,20 @@ export default function S06Copy() {
           {tables && (
             <View className='list'>
               <View className='list__head'>
-                <Text>{correct ? '选择正确的桌号' : '选择开台的桌'}</Text>
+                <Text>{correct ? t('选择正确的桌号') : t('选择开台的桌')}</Text>
                 <Text className='muted' onClick={() => setTables(undefined)}>
-                  取消
+                  {t('取消')}
                 </Text>
               </View>
               {tables.length === 0 && (
                 <View className='list__row'>
-                  <Text className='muted'>没有其他开台的桌</Text>
+                  <Text className='muted'>{t('没有其他开台的桌')}</Text>
                 </View>
               )}
-              {tables.map((t) => (
-                <View key={t.table_id} className='list__row' onClick={() => placeTo(t)}>
-                  <Text className='list__main list__title'>{t.code}</Text>
-                  <Text className='muted'>{t.seats.length} 人 ›</Text>
+              {tables.map((tk) => (
+                <View key={tk.table_id} className='list__row' onClick={() => placeTo(tk)}>
+                  <Text className='list__main list__title'>{tk.code}</Text>
+                  <Text className='muted'>{t('{{count}} 人', { count: tk.seats.length })} ›</Text>
                 </View>
               ))}
             </View>
@@ -256,19 +253,19 @@ export default function S06Copy() {
 
           {target && (
             <View className='card'>
-              <Input className='field' placeholder='备注（选填，例如缺了哪些配件）' maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
+              <Input className='field' placeholder={t('备注（选填，例如缺了哪些配件）')} maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
               <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-                确认改为{COPY_STATUS[target]}
+                {t('确认改为{{status}}', { status: t(COPY_STATUS[target]) })}
               </Button>
             </View>
           )}
 
           <View className='list'>
             <View className='list__head'>
-              <Text>位置历史</Text>
+              <Text>{t('位置历史')}</Text>
             </View>
             <View style={{ paddingTop: '8px' }}>
-              {copy.locations.length === 0 && <Text className='muted'>暂无</Text>}
+              {copy.locations.length === 0 && <Text className='muted'>{t('暂无')}</Text>}
               {copy.locations.map((l, i) => (
                 <View key={`${l.location_id}-${l.from_at}`} className='s06-hist'>
                   <View className='s06-hist__rail'>
@@ -277,9 +274,9 @@ export default function S06Copy() {
                   </View>
                   <View className='s06-hist__body'>
                     <Text className={`s06-hist__main ${l.to_at ? '' : 's06-hist__main--now'}`}>
-                      {shortTime(l.from_at)} {locAction(l.location_type, l.location_code)}
+                      {shortTime(l.from_at)} {locAction(t, l.location_type, l.location_code)}
                     </Text>
-                    <Text className='s06-hist__sub'>{l.to_at ? `至 ${shortTime(l.to_at)}` : '当前'}</Text>
+                    <Text className='s06-hist__sub'>{l.to_at ? t('至 {{time}}', { time: shortTime(l.to_at) }) : t('当前')}</Text>
                   </View>
                 </View>
               ))}
@@ -289,17 +286,17 @@ export default function S06Copy() {
           {(copy.placements?.length ?? 0) > 0 && (
             <View className='list'>
               <View className='list__head'>
-                <Text>在桌记录</Text>
+                <Text>{t('在桌记录')}</Text>
               </View>
               {copy.placements?.map((p) => (
                 <View key={p.id} className='list__row'>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {p.table_code} · {p.placed_by_type === 'USER' ? '顾客登记' : p.placed_by_type === 'RFID' ? 'RFID' : '店员登记'}
+                      {p.table_code} · {p.placed_by_type === 'USER' ? t('顾客登记') : p.placed_by_type === 'RFID' ? 'RFID' : t('店员登记')}
                     </Text>
                     <Text className='muted'>
                       {fmt(p.placed_at)}
-                      {p.end_reason ? ` · ${END_REASON[p.end_reason] ?? p.end_reason}` : '（当前）'}
+                      {p.end_reason ? ` · ${t(END_REASON[p.end_reason] ?? p.end_reason)}` : t('（当前）')}
                     </Text>
                   </View>
                 </View>
@@ -309,11 +306,11 @@ export default function S06Copy() {
 
           <View className='list'>
             <View className='list__head'>
-              <Text>配件清单</Text>
+              <Text>{t('配件清单')}</Text>
             </View>
             {!copy.manifest?.items.length && (
               <View className='list__row'>
-                <Text className='muted'>还没有录入（后台 M-05 编辑）</Text>
+                <Text className='muted'>{t('还没有录入（后台 M-05 编辑）')}</Text>
               </View>
             )}
             {copy.manifest?.items.map((i, n) => (
@@ -327,16 +324,16 @@ export default function S06Copy() {
           {(copy.maintenance?.length ?? 0) > 0 && (
             <View className='list'>
               <View className='list__head'>
-                <Text>维修记录</Text>
+                <Text>{t('维修记录')}</Text>
               </View>
               {copy.maintenance?.map((m) => (
                 <View key={m.id} className='list__row'>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {MAINT_KIND[m.kind]} · {m.description}
+                      {t(MAINT_KIND[m.kind])} · {m.description}
                     </Text>
                     <Text className='muted'>
-                      {fmt(m.opened_at)} {m.closed_at ? `至 ${fmt(m.closed_at)}` : '（进行中）'}
+                      {fmt(m.opened_at)} {m.closed_at ? t('至 {{time}}', { time: fmt(m.closed_at) }) : t('（进行中）')}
                     </Text>
                   </View>
                   <Text className='muted'>{m.cost_fen != null ? yuan(m.cost_fen) : ''}</Text>
@@ -347,20 +344,20 @@ export default function S06Copy() {
 
           <View className='list'>
             <View className='list__head'>
-              <Text>标签</Text>
+              <Text>{t('标签')}</Text>
             </View>
             {copy.tags.length === 0 && (
               <View className='list__row'>
-                <Text className='muted'>还没有发放标签</Text>
+                <Text className='muted'>{t('还没有发放标签')}</Text>
               </View>
             )}
-            {copy.tags.map((t) => (
-              <View key={t.id} className='list__row'>
+            {copy.tags.map((tk) => (
+              <View key={tk.id} className='list__row'>
                 <Text className='list__main'>
-                  {TAG_KIND[t.kind]}
-                  {t.epc ? ` ${t.epc}` : ''}
+                  {t(TAG_KIND[tk.kind])}
+                  {tk.epc ? ` ${tk.epc}` : ''}
                 </Text>
-                <Text className='muted'>{t.status === 'ACTIVE' ? `有效 · ${fmt(t.bound_at)}` : `已撤销 · ${fmt(t.revoked_at ?? t.bound_at)}`}</Text>
+                <Text className='muted'>{tk.status === 'ACTIVE' ? t('有效 · {{time}}', { time: fmt(tk.bound_at) }) : t('已撤销 · {{time}}', { time: fmt(tk.revoked_at ?? tk.bound_at) })}</Text>
               </View>
             ))}
           </View>

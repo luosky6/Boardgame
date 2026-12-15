@@ -3,6 +3,7 @@ import { Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav } from '@/adapters'
+import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
@@ -14,6 +15,7 @@ type UserBrief = components['schemas']['UserBrief']
 /** 扫顾客身份码的识别结果（IAM-05）：只识别，不触发任何操作。手机号只显示脱敏结果。 */
 export default function IdentityResult() {
   usePageView('Identity')
+  const { t } = useT()
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const { session } = useSession({ staff: true })
@@ -39,20 +41,20 @@ export default function IdentityResult() {
           </View>
           <View className='list'>
             <View className='kv'>
-              <Text className='kv__k'>用户编号</Text>
+              <Text className='kv__k'>{t('用户编号')}</Text>
               <Text>{user.code}</Text>
             </View>
             <View className='kv'>
-              <Text className='kv__k'>手机号</Text>
-              <Text>{user.phone_masked ?? '未授权'}</Text>
+              <Text className='kv__k'>{t('手机号')}</Text>
+              <Text>{user.phone_masked ?? t('未授权')}</Text>
             </View>
           </View>
         </>
       )}
-      <View className='note note--brand'>扫码只识别身份，不触发任何操作。需要入桌绑定、扣储值或租出时，到对应页面再扫。</View>
+      <View className='note note--brand'>{t('扫码只识别身份，不触发任何操作。需要入桌绑定、扣储值或租出时，到对应页面再扫。')}</View>
       <View className='bottom-bar'>
         <Text className='btn btn--ghost' style={{ flex: 1 }} onClick={() => nav.backOr(ROUTES.staff.S01Tables)}>
-          返回
+          {t('返回')}
         </Text>
       </View>
     </View>

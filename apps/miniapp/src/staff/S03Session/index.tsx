@@ -2,6 +2,7 @@ import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
+import { N_, useT } from '@/i18n'
 import Elapsed from '@/components/Elapsed'
 import SeatOps, { type OpSeat } from '@/components/SeatOps'
 import { useSession } from '@/hooks/useSession'
@@ -17,17 +18,17 @@ import './index.scss'
 const POLL_MS = 10000
 
 const EVENT_TEXT: Record<string, string> = {
-  ADDED: '登记',
-  BOUND: '绑定',
-  UNBOUND: '解除绑定',
-  NOTE_CHANGED: '备注',
-  REMOVED: '移除',
-  MOVED_IN: '换入',
-  MOVED_OUT: '换出',
-  START_CORRECTED: '修正开始时间',
-  QUOTED: '结账',
-  QUOTE_CANCELLED: '取消结账',
-  CLOSED: '结束'
+  ADDED: N_('登记'),
+  BOUND: N_('绑定'),
+  UNBOUND: N_('解除绑定'),
+  NOTE_CHANGED: N_('备注'),
+  REMOVED: N_('移除'),
+  MOVED_IN: N_('换入'),
+  MOVED_OUT: N_('换出'),
+  START_CORRECTED: N_('修正开始时间'),
+  QUOTED: N_('结账'),
+  QUOTE_CANCELLED: N_('取消结账'),
+  CLOSED: N_('结束')
 }
 
 /**
@@ -36,6 +37,7 @@ const EVENT_TEXT: Record<string, string> = {
  */
 export default function S03Session() {
   usePageView('S-03')
+  const { t } = useT()
   const { params } = useRouter()
   const id = params.id ?? ''
   const { can } = useSession({ staff: true })
@@ -67,10 +69,10 @@ export default function S03Session() {
   }, [id])
 
   const reshelve = async (g: Placement) => {
-    if (!(await confirm('归位', `${g.title_name}（${g.copy_code}）已放回货架？`))) return
+    if (!(await confirm(t('归位'), t('{{title}}（{{code}}）已放回货架？', { title: g.title_name, code: g.copy_code })))) return
     try {
       await placement.reshelve([g.copy_id])
-      toast('已归位')
+      toast(t('已归位'))
       load()
     } catch (e) {
       toast(errorText(e))
@@ -106,13 +108,13 @@ export default function S03Session() {
   const pickTarget = async () => {
     try {
       const b = await ses.board()
-      setTargets(b.tables.filter((t) => t.table_id !== data?.table_id && t.service_status === 'IN_SERVICE'))
+      setTargets(b.tables.filter((tb) => tb.table_id !== data?.table_id && tb.service_status === 'IN_SERVICE'))
     } catch (e) {
       toast(errorText(e))
     }
   }
 
-  const moveTo = async (t: BoardTable) => {
+  const moveTo = async (tb: BoardTable) => {
     if (!data) return
     const ids = selected.length ? selected : active.map((s) => s.id)
     const seats = active
@@ -120,20 +122,20 @@ export default function S03Session() {
       .map((s) => ({ id: s.id, tableId: data.table_id, name: seatName(s) }))
     const text = moveText(
       seats,
-      t.table_id,
-      { code: t.code, free: !t.session_id, activeCount: t.seats.length, capacity: t.capacity },
+      tb.table_id,
+      { code: tb.code, free: !tb.session_id, activeCount: tb.seats.length, capacity: tb.capacity },
       seats.length === active.length ? [data.table_code] : []
     )
-    if (!text || !(await confirm('换桌', text))) return
+    if (!text || !(await confirm(t('换桌'), text))) return
     try {
-      const out = await ses.move(ids, t.table_id)
+      const out = await ses.move(ids, tb.table_id)
       setTargets(undefined)
       setSelected([])
       if (out.released_session_ids.includes(data.id)) {
-        toast('已换桌，原桌已释放')
+        toast(t('已换桌，原桌已释放'))
         nav.redirect(`${ROUTES.staff.S03Session}?id=${out.target.id}`)
       } else {
-        toast('已换桌')
+        toast(t('已换桌'))
         await load()
       }
     } catch (e) {
@@ -147,7 +149,7 @@ export default function S03Session() {
 
   const label = (seatId: string) => data?.seats.find((s) => s.id === seatId)?.label ?? ''
 
-if (!data) return <View className='page muted'>加载中…</View>
+if (!data) return <View className='page muted'>{t('加载中…')}</View>
   const members = active.filter((s) => !!s.user_id).length
   const allOn = active.length > 0 && selected.length === active.length
   return (
@@ -155,27 +157,28 @@ if (!data) return <View className='page muted'>加载中…</View>
       {/* 定稿 S-03：顶栏标题就是桌号（见下方 setTitle），这里一行说明 + 右侧状态胶囊 */}
       <View className='head s03-head'>
         {released ? (
-          <Text className='head__sub error'>本桌已释放（{data.release_reason}）</Text>
+          <Text className='head__sub error'>{t('本桌已释放（{{reason}}）', { reason: data.release_reason })}</Text>
         ) : (
           <Text className='head__sub'>
-            锁桌 {clockText(data.locked_at)} · {data.active_count} 人（会员 {members}，访客 {active.length - members}）
+            {t('锁桌 {{time}}', { time: clockText(data.locked_at) })} ·{' '}
+            {t('{{count}} 人（会员 {{members}}，访客 {{guests}}）', { count: data.active_count, members, guests: active.length - members })}
           </Text>
         )}
         {released ? (
-          <Text className='tag'>已释放</Text>
+          <Text className='tag'>{t('已释放')}</Text>
         ) : data.over_capacity ? (
-          <Text className='tag tag--danger'>超员</Text>
+          <Text className='tag tag--danger'>{t('超员')}</Text>
         ) : (
-          <Text className='tag tag--brand'>使用中</Text>
+          <Text className='tag tag--brand'>{t('使用中')}</Text>
         )}
       </View>
       {active.length > 0 && (
         <View className='list'>
           <View className='list__head'>
-            <Text>玩家</Text>
+            <Text>{t('玩家')}</Text>
             {!released && (
               <Text className='muted' onClick={() => setSelected(allOn ? [] : active.map((s) => s.id))}>
-                {allOn ? '取消全选' : '全选'}
+                {allOn ? t('取消全选') : t('全选')}
               </Text>
             )}
           </View>
@@ -188,18 +191,18 @@ if (!data) return <View className='page muted'>加载中…</View>
                 style={chosen ? { background: 'var(--color-brand-light)', margin: '0 -16px', padding: '12px 16px' } : undefined}
                 onClick={() => setSelected(chosen ? selected.filter((x) => x !== s.id) : [...selected, s.id])}
               >
-                <Text className={`avatar ${s.user_id ? '' : 'avatar--guest'}`}>{s.user_id ? (s.nickname || s.label).slice(0, 1) : '访'}</Text>
+                <Text className={`avatar ${s.user_id ? '' : 'avatar--guest'}`}>{s.user_id ? (s.nickname || s.label).slice(0, 1) : t('访')}</Text>
                 <View className='list__main'>
                   <View>
-                    <Text className='list__title'>{s.nickname ? s.nickname : `访客 ${s.label}`}</Text>
+                    <Text className='list__title'>{s.nickname ? s.nickname : t('访客 {{label}}', { label: s.label })}</Text>
                     {s.user_id && <Text className='tag tag--brand'>{s.label}</Text>}
-                    {fresh.includes(s.id) && <Text className='s03-new'>新绑定</Text>}
-                    {s.status === 'QUOTED' && <Text className='tag tag--danger'>结账中</Text>}
+                    {fresh.includes(s.id) && <Text className='s03-new'>{t('新绑定')}</Text>}
+                    {s.status === 'QUOTED' && <Text className='tag tag--danger'>{t('结账中')}</Text>}
                   </View>
                   <Text className='muted'>
-                    {clockText(s.started_at)} 开始
-                    {s.bound_by ? ` · ${s.bound_by === 'USER' ? '顾客自助绑定' : '店员绑定'}` : ''}
-                    {s.note ? ` · 备注：${s.note}` : ''}
+                    {t('{{time}} 开始', { time: clockText(s.started_at) })}
+                    {s.bound_by ? ` · ${s.bound_by === 'USER' ? t('顾客自助绑定') : t('店员绑定')}` : ''}
+                    {s.note ? ` · ${t('备注：{{note}}', { note: s.note })}` : ''}
                   </Text>
                 </View>
                 {s.status !== 'QUOTED' && (
@@ -222,12 +225,12 @@ if (!data) return <View className='page muted'>加载中…</View>
                 nav.to(`${ROUTES.staff.S02Register}?table_id=${data.table_id}&code=${data.table_code}&capacity=${data.capacity}`)
               }
             >
-              入桌登记
+              {t('入桌登记')}
             </Text>
           )}
           {can('ses.seats.move') && active.length > 0 && (
             <Text className='btn btn--ghost' onClick={pickTarget}>
-              {selected.length ? `换桌（${selected.length} 位）` : '换桌 / 合桌 / 拆桌'}
+              {selected.length ? t('换桌（{{n}} 位）', { n: selected.length }) : t('换桌 / 合桌 / 拆桌')}
             </Text>
           )}
         </View>
@@ -235,15 +238,15 @@ if (!data) return <View className='page muted'>加载中…</View>
       {targets && (
         <View className='list'>
           <View className='list__head'>
-            <Text>选择目标桌</Text>
+            <Text>{t('选择目标桌')}</Text>
             <Text className='muted' onClick={() => setTargets(undefined)}>
-              取消
+              {t('取消')}
             </Text>
           </View>
-          {targets.map((t) => (
-            <View key={t.table_id} className='list__row' onClick={() => moveTo(t)}>
-              <Text className='list__main list__title'>{t.code}</Text>
-              <Text className='muted'>{t.session_id ? `${t.seats.length}/${t.capacity} 人` : '空闲'}</Text>
+          {targets.map((tb) => (
+            <View key={tb.table_id} className='list__row' onClick={() => moveTo(tb)}>
+              <Text className='list__main list__title'>{tb.code}</Text>
+              <Text className='muted'>{tb.session_id ? t('{{seats}}/{{cap}} 人', { seats: tb.seats.length, cap: tb.capacity }) : t('空闲')}</Text>
             </View>
           ))}
         </View>
@@ -252,11 +255,11 @@ if (!data) return <View className='page muted'>加载中…</View>
       {!released && can('gam.placement.manage') && (
         <View className='list'>
           <View className='list__head'>
-            <Text>本桌桌游</Text>
+            <Text>{t('本桌桌游')}</Text>
           </View>
           {games.length === 0 && (
             <View className='list__row'>
-              <Text className='muted'>还没有登记桌游</Text>
+              <Text className='muted'>{t('还没有登记桌游')}</Text>
             </View>
           )}
           {games.map((g) => (
@@ -268,7 +271,7 @@ if (!data) return <View className='page muted'>加载中…</View>
               </View>
               {can('gam.reshelve') && (
                 <Text className='btn btn--ghost btn--small s03-reshelve' onClick={() => reshelve(g)}>
-                  归位
+                  {t('归位')}
                 </Text>
               )}
             </View>
@@ -277,7 +280,7 @@ if (!data) return <View className='page muted'>加载中…</View>
       )}
       <View className='list'>
         <View className='list__head'>
-          <Text>时间线</Text>
+          <Text>{t('时间线')}</Text>
         </View>
         <View style={{ paddingTop: '8px' }}>
           {(data.timeline ?? [])
@@ -286,7 +289,7 @@ if (!data) return <View className='page muted'>加载中…</View>
             .map((ev, i) => (
               <View key={i} className='timeline__item'>
                 <Text className='timeline__title'>
-                  {clockText(ev.occurred_at)} {label(ev.seat_id)} {EVENT_TEXT[ev.type] ?? ev.type}
+                  {clockText(ev.occurred_at)} {label(ev.seat_id)} {t(EVENT_TEXT[ev.type] ?? ev.type)}
                 </Text>
               </View>
             ))}

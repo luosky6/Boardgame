@@ -19,9 +19,11 @@ import {
 } from 'tdesign-react'
 import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../components/Detail'
 import { api, errorText, unwrap, type Schemas } from '../../api'
+import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import './arrival.css'
 import { players, RELATION, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
+import { ARRIVAL } from '@boardgame/labels'
 
 type Kind = TitleBrief['kind']
 type Arrival = NonNullable<TitleBrief['arrival_status']>
@@ -71,7 +73,9 @@ const EMPTY: TitleForm = {
   arrived_on: ''
 }
 
-export const ARRIVAL: Record<Arrival, string> = { ARRIVED: '已到店', CROWDFUNDING: '众筹中', IN_TRANSIT: '在路上' }
+export { ARRIVAL } from '@boardgame/labels'
+
+const DEFAULT_LANGUAGE = '中文' // i18n-exempt 版本语言是业务数据，库里存中文语言名
 
 const fromDetail = (t: TitleDetail): TitleForm => ({
   id: t.id,
@@ -122,18 +126,19 @@ function body(f: TitleForm) {
 
 /** 作品列表：搜索、新建 / 编辑（含扩展归属、词表），详情抽屉里维护版本和版本关系 */
 export function Titles() {
+  const { t } = useT()
   const [q, setQ] = useState('')
   const { data = [], isLoading } = useAllTitles()
   const [edit, setEdit] = useState<TitleForm>()
   const [openId, setOpenId] = useState<string>()
   const keyword = q.trim().toLowerCase()
-  const rows = keyword ? data.filter((t) => t.name.toLowerCase().includes(keyword) || t.code.toLowerCase().includes(keyword)) : data
+  const rows = keyword ? data.filter((it) => it.name.toLowerCase().includes(keyword) || it.code.toLowerCase().includes(keyword)) : data
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space>
-        <Input placeholder='按名称或编号过滤' value={q} onChange={(v) => setQ(String(v))} clearable style={{ width: 260 }} />
-        <Button onClick={() => setEdit({ ...EMPTY })}>新增作品</Button>
+        <Input placeholder={t('按名称或编号过滤')} value={q} onChange={(v) => setQ(String(v))} clearable style={{ width: 260 }} />
+        <Button onClick={() => setEdit({ ...EMPTY })}>{t('新增作品')}</Button>
       </Space>
       <Table
         rowKey='id'
@@ -141,49 +146,50 @@ export function Titles() {
         data={[...rows].sort((a, b) => a.code.localeCompare(b.code))}
         pagination={{ defaultPageSize: 20 }}
         columns={[
-          { colKey: 'code', title: '编号', width: 120 },
+          { colKey: 'code', title: t('编号'), width: 120 },
           {
             colKey: 'name',
-            title: '名称',
+            title: t('名称'),
             cell: ({ row }: { row: TitleBrief }) => (
               <Space size={4}>
                 {row.name}
-                {row.kind === 'EXPANSION' && <Tag size='small'>扩展</Tag>}
-                {!row.listed && <Tag size='small' theme='warning'>未上架</Tag>}
+                {row.kind === 'EXPANSION' && <Tag size='small'>{t('扩展')}</Tag>}
+                {!row.listed && <Tag size='small' theme='warning'>{t('未上架')}</Tag>}
                 {row.arrival_status && row.arrival_status !== 'ARRIVED' && (
                   <Tag size='small' theme={row.arrival_status === 'CROWDFUNDING' ? 'warning' : 'primary'} variant='light'>
-                    {ARRIVAL[row.arrival_status]}
+                    {t(ARRIVAL[row.arrival_status])}
                   </Tag>
                 )}
               </Space>
             )
           },
-          { colKey: 'players', title: '人数', width: 80, cell: ({ row }: { row: TitleBrief }) => players(row) },
-          { colKey: 'duration_min', title: '时长', width: 80 },
-          { colKey: 'difficulty', title: '难度', width: 70 },
-          { colKey: 'mechanics', title: '机制', cell: ({ row }: { row: TitleBrief }) => row.mechanics.join('、') },
-          { colKey: 'available_count', title: '在架', width: 70 },
+          { colKey: 'players', title: t('人数'), width: 80, cell: ({ row }: { row: TitleBrief }) => players(row) },
+          { colKey: 'duration_min', title: t('时长'), width: 80 },
+          { colKey: 'difficulty', title: t('难度'), width: 70 },
+          { colKey: 'mechanics', title: t('机制'), cell: ({ row }: { row: TitleBrief }) => row.mechanics.join(t('、')) },
+          { colKey: 'available_count', title: t('在架'), width: 70 },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 100,
             cell: ({ row }: { row: TitleBrief }) => (
               <Button variant='text' onClick={() => setOpenId(row.id)}>
-                详情
+                {t('详情')}
               </Button>
             )
           }
         ]}
       />
       {edit && <TitleDialog form={edit} onClose={() => setEdit(undefined)} />}
-      <Drawer className='detail-drawer' visible={!!openId} size='720px' header='作品详情' footer={false} onClose={() => setOpenId(undefined)}>
-        {openId && <TitlePanel id={openId} onEdit={(t) => setEdit(fromDetail(t))} onOpen={setOpenId} />}
+      <Drawer className='detail-drawer' visible={!!openId} size='720px' header={t('作品详情')} footer={false} onClose={() => setOpenId(undefined)}>
+        {openId && <TitlePanel id={openId} onEdit={(d) => setEdit(fromDetail(d))} onOpen={setOpenId} />}
       </Drawer>
     </Space>
   )
 }
 
 function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () => void }) {
+  const { t } = useT()
   const [f, setF] = useState(initial)
   const { data: titles = [] } = useAllTitles()
   const { data: terms = [] } = useTerms()
@@ -201,9 +207,9 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
   )
   // 已停用的词只在已经选中时显示（可以保留，不能新选）
   const termOptions = (kind: Schemas['TermOut']['kind']) =>
-    terms.filter((t) => t.kind === kind && (t.active || f.term_ids.includes(t.id))).map((t) => ({ label: t.active ? t.name : `${t.name}（已停用）`, value: t.id }))
+    terms.filter((it) => it.kind === kind && (it.active || f.term_ids.includes(it.id))).map((it) => ({ label: it.active ? it.name : `${it.name}${t('（已停用）')}`, value: it.id }))
   const pick = (kind: Schemas['TermOut']['kind'], ids: string[]) => {
-    const other = f.term_ids.filter((id) => terms.find((t) => t.id === id)?.kind !== kind)
+    const other = f.term_ids.filter((id) => terms.find((it) => it.id === id)?.kind !== kind)
     set({ term_ids: [...other, ...ids] })
   }
   // 从集石链接填表（GAM-17）：只覆盖集石有的字段，店长确认后照常保存
@@ -226,16 +232,16 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         cover_url: d.cover_url ?? f.cover_url,
         rules_summary: d.rules_summary ?? f.rules_summary,
         // 机制和推荐标签换成集石对上的；其他类别的词保留
-        term_ids: [...f.term_ids.filter((id) => !['MECHANIC', 'STAFF_TAG'].includes(terms.find((t) => t.id === id)?.kind ?? '')), ...d.term_ids]
+        term_ids: [...f.term_ids.filter((id) => !['MECHANIC', 'STAFF_TAG'].includes(terms.find((it) => it.id === id)?.kind ?? '')), ...d.term_ids]
       })
-      MessagePlugin.success('已按集石填好，请核对后保存')
+      MessagePlugin.success(t('已按集石填好，请核对后保存'))
     } catch (e) {
       MessagePlugin.error(errorText(e))
     } finally {
       setLooking(false)
     }
   }
-  const chosen = (kind: Schemas['TermOut']['kind']) => f.term_ids.filter((id) => terms.find((t) => t.id === id)?.kind === kind)
+  const chosen = (kind: Schemas['TermOut']['kind']) => f.term_ids.filter((id) => terms.find((it) => it.id === id)?.kind === kind)
 
   return (
     <Dialog
@@ -244,12 +250,12 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
       className='m05-dialog'
       header={
         <span className='m05-dialog__title'>
-          <span>{f.id ? `编辑作品 · ${f.code} ${initial.name}` : '新增作品'}</span>
-          <span className='m05-dialog__crumb'>桌游 › 作品</span>
+          <span>{f.id ? t('编辑作品 · {{code}} {{name}}', { code: f.code, name: initial.name }) : t('新增作品')}</span>
+          <span className='m05-dialog__crumb'>{t('桌游')} › {t('作品')}</span>
         </span>
       }
-      confirmBtn='保存'
-      cancelBtn={{ content: '取消', variant: 'outline' }}
+      confirmBtn={t('保存')}
+      cancelBtn={{ content: t('取消'), variant: 'outline' }}
       onClose={onClose}
       confirmLoading={save.isPending}
       onConfirm={() => save.mutate(f, { onSuccess: onClose })}
@@ -258,22 +264,22 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         {!f.id && (
           <Space align='center'>
             <Select
-              label='类型：'
+              label={t('类型：')}
               value={f.kind}
               style={{ width: 200 }}
               options={[
-                { label: '基础作品', value: 'BASE' },
-                { label: '扩展', value: 'EXPANSION' }
+                { label: t('基础作品'), value: 'BASE' },
+                { label: t('扩展'), value: 'EXPANSION' }
               ]}
               onChange={(v) => set({ kind: v as Kind })}
             />
             {f.kind === 'EXPANSION' && (
               <Select
-                label='所属基础作品：'
+                label={t('所属基础作品：')}
                 filterable
                 style={{ width: 300 }}
                 value={f.base_title_id}
-                options={titles.filter((t) => t.kind === 'BASE').map((t) => ({ label: `${t.code} ${t.name}`, value: t.id }))}
+                options={titles.filter((it) => it.kind === 'BASE').map((it) => ({ label: `${it.code} ${it.name}`, value: it.id }))}
                 onChange={(v) => set({ base_title_id: String(v) })}
               />
             )}
@@ -281,43 +287,43 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         )}
         {!f.id && (
           <div className='gstone-lookup'>
-            <Input label='集石链接：' placeholder='粘贴集石作品页链接，如 gstonegames.com/game/info-12345.html' value={link} onChange={(v) => setLink(String(v))} onEnter={() => link.trim() && lookup()} />
+            <Input label={t('集石链接：')} placeholder={t('粘贴集石作品页链接，如 gstonegames.com/game/info-12345.html')} value={link} onChange={(v) => setLink(String(v))} onEnter={() => link.trim() && lookup()} />
             <Button variant='outline' loading={looking} disabled={!link.trim()} onClick={lookup}>
-              从集石填写
+              {t('从集石填写')}
             </Button>
           </div>
         )}
         {draft && (
           <Typography.Text theme='secondary' className='gstone-lookup__note'>
-            来源：
+            {t('来源：')}
             <a href={draft.source_url} target='_blank' rel='noreferrer'>
-              集石作品页
+              {t('集石作品页')}
             </a>
-            {draft.publisher && ` · 出版社 ${draft.publisher}（记在版本上）`}
-            {draft.unmatched_modes.length > 0 && ` · 词表里没有的模式：${draft.unmatched_modes.join('、')}`}
+            {draft.publisher && ` · ${t('出版社 {{name}}（记在版本上）', { name: draft.publisher })}`}
+            {draft.unmatched_modes.length > 0 && ` · ${t('词表里没有的模式：{{modes}}', { modes: draft.unmatched_modes.join(t('、')) })}`}
           </Typography.Text>
         )}
-        {!f.id && <Input label='编号：' placeholder='留空自动分配' value={f.code} onChange={(v) => set({ code: String(v) })} />}
-        <Input label='名称：' maxlength={64} value={f.name} onChange={(v) => set({ name: String(v) })} />
-        <Input label='别名：' placeholder='多个用逗号分隔，用于搜索' value={f.aliases} onChange={(v) => set({ aliases: String(v) })} />
+        {!f.id && <Input label={t('编号：')} placeholder={t('留空自动分配')} value={f.code} onChange={(v) => set({ code: String(v) })} />}
+        <Input label={t('名称：')} maxlength={64} value={f.name} onChange={(v) => set({ name: String(v) })} />
+        <Input label={t('别名：')} placeholder={t('多个用逗号分隔，用于搜索')} value={f.aliases} onChange={(v) => set({ aliases: String(v) })} />
         <Space>
-          <InputNumber label='人数：' min={1} max={99} value={f.min_players} onChange={(v) => set({ min_players: Number(v) })} />
-          <InputNumber label='至' min={1} max={99} value={f.max_players} onChange={(v) => set({ max_players: Number(v) })} />
+          <InputNumber label={t('人数：')} min={1} max={99} value={f.min_players} onChange={(v) => set({ min_players: Number(v) })} />
+          <InputNumber label={t('至')} min={1} max={99} value={f.max_players} onChange={(v) => set({ max_players: Number(v) })} />
         </Space>
         <Space>
-          <InputNumber label='时长（分钟）：' min={1} max={1440} value={f.duration_min} onChange={(v) => set({ duration_min: Number(v) })} />
-          <InputNumber label='难度（1~5）：' min={1} max={5} value={f.difficulty} onChange={(v) => set({ difficulty: Number(v) })} />
+          <InputNumber label={t('时长（分钟）：')} min={1} max={1440} value={f.duration_min} onChange={(v) => set({ duration_min: Number(v) })} />
+          <InputNumber label={t('难度（1~5）：')} min={1} max={5} value={f.difficulty} onChange={(v) => set({ difficulty: Number(v) })} />
         </Space>
-        <Select label='机制：' multiple filterable value={chosen('MECHANIC')} options={termOptions('MECHANIC')} onChange={(v) => pick('MECHANIC', v as string[])} />
-        <Select label='推荐标签：' multiple filterable value={chosen('STAFF_TAG')} options={termOptions('STAFF_TAG')} onChange={(v) => pick('STAFF_TAG', v as string[])} />
-        <Input label='封面图链接：' value={f.cover_url} onChange={(v) => set({ cover_url: String(v) })} />
-        {f.cover_url.trim() && <img className='gstone-lookup__cover' src={f.cover_url.trim()} alt='封面预览' />}
-        <Typography.Text>规则简介</Typography.Text>
+        <Select label={t('机制：')} multiple filterable value={chosen('MECHANIC')} options={termOptions('MECHANIC')} onChange={(v) => pick('MECHANIC', v as string[])} />
+        <Select label={t('推荐标签：')} multiple filterable value={chosen('STAFF_TAG')} options={termOptions('STAFF_TAG')} onChange={(v) => pick('STAFF_TAG', v as string[])} />
+        <Input label={t('封面图链接：')} value={f.cover_url} onChange={(v) => set({ cover_url: String(v) })} />
+        {f.cover_url.trim() && <img className='gstone-lookup__cover' src={f.cover_url.trim()} alt={t('封面预览')} />}
+        <Typography.Text>{t('规则简介')}</Typography.Text>
         <Textarea maxlength={2000} autosize={{ minRows: 3 }} value={f.rules_summary} onChange={(v) => set({ rules_summary: String(v) })} />
-        <Typography.Text>教学链接（每行一个：标题 | 链接）</Typography.Text>
+        <Typography.Text>{t('教学链接（每行一个：标题 | 链接）')}</Typography.Text>
         <Textarea autosize={{ minRows: 2 }} value={f.tutorial_links} onChange={(v) => set({ tutorial_links: String(v) })} />
         <Checkbox checked={f.listed} onChange={(v) => set({ listed: !!v })}>
-          在顾客端上架
+          {t('在顾客端上架')}
         </Checkbox>
         <ArrivalFields f={f} set={set} />
       </Space>
@@ -327,6 +333,7 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
 
 /** 到店状态（S16 spec §2，定稿 AdminArrival）：众筹中可填预计发货（到月或到日，日期清空等于不填）；到店日期可改可清空 */
 function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) => void }) {
+  const { t } = useT()
   const { data: showcase } = useQuery({ queryKey: ['showcase-settings'], queryFn: () => unwrap(api.GET('/api/v1/gam/showcase-settings')) })
   // 日期精度只有到月 / 到日；日期为空时存"不填"，精度只记在界面上
   const [mode, setMode] = useState<'MONTH' | 'DAY'>(f.ship_precision === 'MONTH' ? 'MONTH' : 'DAY')
@@ -338,10 +345,10 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
   const newDays = showcase?.new_days ?? 30
   return (
     <div className='m05-arrival'>
-      <h2 className='m05-arrival__title'>到店状态</h2>
+      <h2 className='m05-arrival__title'>{t('到店状态')}</h2>
       <div className='m05-arrival__grid'>
-        <span className='m05-arrival__label'>状态</span>
-        <div role='radiogroup' aria-label='到店状态' className='m05-arrival__modes'>
+        <span className='m05-arrival__label'>{t('状态')}</span>
+        <div role='radiogroup' aria-label={t('到店状态')} className='m05-arrival__modes'>
           {(Object.keys(ARRIVAL) as Arrival[]).map((k) => (
             <button
               key={k}
@@ -351,19 +358,19 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
               className={`m05-arrival__mode${f.arrival_status === k ? ' is-on' : ''}`}
               onClick={() => set({ arrival_status: k })}
             >
-              {ARRIVAL[k]}
+              {t(ARRIVAL[k])}
             </button>
           ))}
         </div>
 
         {f.arrival_status === 'CROWDFUNDING' && (
           <>
-            <span className='m05-arrival__label'>预计发货</span>
+            <span className='m05-arrival__label'>{t('预计发货')}</span>
             <div className='m05-arrival__line'>
-              <div role='radiogroup' aria-label='日期精度' className='m05-arrival__seg'>
+              <div role='radiogroup' aria-label={t('日期精度')} className='m05-arrival__seg'>
                 {(['MONTH', 'DAY'] as const).map((m) => (
                   <button key={m} type='button' role='radio' aria-checked={mode === m} className={mode === m ? 'is-on' : ''} onClick={() => pickMode(m)}>
-                    {m === 'MONTH' ? '到月' : '到日'}
+                    {m === 'MONTH' ? t('到月') : t('到日')}
                   </button>
                 ))}
               </div>
@@ -371,7 +378,7 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
                 style={{ width: 140 }}
                 clearable
                 mode={mode === 'MONTH' ? 'month' : 'date'}
-                format={mode === 'MONTH' ? 'YYYY 年 M 月' : 'YYYY-MM-DD'}
+                format={mode === 'MONTH' ? t('YYYY 年 M 月') : 'YYYY-MM-DD'}
                 valueType='YYYY-MM-DD'
                 value={f.ship_on}
                 onChange={(v) => {
@@ -379,25 +386,25 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
                   set({ ship_on: on, ship_precision: on ? mode : 'NONE' })
                 }}
               />
-              <span className='m05-arrival__hint'>可不填</span>
+              <span className='m05-arrival__hint'>{t('可不填')}</span>
             </div>
             <span />
             <span className='m05-arrival__note'>
-              有具体日期显示"预计 2027 年 3 月 15 日发货"；只知道月份选"到月"，显示"预计 2027 年 3 月发货"；不填只显示"众筹中"。
+              {t('有具体日期显示“预计 2027 年 3 月 15 日发货”；只知道月份选“到月”，显示“预计 2027 年 3 月发货”；不填只显示“众筹中”。')}
             </span>
           </>
         )}
 
-        <span className='m05-arrival__label'>到店日期</span>
+        <span className='m05-arrival__label'>{t('到店日期')}</span>
         <div className='m05-arrival__line'>
           <DatePicker style={{ width: 140 }} valueType='YYYY-MM-DD' value={f.arrived_on} clearable onChange={(v) => set({ arrived_on: String(v ?? '') })} />
-          <span className='m05-arrival__muted'>登记第一盒库存时自动记为当天，并自动改为"已到店"；也可以手动改</span>
+          <span className='m05-arrival__muted'>{t('登记第一盒库存时自动记为当天，并自动改为“已到店”；也可以手动改')}</span>
         </div>
       </div>
       <div className='m05-arrival__box'>
-        <span>· 众筹中、在路上的作品不出现在"全部桌游"列表，只在"即将到店"里显示，顾客可以加入想玩。</span>
-        <span>· 到店日期在最近 {newDays} 天内的作品显示在"最新到店"（天数在 M-06 规则里可改）。</span>
-        <span>· 批量导入的旧库存不算新到，不填到店日期。</span>
+        <span>· {t('众筹中、在路上的作品不出现在“全部桌游”列表，只在“即将到店”里显示，顾客可以加入想玩。')}</span>
+        <span>· {t('到店日期在最近 {{days}} 天内的作品显示在“最新到店”（天数在 M-06 规则里可改）。', { days: newDays })}</span>
+        <span>· {t('批量导入的旧库存不算新到，不填到店日期。')}</span>
       </div>
     </div>
   )
@@ -413,7 +420,8 @@ interface EditionForm {
 }
 
 function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetail) => void; onOpen: (id: string) => void }) {
-  const { data: t } = useTitle(id)
+  const { data: ti } = useTitle(id)
+  const { t } = useT()
   const [ed, setEd] = useState<EditionForm>()
   const [rel, setRel] = useState<{ from?: string; kind: RelationKind; titleId?: string; to?: string }>()
   const { data: titles = [] } = useAllTitles()
@@ -436,59 +444,59 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
   const delRel = useWrite(
     (rid: string) => unwrap(api.DELETE('/api/v1/gam/edition-relations/{relation_id}', { params: { path: { relation_id: rid } } })),
     [['gam']],
-    '已删除'
+    t('已删除')
   )
-  if (!t) return null
-  const arrival = t.arrival_status ?? 'ARRIVED'
+  if (!ti) return null
+  const arrival = ti.arrival_status ?? 'ARRIVED'
   const arrivalText =
     arrival === 'ARRIVED'
-      ? t.arrived_on
-        ? `${t.arrived_on} 到店`
-        : '已到店'
-      : `${ARRIVAL[arrival]}${t.ship_on ? ` · 预计 ${t.ship_precision === 'MONTH' ? t.ship_on.slice(0, 7) : t.ship_on} 发货` : ''}`
+      ? ti.arrived_on
+        ? t('{{date}} 到店', { date: ti.arrived_on })
+        : t('已到店')
+      : `${t(ARRIVAL[arrival])}${ti.ship_on ? ` · ${t('预计 {{date}} 发货', { date: ti.ship_precision === 'MONTH' ? ti.ship_on.slice(0, 7) : ti.ship_on })}` : ''}`
   return (
     <Detail>
       <DetailHead
-        cover={t.cover_url ?? null}
-        coverText={t.name.slice(0, 1)}
-        code={t.code}
-        title={t.name}
-        status={<Pill tone={arrival === 'ARRIVED' ? 'green' : arrival === 'IN_TRANSIT' ? 'blue' : 'orange'}>{ARRIVAL[arrival]}</Pill>}
+        cover={ti.cover_url ?? null}
+        coverText={ti.name.slice(0, 1)}
+        code={ti.code}
+        title={ti.name}
+        status={<Pill tone={arrival === 'ARRIVED' ? 'green' : arrival === 'IN_TRANSIT' ? 'blue' : 'orange'}>{t(ARRIVAL[arrival])}</Pill>}
         sub={arrivalText}
         actions={
-          <Button variant='outline' onClick={() => onEdit(t)}>
-            编辑
+          <Button variant='outline' onClick={() => onEdit(ti)}>
+            {t('编辑')}
           </Button>
         }
         stats={[
-          { label: '人数', value: `${players(t)} 人` },
-          { label: '时长', value: `${t.duration_min} 分钟` },
-          { label: '难度', value: t.difficulty },
-          { label: '在架', value: `${t.available_count} 盒` },
-          { label: '评分', value: t.rating?.count ? (t.rating.avg ?? '人数不足') : '—' }
+          { label: t('人数'), value: t('{{players}} 人', { players: players(ti) }) },
+          { label: t('时长'), value: t('{{n}} 分钟', { n: ti.duration_min }) },
+          { label: t('难度'), value: ti.difficulty },
+          { label: t('在架'), value: t('{{count}} 盒', { count: ti.available_count }) },
+          { label: t('评分'), value: ti.rating?.count ? (ti.rating.avg ?? t('人数不足')) : '—' }
         ]}
       />
 
-      <Section title='基本信息'>
+      <Section title={t('基本信息')}>
         <InfoGrid
           items={[
-            ['别名', t.aliases.join(' / ')],
-            ['机制', t.mechanics.join('、')],
-            ['店内标签', t.staff_tags.join('、')],
-            ['评分人数', t.rating?.count ? `${t.rating.count} 人` : ''],
+            [t('别名'), ti.aliases.join(' / ')],
+            [t('机制'), ti.mechanics.join(t('、'))],
+            [t('店内标签'), ti.staff_tags.join(t('、'))],
+            [t('评分人数'), ti.rating?.count ? t('{{count}} 人', { count: ti.rating.count }) : ''],
             [
-              '基础作品',
-              t.base && (
-                <Button variant='text' onClick={() => onOpen(t.base!.id)}>
-                  {`${t.base.code} ${t.base.name}`}
+              t('基础作品'),
+              ti.base && (
+                <Button variant='text' onClick={() => onOpen(ti.base!.id)}>
+                  {`${ti.base.code} ${ti.base.name}`}
                 </Button>
               )
             ],
             [
-              '扩展',
-              t.expansions.length > 0 && (
+              t('扩展'),
+              ti.expansions.length > 0 && (
                 <span className='detail-toolbar'>
-                  {t.expansions.map((e) => (
+                  {ti.expansions.map((e) => (
                     <Button key={e.id} variant='text' onClick={() => onOpen(e.id)}>{`${e.code} ${e.name}`}</Button>
                   ))}
                 </span>
@@ -496,41 +504,41 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
             ]
           ]}
         />
-        {t.rules_summary && (
+        {ti.rules_summary && (
           <Typography.Paragraph className='detail-rules' style={{ margin: '12px 0 0' }} ellipsis={{ row: 4, expandable: true }}>
-            {t.rules_summary}
+            {ti.rules_summary}
           </Typography.Paragraph>
         )}
       </Section>
 
       <Section
-        title={`版本 · ${t.editions.length}`}
-        flush={t.editions.length > 0}
+        title={t('版本 · {{n}}', { n: ti.editions.length })}
+        flush={ti.editions.length > 0}
         extra={
-          <Button variant='text' onClick={() => setEd({ name: '', language: '中文', publisher: '', code: '' })}>
-            ＋ 新增版本
+          <Button variant='text' onClick={() => setEd({ name: '', language: DEFAULT_LANGUAGE, publisher: '', code: '' })}>
+            {t('＋ 新增版本')}
           </Button>
         }
       >
-        {t.editions.length === 0 ? (
-          <Empty>还没有版本；先新增一个版本，才能入库</Empty>
+        {ti.editions.length === 0 ? (
+          <Empty>{t('还没有版本；先新增一个版本，才能入库')}</Empty>
         ) : (
           <Table
             rowKey='id'
             size='small'
-            data={t.editions}
+            data={ti.editions}
             columns={[
-              { colKey: 'code', title: '编号' },
-              { colKey: 'name', title: '名称' },
-              { colKey: 'language', title: '语言' },
-              { colKey: 'publisher', title: '出版社', cell: ({ row }: { row: Schemas['EditionOut'] }) => row.publisher || '—' },
+              { colKey: 'code', title: t('编号') },
+              { colKey: 'name', title: t('名称') },
+              { colKey: 'language', title: t('语言') },
+              { colKey: 'publisher', title: t('出版社'), cell: ({ row }: { row: Schemas['EditionOut'] }) => row.publisher || '—' },
               {
                 colKey: 'op',
                 title: '',
                 align: 'right',
                 cell: ({ row }: { row: Schemas['EditionOut'] }) => (
                   <Button variant='text' onClick={() => setEd({ ...row, publisher: row.publisher ?? '', code: row.code })}>
-                    编辑
+                    {t('编辑')}
                   </Button>
                 )
               }
@@ -540,33 +548,33 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
       </Section>
 
       <Section
-        title='版本关系'
-        flush={t.relations.length > 0}
+        title={t('版本关系')}
+        flush={ti.relations.length > 0}
         extra={
-          <Button variant='text' disabled={!t.editions.length} onClick={() => setRel({ kind: 'REQUIRES', from: t.editions[0]?.id })}>
-            ＋ 新增关系
+          <Button variant='text' disabled={!ti.editions.length} onClick={() => setRel({ kind: 'REQUIRES', from: ti.editions[0]?.id })}>
+            {t('＋ 新增关系')}
           </Button>
         }
       >
-        {t.relations.length === 0 ? (
-          <Empty>没有依赖或兼容关系</Empty>
+        {ti.relations.length === 0 ? (
+          <Empty>{t('没有依赖或兼容关系')}</Empty>
         ) : (
           <Table
             rowKey='id'
             size='small'
-            data={t.relations}
+            data={ti.relations}
             columns={[
-              { colKey: 'from_code', title: '版本' },
-              { colKey: 'kind', title: '关系', cell: ({ row }: { row: Schemas['RelationOut'] }) => RELATION[row.kind] },
-              { colKey: 'to_code', title: '对方版本' },
+              { colKey: 'from_code', title: t('版本') },
+              { colKey: 'kind', title: t('关系'), cell: ({ row }: { row: Schemas['RelationOut'] }) => t(RELATION[row.kind]) },
+              { colKey: 'to_code', title: t('对方版本') },
               {
                 colKey: 'op',
                 title: '',
                 align: 'right',
                 cell: ({ row }: { row: Schemas['RelationOut'] }) => (
-                  <Popconfirm content='删除这条关系？' onConfirm={() => delRel.mutate(row.id)}>
+                  <Popconfirm content={t('删除这条关系？')} onConfirm={() => delRel.mutate(row.id)}>
                     <Button variant='text' theme='danger'>
-                      删除
+                      {t('删除')}
                     </Button>
                   </Popconfirm>
                 )
@@ -578,46 +586,46 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
 
       <Dialog
         visible={!!ed}
-        header={ed?.id ? `编辑版本 ${ed.code}` : '新增版本'}
+        header={ed?.id ? t('编辑版本 {{code}}', { code: ed.code }) : t('新增版本')}
         onClose={() => setEd(undefined)}
         confirmLoading={saveEd.isPending}
         onConfirm={() => ed && saveEd.mutate(ed, { onSuccess: () => setEd(undefined) })}
       >
         {ed && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            {!ed.id && <Input label='编号：' placeholder='留空自动分配' value={ed.code} onChange={(v) => setEd({ ...ed, code: String(v) })} />}
-            <Input label='名称：' placeholder='例如 中文版、二版' value={ed.name} onChange={(v) => setEd({ ...ed, name: String(v) })} />
-            <Input label='语言：' value={ed.language} onChange={(v) => setEd({ ...ed, language: String(v) })} />
-            <Input label='出版社：' value={ed.publisher} onChange={(v) => setEd({ ...ed, publisher: String(v) })} />
+            {!ed.id && <Input label={t('编号：')} placeholder={t('留空自动分配')} value={ed.code} onChange={(v) => setEd({ ...ed, code: String(v) })} />}
+            <Input label={t('名称：')} placeholder={t('例如 中文版、二版')} value={ed.name} onChange={(v) => setEd({ ...ed, name: String(v) })} />
+            <Input label={t('语言：')} value={ed.language} onChange={(v) => setEd({ ...ed, language: String(v) })} />
+            <Input label={t('出版社：')} value={ed.publisher} onChange={(v) => setEd({ ...ed, publisher: String(v) })} />
           </Space>
         )}
       </Dialog>
 
       <Dialog
         visible={!!rel}
-        header='新增版本关系'
+        header={t('新增版本关系')}
         onClose={() => setRel(undefined)}
         confirmLoading={addRel.isPending}
         onConfirm={() => rel?.from && rel.to && addRel.mutate(rel, { onSuccess: () => setRel(undefined) })}
       >
         {rel && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Select label='本作品版本：' value={rel.from} options={t.editions.map((e) => ({ label: `${e.code} ${e.name}`, value: e.id }))} onChange={(v) => setRel({ ...rel, from: String(v) })} />
+            <Select label={t('本作品版本：')} value={rel.from} options={ti.editions.map((e) => ({ label: `${e.code} ${e.name}`, value: e.id }))} onChange={(v) => setRel({ ...rel, from: String(v) })} />
             <Select
-              label='关系：'
+              label={t('关系：')}
               value={rel.kind}
-              options={Object.entries(RELATION).map(([value, label]) => ({ label, value }))}
+              options={Object.entries(RELATION).map(([value, label]) => ({ label: t(label), value }))}
               onChange={(v) => setRel({ ...rel, kind: v as RelationKind })}
             />
             <Select
-              label='对方作品：'
+              label={t('对方作品：')}
               filterable
               value={rel.titleId}
               options={titles.map((x) => ({ label: `${x.code} ${x.name}`, value: x.id }))}
               onChange={(v) => setRel({ ...rel, titleId: String(v), to: undefined })}
             />
             <Select
-              label='对方版本：'
+              label={t('对方版本：')}
               value={rel.to}
               disabled={!target}
               options={(target?.editions ?? []).map((e) => ({ label: `${e.code} ${e.name}`, value: e.id }))}

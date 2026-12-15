@@ -3,18 +3,19 @@ import { useState } from 'react'
 import { Button, Checkbox, Dialog, Divider, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
-import { fmtTime, useWrite } from '../common'
+import { useWrite } from '../common'
+import { fmtYmdHm, N_, t, useT } from '../../i18n'
 
 type Template = Schemas['CouponTemplateOut']
 type Kind = 'AMOUNT_OFF' | 'PERCENT_OFF' | 'HOURS'
 type Cfg = Record<string, number | undefined>
 
-const KIND: Record<Kind, string> = { AMOUNT_OFF: '满减', PERCENT_OFF: '折扣', HOURS: '抵扣时长' }
+const KIND: Record<Kind, string> = { AMOUNT_OFF: N_('满减'), PERCENT_OFF: N_('折扣'), HOURS: N_('抵扣时长') }
 const STATUS: Record<string, [string, 'success' | 'warning' | 'default' | 'danger']> = {
-  AVAILABLE: ['可用', 'success'],
-  LOCKED: ['结账中', 'warning'],
-  USED: ['已使用', 'default'],
-  REVOKED: ['已作废', 'danger']
+  AVAILABLE: [N_('可用'), 'success'],
+  LOCKED: [N_('结账中'), 'warning'],
+  USED: [N_('已使用'), 'default'],
+  REVOKED: [N_('已作废'), 'danger']
 }
 
 interface Form {
@@ -33,9 +34,9 @@ interface Form {
 }
 
 export function describeCoupon(kind: string, c: Cfg): string {
-  if (kind === 'AMOUNT_OFF') return c.threshold_fen ? `满 ${yuan(c.threshold_fen)} 减 ${yuan(c.off_fen)}` : `无门槛减 ${yuan(c.off_fen)}`
-  if (kind === 'PERCENT_OFF') return `付 ${c.pay_pct}%` + (c.max_off_fen ? `，最多减 ${yuan(c.max_off_fen)}` : '')
-  return `抵扣 ${c.hours} 小时时长费`
+  if (kind === 'AMOUNT_OFF') return c.threshold_fen ? t('满 {{threshold}} 减 {{off}}', { threshold: yuan(c.threshold_fen), off: yuan(c.off_fen) }) : t('无门槛减 {{off}}', { off: yuan(c.off_fen) })
+  if (kind === 'PERCENT_OFF') return t('付 {{pct}}%', { pct: c.pay_pct }) + (c.max_off_fen ? t('，最多减 {{amount}}', { amount: yuan(c.max_off_fen) }) : '')
+  return t('抵扣 {{hours}} 小时时长费', { hours: c.hours })
 }
 
 function toForm(t?: Template): Form {
@@ -60,16 +61,17 @@ function toConfig(f: Form): Cfg {
   const fen = (text: string, what: string, optional = false) => {
     if (optional && !text.trim()) return undefined
     const v = yuanToFen(text || '0')
-    if (v === null) throw new Error(`${what}格式不对`)
+    if (v === null) throw new Error(t('{{what}}格式不对', { what }))
     return v
   }
-  if (f.kind === 'AMOUNT_OFF') return { threshold_fen: fen(f.threshold, '门槛'), off_fen: fen(f.off, '减免金额') }
-  if (f.kind === 'PERCENT_OFF') return { pay_pct: f.pay_pct, max_off_fen: fen(f.max_off, '最多减', true) }
+  if (f.kind === 'AMOUNT_OFF') return { threshold_fen: fen(f.threshold, t('门槛')), off_fen: fen(f.off, t('减免金额')) }
+  if (f.kind === 'PERCENT_OFF') return { pay_pct: f.pay_pct, max_off_fen: fen(f.max_off, t('最多减'), true) }
   return { hours: f.hours }
 }
 
 /** 优惠券（S10a）：模板、按用户编号发券、查发出的券和作废。 */
 export function Coupons() {
+  useT()
   const { data: templates = [] } = useQuery({ queryKey: ['coupon-templates'], queryFn: () => unwrap(api.GET('/api/v1/txn/admin/coupon-templates')) })
   const [form, setForm] = useState<Form>()
   const [issue, setIssue] = useState<{ template_id: string; user_code: string; count: number; reason: string }>()
@@ -98,29 +100,29 @@ export function Coupons() {
   const doIssue = useWrite(
     (b: NonNullable<typeof issue>) => unwrap(api.POST('/api/v1/txn/admin/coupons/issue', { body: { ...b, reason: b.reason || null } })),
     [['coupons']],
-    '已发放'
+    t('已发放')
   )
   const revoke = useWrite(
     (r: NonNullable<typeof revoking>) =>
       unwrap(api.POST('/api/v1/txn/admin/coupons/{coupon_id}/revoke', { params: { path: { coupon_id: r.id } }, body: { reason: r.reason } })),
     [['coupons']],
-    '已作废'
+    t('已作废')
   )
   const set = (patch: Partial<Form>) => form && setForm({ ...form, ...patch })
-  const nameOf = (id: string) => templates.find((t) => t.id === id)?.name ?? '—'
+  const nameOf = (id: string) => templates.find((tp) => tp.id === id)?.name ?? '—'
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space>
         <Button variant='outline' onClick={() => setForm(toForm())}>
-          新建券模板
+          {t('新建券模板')}
         </Button>
         <Button
           variant='outline'
-          disabled={!templates.some((t) => t.active)}
-          onClick={() => setIssue({ template_id: templates.find((t) => t.active)?.id ?? '', user_code: '', count: 1, reason: '' })}
+          disabled={!templates.some((tp) => tp.active)}
+          onClick={() => setIssue({ template_id: templates.find((tp) => tp.active)?.id ?? '', user_code: '', count: 1, reason: '' })}
         >
-          发券
+          {t('发券')}
         </Button>
       </Space>
       <Table
@@ -128,56 +130,56 @@ export function Coupons() {
         size='small'
         data={templates}
         columns={[
-          { colKey: 'kind', title: '种类', width: 90, cell: ({ row }) => KIND[row.kind as Kind] ?? row.kind },
-          { colKey: 'name', title: '名称', width: 160 },
-          { colKey: 'config', title: '优惠', cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
-          { colKey: 'valid_days', title: '有效天数', width: 90 },
-          { colKey: 'stackable', title: '叠加', width: 70, cell: ({ row }) => (row.stackable ? '可叠加' : '互斥') },
-          { colKey: 'active', title: '状态', width: 70, cell: ({ row }) => (row.active ? <Tag theme='success'>启用</Tag> : <Tag>停用</Tag>) },
+          { colKey: 'kind', title: t('种类'), width: 90, cell: ({ row }) => t(KIND[row.kind as Kind] ?? row.kind) },
+          { colKey: 'name', title: t('名称'), width: 160 },
+          { colKey: 'config', title: t('优惠'), cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
+          { colKey: 'valid_days', title: t('有效天数'), width: 90 },
+          { colKey: 'stackable', title: t('叠加'), width: 70, cell: ({ row }) => (row.stackable ? t('可叠加') : t('互斥')) },
+          { colKey: 'active', title: t('状态'), width: 70, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',
             width: 70,
             cell: ({ row }) => (
               <Button variant='text' onClick={() => setForm(toForm(row))}>
-                编辑
+                {t('编辑')}
               </Button>
             )
           }
         ]}
       />
       <Typography.Text theme='secondary'>
-        券只用于时长费，一张订单一张。结账时自动选付款人最划算的券，顾客可以在支付页换。不可叠加的券不作用于已用了会员权益或自动优惠的玩家。
+        {t('券只用于时长费，一张订单一张。结账时自动选付款人最划算的券，顾客可以在支付页换。不可叠加的券不作用于已用了会员权益或自动优惠的玩家。')}
       </Typography.Text>
 
-      <Divider align='left'>发出的券</Divider>
+      <Divider align='left'>{t('发出的券')}</Divider>
       <Space>
-        <Input placeholder='用户编号（U 开头）' value={userCode} onChange={(v) => setUserCode(String(v))} onEnter={() => setQuery(userCode.trim())} />
+        <Input placeholder={t('用户编号（U 开头）')} value={userCode} onChange={(v) => setUserCode(String(v))} onEnter={() => setQuery(userCode.trim())} />
         <Button variant='outline' onClick={() => setQuery(userCode.trim())}>
-          查询
+          {t('查询')}
         </Button>
       </Space>
       <Table
         rowKey='id'
         size='small'
         data={coupons}
-        empty={query ? '这个用户没有券' : '还没有发过券'}
+        empty={query ? t('这个用户没有券') : t('还没有发过券')}
         columns={[
-          { colKey: 'name', title: '券', width: 160, cell: ({ row }) => row.name || nameOf(row.template_id) },
-          { colKey: 'config', title: '优惠', cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
+          { colKey: 'name', title: t('券'), width: 160, cell: ({ row }) => row.name || nameOf(row.template_id) },
+          { colKey: 'config', title: t('优惠'), cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
           {
             colKey: 'status',
-            title: '状态',
+            title: t('状态'),
             width: 90,
             cell: ({ row }) => {
-              if (row.expired) return <Tag>已过期</Tag>
+              if (row.expired) return <Tag>{t('已过期')}</Tag>
               const [label, theme] = STATUS[row.status] ?? [row.status, 'default']
-              return <Tag theme={theme}>{label}</Tag>
+              return <Tag theme={theme}>{t(label)}</Tag>
             }
           },
-          { colKey: 'issued_at', title: '发放', width: 150, cell: ({ row }) => fmtTime(row.issued_at) },
-          { colKey: 'expires_at', title: '到期', width: 150, cell: ({ row }) => fmtTime(row.expires_at) },
-          { colKey: 'reason', title: '原因', width: 140, ellipsis: true },
+          { colKey: 'issued_at', title: t('发放'), width: 150, cell: ({ row }) => fmtYmdHm(row.issued_at) },
+          { colKey: 'expires_at', title: t('到期'), width: 150, cell: ({ row }) => fmtYmdHm(row.expires_at) },
+          { colKey: 'reason', title: t('原因'), width: 140, ellipsis: true },
           {
             colKey: 'op',
             title: '',
@@ -185,7 +187,7 @@ export function Coupons() {
             cell: ({ row }) =>
               row.status === 'AVAILABLE' && (
                 <Button variant='text' theme='danger' onClick={() => setRevoking({ id: row.id, reason: '' })}>
-                  作废
+                  {t('作废')}
                 </Button>
               )
           }
@@ -194,8 +196,8 @@ export function Coupons() {
 
       <Dialog
         visible={!!form}
-        header={form?.id ? '编辑券模板' : '新建券模板'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
+        header={form?.id ? t('编辑券模板') : t('新建券模板')}
+        confirmBtn={{ content: t('保存'), loading: save.isPending }}
         onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
         onClose={() => setForm(undefined)}
       >
@@ -207,41 +209,41 @@ export function Coupons() {
                 disabled={!!form.id}
                 value={form.kind}
                 onChange={(v) => set({ kind: v as Kind })}
-                options={Object.entries(KIND).map(([value, label]) => ({ value, label }))}
+                options={Object.entries(KIND).map(([value, label]) => ({ value, label: t(label) }))}
               />
-              <Input placeholder='名称' maxlength={32} value={form.name} onChange={(v) => set({ name: String(v) })} />
+              <Input placeholder={t('名称')} maxlength={32} value={form.name} onChange={(v) => set({ name: String(v) })} />
             </Space>
             {form.kind === 'AMOUNT_OFF' && (
               <Space align='center'>
-                <Input style={{ width: 160 }} label='满' suffix='元' placeholder='0 = 无门槛' value={form.threshold} onChange={(v) => set({ threshold: String(v) })} />
-                <Input style={{ width: 160 }} label='减' suffix='元' value={form.off} onChange={(v) => set({ off: String(v) })} />
+                <Input style={{ width: 160 }} label={t('满')} suffix={t('元')} placeholder={t('0 = 无门槛')} value={form.threshold} onChange={(v) => set({ threshold: String(v) })} />
+                <Input style={{ width: 160 }} label={t('减')} suffix={t('元')} value={form.off} onChange={(v) => set({ off: String(v) })} />
               </Space>
             )}
             {form.kind === 'PERCENT_OFF' && (
               <Space align='center'>
-                <Space align='center'><span>顾客付</span><InputNumber min={1} max={99} suffix='%' value={form.pay_pct} onChange={(v) => set({ pay_pct: Number(v) || 1 })} /></Space>
-                <Input style={{ width: 180 }} label='最多减' suffix='元' placeholder='可空' value={form.max_off} onChange={(v) => set({ max_off: String(v) })} />
+                <Space align='center'><span>{t('顾客付')}</span><InputNumber min={1} max={99} suffix='%' value={form.pay_pct} onChange={(v) => set({ pay_pct: Number(v) || 1 })} /></Space>
+                <Input style={{ width: 180 }} label={t('最多减')} suffix={t('元')} placeholder={t('可空')} value={form.max_off} onChange={(v) => set({ max_off: String(v) })} />
               </Space>
             )}
             {form.kind === 'HOURS' && (
-              <Space align='center'><span>抵扣</span><InputNumber min={1} max={24} suffix='小时' value={form.hours} onChange={(v) => set({ hours: Number(v) || 1 })} /></Space>
+              <Space align='center'><span>{t('抵扣')}</span><InputNumber min={1} max={24} suffix={t('小时')} value={form.hours} onChange={(v) => set({ hours: Number(v) || 1 })} /></Space>
             )}
-            <Space align='center'><span>发出后有效</span><InputNumber min={1} max={365} suffix='天' value={form.valid_days} onChange={(v) => set({ valid_days: Number(v) || 1 })} /></Space>
+            <Space align='center'><span>{t('发出后有效')}</span><InputNumber min={1} max={365} suffix={t('天')} value={form.valid_days} onChange={(v) => set({ valid_days: Number(v) || 1 })} /></Space>
             <Checkbox checked={form.stackable} onChange={(v) => set({ stackable: v })}>
-              允许与会员权益、自动优惠叠加
+              {t('允许与会员权益、自动优惠叠加')}
             </Checkbox>
             <Checkbox checked={form.active} onChange={(v) => set({ active: v })}>
-              启用（停用后不能再发）
+              {t('启用（停用后不能再发）')}
             </Checkbox>
-            <Typography.Text theme='secondary'>修改只影响之后发出的券。</Typography.Text>
+            <Typography.Text theme='secondary'>{t('修改只影响之后发出的券。')}</Typography.Text>
           </Space>
         )}
       </Dialog>
 
       <Dialog
         visible={!!issue}
-        header='发券'
-        confirmBtn={{ content: '发放', loading: doIssue.isPending }}
+        header={t('发券')}
+        confirmBtn={{ content: t('发放'), loading: doIssue.isPending }}
         onConfirm={() => issue && doIssue.mutate(issue, { onSuccess: () => setIssue(undefined) })}
         onClose={() => setIssue(undefined)}
       >
@@ -250,23 +252,23 @@ export function Coupons() {
             <Select
               value={issue.template_id}
               onChange={(v) => setIssue({ ...issue, template_id: v as string })}
-              options={templates.filter((t) => t.active).map((t) => ({ value: t.id, label: `${t.name}（${describeCoupon(t.kind, t.config as Cfg)}）` }))}
+              options={templates.filter((tp) => tp.active).map((tp) => ({ value: tp.id, label: t('{{name}}（{{desc}}）', { name: tp.name, desc: describeCoupon(tp.kind, tp.config as Cfg) }) }))}
             />
-            <Input placeholder='用户编号（U 开头，在"用户与会员"里查）' value={issue.user_code} onChange={(v) => setIssue({ ...issue, user_code: String(v) })} />
-            <Space align='center'><span>张数</span><InputNumber min={1} max={10} value={issue.count} onChange={(v) => setIssue({ ...issue, count: Number(v) || 1 })} /></Space>
-            <Input placeholder='原因（可空，写进审计）' maxlength={200} value={issue.reason} onChange={(v) => setIssue({ ...issue, reason: String(v) })} />
+            <Input placeholder={t('用户编号（U 开头，在"用户与会员"里查）')} value={issue.user_code} onChange={(v) => setIssue({ ...issue, user_code: String(v) })} />
+            <Space align='center'><span>{t('张数')}</span><InputNumber min={1} max={10} value={issue.count} onChange={(v) => setIssue({ ...issue, count: Number(v) || 1 })} /></Space>
+            <Input placeholder={t('原因（可空，写进审计）')} maxlength={200} value={issue.reason} onChange={(v) => setIssue({ ...issue, reason: String(v) })} />
           </Space>
         )}
       </Dialog>
 
       <Dialog
         visible={!!revoking}
-        header='作废优惠券'
-        confirmBtn={{ content: '作废', theme: 'danger', loading: revoke.isPending, disabled: !revoking?.reason.trim() }}
+        header={t('作废优惠券')}
+        confirmBtn={{ content: t('作废'), theme: 'danger', loading: revoke.isPending, disabled: !revoking?.reason.trim() }}
         onConfirm={() => revoking && revoke.mutate(revoking, { onSuccess: () => setRevoking(undefined) })}
         onClose={() => setRevoking(undefined)}
       >
-        {revoking && <Input placeholder='原因（必填）' maxlength={200} value={revoking.reason} onChange={(v) => setRevoking({ ...revoking, reason: String(v) })} />}
+        {revoking && <Input placeholder={t('原因（必填）')} maxlength={200} value={revoking.reason} onChange={(v) => setRevoking({ ...revoking, reason: String(v) })} />}
       </Dialog>
     </Space>
   )

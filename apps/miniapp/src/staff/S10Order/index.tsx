@@ -3,6 +3,7 @@ import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import ProductPicker from '@/components/ProductPicker'
+import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -18,6 +19,7 @@ import './index.scss'
  */
 export default function S10Order() {
   usePageView('S-10O')
+  const { t } = useT()
   const { session, can } = useSession({ staff: true })
   const { params } = useRouter()
   const seatId = params.seat ?? ''
@@ -34,30 +36,31 @@ export default function S10Order() {
       .catch((e) => toast(errorText(e)))
   // 定稿 S-10 代点单：顶栏标题带上玩家称呼
   useEffect(() => {
-    if (label) void nav.setTitle(`代点单 · ${label}`)
+    if (label) void nav.setTitle(t('代点单 · {{label}}', { label }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [label])
   useEffect(() => {
     if (session && seatId) load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, seatId])
 
-  if (!session || !seatId) return <View className='page muted'>加载中…</View>
+  if (!session || !seatId) return <View className='page muted'>{t('加载中…')}</View>
 
   const done = (out: ProductOrderResult) => {
     if (out.order) {
       nav.to(`${ROUTES.staff.S07Checkout}?order=${out.order.id}`)
       return
     }
-    toast('已记到结账')
+    toast(t('已记到结账'))
     load()
   }
 
   const cancel = async (c: Charge) => {
-    if (!reason.trim()) return toast('请填写原因')
+    if (!reason.trim()) return toast(t('请填写原因'))
     setBusy(true)
     try {
       await shop.cancelCharge(c.id, reason.trim())
-      toast('已取消')
+      toast(t('已取消'))
       setCancelling(undefined)
       setReason('')
       await load()
@@ -72,11 +75,11 @@ export default function S10Order() {
     <View className='page page--with-bar s10o'>
       <View className='list'>
         <View className='list__head'>
-          <Text>还没结账的点单</Text>
+          <Text>{t('还没结账的点单')}</Text>
         </View>
         {charges?.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>没有</Text>
+            <Text className='muted'>{t('没有')}</Text>
           </View>
         )}
         {charges?.map((c) => (
@@ -85,23 +88,23 @@ export default function S10Order() {
               <Text>
                 {c.name} × {c.qty}
               </Text>
-              <Text className='muted'>{isoToLocal(c.created_at).time} · 已记到结账</Text>
+              <Text className='muted'>{isoToLocal(c.created_at).time} · {t('已记到结账')}</Text>
             </View>
             <Text className='list__title'>{yuan(c.unit_price_fen * c.qty)}</Text>
             {can('txn.payment.offline') && cancelling !== c.id && (
               <Text className='btn btn--ghost btn--small' onClick={() => (setCancelling(c.id), setReason(''))}>
-                取消
+                {t('取消')}
               </Text>
             )}
             {cancelling === c.id && (
               <View style={{ width: '100%' }}>
-                <Input className='field' maxlength={200} placeholder='取消原因（必填）' value={reason} onInput={(e) => setReason(e.detail.value)} />
+                <Input className='field' maxlength={200} placeholder={t('取消原因（必填）')} value={reason} onInput={(e) => setReason(e.detail.value)} />
                 <View className='row row--end'>
                   <Button size='mini' type='primary' loading={busy || undefined} onClick={() => cancel(c)}>
-                    确认取消
+                    {t('确认取消')}
                   </Button>
                   <Button size='mini' onClick={() => setCancelling(undefined)}>
-                    返回
+                    {t('返回')}
                   </Button>
                 </View>
               </View>
@@ -110,7 +113,7 @@ export default function S10Order() {
         ))}
       </View>
       <ProductPicker seatId={seatId} onDone={done} />
-      <View className='note'>记到结账的点单随玩家一起结；“下单即付”的商品会生成订单，去收款核销页收款。取消已下的点单要填原因。</View>
+      <View className='note'>{t('记到结账的点单随玩家一起结；“下单即付”的商品会生成订单，去收款核销页收款。取消已下的点单要填原因。')}</View>
     </View>
   )
 }

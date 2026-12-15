@@ -9,6 +9,7 @@ import StoreMap3D, { StoreMapLegend } from '@/components/StoreMap3D'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
+import { N_, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
@@ -23,10 +24,10 @@ const VIEW_KEY = 'c01.mapView'
 
 const STATUS_TAG: Record<FloorTable['status'], string> = { FREE: 'tag--success', BUSY: 'tag--brand', HELD: 'tag--warning', OFF: '' }
 const STATUS_HINT: Record<FloorTable['status'], string> = {
-  FREE: '到店后由店员开台；开台后用手机碰桌上的 NFC 或扫桌码，确认入桌才开始计时。',
-  BUSY: '这张桌正在使用。想一起玩可以找店员，或者看看别的空桌。',
-  HELD: '这张桌已为预约的客人预留。',
-  OFF: '这张桌暂停使用。'
+  FREE: N_('到店后由店员开台；开台后用手机碰桌上的 NFC 或扫桌码，确认入桌才开始计时。'),
+  BUSY: N_('这张桌正在使用。想一起玩可以找店员，或者看看别的空桌。'),
+  HELD: N_('这张桌已为预约的客人预留。'),
+  OFF: N_('这张桌暂停使用。')
 }
 
 /**
@@ -36,6 +37,7 @@ const STATUS_HINT: Record<FloorTable['status'], string> = {
  */
 export default function C01Home() {
   usePageView('C-01')
+  const { t } = useT()
   const { session } = useSession({ required: false })
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [offset, setOffset] = useState(0)
@@ -76,14 +78,14 @@ export default function C01Home() {
 
   const elements = (floor?.elements ?? []) as unknown as MapElement[]
   const placed = new Set(elements.map((e) => e.ref_id).filter(Boolean))
-  const rest = floor?.tables.filter((t) => !placed.has(t.id)) ?? []
+  const rest = floor?.tables.filter((x) => !placed.has(x.id)) ?? []
   const store = floor?.store
   const floors = floor?.floors ?? []
   const multi = floors.length > 1
   // 多层时默认"全店"（各层分解叠放，总是立体）；点楼层看单层，单层可切立体 / 平面
   const shownLevel = multi && (level ?? 'all') === 'all' ? 'all' : currentFloor(floors, level)
   const free = floor ? freeByFloor(elements, floor.tables) : {}
-  const held = floor?.tables.filter((t) => t.status === 'HELD').length ?? 0
+  const held = floor?.tables.filter((x) => x.status === 'HELD').length ?? 0
   const where = picked && floor ? roomOf(elements, picked.id) : undefined
   const whereName = where && floors.find((f) => f.code === where.floor)?.name
 
@@ -100,8 +102,12 @@ export default function C01Home() {
             <View>
               <Text className='muted'>
                 {store.open_today && store.opens_at && store.closes_at
-                  ? `今天 ${clockText(store.opens_at)} – ${clockText(store.closes_at)} ${store.open_now ? '营业中' : '休息中'}`
-                  : '今天不营业'}
+                  ? t('今天 {{from}} – {{to}} {{state}}', {
+                      from: clockText(store.opens_at),
+                      to: clockText(store.closes_at),
+                      state: store.open_now ? t('营业中') : t('休息中')
+                    })
+                  : t('今天不营业')}
               </Text>
               <View className='home__name'>{store.name}</View>
             </View>
@@ -109,7 +115,7 @@ export default function C01Home() {
               <View className='seg home__view'>
                 {(['3d', 'flat'] as const).map((v) => (
                   <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>
-                    {v === '3d' ? '立体' : '平面'}
+                    {v === '3d' ? t('立体') : t('平面')}
                   </Text>
                 ))}
               </View>
@@ -118,24 +124,24 @@ export default function C01Home() {
 
           <View className='home__stats'>
             <View className='home__stat'>
-              <Text className='muted'>空桌</Text>
+              <Text className='muted'>{t('空桌')}</Text>
               <View>
                 <Text className='home__num home__num--ok'>{floor.free}</Text>
                 <Text className='home__unit'> / {floor.total}</Text>
               </View>
             </View>
             <View className='home__stat'>
-              <Text className='muted'>已预留</Text>
+              <Text className='muted'>{t('已预留')}</Text>
               <View>
                 <Text className='home__num home__num--warn'>{held}</Text>
-                <Text className='home__unit'> 桌</Text>
+                <Text className='home__unit'> {t('桌')}</Text>
               </View>
             </View>
             <View className='home__stat'>
-              <Text className='muted'>桌游在架</Text>
+              <Text className='muted'>{t('桌游在架')}</Text>
               <View>
                 <Text className='home__num home__num--brand'>{floor.copies_on_shelf}</Text>
-                <Text className='home__unit'> 盒</Text>
+                <Text className='home__unit'> {t('盒')}</Text>
               </View>
             </View>
           </View>
@@ -147,13 +153,13 @@ export default function C01Home() {
           {multi && (
             <View className='home__floors'>
               <Text className={`home__floor ${shownLevel === 'all' ? 'home__floor--on' : ''}`} onClick={() => setLevel('all')}>
-                <Text className='home__fcode'>全店</Text>
+                <Text className='home__fcode'>{t('全店')}</Text>
               </Text>
               {floors.map((f) => (
                 <Text key={f.code} className={`home__floor ${shownLevel === f.code ? 'home__floor--on' : ''}`} onClick={() => setLevel(f.code)}>
                   <Text className='home__fcode'>{f.code}</Text>
                   {f.name ? <Text className='home__fname'> {f.name} </Text> : ' '}
-                  <Text className='home__free'> 空 {free[f.code] ?? 0}</Text>
+                  <Text className='home__free'> {t('空 {{n}}', { n: free[f.code] ?? 0 })}</Text>
                 </Text>
               ))}
             </View>
@@ -165,16 +171,16 @@ export default function C01Home() {
 
       {floor && rest.length > 0 && (
         <View className='card'>
-          {elements.length > 0 && <Text className='card__title'>其他桌位</Text>}
-          {rest.map((t) => (
-            <View key={t.id} className='row' onClick={() => setPicked(t)}>
+          {elements.length > 0 && <Text className='card__title'>{t('其他桌位')}</Text>}
+          {rest.map((x) => (
+            <View key={x.id} className='row' onClick={() => setPicked(x)}>
               <Text>
-                {t.code}
-                {t.name ? ` ${t.name}` : ''} · {t.capacity} 人
+                {x.code}
+                {x.name ? ` ${x.name}` : ''} · {t('{{count}} 人', { count: x.capacity })}
               </Text>
-              <Text className={t.status === 'FREE' ? '' : 'muted'}>
-                {FLOOR_STATUS[t.status]}
-                {t.status === 'BUSY' && t.games[0] ? ` · ${t.games[0]}` : ''}
+              <Text className={x.status === 'FREE' ? '' : 'muted'}>
+                {t(FLOOR_STATUS[x.status])}
+                {x.status === 'BUSY' && x.games[0] ? ` · ${x.games[0]}` : ''}
               </Text>
             </View>
           ))}
@@ -189,12 +195,12 @@ export default function C01Home() {
             nav.reLaunch(homeOf('staff'))
           }}
         >
-          <Text>切换到店员模式 ›</Text>
+          <Text>{t('切换到店员模式 ›')}</Text>
         </View>
       )}
       {isManager(session?.staff) && (
         <View className='home__staff muted' onClick={() => switchMode('manager')}>
-          <Text>切换到店长模式 ›</Text>
+          <Text>{t('切换到店长模式 ›')}</Text>
         </View>
       )}
 
@@ -203,12 +209,12 @@ export default function C01Home() {
           <View className='home__dot' />
           <View className='home__playing-body'>
             <Text className='home__playing-sub'>
-              在桌 · {seat.table_code} · {clockText(seat.started_at)} 开始
+              {t('在桌 · {{code}} · {{time}} 开始', { code: seat.table_code, time: clockText(seat.started_at) })}
             </Text>
             <Elapsed startedAt={seat.started_at} offset={offset} />
           </View>
           <View className='home__playing-go'>
-            <Text>游玩中心</Text>
+            <Text>{t('游玩中心')}</Text>
             <Icon name='chev' size={28} />
           </View>
         </View>
@@ -221,7 +227,7 @@ export default function C01Home() {
               <View>
                 <View className='home__sheet-title'>
                   {picked.short_code}
-                  {picked.name ? ` · ${picked.name}` : ''} · {picked.capacity} 人桌
+                  {picked.name ? ` · ${picked.name}` : ''} · {t('{{count}} 人桌', { count: picked.capacity })}
                 </View>
                 {where && (
                   <Text className='muted'>
@@ -231,15 +237,15 @@ export default function C01Home() {
                   </Text>
                 )}
               </View>
-              <Text className={`tag ${STATUS_TAG[picked.status]}`}>{FLOOR_STATUS[picked.status]}</Text>
+              <Text className={`tag ${STATUS_TAG[picked.status]}`}>{t(FLOOR_STATUS[picked.status])}</Text>
             </View>
-            {picked.status === 'BUSY' && picked.games.length > 0 && <Text>在玩：{picked.games.join('、')}</Text>}
+            {picked.status === 'BUSY' && picked.games.length > 0 && <Text>{t('在玩：{{games}}', { games: picked.games.join(t('、')) })}</Text>}
             <View className='note'>
-              <Text>{STATUS_HINT[picked.status]}</Text>
+              <Text>{t(STATUS_HINT[picked.status])}</Text>
             </View>
             <View className='home__sheet-actions'>
               <View className='btn btn--ghost' onClick={() => setPicked(undefined)}>
-                关闭
+                {t('关闭')}
               </View>
               <View
                 className='btn btn--primary'
@@ -248,7 +254,7 @@ export default function C01Home() {
                   nav.to(ROUTES.customer.ReserveNew)
                 }}
               >
-                预约这张桌
+                {t('预约这张桌')}
               </View>
             </View>
           </>

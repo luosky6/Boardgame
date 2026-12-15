@@ -4,6 +4,7 @@ import { Button, Checkbox, Dialog, Input, InputNumber, Select, Space, Table, Tag
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
+import { N_, useT } from '../../i18n'
 
 type Category = Schemas['CategoryOut']
 type Product = Schemas['CatalogProductOut']
@@ -20,7 +21,7 @@ interface ProductForm {
   description: string
 }
 
-const TIMING: Record<string, string> = { AT_CHECKOUT: '挂到结账', IMMEDIATE: '下单即付' }
+const TIMING: Record<string, string> = { AT_CHECKOUT: N_('挂到结账'), IMMEDIATE: N_('下单即付') }
 const NEW_CATEGORY: CategoryForm = {
   name: '',
   sort: 0,
@@ -33,6 +34,7 @@ const NEW_CATEGORY: CategoryForm = {
 
 /** 商品（TXN-04）：分类决定付款时机和能否用储值 / 会员折扣 / 储值折扣；商品只管名称、价格和上下架。 */
 export function Products() {
+  const { t } = useT()
   const { data: categories = [] } = useQuery({
     queryKey: ['product-categories'],
     queryFn: () => unwrap(api.GET('/api/v1/txn/admin/product-categories'))
@@ -54,7 +56,7 @@ export function Products() {
   const saveProd = useWrite(
     async ({ id, version, price, description, ...rest }: ProductForm) => {
       const price_fen = yuanToFen(price)
-      if (!price_fen) throw new Error('价格格式不对')
+      if (!price_fen) throw new Error(t('价格格式不对'))
       const body = { ...rest, price_fen, description: description.trim() || null }
       return id
         ? unwrap(api.PUT('/api/v1/txn/admin/products/{product_id}', { params: { path: { product_id: id } }, body: { ...body, version: version as number } }))
@@ -73,9 +75,9 @@ export function Products() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <Typography.Title level='h5'>分类</Typography.Title>
+        <Typography.Title level='h5'>{t('分类')}</Typography.Title>
         <Button variant='outline' onClick={() => setCat({ ...NEW_CATEGORY })}>
-          新建分类
+          {t('新建分类')}
         </Button>
       </Space>
       <Table
@@ -83,29 +85,29 @@ export function Products() {
         size='small'
         data={categories}
         columns={[
-          { colKey: 'name', title: '名称' },
-          { colKey: 'pay_timing', title: '付款时机', width: 110, cell: ({ row }) => TIMING[row.pay_timing] ?? row.pay_timing },
-          { colKey: 'wallet_allowed', title: '可用储值', width: 90, cell: ({ row }) => (row.wallet_allowed ? '是' : '否') },
-          { colKey: 'member_discount_allowed', title: '会员折扣', width: 90, cell: ({ row }) => (row.member_discount_allowed ? '是' : '否') },
-          { colKey: 'wallet_discount_allowed', title: '储值折扣', width: 90, cell: ({ row }) => (row.wallet_discount_allowed ? '是' : '否') },
-          { colKey: 'sort', title: '排序', width: 70 },
-          { colKey: 'active', title: '状态', width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>在用</Tag> : <Tag>停用</Tag>) },
+          { colKey: 'name', title: t('名称') },
+          { colKey: 'pay_timing', title: t('付款时机'), width: 110, cell: ({ row }) => t(TIMING[row.pay_timing] ?? row.pay_timing) },
+          { colKey: 'wallet_allowed', title: t('可用储值'), width: 90, cell: ({ row }) => (row.wallet_allowed ? t('是') : t('否')) },
+          { colKey: 'member_discount_allowed', title: t('会员折扣'), width: 90, cell: ({ row }) => (row.member_discount_allowed ? t('是') : t('否')) },
+          { colKey: 'wallet_discount_allowed', title: t('储值折扣'), width: 90, cell: ({ row }) => (row.wallet_discount_allowed ? t('是') : t('否')) },
+          { colKey: 'sort', title: t('排序'), width: 70 },
+          { colKey: 'active', title: t('状态'), width: 80, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
             colKey: 'op',
             title: '',
             width: 80,
             cell: ({ row }) => (
               <Button variant='text' onClick={() => setCat({ ...(row as Category), pay_timing: row.pay_timing as CategoryForm['pay_timing'] })}>
-                编辑
+                {t('编辑')}
               </Button>
             )
           }
         ]}
       />
       <Space align='center'>
-        <Typography.Title level='h5'>商品</Typography.Title>
+        <Typography.Title level='h5'>{t('商品')}</Typography.Title>
         <Button variant='outline' disabled={!categories.length} onClick={() => editProduct()}>
-          新建商品
+          {t('新建商品')}
         </Button>
       </Space>
       <Table
@@ -113,16 +115,16 @@ export function Products() {
         size='small'
         data={products}
         columns={[
-          { colKey: 'code', title: '编码', width: 100 },
-          { colKey: 'name', title: '名称' },
-          { colKey: 'category_id', title: '分类', width: 120, cell: ({ row }) => catName(row.category_id) },
-          { colKey: 'price_fen', title: '价格', width: 100, cell: ({ row }) => yuan(row.price_fen) },
-          { colKey: 'sort', title: '排序', width: 70 },
+          { colKey: 'code', title: t('编码'), width: 100 },
+          { colKey: 'name', title: t('名称') },
+          { colKey: 'category_id', title: t('分类'), width: 120, cell: ({ row }) => catName(row.category_id) },
+          { colKey: 'price_fen', title: t('价格'), width: 100, cell: ({ row }) => yuan(row.price_fen) },
+          { colKey: 'sort', title: t('排序'), width: 70 },
           {
             colKey: 'status',
-            title: '状态',
+            title: t('状态'),
             width: 80,
-            cell: ({ row }) => (row.status === 'ON_SALE' ? <Tag theme='success'>在售</Tag> : <Tag>下架</Tag>)
+            cell: ({ row }) => (row.status === 'ON_SALE' ? <Tag theme='success'>{t('在售')}</Tag> : <Tag>{t('下架')}</Tag>)
           },
           {
             colKey: 'op',
@@ -130,46 +132,46 @@ export function Products() {
             width: 80,
             cell: ({ row }) => (
               <Button variant='text' onClick={() => editProduct(row)}>
-                编辑
+                {t('编辑')}
               </Button>
             )
           }
         ]}
       />
-      <Typography.Text theme='secondary'>价格改动只影响之后的点单；已点的单按点单时的价格结账。</Typography.Text>
+      <Typography.Text theme='secondary'>{t('价格改动只影响之后的点单；已点的单按点单时的价格结账。')}</Typography.Text>
 
       <Dialog
         visible={!!cat}
-        header={cat?.id ? '编辑分类' : '新建分类'}
-        confirmBtn={{ content: '保存', loading: saveCat.isPending }}
+        header={cat?.id ? t('编辑分类') : t('新建分类')}
+        confirmBtn={{ content: t('保存'), loading: saveCat.isPending }}
         onConfirm={() => cat && saveCat.mutate(cat, { onSuccess: () => setCat(undefined) })}
         onClose={() => setCat(undefined)}
       >
         {cat && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Input placeholder='名称' maxlength={32} value={cat.name} onChange={(v) => setCat({ ...cat, name: String(v) })} />
+            <Input placeholder={t('名称')} maxlength={32} value={cat.name} onChange={(v) => setCat({ ...cat, name: String(v) })} />
             <Space align='center'>
-              <span>付款时机</span>
+              <span>{t('付款时机')}</span>
               <Select
                 style={{ width: 160 }}
                 value={cat.pay_timing}
                 onChange={(v) => setCat({ ...cat, pay_timing: v as CategoryForm['pay_timing'] })}
-                options={Object.entries(TIMING).map(([value, label]) => ({ value, label }))}
+                options={Object.entries(TIMING).map(([value, label]) => ({ value, label: t(label) }))}
               />
-              <span>排序</span>
+              <span>{t('排序')}</span>
               <InputNumber min={0} max={9999} value={cat.sort} onChange={(v) => setCat({ ...cat, sort: Number(v) || 0 })} />
             </Space>
             <Checkbox checked={cat.wallet_allowed} onChange={(v) => setCat({ ...cat, wallet_allowed: v })}>
-              可以用储值付
+              {t('可以用储值付')}
             </Checkbox>
             <Checkbox checked={cat.member_discount_allowed} onChange={(v) => setCat({ ...cat, member_discount_allowed: v })}>
-              享受会员卡商品折扣
+              {t('享受会员卡商品折扣')}
             </Checkbox>
             <Checkbox checked={cat.wallet_discount_allowed} onChange={(v) => setCat({ ...cat, wallet_discount_allowed: v })}>
-              享受储值支付折扣
+              {t('享受储值支付折扣')}
             </Checkbox>
             <Checkbox checked={cat.active} onChange={(v) => setCat({ ...cat, active: v })}>
-              在用（停用后顾客看不到这个分类）
+              {t('在用（停用后顾客看不到这个分类）')}
             </Checkbox>
           </Space>
         )}
@@ -177,8 +179,8 @@ export function Products() {
 
       <Dialog
         visible={!!prod}
-        header={prod?.id ? '编辑商品' : '新建商品'}
-        confirmBtn={{ content: '保存', loading: saveProd.isPending }}
+        header={prod?.id ? t('编辑商品') : t('新建商品')}
+        confirmBtn={{ content: t('保存'), loading: saveProd.isPending }}
         onConfirm={() => prod && saveProd.mutate(prod, { onSuccess: () => setProd(undefined) })}
         onClose={() => setProd(undefined)}
       >
@@ -190,24 +192,24 @@ export function Products() {
               options={categories.map((c) => ({ value: c.id, label: c.name }))}
             />
             <Space>
-              <Input placeholder='编码' maxlength={32} value={prod.code} onChange={(v) => setProd({ ...prod, code: String(v) })} />
-              <Input placeholder='名称' maxlength={32} value={prod.name} onChange={(v) => setProd({ ...prod, name: String(v) })} />
+              <Input placeholder={t('编码')} maxlength={32} value={prod.code} onChange={(v) => setProd({ ...prod, code: String(v) })} />
+              <Input placeholder={t('名称')} maxlength={32} value={prod.name} onChange={(v) => setProd({ ...prod, name: String(v) })} />
             </Space>
             <Space align='center'>
-              <Input style={{ width: 140 }} suffix='元' placeholder='价格' value={prod.price} onChange={(v) => setProd({ ...prod, price: String(v) })} />
-              <span>排序</span>
+              <Input style={{ width: 140 }} suffix={t('元')} placeholder={t('价格')} value={prod.price} onChange={(v) => setProd({ ...prod, price: String(v) })} />
+              <span>{t('排序')}</span>
               <InputNumber min={0} max={9999} value={prod.sort} onChange={(v) => setProd({ ...prod, sort: Number(v) || 0 })} />
               <Select
                 style={{ width: 100 }}
                 value={prod.status}
                 onChange={(v) => setProd({ ...prod, status: v as ProductForm['status'] })}
                 options={[
-                  { value: 'ON_SALE', label: '在售' },
-                  { value: 'OFF_SALE', label: '下架' }
+                  { value: 'ON_SALE', label: t('在售') },
+                  { value: 'OFF_SALE', label: t('下架') }
                 ]}
               />
             </Space>
-            <Input placeholder='说明（可选）' maxlength={200} value={prod.description} onChange={(v) => setProd({ ...prod, description: String(v) })} />
+            <Input placeholder={t('说明（可选）')} maxlength={200} value={prod.description} onChange={(v) => setProd({ ...prod, description: String(v) })} />
           </Space>
         )}
       </Dialog>

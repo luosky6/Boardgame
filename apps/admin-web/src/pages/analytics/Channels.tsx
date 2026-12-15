@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Card, DatePicker, DateRangePicker, Dialog, Input, Popup, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { Qr } from '../../components/Qr'
+import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import { shift, today } from '../ops/dates'
 
@@ -22,6 +23,7 @@ interface CampaignForm {
 }
 
 function Campaigns({ data }: { data: Campaign[] }) {
+  const { t } = useT()
   const [form, setForm] = useState<CampaignForm>()
   const save = useWrite(
     async (f: CampaignForm) => {
@@ -34,27 +36,27 @@ function Campaigns({ data }: { data: Campaign[] }) {
   )
   return (
     <Card
-      title='营销活动'
+      title={t('营销活动')}
       bordered
       size='small'
-      actions={<Button size='small' onClick={() => setForm({ name: '', starts_on: today(), ends_on: '', note: '' })}>新建活动</Button>}
+      actions={<Button size='small' onClick={() => setForm({ name: '', starts_on: today(), ends_on: '', note: '' })}>{t('新建活动')}</Button>}
     >
       <Table
         rowKey='id'
         size='small'
         data={data}
-        empty='还没有活动；渠道可以不属于任何活动'
+        empty={t('还没有活动；渠道可以不属于任何活动')}
         columns={[
-          { colKey: 'name', title: '活动', width: 180 },
-          { colKey: 'period', title: '时间', width: 220, cell: ({ row }) => `${row.starts_on} ~ ${row.ends_on ?? '不限'}` },
-          { colKey: 'note', title: '说明', cell: ({ row }) => row.note || '—' },
+          { colKey: 'name', title: t('活动'), width: 180 },
+          { colKey: 'period', title: t('时间'), width: 220, cell: ({ row }) => `${row.starts_on} ~ ${row.ends_on ?? t('不限')}` },
+          { colKey: 'note', title: t('说明'), cell: ({ row }) => row.note || '—' },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 80,
             cell: ({ row }) => (
               <Button variant='text' theme='primary' onClick={() => setForm({ id: row.id, version: row.version, name: row.name, starts_on: row.starts_on, ends_on: row.ends_on ?? '', note: row.note ?? '' })}>
-                编辑
+                {t('编辑')}
               </Button>
             )
           }
@@ -62,21 +64,21 @@ function Campaigns({ data }: { data: Campaign[] }) {
       />
       <Dialog
         visible={!!form}
-        header={form?.id ? '编辑活动' : '新建活动'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
+        header={form?.id ? t('编辑活动') : t('新建活动')}
+        confirmBtn={{ content: t('保存'), loading: save.isPending }}
         onClose={() => setForm(undefined)}
         onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
       >
         {form && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Input placeholder='活动名称（最多 32 字）' maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
+            <Input placeholder={t('活动名称（最多 32 字）')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
             <Space align='center' breakLine={false}>
-              <span style={{ whiteSpace: 'nowrap' }}>开始</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{t('开始')}</span>
               <DatePicker value={form.starts_on} onChange={(v) => setForm({ ...form, starts_on: String(v) })} />
-              <span style={{ whiteSpace: 'nowrap' }}>结束</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{t('结束')}</span>
               <DatePicker clearable value={form.ends_on} onChange={(v) => setForm({ ...form, ends_on: v ? String(v) : '' })} />
             </Space>
-            <Input placeholder='说明（可不填，最多 200 字）' maxlength={200} value={form.note} onChange={(v) => setForm({ ...form, note: String(v) })} />
+            <Input placeholder={t('说明（可不填，最多 200 字）')} maxlength={200} value={form.note} onChange={(v) => setForm({ ...form, note: String(v) })} />
           </Space>
         )}
       </Dialog>
@@ -94,6 +96,7 @@ interface ChannelForm {
 }
 
 function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] }) {
+  const { t } = useT()
   const [form, setForm] = useState<ChannelForm>()
   const save = useWrite(
     async (f: ChannelForm) => {
@@ -109,50 +112,50 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
     },
     [['dat-channels'], ['dat-channel-report']]
   )
-  const options = [{ label: '不属于活动', value: '' }, ...campaigns.map((c) => ({ label: c.name, value: c.id }))]
+  const options = [{ label: t('不属于活动'), value: '' }, ...campaigns.map((c) => ({ label: c.name, value: c.id }))]
   return (
     <Card
-      title='渠道'
+      title={t('渠道')}
       bordered
       size='small'
-      actions={<Button size='small' onClick={() => setForm({ code: '', name: '', campaign_id: '', active: true })}>新建渠道</Button>}
+      actions={<Button size='small' onClick={() => setForm({ code: '', name: '', campaign_id: '', active: true })}>{t('新建渠道')}</Button>}
     >
       <Table
         rowKey='id'
         size='small'
         data={data}
-        empty='还没有渠道'
+        empty={t('还没有渠道')}
         columns={[
-          { colKey: 'code', title: '编号', width: 130 },
+          { colKey: 'code', title: t('编号'), width: 130 },
           {
             colKey: 'name',
-            title: '名称',
+            title: t('名称'),
             width: 160,
             cell: ({ row }) => (
               <Space size={4}>
                 {row.name}
-                {!row.active && <Tag size='small'>已停用</Tag>}
+                {!row.active && <Tag size='small'>{t('已停用')}</Tag>}
               </Space>
             )
           },
-          { colKey: 'campaign_name', title: '活动', width: 140, cell: ({ row }) => row.campaign_name ?? '—' },
+          { colKey: 'campaign_name', title: t('活动'), width: 140, cell: ({ row }) => row.campaign_name ?? '—' },
           {
             colKey: 'url',
-            title: '链接 / 二维码',
+            title: t('链接 / 二维码'),
             cell: ({ row }) => (
               <Space align='center' size={4}>
                 <Typography.Text copyable style={{ wordBreak: 'break-all' }}>
                   {row.url}
                 </Typography.Text>
                 <Popup trigger='click' placement='left' content={<div style={{ padding: 8 }}><Qr text={row.url} /></div>}>
-                  <Button variant='text' theme='primary'>二维码</Button>
+                  <Button variant='text' theme='primary'>{t('二维码')}</Button>
                 </Popup>
               </Space>
             )
           },
           {
             colKey: 'op',
-            title: '操作',
+            title: t('操作'),
             width: 80,
             cell: ({ row }) => (
               <Button
@@ -160,19 +163,19 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
                 theme='primary'
                 onClick={() => setForm({ id: row.id, version: row.version, code: row.code, name: row.name, campaign_id: row.campaign_id ?? '', active: row.active })}
               >
-                编辑
+                {t('编辑')}
               </Button>
             )
           }
         ]}
       />
       <Typography.Text theme='secondary'>
-        顾客通过链接或二维码进入小程序时记下渠道编号（7 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。
+        {t('顾客通过链接或二维码进入小程序时记下渠道编号（7 天内有效），第一次登录建账户时记为来源；老用户不改来源。停用的渠道不再记来源，链接照常能打开。正式小程序的渠道参数见交接文档。')}
       </Typography.Text>
       <Dialog
         visible={!!form}
-        header={form?.id ? '编辑渠道' : '新建渠道'}
-        confirmBtn={{ content: '保存', loading: save.isPending }}
+        header={form?.id ? t('编辑渠道') : t('新建渠道')}
+        confirmBtn={{ content: t('保存'), loading: save.isPending }}
         onClose={() => setForm(undefined)}
         onConfirm={() => form && save.mutate(form, { onSuccess: () => setForm(undefined) })}
       >
@@ -180,15 +183,15 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
           <Space direction='vertical' style={{ width: '100%' }}>
             <Input
               disabled={!!form.id}
-              placeholder='编号：2~32 位小写字母、数字或横线，建好后不能改'
+              placeholder={t('编号：2~32 位小写字母、数字或横线，建好后不能改')}
               value={form.code}
               onChange={(v) => setForm({ ...form, code: String(v).toLowerCase() })}
             />
-            <Input placeholder='名称（最多 32 字）' maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
+            <Input placeholder={t('名称（最多 32 字）')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
             <Select options={options} value={form.campaign_id} onChange={(v) => setForm({ ...form, campaign_id: String(v ?? '') })} />
             {form.id && (
               <Space align='center'>
-                启用
+                {t('启用')}
                 <Switch value={form.active} onChange={(v) => setForm({ ...form, active: Boolean(v) })} />
               </Space>
             )}
@@ -200,6 +203,7 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
 }
 
 function Report({ campaigns }: { campaigns: Campaign[] }) {
+  const { t } = useT()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
   const [campaign, setCampaign] = useState('')
   const { data, error } = useQuery({
@@ -212,19 +216,19 @@ function Report({ campaigns }: { campaigns: Campaign[] }) {
       )
   })
   return (
-    <Card title='渠道报表' bordered size='small'>
+    <Card title={t('渠道报表')} bordered size='small'>
       <Space direction='vertical' style={{ width: '100%' }}>
         <Space align='center'>
           <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
           <Select
             style={{ width: 200 }}
-            options={[{ label: '全部活动', value: '' }, ...campaigns.map((c) => ({ label: c.name, value: c.id }))]}
+            options={[{ label: t('全部活动'), value: '' }, ...campaigns.map((c) => ({ label: c.name, value: c.id }))]}
             value={campaign}
             onChange={(v) => setCampaign(String(v ?? ''))}
           />
           {data && (
             <Typography.Text>
-              新用户共 {data.total_new_users} 个，其中没有来源 {data.unattributed_new_users} 个
+              {t('新用户共 {{total}} 个，其中没有来源 {{none}} 个', { total: data.total_new_users, none: data.unattributed_new_users })}
             </Typography.Text>
           )}
           {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
@@ -234,16 +238,16 @@ function Report({ campaigns }: { campaigns: Campaign[] }) {
           size='small'
           data={data?.rows ?? []}
           columns={[
-            { colKey: 'code', title: '编号', width: 130 },
-            { colKey: 'name', title: '名称', width: 160 },
-            { colKey: 'opens', title: '打开次数', width: 100 },
-            { colKey: 'new_users', title: '新用户', width: 100 },
-            { colKey: 'arrived', title: '其中到过店', width: 110 },
-            { colKey: 'arrival_rate', title: '到店率', width: 100, cell: ({ row }) => pct(row.arrival_rate) }
+            { colKey: 'code', title: t('编号'), width: 130 },
+            { colKey: 'name', title: t('名称'), width: 160 },
+            { colKey: 'opens', title: t('打开次数'), width: 100 },
+            { colKey: 'new_users', title: t('新用户'), width: 100 },
+            { colKey: 'arrived', title: t('其中到过店'), width: 110 },
+            { colKey: 'arrival_rate', title: t('到店率'), width: 100, cell: ({ row }) => pct(row.arrival_rate) }
           ]}
         />
         <Typography.Text theme='secondary'>
-          打开次数来自埋点，按设备不去重；新用户按建账户时间落在区间内统计；到过店指至今被绑定到过座位（不限区间）。
+          {t('打开次数来自埋点，按设备不去重；新用户按建账户时间落在区间内统计；到过店指至今被绑定到过座位（不限区间）。')}
         </Typography.Text>
       </Space>
     </Card>

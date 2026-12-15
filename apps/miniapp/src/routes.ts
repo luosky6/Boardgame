@@ -1,3 +1,4 @@
+import { N_ } from '@boardgame/i18n'
 import type { IconName } from './components/Icon/paths'
 
 /** 页面路径。页面编号对应 docs/ui/information-architecture.md */
@@ -88,24 +89,24 @@ export interface TabItem {
 
 /** 顾客端底部标签栏（IA §2）：首页 · 桌游库 · [会员码] · 组局 · 我的；中间的会员码不是页面，由 TabBar 弹层（S14a） */
 export const CUSTOMER_TABS: TabItem[] = [
-  { text: '首页', icon: 'home', url: ROUTES.customer.C01Home },
-  { text: '桌游库', icon: 'box', url: ROUTES.customer.C02Games },
-  { text: '组局', icon: 'people', url: ROUTES.customer.C10Party },
-  { text: '我的', icon: 'user', url: ROUTES.customer.C11Me }
+  { text: N_('首页'), icon: 'home', url: ROUTES.customer.C01Home },
+  { text: N_('桌游库'), icon: 'box', url: ROUTES.customer.C02Games },
+  { text: N_('组局'), icon: 'people', url: ROUTES.customer.C10Party },
+  { text: N_('我的'), icon: 'user', url: ROUTES.customer.C11Me }
 ]
 
 /** 店员端底部标签栏（IA §3）：桌况 · 桌游 · 收款核销 · 更多 */
 export const STAFF_TABS: TabItem[] = [
-  { text: '桌况', icon: 'map', url: ROUTES.staff.S01Tables },
-  { text: '桌游', icon: 'box', url: ROUTES.staff.S05Games },
-  { text: '收款核销', icon: 'coin', url: ROUTES.staff.S07Checkout },
-  { text: '更多', icon: 'more', url: ROUTES.staff.S09More }
+  { text: N_('桌况'), icon: 'map', url: ROUTES.staff.S01Tables },
+  { text: N_('桌游'), icon: 'box', url: ROUTES.staff.S05Games },
+  { text: N_('收款核销'), icon: 'coin', url: ROUTES.staff.S07Checkout },
+  { text: N_('更多'), icon: 'more', url: ROUTES.staff.S09More }
 ]
 
 /** 店长模式底部标签栏（S20）：总览 · 桌游 · [扫码] · 会员 · 更多 */
 export const MANAGER_TABS: TabItem[] = [
-  { text: '总览', icon: 'chart', url: ROUTES.manager.M01Overview },
-  { text: '桌游', icon: 'box', url: ROUTES.manager.M02Games },
-  { text: '会员', icon: 'people', url: ROUTES.manager.M03Members },
-  { text: '更多', icon: 'more', url: ROUTES.manager.M04More }
+  { text: N_('总览'), icon: 'chart', url: ROUTES.manager.M01Overview },
+  { text: N_('桌游'), icon: 'box', url: ROUTES.manager.M02Games },
+  { text: N_('会员'), icon: 'people', url: ROUTES.manager.M03Members },
+  { text: N_('更多'), icon: 'more', url: ROUTES.manager.M04More }
 ]

@@ -5,6 +5,7 @@ import { nav, toast, track } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import { ROUTES } from '@/routes'
+import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
 import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
@@ -35,6 +36,7 @@ function Chips<T extends number>(props: { label: string; values: T[]; value?: T;
  */
 export default function C19AllGames() {
   usePageView('C-19')
+  const { t } = useT()
   const { params } = useRouter()
   const [q, setQ] = useState(params.q ? decodeURIComponent(params.q) : '')
   const [playerCount, setPlayers] = useState<number | undefined>(params.players ? Number(params.players) : undefined)
@@ -68,7 +70,7 @@ export default function C19AllGames() {
 
   useDidShow(() => {
     call<Term[]>('/api/v1/gam/vocabulary?kind=MECHANIC')
-      .then((ts) => setTerms(ts.filter((t) => t.active)))
+      .then((ts) => setTerms(ts.filter((x) => x.active)))
       .catch(() => undefined)
   })
   // 筛选变化立即查询；搜索框在确认时查询
@@ -78,21 +80,21 @@ export default function C19AllGames() {
   const toggleMechanic = (id: string) => setMechanics((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
   const filterCount = [playerCount, maxDifficulty, maxDuration].filter(Boolean).length + mechanics.length
 
-  const shelf = items?.reduce((n, t) => n + t.available_count, 0) ?? 0
+  const shelf = items?.reduce((n, x) => n + x.available_count, 0) ?? 0
 
   return (
     <View className='page c02 c19'>
       <View className='c02__search'>
         <Icon name='search' size={36} />
-        <Input className='c02__input' placeholder='搜索名称' confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
+        <Input className='c02__input' placeholder={t('搜索名称')} confirmType='search' value={q} onInput={(e) => setQ(e.detail.value)} onConfirm={load} />
       </View>
       <View className='chips chips--scroll'>
         <Text className='chip' onClick={() => setShowFilters(!showFilters)}>
-          筛选 ▾
+          {t('筛选 ▾')}
         </Text>
         {PLAYERS.slice(0, 4).map((v) => (
           <Text key={v} className={`chip ${playerCount === v ? 'chip--on' : ''}`} onClick={() => setPlayers(playerCount === v ? undefined : v)}>
-            {v} 人局
+            {t('{{n}} 人局', { n: v })}
           </Text>
         ))}
         {filterCount > 0 && (
@@ -105,20 +107,20 @@ export default function C19AllGames() {
               setMechanics([])
             }}
           >
-            清除
+            {t('清除')}
           </Text>
         )}
       </View>
       {showFilters && (
         <View className='card'>
-          <Chips label='人数' values={PLAYERS} value={playerCount} text={(v) => `${v}人`} onChange={setPlayers} />
-          <Chips label='难度≤' values={DIFFICULTY} value={maxDifficulty} text={(v) => `${v}`} onChange={setDifficulty} />
-          <Chips label='时长≤' values={DURATION} value={maxDuration} text={(v) => `${v}分`} onChange={setDuration} />
+          <Chips label={t('人数')} values={PLAYERS} value={playerCount} text={(v) => t('{{n}}人', { n: v })} onChange={setPlayers} />
+          <Chips label={t('难度≤')} values={DIFFICULTY} value={maxDifficulty} text={(v) => `${v}`} onChange={setDifficulty} />
+          <Chips label={t('时长≤')} values={DURATION} value={maxDuration} text={(v) => t('{{n}}分', { n: v })} onChange={setDuration} />
           <View className='chips'>
-            <Text className='muted'>机制</Text>
-            {terms.map((t) => (
-              <Text key={t.id} className={`chip ${mechanics.includes(t.id) ? 'chip--on' : ''}`} onClick={() => toggleMechanic(t.id)}>
-                {t.name}
+            <Text className='muted'>{t('机制')}</Text>
+            {terms.map((x) => (
+              <Text key={x.id} className={`chip ${mechanics.includes(x.id) ? 'chip--on' : ''}`} onClick={() => toggleMechanic(x.id)}>
+                {x.name}
               </Text>
             ))}
           </View>
@@ -126,34 +128,35 @@ export default function C19AllGames() {
       )}
       {items && (
         <View className='muted c02__total c19__total'>
-          {playerCount ? `${playerCount} 人局 · ` : ''}共 {items.length} 款 · 在架 {shelf} 盒
+          {playerCount ? `${t('{{n}} 人局', { n: playerCount })} · ` : ''}
+          {t('共 {{n}} 款 · 在架 {{shelf}} 盒', { n: items.length, shelf })}
         </View>
       )}
       {items?.length === 0 && (
         <View className='card center muted'>
-          <Text>没有符合条件的桌游</Text>
+          <Text>{t('没有符合条件的桌游')}</Text>
         </View>
       )}
       <View className='c02__grid'>
-        {items?.map((t) => (
-          <View key={t.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${t.id}`)}>
-            {t.cover_url ? (
-              <Image className='game-item__cover' src={t.cover_url} mode='aspectFill' lazyLoad />
+        {items?.map((it) => (
+          <View key={it.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${it.id}`)}>
+            {it.cover_url ? (
+              <Image className='game-item__cover' src={it.cover_url} mode='aspectFill' lazyLoad />
             ) : (
-              <View className='game-item__cover game-item__cover--empty'>{t.name.slice(0, 1)}</View>
+              <View className='game-item__cover game-item__cover--empty'>{it.name.slice(0, 1)}</View>
             )}
-            <Text className={`game-item__avail ${t.available_count > 0 ? '' : 'game-item__avail--none'}`}>
-              {t.available_count > 0 ? `${t.available_count} 盒可用` : '暂无可用'}
+            <Text className={`game-item__avail ${it.available_count > 0 ? '' : 'game-item__avail--none'}`}>
+              {it.available_count > 0 ? t('{{n}} 盒可用', { n: it.available_count }) : t('暂无可用')}
             </Text>
             <View className='game-item__body'>
               <Text className='game-item__name'>
-                {t.name}
-                {t.kind === 'EXPANSION' ? '（扩展）' : ''}
+                {it.name}
+                {it.kind === 'EXPANSION' ? t('（扩展）') : ''}
               </Text>
               <Text className='c19__meta c02-line'>
-                {players(t)} · {t.duration_min} 分钟
+                {players(it)} · {t('{{n}} 分钟', { n: it.duration_min })}
               </Text>
-              <Text className='c19__meta c02-line c02-stars'>{stars(t.difficulty)}</Text>
+              <Text className='c19__meta c02-line c02-stars'>{stars(it.difficulty)}</Text>
             </View>
           </View>
         ))}

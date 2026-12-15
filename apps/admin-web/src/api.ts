@@ -1,3 +1,4 @@
+import { t, translateError } from '@boardgame/i18n'
 import { createApiClient, newIdempotencyKey, type components } from '@boardgame/api-client'
 
 export type Schemas = components['schemas']
@@ -46,10 +47,12 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
   const { data, error, response } = await p
   if (error !== undefined || !response.ok) {
     const e = (error ?? {}) as { code?: string; message?: string; details?: Record<string, unknown>; detail?: unknown }
-    const msg = e.message ?? (e.detail ? '输入不合法，请检查后重试' : `请求失败（${response.status}）`)
+    const msg = e.message ?? (e.detail ? t('输入不合法，请检查后重试') : t('请求失败（{{status}}）', { status: response.status }))
     throw new ApiError(response.status, e.code ?? `HTTP_${response.status}`, msg, e.details ?? {})
   }
   return data as T
 }
 
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : '操作失败')
+/** 页面里展示错误：中文显示后端原文，英文 / 日文按错误码翻译，没有译文显示原文（S22 spec §1） */
+export const errorText = (e: unknown) =>
+  e instanceof ApiError ? translateError(e.code, e.message) : e instanceof Error ? translateError(undefined, e.message) : t('操作失败')

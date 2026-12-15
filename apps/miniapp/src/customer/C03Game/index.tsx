@@ -5,6 +5,7 @@ import { nav, toast, track } from '@/adapters'
 import { GameExpansions, GameHero, GameRules, GameStats, GameStock } from '@/components/GameBlocks'
 import Icon from '@/components/Icon'
 import RateStars, { STAR_WORDS } from '@/components/RateStars'
+import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { ratingText, shipText } from '@/services/arrival'
@@ -27,6 +28,7 @@ import './index.scss'
  * S16：即将到店的作品显示众筹 / 在路上提示，不显示在店状态；评分卡（平均分人数 ≥ 3 才显示、分布、我的评分，玩过才能打）。
  */
 export default function C03Game() {
+  const { t } = useT()
   const { params } = useRouter()
   usePageView('C-03', undefined, params.tag ? scanEntry(params.via) : 'direct')
   useScanOpen('C-03', 'game', !!params.tag, scanEntry(params.via))
@@ -52,16 +54,16 @@ export default function C03Game() {
         id = copy.title_id
         if (s) setSeat(await ses.myCurrent().catch(() => null))
       }
-      if (!id) return setError('链接不完整')
+      if (!id) return setError(t('链接不完整'))
       setTitle(await call<TitleDetail>(`/api/v1/gam/titles/${id}`))
       track.track('game_detail_view', { title_id: id, from: params.tag ? 'tag' : 'list' })
     }
     run().catch((e) => {
-      if (e instanceof ApiError && e.status === 410) setError('这个标签已失效，请联系店员')
-      else if (e instanceof ApiError && e.status === 404) setError('没有找到这款桌游')
+      if (e instanceof ApiError && e.status === 410) setError(t('这个标签已失效，请联系店员'))
+      else if (e instanceof ApiError && e.status === 404) setError(t('没有找到这款桌游'))
       else setError(errorText(e))
     })
-  }, [params.id, params.tag])
+  }, [params.id, params.tag, t])
 
   const placeMine = async () => {
     if (!box || !seat) return
@@ -71,9 +73,9 @@ export default function C03Game() {
       const out = await placement.place(box.id, {})
       setBox({ ...box, status: out.item.status })
       // 扩展没有基础版：只提示、不拒绝（AC-09），留在本页显示提示
-      if (out.warnings.length) setWarning(out.warnings.join('；'))
+      if (out.warnings.length) setWarning(out.warnings.join(t('；')))
       else {
-        toast(`已登记到 ${seat.table_code}`)
+        toast(t('已登记到 {{code}}', { code: seat.table_code }))
         nav.to(ROUTES.customer.C06Play)
       }
     } catch (e) {
@@ -91,7 +93,7 @@ export default function C03Game() {
       else await library.rate(title.id, stars)
       track.track('title_rate', { title_id: title.id, stars: stars === title.my_rating ? 0 : stars })
       setTitle(await call<TitleDetail>(`/api/v1/gam/titles/${title.id}`))
-      toast(stars === title.my_rating ? '已撤销评分' : '已打分，谢谢')
+      toast(stars === title.my_rating ? t('已撤销评分') : t('已打分，谢谢'))
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -109,10 +111,10 @@ export default function C03Game() {
         await gam.wish(title.id)
         // 没有在架库存：同时记一条未满足需求（S8b，同一天同一款只记一次）
         if (title.available_count === 0 && arrived) await ops.want(title.id).catch(() => undefined)
-        toast(!arrived ? '已加入想玩，到店上架时通知你' : title.available_count === 0 ? '已加入想玩清单，有货时提醒你' : '已加入想玩清单')
+        toast(!arrived ? t('已加入想玩，到店上架时通知你') : title.available_count === 0 ? t('已加入想玩清单，有货时提醒你') : t('已加入想玩清单'))
       } else {
         await gam.unwish(title.id)
-        toast('已移出想玩清单')
+        toast(t('已移出想玩清单'))
       }
       setTitle({ ...title, in_wishlist: on })
     } catch (e) {
@@ -133,18 +135,18 @@ export default function C03Game() {
       {title && <GameHero title={title} />}
       {box && (
         <View className='c03__box'>
-          <Text>你拿着的这盒 · {COPY_STATUS[box.status]}</Text>
+          <Text>{t('你拿着的这盒 · {{status}}', { status: t(COPY_STATUS[box.status]) })}</Text>
           {box.edition_name && <Text className='muted'>{box.edition_name}</Text>}
         </View>
       )}
       {warning && (
         <View className='card'>
           <View>
-            <Text>已登记到 {seat?.table_code}。</Text>
+            <Text>{t('已登记到 {{code}}。', { code: seat?.table_code })}</Text>
             <Text className='error'>{warning}</Text>
           </View>
           <Text className='btn btn--ghost btn--small' onClick={() => nav.to(ROUTES.customer.C06Play)}>
-            去游玩中心
+            {t('去游玩中心')}
           </Text>
         </View>
       )}
@@ -154,9 +156,9 @@ export default function C03Game() {
             <View className={`c03__upcoming ${title.arrival_status === 'IN_TRANSIT' ? 'c03__upcoming--transit' : ''}`}>
               <Icon name='calendar' size={40} />
               <View className='c03__upcoming-text'>
-                <Text className='c03__upcoming-title'>{title.arrival_status === 'IN_TRANSIT' ? '在路上 · 已发货，快到了' : shipText(title)}</Text>
+                <Text className='c03__upcoming-title'>{title.arrival_status === 'IN_TRANSIT' ? t('在路上 · 已发货，快到了') : shipText(title)}</Text>
                 <Text className='c03__upcoming-note'>
-                  {title.arrival_status === 'IN_TRANSIT' ? '到店上架后就能借用。' : '本店已参与众筹，到店上架后才能借用。发货时间以出版方为准。'}
+                  {title.arrival_status === 'IN_TRANSIT' ? t('到店上架后就能借用。') : t('本店已参与众筹，到店上架后才能借用。发货时间以出版方为准。')}
                 </Text>
               </View>
             </View>
@@ -164,14 +166,14 @@ export default function C03Game() {
           <GameStats title={title} />
           {arrived && <GameStock title={title} />}
           {arrived && title.available_count === 0 && (
-            <View className='note'>这款现在没有在架的。点“想玩”加入清单，有人归还后提醒你，店里也会考虑补货。</View>
+            <View className='note'>{t('这款现在没有在架的。点“想玩”加入清单，有人归还后提醒你，店里也会考虑补货。')}</View>
           )}
           {arrived && <RatingCard title={title} busy={busy} onRate={rate} />}
           <GameRules title={title} />
           <GameExpansions title={title} />
         </View>
       )}
-      {!title && !error && <View className='center muted'>加载中…</View>}
+      {!title && !error && <View className='center muted'>{t('加载中…')}</View>}
       {title && (
         <View className='bottom-bar c03__bar'>
           {!arrived ? (
@@ -181,21 +183,21 @@ export default function C03Game() {
               onClick={() => !busy && toggleWish()}
             >
               <Icon name='heart' size={36} />
-              <Text>{title.in_wishlist ? '已想玩 · 到店会通知你' : '想玩，到店通知我'}</Text>
+              <Text>{title.in_wishlist ? t('已想玩 · 到店会通知你') : t('想玩，到店通知我')}</Text>
             </View>
           ) : (
           <>
           <View className={`c03__wish ${title.in_wishlist ? 'c03__wish--on' : ''}`} onClick={() => !busy && toggleWish()}>
             <Icon name='heart' size={36} />
-            <Text>{title.in_wishlist ? '已想玩' : arrived ? '想玩' : '想玩，到店通知我'}</Text>
+            <Text>{title.in_wishlist ? t('已想玩') : arrived ? t('想玩') : t('想玩，到店通知我')}</Text>
           </View>
           {box && seat && placeable && !warning ? (
             <View className={`btn btn--primary c03__main ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && placeMine()}>
-              {busy ? '登记中…' : `登记到我的桌 · ${seat.table_code}`}
+              {busy ? t('登记中…') : t('登记到我的桌 · {{code}}', { code: seat.table_code })}
             </View>
           ) : (
             <View className='btn btn--soft c03__main' onClick={() => nav.backOr(ROUTES.customer.C02Games)}>
-              返回桌游库
+              {t('返回桌游库')}
             </View>
           )}
           </>
@@ -208,28 +210,29 @@ export default function C03Game() {
 
 /** 评分（S16，定稿 C03Rating）：「我的评分」与「评分分布」两张卡；平均分（人数 ≥ 3）大号显示在分布卡标题旁；不显示谁打了几分 */
 function RatingCard({ title, busy, onRate }: { title: TitleDetail; busy: boolean; onRate: (stars: number) => void }) {
+  const { t } = useT()
   const r = title.rating ?? { avg: null, count: 0, dist: [0, 0, 0, 0, 0] }
   const dist = r.dist ?? [0, 0, 0, 0, 0]
   const total = Math.max(1, r.count ?? 0)
   const mine = title.my_rating ?? 0
-  const hint = mine ? `${mine} 星 · ${STAR_WORDS[mine]}` : title.can_rate ? '点星星打分' : '玩过才能打分'
+  const hint = mine ? t('{{n}} 星 · {{word}}', { n: mine, word: t(STAR_WORDS[mine]) }) : title.can_rate ? t('点星星打分') : t('玩过才能打分')
   return (
     <View>
       <View className='card c03-rate'>
         <View className='c03-rate__head'>
-          <Text className='card__title'>我的评分</Text>
+          <Text className='card__title'>{t('我的评分')}</Text>
           <Text className='c03-rate__hint'>{hint}</Text>
         </View>
         <RateStars value={mine} disabled={busy || !title.can_rate} onChange={onRate} />
-        <Text className='c03-rate__hint'>玩过才能打分，可以随时改；只显示平均分，不显示谁打了几分。</Text>
+        <Text className='c03-rate__hint'>{t('玩过才能打分，可以随时改；只显示平均分，不显示谁打了几分。')}</Text>
       </View>
       <View className='card c03-rate'>
         <View className='c03-rate__head'>
-          <Text className='card__title'>评分分布</Text>
+          <Text className='card__title'>{t('评分分布')}</Text>
           {r.avg != null ? (
             <View className='c03-rate__avg'>
               <Text className='c03-rate__avg-num'>{r.avg.toFixed(1)}</Text>
-              <Text className='c03-rate__hint'>/ 5 · {r.count} 人评分</Text>
+              <Text className='c03-rate__hint'>{t('/ 5 · {{n}} 人评分', { n: r.count })}</Text>
             </View>
           ) : (
             <Text className='c03-rate__hint'>{ratingText(r)}</Text>
@@ -237,7 +240,7 @@ function RatingCard({ title, busy, onRate }: { title: TitleDetail; busy: boolean
         </View>
         {[5, 4, 3, 2, 1].map((k) => (
           <View key={k} className='c03-dist'>
-            <Text className='c03-dist__k'>{k} 星</Text>
+            <Text className='c03-dist__k'>{t('{{n}} 星', { n: k })}</Text>
             <View className='c03-dist__bar'>
               <View className='c03-dist__fill' style={{ width: `${(dist[k - 1] / total) * 100}%` }} />
             </View>

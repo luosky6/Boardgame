@@ -1,4 +1,5 @@
 import type { components } from '@boardgame/api-client'
+import { N_, t } from '@boardgame/i18n'
 import { call } from './api'
 
 export type TitleBrief = components['schemas']['TitleBrief']
@@ -14,13 +15,13 @@ export type PlaceOut = components['schemas']['PlaceOut']
 export type Maintenance = components['schemas']['MaintenanceOut']
 
 export const COPY_STATUS: Record<CopyStatus, string> = {
-  ON_SHELF: '在架',
-  ON_TABLE: '在桌',
-  TO_RESHELVE: '待归位',
-  INSPECTION: '检查中',
-  MAINTENANCE: '维修中',
-  RETIRED: '已退役',
-  RENTED: '已租出'
+  ON_SHELF: N_('在架'),
+  ON_TABLE: N_('在桌'),
+  TO_RESHELVE: N_('待归位'),
+  INSPECTION: N_('检查中'),
+  MAINTENANCE: N_('维修中'),
+  RETIRED: N_('已退役'),
+  RENTED: N_('已租出')
 }
 
 /**
@@ -29,22 +30,24 @@ export const COPY_STATUS: Record<CopyStatus, string> = {
  */
 export const STAFF_TRANSITIONS: Record<CopyStatus, { to: CopyStatus; label: string }[]> = {
   ON_SHELF: [
-    { to: 'INSPECTION', label: '送检' },
-    { to: 'MAINTENANCE', label: '送修' }
+    { to: 'INSPECTION', label: N_('送检') },
+    { to: 'MAINTENANCE', label: N_('送修') }
   ],
-  ON_TABLE: [{ to: 'MAINTENANCE', label: '送修（游玩中损坏）' }],
-  TO_RESHELVE: [{ to: 'INSPECTION', label: '送检' }],
+  ON_TABLE: [{ to: 'MAINTENANCE', label: N_('送修（游玩中损坏）') }],
+  TO_RESHELVE: [{ to: 'INSPECTION', label: N_('送检') }],
   INSPECTION: [
-    { to: 'ON_SHELF', label: '上架' },
-    { to: 'MAINTENANCE', label: '送修' }
+    { to: 'ON_SHELF', label: N_('上架') },
+    { to: 'MAINTENANCE', label: N_('送修') }
   ],
-  MAINTENANCE: [{ to: 'ON_SHELF', label: '上架' }],
+  MAINTENANCE: [{ to: 'ON_SHELF', label: N_('上架') }],
   RETIRED: [],
   RENTED: [] // 租出、归还只在 S-15 租借管理
 }
 
-export const players = (t: { min_players: number; max_players: number }) =>
-  t.min_players === t.max_players ? `${t.min_players} 人` : `${t.min_players}~${t.max_players} 人`
+export const players = (info: { min_players: number; max_players: number }) =>
+  info.min_players === info.max_players
+    ? t('{{count}} 人', { count: info.min_players })
+    : t('{{min}}~{{max}} 人', { min: info.min_players, max: info.max_players })
 
 export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
@@ -58,7 +61,7 @@ export function query(params: Record<string, string | number | string[] | undefi
   return parts.length ? `?${parts.join('&')}` : ''
 }
 
-export const MAINT_KIND: Record<Maintenance['kind'], string> = { REPAIR: '修补', PARTS: '补配件', CLEAN: '清洁', OTHER: '其他' }
+export const MAINT_KIND: Record<Maintenance['kind'], string> = { REPAIR: N_('修补'), PARTS: N_('补配件'), CLEAN: N_('清洁'), OTHER: N_('其他') }
 
 /** 在桌、归位（S6）。登记、归位都要用户在页面里点按确认，扫码只打开页面（硬性规则 7）。 */
 export const placement = {
@@ -76,10 +79,10 @@ export type Wish = components['schemas']['WishOut']
 
 /** 桌位公开状态文字（S10b，C-01 / M-01） */
 export const FLOOR_STATUS: Record<FloorTable['status'], string> = {
-  FREE: '空闲',
-  BUSY: '使用中',
-  HELD: '已预留',
-  OFF: '停用'
+  FREE: N_('空闲'),
+  BUSY: N_('使用中'),
+  HELD: N_('已预留'),
+  OFF: N_('停用')
 }
 
 /** 在店状态与想玩清单（S10b，GAM-12）。在店状态不需要登录；想玩清单需要登录。 */

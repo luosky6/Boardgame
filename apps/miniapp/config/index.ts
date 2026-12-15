@@ -19,8 +19,13 @@ const SITE_COOKIE = SITE_PASSWORD
   : undefined
 const apiProxy = { target: API_TARGET, changeOrigin: true, ...(SITE_COOKIE ? { headers: { Cookie: SITE_COOKIE } } : {}) }
 
-/** 两端共用的门店地图（S14h）、徽章素材库（S18），直接引用源码 */
-const SHARED = [path.resolve(__dirname, '../../../packages/store-map'), path.resolve(__dirname, '../../../packages/badge-art')]
+/** 两端共用的门店地图（S14h）、徽章素材库（S18）、枚举中文名、多语言运行时，直接引用源码 */
+const SHARED = [
+  path.resolve(__dirname, '../../../packages/store-map'),
+  path.resolve(__dirname, '../../../packages/badge-art'),
+  path.resolve(__dirname, '../../../packages/labels'),
+  path.resolve(__dirname, '../../../packages/i18n')
+]
 
 export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig: UserConfigExport<'webpack5'> = {

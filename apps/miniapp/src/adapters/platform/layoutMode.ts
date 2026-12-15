@@ -3,6 +3,8 @@
  * 计算在 index.html 的脚本里（要在首屏渲染前定根字号），这里只读写，并挂演示切换按钮。
  * 小程序端没有 window：get 恒为 auto，set、mountDemoSwitch 什么也不做。
  */
+import { N_, subscribe, t } from '@boardgame/i18n'
+
 export type LayoutMode = 'auto' | 'phone' | 'wide'
 
 interface LayoutApi {
@@ -10,7 +12,7 @@ interface LayoutApi {
   set: (m: LayoutMode) => void
 }
 
-const LABEL: Record<LayoutMode, string> = { auto: '自动', phone: '手机', wide: '平板电脑' }
+const LABEL: Record<LayoutMode, string> = { auto: N_('自动'), phone: N_('手机'), wide: N_('平板电脑') }
 const NEXT: Record<LayoutMode, LayoutMode> = { auto: 'phone', phone: 'wide', wide: 'auto' }
 
 function api(): LayoutApi | undefined {
@@ -28,9 +30,10 @@ export const layoutMode = {
     const el = document.createElement('div')
     el.id = 'layout-switch'
     el.className = 'layout-switch'
-    el.title = '演示用：切换手机 / 平板电脑布局'
+    el.title = t('演示用：切换手机 / 平板电脑布局')
     const render = () => {
-      el.textContent = `布局·${LABEL[a.get()]}`
+      el.title = t('演示用：切换手机 / 平板电脑布局')
+      el.textContent = t('布局·{{mode}}', { mode: t(LABEL[a.get()]) })
     }
     el.addEventListener('click', () => {
       a.set(NEXT[a.get()])
@@ -38,6 +41,7 @@ export const layoutMode = {
     })
     render()
     window.addEventListener('resize', render)
+    subscribe(render) // 切换界面语言后立即刷新
     if (document.body) document.body.appendChild(el)
     else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(el))
   }

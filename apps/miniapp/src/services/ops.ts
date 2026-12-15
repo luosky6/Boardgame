@@ -17,34 +17,15 @@ export type CustomerTicketType = MyTicket['type']
 
 const API = '/api/v1/ops'
 
-export const TICKET_TEXT: Record<TicketType, string> = {
-  CALL: '呼叫店员',
-  CHECKOUT_HELP: '结账协助',
-  ORDER: '点单',
-  TEACH: '教学',
-  RULES: '规则讲解',
-  CLEAN: '清理',
-  RESHELVE: '归位',
-  REPAIR: '维修',
-  OTHER: '其他'
-}
+export {
+  TICKET_TYPE as TICKET_TEXT,
+  TICKET_STATUS,
+  EXCEPTION_TYPE as EXCEPTION_TEXT,
+  CHECKLIST_KIND,
+  UNMET_KIND as UNMET_TEXT
+} from '@boardgame/labels'
 
-export const TICKET_STATUS: Record<Ticket['status'], string> = {
-  OPEN: '待处理',
-  IN_PROGRESS: '处理中',
-  DONE: '已完成',
-  CANCELLED: '已取消'
-}
 
-export const EXCEPTION_TEXT: Record<ExceptionCase['type'], string> = {
-  DEBT: '欠款',
-  BAD_DEBT: '坏账',
-  OVERTIME_SEAT: '超时未结账',
-  PAYMENT_MISMATCH: '支付金额不符',
-  PAID_ON_VOID: '作废后到账',
-  RENTAL_OVERDUE: '租借逾期',
-  DEVICE_OFFLINE: '设备离线'
-}
 
 export const CUSTOMER_TYPES: CustomerTicketType[] = ['CALL', 'TEACH', 'RULES', 'CLEAN']
 /** 店员新建工单可选的类型（归位由系统生成） */
@@ -83,9 +64,3 @@ export const ops = {
   want: (titleId: string) => call<{ existing: boolean }>(`${API}/me/wants`, { method: 'POST', body: { title_id: titleId } })
 }
 
-export const CHECKLIST_KIND: Record<ChecklistToday['kind'], string> = { OPEN: '开店', DAILY: '日常', CLOSE: '闭店' }
-export const UNMET_TEXT: Record<'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'OTHER', string> = {
-  TABLE_FULL: '满桌被拒',
-  GAME_UNAVAILABLE: '想玩的桌游没有',
-  OTHER: '其他'
-}

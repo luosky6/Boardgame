@@ -2,6 +2,7 @@ import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 import { nav, toast } from '@/adapters'
+import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { setMode } from '@/services/mode'
@@ -14,6 +15,7 @@ import { usePageView } from '@/hooks/usePageView'
  */
 export default function InviteConfirm() {
   usePageView('Invite')
+  const { t } = useT()
   const { params } = useRouter()
   const text = params.text ? decodeURIComponent(params.text) : ''
   const [session, setSession] = useState<SessionInfo | null>()
@@ -38,7 +40,7 @@ export default function InviteConfirm() {
       })
       clearSessionCache()
       setMode('staff')
-      toast('绑定成功')
+      toast(t('绑定成功'))
       nav.reLaunch(ROUTES.staff.S01Tables)
     } catch (e) {
       toast(errorText(e))
@@ -52,9 +54,9 @@ export default function InviteConfirm() {
     return (
       <View className='page'>
         <View className='card'>
-          <Text>你已经是本店员工（{session.staff.role_name}），不需要再绑定。</Text>
+          <Text>{t('你已经是本店员工（{{role}}），不需要再绑定。', { role: session.staff.role_name })}</Text>
         </View>
-        <Button onClick={() => nav.reLaunch(ROUTES.entry)}>返回</Button>
+        <Button onClick={() => nav.reLaunch(ROUTES.entry)}>{t('返回')}</Button>
       </View>
     )
   }
@@ -62,16 +64,16 @@ export default function InviteConfirm() {
     <View className='page'>
       <View className='card'>
         <View className='card__title'>
-          <Text>绑定为本店员工</Text>
+          <Text>{t('绑定为本店员工')}</Text>
         </View>
         <View className='muted'>
           <Text>
-            当前账号：{displayName(session.user)}（{session.user.code}）。绑定后可以使用店员工作台，角色由店长在邀请时指定。
+            {t('当前账号：{{name}}（{{code}}）。绑定后可以使用店员工作台，角色由店长在邀请时指定。', { name: displayName(session.user), code: session.user.code })}
           </Text>
         </View>
         <Input
           className='field'
-          placeholder='员工显示名（可不填，默认用昵称）'
+          placeholder={t('员工显示名（可不填，默认用昵称）')}
           maxlength={20}
           value={name}
           onInput={(e) => setName(e.detail.value)}
@@ -79,9 +81,9 @@ export default function InviteConfirm() {
       </View>
       <View className='actions'>
         <Button type='primary' loading={busy || undefined} disabled={(busy || !text) || undefined} onClick={accept}>
-          确认绑定
+          {t('确认绑定')}
         </Button>
-        <Button onClick={() => nav.reLaunch(ROUTES.entry)}>取消</Button>
+        <Button onClick={() => nav.reLaunch(ROUTES.entry)}>{t('取消')}</Button>
       </View>
     </View>
   )
