@@ -4,6 +4,7 @@ import ProductPicker from '@/components/ProductPicker'
 import { useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
+import { truncatedNotice } from '@/services/cart'
 import type { ProductOrderResult } from '@/services/shop'
 import { usePageView } from '@/hooks/usePageView'
 
@@ -18,11 +19,13 @@ export default function C09Order() {
   if (!session) return <View className='page muted'>{t('加载中…')}</View>
 
   const done = (out: ProductOrderResult) => {
+    const cut = truncatedNotice(out.truncated)
     if (out.order) {
+      if (cut) toast(cut)
       nav.to(`${ROUTES.customer.C07Pay}?code=${out.order.pay_code}`)
       return
     }
-    toast(t('已下单，结账时一起付'))
+    toast(cut ?? t('已下单，结账时一起付'))
     nav.backOr(ROUTES.customer.C06Play)
   }
 

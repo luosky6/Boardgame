@@ -198,6 +198,45 @@ async def test_s23_ac05_cart_qty_max():
         assert r.status_code == 422  # schema 硬上限 999
 
 
+async def test_s23_ac13_merge_truncation_reported():
+    """同一商品分多条加入、合并后超过单项上限：按上限下单，并返回截断信息（金额数量仍由后端算）。"""
+    await setup_pricing()
+    alice = await customer("alice")
+    cat = await make_catalog()
+    await put(txn_settings.put_settings, TxnSettings(cart_qty_max=20))
+
+    async def order(qtys: list[int]):  # type: ignore[no-untyped-def]
+        async with UnitOfWork() as s:
+            return await charges.place_product_order(
+                s,
+                seat=None,
+                buyer_user_id=alice.user_id,
+                items=[CartItem(product_id=cat["chips"], qty=n) for n in qtys],
+                actor=alice,
+            )
+
+    out = await order([15, 10])
+    assert len(out.truncated) == 1
+    t = out.truncated[0]
+    assert (t.product_id, t.requested_qty, t.qty) == (cat["chips"], 25, 20)
+    # 合并后恰好等于上限、或不合并：没有截断；金额与直接点 20 件一致
+    assert (await order([10, 10])).truncated == []
+    full = await order([20])
+    assert full.truncated == []
+    assert out.order is not None and full.order is not None
+    assert out.order.total_fen == full.order.total_fen
+    # 接口也带这个字段
+    async with client(alice) as c:
+        r = await c.post(
+            "/api/v1/ses/product-orders",
+            json={"items": [{"product_id": str(cat["chips"]), "qty": q} for q in (12, 12)]},
+            headers={"Idempotency-Key": "m1"},
+        )
+        assert r.status_code == 201
+        tr = r.json()["truncated"]
+        assert len(tr) == 1 and (tr[0]["requested_qty"], tr[0]["qty"]) == (24, 20)
+
+
 # ---------- S23-AC-06：导出 / 质量 / 预测范围，报表 / 总览范围 ----------
 
 

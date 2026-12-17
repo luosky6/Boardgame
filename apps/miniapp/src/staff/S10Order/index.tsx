@@ -6,6 +6,7 @@ import ProductPicker from '@/components/ProductPicker'
 import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
+import { truncatedNotice } from '@/services/cart'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { isoToLocal } from '@/services/reserveTime'
@@ -47,11 +48,13 @@ export default function S10Order() {
   if (!session || !seatId) return <View className='page muted'>{t('加载中…')}</View>
 
   const done = (out: ProductOrderResult) => {
+    const cut = truncatedNotice(out.truncated)
     if (out.order) {
+      if (cut) toast(cut)
       nav.to(`${ROUTES.staff.S07Checkout}?order=${out.order.id}`)
       return
     }
-    toast(t('已记到结账'))
+    toast(cut ?? t('已记到结账'))
     load()
   }
 

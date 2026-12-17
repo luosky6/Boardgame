@@ -10187,6 +10187,11 @@ export interface components {
             /** Charges */
             charges: components["schemas"]["ChargeOut"][];
             order: components["schemas"]["OrderOut"] | null;
+            /**
+             * Truncated
+             * @default []
+             */
+            truncated: components["schemas"]["TruncatedItem"][];
         };
         /** ProductOut */
         ProductOut: {
@@ -13232,6 +13237,23 @@ export interface components {
             table_util: number | null;
             /** Visits */
             visits: number;
+        };
+        /**
+         * TruncatedItem
+         * @description 同一商品分多条加入、合并后超过单项上限，被截到上限的条目（S23 追加）。
+         */
+        TruncatedItem: {
+            /** Name */
+            name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Qty */
+            qty: number;
+            /** Requested Qty */
+            requested_qty: number;
         };
         /** TutorialLink */
         TutorialLink: {
