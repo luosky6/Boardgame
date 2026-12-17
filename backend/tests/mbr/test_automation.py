@@ -155,6 +155,7 @@ async def test_coupon_filters_and_inactive_template(monkeypatch: pytest.MonkeyPa
     await refresh()
     (cr,) = await runs(carol.user_id)  # type: ignore[arg-type]
     assert cr.status == "SKIPPED" and "停用" in (cr.reason or "") and not cr.notified
+    assert cr.reason_code == "TXN_COUPON_TEMPLATE_INACTIVE"
     assert messages(carol.user_id) == []  # type: ignore[arg-type]
 
 

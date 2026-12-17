@@ -5841,6 +5841,8 @@ export interface components {
             notified: boolean;
             /** Reason */
             reason: string | null;
+            /** Reason Code */
+            reason_code?: string | null;
             /**
              * Rule Id
              * Format: uuid

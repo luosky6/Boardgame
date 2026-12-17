@@ -302,6 +302,7 @@ class AutomationRun(Base):
     coupon_id: Mapped[uuid.UUID | None]
     notified: Mapped[bool]
     reason: Mapped[str | None] = mapped_column(String(100))
+    reason_code: Mapped[str | None] = mapped_column(String(48))  # 跳过原因的错误码，前端按码翻译
     created_at: Mapped[datetime]
 
 

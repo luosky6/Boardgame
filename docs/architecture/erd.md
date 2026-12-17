@@ -133,7 +133,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `customer_profile` | user_id（主键）, store_id, stage, stage_since, first_visit_day, last_visit_day, visit_days, spend_fen, r, f, m, segment, is_member, refreshed_at | S13b（迁移 0036）。整店刷新的快照；索引 (store_id, stage)；注销时删除 |
 | `segment_refresh` | store_id（主键）, business_day, refreshed_at, users, triggered | S13b。没有记录 = 还没建基线；刷新时 FOR UPDATE 串行 |
 | `automation_rule` | store_id, name, stage, member_filter, min_m, coupon_template_id（TXN，跨模块不建外键）, message, cooldown_days, active, created_at, version | S13b。CHECK 发券和消息至少一个；只停用不删除 |
-| `automation_run` | store_id, rule_id(FK), user_id, stage, run_day, status(DONE/SKIPPED), coupon_id, notified, reason, created_at | S13b。唯一 (rule_id, user_id, run_day)；注销时删除 |
+| `automation_run` | store_id, rule_id(FK), user_id, stage, run_day, status(DONE/SKIPPED), coupon_id, notified, reason, reason_code, created_at | S13b；`reason_code` 是跳过原因的错误码（S22 追加，旧记录为空）。唯一 (rule_id, user_id, run_day)；注销时删除 |
 
 | `points_lot` | store_id, user_id, amount, remaining ≥ 0, expires_at（可空 = 永不过期）, source_key, created_at | S18（迁移 0046）。每笔获得一条；唯一 (source_key)；先用最早过期的；remaining 只在用户咨询锁内改 |
 | `points_ledger` | store_id, user_id, delta(≠0), balance_after ≥ 0, kind(EARN_SPEND/EARN_VISIT/EARN_RATING/EARN_REFERRAL/REDEEM/REDEEM_RETURN/REVERSE/EXPIRE/ADJUST), source_key, ref_type, ref_id, note, created_by, created_at | S18。只追加；唯一 (source_key)；余额 = 各批 remaining 之和 = 明细之和；并发靠 `pg_advisory_xact_lock(mbr.points:<user>)` |

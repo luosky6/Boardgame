@@ -67,6 +67,10 @@ export function detailedErrorText(code: string | undefined, details: Record<stri
     const label = BLOCKED_STATUS[str(details?.status)]
     return label ? t('这盒{{status}}，不能登记在桌', { status: t(label) }) : undefined
   }
+  if (code === 'GAM_COPY_NOT_RENTABLE') {
+    const label = BLOCKED_STATUS[str(details?.status)]
+    return label ? t('这盒{{status}}，不能租出', { status: t(label) }) : undefined
+  }
   if (code === 'SES_TABLE_HELD') {
     const at = details?.at
     const n = details?.party_size

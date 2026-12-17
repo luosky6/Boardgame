@@ -282,6 +282,7 @@ class AutomationRunOut(BaseModel):
     coupon_id: uuid.UUID | None
     notified: bool
     reason: str | None
+    reason_code: str | None = None  # 跳过原因的错误码；旧记录为空
     created_at: datetime
 
 

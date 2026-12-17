@@ -40,7 +40,15 @@
   - 桌游批量导入同时接受中文 / 英文 / 日文表头（逐列别名、可混用，`gam/service/import_columns.py`）；`ImportIssue` 加 `code` + `params`（列名取用户上传的原表头），前端按码拼三语报错；导入模板接口 `?lang=zh|en|ja`，导入页新增英 / 日表头模板下载。唯一的中文显示变化：「人数下限不能大于上限」改显示用户自己的表头。
   - 券来源文字（迁移 0051，`txn.coupon.source_code` / `source_params`）、注销阻碍原因（`details.reason_items`）、扩展登记提示（`PlaceOut.warning_items`）、预约预留确认（`details.at`）做成三语：后端 `core/reasons.py` 的 `Reason`（`str` 子类，值仍是中文原文并带 code / params），前端按码拼文字，旧数据回退 `tt()`；`STR_TABLE_IN_USE`、`SES_BIND_BLOCKED` 补了错误码译文。
 - 已知限制（需要时单独跟进）：
-  - `rentals.py` 的「这盒{状态}，不能租出」和自动化执行记录里的跳过原因（取自 AppError 原文）仍显示后端中文。
   - 导出 CSV 的表头保持中文（用户决定，不改）；日文「教学」「规则讲解」保持「インスト」「ルール解説」（用户决定，不改）。
   - 小程序审核未覆盖：会员优惠行与取消券行（仅单测）、C06 本桌有桌游、拼团主办方视角、C08 处理中 / 失败状态；这几处已读源码确认文案走 `t()`。
 - 原有已知限制：`@boardgame/store-map` 的图例文字、地图里区域 / 元件名是门店数据；`badge-art` 的徽章名在页面渲染处翻译；店长录入的规则文字按原文显示。
+
+## 追加：租借与自动化残留（2026-12-17，PLT-09）
+
+- [x] T12 规格 / 方案补充（见 [spec](spec.md) §8、[plan](plan.md) §5）
+- [x] T13 租借「这盒{状态}，不能租出」：沿用 `details.status`，小程序 `detailedErrorText` 加 `GAM_COPY_NOT_RENTABLE`，词条 + 测试
+- [x] T14 自动化跳过原因：迁移 0052 加 `automation_run.reason_code`，`AutomationRunOut.reason_code`，后台 `runSkipReason` 按码翻译，后端 / 前端测试
+- [x] T15 `make api`、erd、CHANGELOG、交接卡
+
+计划外 / 说明：旧执行记录没有码，原文不在词条里，英 / 日文下仍显示中文原文（历史数据，不回填）。

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
+import { runSkipReason } from '../../reasons'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
 import { MEMBER_FILTER, STAGE } from './labels'
@@ -145,7 +146,7 @@ export function AutomationPanel() {
               row.status === 'DONE' ? (
                 [row.coupon_id && t('已发券'), row.notified && t('已发消息')].filter(Boolean).join(t('、')) || t('完成')
               ) : (
-                <Typography.Text theme='warning'>{t('跳过：{{reason}}', { reason: row.reason })}</Typography.Text>
+                <Typography.Text theme='warning'>{t('跳过：{{reason}}', { reason: runSkipReason(row) })}</Typography.Text>
               )
           }
         ]}

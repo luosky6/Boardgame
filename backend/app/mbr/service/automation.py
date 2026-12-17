@@ -224,6 +224,7 @@ async def _execute(
                 )
         except AppError as e:
             run.status, run.reason = RUN_SKIPPED, e.message[:100]
+            run.reason_code = e.code[:48]
             await session.flush()
             return True
     if rule.message:
@@ -265,6 +266,7 @@ async def list_runs(
             coupon_id=r.coupon_id,
             notified=r.notified,
             reason=r.reason,
+            reason_code=r.reason_code,
             created_at=r.created_at,
         )
         for r, name in rows

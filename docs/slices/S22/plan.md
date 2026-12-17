@@ -41,3 +41,9 @@ scripts/check-i18n.mjs         lint-i18n（spec §5）
 
 - 文案长度：英文、日文比中文长，窄按钮和标签栏可能换行 → 抽查截图，必要时缩短译文（不改布局令牌）。
 - 小程序主包体积：词典进主包；H5 无影响，`make weapp` 检查构建能过，正式上线前按 ADR 0012 复审。
+
+## 5. 追加：租借与自动化残留（2026-12-17）
+
+- 租借：错误本来就带 `details.status`，不改后端，前端 `detailedErrorText` 增加一支，词条放小程序 `reason-codes.ts`。
+- 自动化：`automation_run` 加可空列 `reason_code`（迁移 0052，无回填），写入跳过时存 `AppError.code`；接口 `AutomationRunOut.reason_code`；后台 `runSkipReason` 有码用 `translateError`，无码原样。
+- 迁移只加可空列，不影响历史；`make api` 重新生成客户端。
