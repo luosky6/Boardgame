@@ -398,7 +398,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S19 从集石链接填写作品 | GAM-17 | S3 | 已完成（[spec](docs/slices/S19/spec.md) · [tasks](docs/slices/S19/tasks.md)） | S19-AC-01~04 |
 | S20 小程序店长模式 | PLT-08 | S19 | 已完成（[spec](docs/slices/S20/spec.md) · [tasks](docs/slices/S20/tasks.md)） | S20-AC-01~05 |
 | S22 前端多语言（中 / 英 / 日） | PLT-09 | S14a~S14h、S20 | 已完成（[spec](docs/slices/S22/spec.md) · [tasks](docs/slices/S22/tasks.md)） | S22-AC-01~07 |
-| S23 前端写死的规则数字改为可配置 | PLT-06、PLT-05 | S22 | 已完成（[spec](docs/slices/S23/spec.md) · [tasks](docs/slices/S23/tasks.md)） | S23-AC-01~10 |
+| S23 前端写死的规则数字改为可配置 | PLT-06、PLT-05 | S22 | 已完成（[spec](docs/slices/S23/spec.md) · [tasks](docs/slices/S23/tasks.md)） | S23-AC-01~11 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

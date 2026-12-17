@@ -28,7 +28,7 @@ from app.txn.models import (
     Product,
     ProductCategory,
 )
-from app.txn.schemas import CartItem, ChargeOut, ProductOrderOut
+from app.txn.schemas import CartItem, ChargeOut, ProductOrderOut, TruncatedItem
 from app.txn.service.orders import (
     ProductItem,
     _create_order,
@@ -60,10 +60,14 @@ def _rules(c: ProductCategory) -> dict[str, object]:
 
 async def _resolve(
     session: AsyncSession, items: list[CartItem]
-) -> list[tuple[Product, ProductCategory, int]]:
-    """合并同一商品的数量（不超过 txn.settings 的单项上限），校验在售、分类在用。"""
+) -> tuple[list[tuple[Product, ProductCategory, int]], dict[uuid.UUID, int]]:
+    """合并同一商品的数量（不超过 txn.settings 的单项上限），校验在售、分类在用。
+
+    返回 (解析结果, 被截断的商品 → 合并后请求的总数)。单条超限直接报错；只有合并后超限才截断。
+    """
     limit = (await get_settings(session)).cart_qty_max
     qty: OrderedDict[uuid.UUID, int] = OrderedDict()
+    requested: dict[uuid.UUID, int] = {}
     for it in items:
         if it.qty > limit:
             raise AppError(
@@ -71,7 +75,8 @@ async def _resolve(
                 f"单个商品最多 {limit} 件",
                 details={"limit": limit},
             )
-        qty[it.product_id] = min(qty.get(it.product_id, 0) + it.qty, limit)
+        requested[it.product_id] = requested.get(it.product_id, 0) + it.qty
+        qty[it.product_id] = min(requested[it.product_id], limit)
     rows = await session.execute(
         select(Product, ProductCategory)
         .join(ProductCategory, ProductCategory.id == Product.category_id)
@@ -83,7 +88,8 @@ async def _resolve(
         if pid not in found or found[pid][0].status != ON_SALE or not found[pid][1].active:
             raise Conflict("TXN_PRODUCT_UNAVAILABLE", "有商品已停售，请刷新后重新选择")
         out.append((*found[pid], n))
-    return out
+    cut = {pid: r for pid, r in requested.items() if r > qty[pid]}
+    return out, cut
 
 
 async def place_product_order(
@@ -98,7 +104,7 @@ async def place_product_order(
 
     buyer_user_id：商品订单的付款人（顾客本人；店员代点时为玩家绑定的用户，可以为空）。
     """
-    resolved = await _resolve(session, items)
+    resolved, cut = await _resolve(session, items)
     later = [x for x in resolved if x[1].pay_timing == AT_CHECKOUT]
     now_items = [x for x in resolved if x[1].pay_timing != AT_CHECKOUT]
     if later and seat is None:
@@ -172,6 +178,11 @@ async def place_product_order(
     return ProductOrderOut(
         charges=[ChargeOut.model_validate(x) for x in charges],
         order=await order_out(session, order) if order else None,
+        truncated=[
+            TruncatedItem(product_id=p.id, name=p.name, requested_qty=cut[p.id], qty=n)
+            for p, _, n in resolved
+            if p.id in cut
+        ],
     )
 
 

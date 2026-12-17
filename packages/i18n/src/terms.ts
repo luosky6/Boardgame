@@ -156,6 +156,7 @@ const terms: Dict = {
   无: ['None', 'なし'],
   暂无数据: ['No data', 'データがありません'],
   '加载中…': ['Loading…', '読み込み中…'],
+  '{{names}} 合并后超过单项上限 {{limit}} 件，已按 {{limit}} 件下单': ['The total of {{names}} exceeded the per-item limit of {{limit}}, so {{limit}} were ordered.', '{{names}} は合計が1商品あたりの上限 {{limit}} を超えたため、{{limit}}個で注文しました。'],
   加载失败: ['Failed to load', '読み込みに失敗しました'],
   已保存: ['Saved', '保存しました'],
   操作失败: ['Operation failed', '操作に失敗しました'],

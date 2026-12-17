@@ -366,9 +366,19 @@ class ChargeOut(_Out):
     created_at: datetime
 
 
+class TruncatedItem(BaseModel):
+    """同一商品分多条加入、合并后超过单项上限，被截到上限的条目（S23 追加）。"""
+
+    product_id: uuid.UUID
+    name: str
+    requested_qty: int  # 合并后顾客请求的总数
+    qty: int  # 实际下单数量（= 当时的单项上限）
+
+
 class ProductOrderOut(BaseModel):
     charges: list[ChargeOut]  # 挂到结账的
     order: OrderOut | None  # 下单即付的商品订单
+    truncated: list[TruncatedItem] = []  # 合并后被截到单项上限的商品；空表示没有截断
 
 
 # ---------- 团购券（S5c） ----------

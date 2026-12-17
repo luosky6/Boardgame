@@ -40,3 +40,17 @@ export function cartItems(cart: Cart, products: CartProduct[]): Array<{ product_
 export function timingText(payTiming: string): string {
   return payTiming === 'IMMEDIATE' ? t('下单即付') : t('记到结账')
 }
+
+export interface TruncatedLine {
+  name: string
+  requested_qty: number
+  qty: number
+}
+
+/** 合并后超过单项上限被截断的提示（后端 ProductOrderOut.truncated，S23 追加）；没有截断返回 undefined */
+export function truncatedNotice(truncated: TruncatedLine[] | undefined): string | undefined {
+  if (!truncated?.length) return undefined
+  const names = truncated.map((x) => x.name).join('、')
+  const limit = Math.max(...truncated.map((x) => x.qty))
+  return t('{{names}} 合并后超过单项上限 {{limit}} 件，已按 {{limit}} 件下单', { names, limit })
+}

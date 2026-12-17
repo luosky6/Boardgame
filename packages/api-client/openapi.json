@@ -11483,6 +11483,14 @@
                 "type": "null"
               }
             ]
+          },
+          "truncated": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TruncatedItem"
+            },
+            "title": "Truncated",
+            "type": "array"
           }
         },
         "required": [
@@ -19402,6 +19410,36 @@
           "daily_visits"
         ],
         "title": "Traffic",
+        "type": "object"
+      },
+      "TruncatedItem": {
+        "description": "同一商品分多条加入、合并后超过单项上限，被截到上限的条目（S23 追加）。",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "requested_qty": {
+            "title": "Requested Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "requested_qty",
+          "qty"
+        ],
+        "title": "TruncatedItem",
         "type": "object"
       },
       "TutorialLink": {
