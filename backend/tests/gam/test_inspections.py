@@ -1,7 +1,7 @@
 """S13c 配件检查（S13c spec §6：S13c-AC-04、05）。"""
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -105,7 +105,8 @@ async def test_sweep_by_uses_and_days(world) -> None:  # type: ignore[no-untyped
     # 按天数：入库 40 天后，没检查过的在架库存（花砖在维修中，跳过）
     _, _, c4 = await make_copy(w, "璀璨宝石二号")
     await settings(every_uses=0, every_days=30, max_open=10)
-    clock.set_clock(clock.FrozenClock(T0 + timedelta(days=40)))
+    # 库存入库时间取数据库 now()（真实时间），不跟冻结时钟走；以两者较晚者为起点，避免测试随日期过期
+    clock.set_clock(clock.FrozenClock(max(T0, datetime.now(UTC)) + timedelta(days=40)))
     assert await sweep() == 1
     assert {t.copy_id: t.reason for t in await open_tasks()}[c4.id] == "AGE"
 
