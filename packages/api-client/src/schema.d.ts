@@ -7357,6 +7357,11 @@ export interface components {
              */
             channel_keep_days: number;
             /**
+             * External Report Max Days
+             * @default 366
+             */
+            external_report_max_days: number;
+            /**
              * Forecast Min Samples
              * @default 3
              */
@@ -9198,6 +9203,11 @@ export interface components {
             ticket_priority?: {
                 [key: string]: number;
             };
+            /**
+             * Work Report Max Days
+             * @default 31
+             */
+            work_report_max_days: number;
         };
         /** OrderBrief */
         OrderBrief: {

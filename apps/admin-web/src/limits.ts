@@ -29,6 +29,18 @@ export function useDatRangeMaxDays(): number | undefined {
   return data?.range_max_days
 }
 
+/** 外部因素报表、天气列表的最长日期范围（dat.settings.external_report_max_days） */
+export function useExternalMaxDays(): number | undefined {
+  const { data } = useQuery({ queryKey: ['dat-settings'], queryFn: () => unwrap(api.GET('/api/v1/dat/settings')), staleTime: STALE })
+  return data?.external_report_max_days
+}
+
+/** 工作记录的最长日期范围（ops.settings.work_report_max_days） */
+export function useWorkMaxDays(): number | undefined {
+  const { data } = useQuery({ queryKey: ['ops-settings'], queryFn: () => unwrap(api.GET('/api/v1/ops/settings')), staleTime: STALE })
+  return data?.work_report_max_days
+}
+
 /** 渠道码在顾客手机本机保留的天数（dat.settings.channel_keep_days） */
 export function useChannelKeepDays(): number | undefined {
   const { data } = useQuery({ queryKey: ['dat-settings'], queryFn: () => unwrap(api.GET('/api/v1/dat/settings')), staleTime: STALE })

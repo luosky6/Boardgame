@@ -67,6 +67,18 @@ export function OperationRules() {
         <Typography.Text theme='secondary'>{t('允许 0~120 分钟；0 表示登记后不能删除。只影响之后的删除操作')}</Typography.Text>
       </Space>
       <Space align='center'>
+        <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{t('工作记录最长日期范围')}：</span>
+        <InputNumber
+          style={{ width: 180 }}
+          min={1}
+          max={92}
+          suffix={t('天')}
+          value={form.work_report_max_days}
+          onChange={(v) => setForm({ ...form, work_report_max_days: Number(v) })}
+        />
+        <Typography.Text theme='secondary'>{t('允许 1~92 天；员工工作量页和小程序「我的工作」按此限制')}</Typography.Text>
+      </Space>
+      <Space align='center'>
         <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{t('流失原因选项')}：</span>
         <TagInput
           style={{ width: 520 }}

@@ -245,7 +245,8 @@ const dict: Dict = {
   ],
   '导出、数据质量、预测的日期范围最长': ['Longest date range for exports, data quality and forecast:', 'エクスポート・データ品質・予測の日付範囲の上限：'],
   '天（1~92）；渠道码在顾客手机上保留': ['days (1–92); channel codes are kept on the customer’s phone for', '日（1〜92）。チャネルコードをお客様のスマホに保存する期間：'],
-  '天（1~30）。同一份设置，用上面的“保存”。': ['days (1–30). Same settings as above; use the Save button above.', '日（1〜30）。上と同じ設定です。上の「保存」で保存します。'],
+  '天（1~30）；外部因素报表最长': ['days (1–30); the external-factors report spans at most', '日（1〜30）。外部要因レポートの最長期間：'],
+  '天（1~731）。同一份设置，用上面的“保存”。': ['days (1–731). Same settings as above; use the Save button above.', '日（1〜731）。上と同じ設定です。上の「保存」で保存します。'],
   '数据库备份': ['Database backups', 'データベースバックアップ'],
   '未配置备份目录（本机开发环境用 make backup 手动备份）。': [
     'Backup folder not configured (in local dev, back up manually with make backup).',

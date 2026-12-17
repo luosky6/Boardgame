@@ -16,18 +16,17 @@ from app.gam import service as gam
 from app.iam import service as iam
 from app.ops.models import DONE, ServiceTicket
 from app.ops.schemas import CountRow, WorkReport, WorkRow
-from app.ops.service import checklists, handovers
+from app.ops.service import checklists, handovers, settings
 from app.ops.service.tickets import TEACH_TYPES
 from app.str import service as str_service
-
-MAX_DAYS = 31
 
 
 async def report(
     session: AsyncSession, start: date, end: date, *, staff_id: uuid.UUID | None = None
 ) -> WorkReport:
-    if end < start or (end - start).days >= MAX_DAYS:
-        raise AppError("OPS_RANGE", f"日期区间不对（最长 {MAX_DAYS} 天）")
+    limit = (await settings.get_settings(session)).work_report_max_days
+    if end < start or (end - start).days + 1 > limit:
+        raise AppError("OPS_RANGE", f"日期区间不对（最长 {limit} 天）", details={"limit": limit})
     t0, t1 = await str_service.day_bounds(session, start, end)
     stmt = select(ServiceTicket).where(
         ServiceTicket.store_id == current_store_id(),

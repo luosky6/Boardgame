@@ -1,17 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { DateRangePicker, Space, Table, Typography } from 'tdesign-react'
+import { Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { tt, useT } from '../../i18n'
 import { shift, today } from './dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useWorkMaxDays } from '../../limits'
 import { TICKET_TYPE } from '@boardgame/labels'
 
 type Row = Schemas['WorkRow']
 export { TICKET_TYPE } from '@boardgame/labels'
 
-/** M-09 员工 · 工作量（S8b spec §6，`iam.staff.manage`）：来自工单、检查清单、交接班，不做手工工时；最长 31 天。 */
+/** M-09 员工 · 工作量（S8b spec §6，`iam.staff.manage`）：来自工单、检查清单、交接班，不做手工工时；最长天数读 ops.settings.work_report_max_days。 */
 export function WorkPanel() {
   const { t } = useT()
+  const maxDays = useWorkMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
   const { data, error } = useQuery({
     queryKey: ['ops-work', range],
@@ -20,7 +23,7 @@ export function WorkPanel() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+        <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
         {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
       </Space>
       <Table

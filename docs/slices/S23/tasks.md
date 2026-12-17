@@ -23,5 +23,12 @@
 - 点单时同一商品分多次加入、合并后超过上限：沿用原行为，静默截断到上限；只有单条数量超限才报 `TXN_QTY_LIMIT`。
 - 店员登记页"N 分钟内可删除"的提示从当天登记行读取，当天没有登记时不显示。
 - 渠道保留天数在小程序启动时异步读取，读到之前按默认 7 天。
-- 外部因素报表 366 天、工作记录 31 天的范围上限不在本切片，仍为后端常量。
+- 外部因素报表 366 天、工作记录 31 天的范围上限原不在本切片，已在下方「收尾追加」补做。
 - 日期选择器超出上限是选完后收回并提示，不是选择过程中置灰。
+
+## 收尾追加（2026-12-17）：外部因素报表、工作记录最长日期范围
+
+- [x] 后端：`dat.settings.external_report_max_days`（默认 366，1~731）、`ops.settings.work_report_max_days`（默认 31，1~92）；`external._check_range`、`work.report` 按配置校验，错误带 `limit`；删除 `REPORT_MAX_DAYS`、`MAX_DAYS` 常量
+- [x] 前端：`limits.ts` 加 `useExternalMaxDays`、`useWorkMaxDays`；外部因素页、员工工作量页改用 `LimitedRangePicker`；设置页加输入项；三语译文，`OPS_RANGE` 带 `{{limit}}`
+- [x] `make api`；`tests/plt/test_s23_ranges.py` 覆盖 S23-AC-11、AC-12；源码扫描加两项
+- 已知限制：小程序「我的工作」的 30 天按钮不随上限隐藏（上限低于 30 时点选会提示后端错误）。上限范围 1~731、1~92 是占位，见 open-questions #160。

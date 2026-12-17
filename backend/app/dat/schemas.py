@@ -211,6 +211,8 @@ class DatSettings(BaseModel):
     # S23：导出、数据质量、预测的最长日期范围（天）；渠道码在小程序本机保留天数
     range_max_days: int = Field(default=31, ge=1, le=92)
     channel_keep_days: int = Field(default=7, ge=1, le=30)
+    # S23 收尾：外部因素报表、天气列表的最长日期范围（天）
+    external_report_max_days: int = Field(default=366, ge=1, le=731)
 
 
 class DatPublicSettings(BaseModel):

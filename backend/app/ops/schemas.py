@@ -67,6 +67,8 @@ class OpsSettings(BaseModel):
     )
     # S23：登记后多少分钟内本人可删除；0 = 不能删除
     registration_delete_minutes: Annotated[int, Field(ge=0, le=120)] = 10
+    # S23 收尾：工作记录（员工工作量）最长日期范围（天）
+    work_report_max_days: Annotated[int, Field(ge=1, le=92)] = 31
 
 
 class CustomerTicketIn(BaseModel):

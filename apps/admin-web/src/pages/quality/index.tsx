@@ -220,7 +220,9 @@ function Thresholds() {
         <InputNumber disabled={!editable} min={1} max={92} value={f.range_max_days} onChange={(v) => setF({ ...f, range_max_days: Number(v) })} />
         <span>{t('天（1~92）；渠道码在顾客手机上保留')}</span>
         <InputNumber disabled={!editable} min={1} max={30} value={f.channel_keep_days} onChange={(v) => setF({ ...f, channel_keep_days: Number(v) })} />
-        <span>{t('天（1~30）。同一份设置，用上面的“保存”。')}</span>
+        <span>{t('天（1~30）；外部因素报表最长')}</span>
+        <InputNumber disabled={!editable} min={1} max={731} value={f.external_report_max_days} onChange={(v) => setF({ ...f, external_report_max_days: Number(v) })} />
+        <span>{t('天（1~731）。同一份设置，用上面的“保存”。')}</span>
       </Space>
     </Card>
   )

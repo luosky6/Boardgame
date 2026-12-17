@@ -67,6 +67,8 @@ const dict: Dict = {
   件: ['pcs', '個'],
   '允许 1~999 件；已有的订单不追溯': ['Allowed 1–999; existing orders are not affected', '1〜999個。既存の注文には遡りません'],
   '营业报表、总览最长日期范围': ['Longest date range for revenue reports and overview', '営業レポート・概要の日付範囲の上限'],
+  工作记录最长日期范围: ['Work log maximum date range', '勤務記録の最長期間'],
+  '允许 1~92 天；员工工作量页和小程序「我的工作」按此限制': ['Allowed 1–92 days; applies to the staff workload page and “My work” in the mini program', '1〜92日。スタッフ作業量ページとミニアプリの「マイワーク」に適用されます'],
   '允许 1~366 天': ['Allowed 1–366 days', '1〜366日'],
   保存点单与报表设置: ['Save ordering and report settings', '注文とレポートの設定を保存'],
   '各类阈值': ['Thresholds', '各種しきい値'],

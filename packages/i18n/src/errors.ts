@@ -169,7 +169,7 @@ const errors: Dict = {
   OPS_NOT_REGISTRANT: ['You can delete only your own registrations.', '削除できるのは自分の登録のみです。'],
   OPS_NOT_SEATED: ['You can call for service only after checking in at a table.', 'サービスの呼び出しは着席登録後に行えます。'],
   OPS_NOT_TEACHING: ['Only teaching and rules explanation service tickets record a title and player count.', 'タイトルと人数を記録できるのは、インスト・ルール説明のサービス依頼のみです。'],
-  OPS_RANGE: ['The date range is invalid or too long.', '日付範囲が正しくないか、長すぎます。'],
+  OPS_RANGE: ['The date range is invalid or too long (at most {{limit}} days).', '日付範囲が正しくないか、長すぎます（最大{{limit}}日）。'],
   OPS_REGISTRATION_LOCKED: ['A registration can only be deleted within {{limit}} minutes of creating it (0 means it cannot be deleted).', '登録の削除は作成から{{limit}}分以内のみ可能です（0 の場合は削除できません）。'],
   OPS_REGISTRATION_NOT_FOUND: ['The registration does not exist.', '登録が存在しません。'],
   OPS_RESHELVE_AUTO: ['Reshelving service tickets finish automatically when the copy is returned to the shelf.', '棚戻しのサービス依頼は、在庫が棚に戻ると自動的に完了します。'],

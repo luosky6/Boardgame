@@ -150,7 +150,7 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 
 | 方法 | 用途 |
 |---|---|
-| `get_settings()` / `ensure_default_settings()` | 运营设置 `ops.settings`（工单优先级、超时小时数、流失原因选项） |
+| `get_settings()` / `ensure_default_settings()` | 运营设置 `ops.settings`（工单优先级、超时小时数、流失原因选项、登记可删除分钟、工作记录最长天数） |
 | `list_templates()` / `create_template()` | S8b：检查清单模板（种子数据用） |
 | — | 工单、异常只由自己的路由和事件订阅驱动，对其他模块不提供写接口 |
 

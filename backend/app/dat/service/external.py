@@ -33,12 +33,12 @@ from app.dat.schemas import (
     WeatherIn,
     WeatherOut,
 )
+from app.dat.service import tracking
 from app.plt.service import audit
 from app.ses import service as ses
 from app.str import service as str_service
 from app.txn import service as txn
 
-REPORT_MAX_DAYS = 366
 IMPORT_MAX_ROWS = 400
 TXN_CHUNK = 62  # 日报一次最多 62 天
 WEATHER_NAMES = {
@@ -69,7 +69,7 @@ def _weather_out(w: WeatherDay) -> WeatherOut:
 
 
 async def list_weather(session: AsyncSession, first: date, last: date) -> list[WeatherOut]:
-    _check_range(first, last)
+    await _check_range(session, first, last)
     rows = await session.scalars(
         select(WeatherDay)
         .where(
@@ -374,9 +374,15 @@ async def delete_period(session: AsyncSession, pid: uuid.UUID, *, actor: Princip
 # ---------- 报表 ----------
 
 
-def _check_range(first: date, last: date) -> None:
-    if last < first or (last - first).days + 1 > REPORT_MAX_DAYS:
-        raise AppError("DAT_RANGE", f"日期范围要从早到晚，最长 {REPORT_MAX_DAYS} 天")
+async def _check_range(session: AsyncSession, first: date, last: date) -> None:
+    """外部因素日期范围校验（dat.settings.external_report_max_days）。"""
+    limit = (await tracking.get_settings(session)).external_report_max_days
+    if last < first or (last - first).days + 1 > limit:
+        raise AppError(
+            "DAT_RANGE",
+            f"日期范围要从早到晚，最长 {limit} 天",
+            details={"limit": limit},
+        )
 
 
 def day_type(day: date, holidays: dict[date, str]) -> str:
@@ -416,7 +422,7 @@ def _group(  # type: ignore[no-untyped-def]
 
 
 async def report(session: AsyncSession, first: date, last: date) -> ExternalReport:
-    _check_range(first, last)
+    await _check_range(session, first, last)
     store = current_store_id()
     days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
     holidays = await txn.holidays_between(session, first, last)

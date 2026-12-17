@@ -4414,6 +4414,13 @@
             "title": "Channel Keep Days",
             "type": "integer"
           },
+          "external_report_max_days": {
+            "default": 366,
+            "maximum": 731.0,
+            "minimum": 1.0,
+            "title": "External Report Max Days",
+            "type": "integer"
+          },
           "forecast_min_samples": {
             "default": 3,
             "maximum": 10.0,
@@ -9139,6 +9146,13 @@
             },
             "title": "Ticket Priority",
             "type": "object"
+          },
+          "work_report_max_days": {
+            "default": 31,
+            "maximum": 92.0,
+            "minimum": 1.0,
+            "title": "Work Report Max Days",
+            "type": "integer"
           }
         },
         "title": "OpsSettings",

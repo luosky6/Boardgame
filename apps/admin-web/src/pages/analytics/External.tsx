@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, DateRangePicker, Dialog, Input, InputNumber, Select, Space, Switch, Table, Textarea, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, Input, InputNumber, Select, Space, Switch, Table, Textarea, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { N_, t, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useWrite } from '../common'
 import { shift, today } from '../ops/dates'
+import { LimitedRangePicker } from '../../components/LimitedRangePicker'
+import { useExternalMaxDays } from '../../limits'
 
 type Group = Schemas['FactorGroup']
 type Day = Schemas['ExternalDay']
@@ -49,6 +51,7 @@ interface WeatherForm {
 /** 外部因素（DAT-09，S13d spec §4）：日子类型、校历、天气与到店人次、经营收入；缺失单独成组，只是相关不代表因果。 */
 export function ExternalPage() {
   const { t } = useT()
+  const maxDays = useExternalMaxDays()
   const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
   const [form, setForm] = useState<WeatherForm>()
   const [csv, setCsv] = useState<string>()
@@ -81,7 +84,7 @@ export function ExternalPage() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <DateRangePicker value={range} onChange={(v) => v.length === 2 && setRange([String(v[0]), String(v[1])])} />
+        <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
         {/* i18n-exempt 与后端约定的 CSV 表头 */}
         <Button variant='outline' onClick={() => setCsv('日期,天气,最高,最低,降水\n')}>
           {t('导入天气')}
