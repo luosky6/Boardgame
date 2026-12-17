@@ -17,6 +17,7 @@ MVP（S1~S11）由一人借助编码 Agent 完成，之后由接手方部署、�
 | 7 | [operations.md](operations.md) | 日常检查、日志、备份恢复、定时任务、故障处理 |
 | — | [CONTRIBUTING.md](../../CONTRIBUTING.md) | 继续开发的流程和规则 |
 | — | [CHANGELOG.md](../../CHANGELOG.md) | 每个切片交付了什么 |
+| — | [main-session.md](main-session.md) | 主会话交接卡：当前进度、服务器部署到哪个提交、等决定的可选项 |
 | — | [open-questions.md](../quality/open-questions.md) | 开发中先按默认值实现、等店长或接手方确认的细节 |
 
 ## 2. 现状
