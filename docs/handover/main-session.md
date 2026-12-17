@@ -19,7 +19,6 @@
 
 - 之后的 `782440f` 及本卡所在提交只改文档，不需要重新部署。
 - 手工部署方法：本机没有 rsync，用 `git archive` 打包、scp 上传，在服务器上解到新目录，拷入旧目录的 `.env*`、`backups/`、`certs/` 后换目录，再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md) 第 253 行一节。
-- 待清理：`~/boardgame.old-202612151758`、`~/boardgame-test.old-202612151758`（磁盘 77%）。删除前需用户同意。
 
 ## 等用户决定的可选项
 
@@ -27,4 +26,4 @@
 
 ## 其他轨道
 
-- IoT（305F 读写器实验）：改动未提交，进度和下一步见 [docs/iot/handoff.md](../iot/handoff.md)。`.temp/`、`experiments/`、`docs/iot/` 不要随其他提交带上。
+- IoT（305F 读写器实验）：改动未提交，进度和下一步见 `docs/iot/handoff.md`（未提交，仅本机）。`.temp/`、`experiments/`、`docs/iot/` 不要随其他提交带上。
