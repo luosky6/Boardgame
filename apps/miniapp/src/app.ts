@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react'
 import '@/i18n'
 import { adapterMode, layoutMode, storage, track } from '@/adapters'
 import { TOKEN_KEY } from '@/services/api'
+import { loadAccent } from '@/services/accent'
 import { loadKeepDays } from '@/services/channel'
 
 import '@boardgame/design-tokens/miniapp.css'
@@ -14,6 +15,9 @@ track.configure({ token: () => storage.get<string>(TOKEN_KEY) })
 
 // 渠道码本机保留天数：启动时读一次，读不到用 7（S23）
 void loadKeepDays()
+
+// 门店设置的全局强调色（S25）
+void loadAccent()
 
 // 演示和验收环境（模拟适配器）挂布局切换按钮，正式小程序不显示（S14g）
 if (adapterMode === 'mock') layoutMode.mountDemoSwitch()

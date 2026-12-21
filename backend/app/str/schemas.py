@@ -20,6 +20,10 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# 编号要和 packages/design-tokens/src/accents.ts 一致（tests/str/test_accent.py 核对）
+Accent = Literal["indigo", "blue", "cyan", "violet", "magenta", "graphite"]
+
+
 class StoreOut(_Out):
     id: uuid.UUID
     code: str
@@ -31,6 +35,7 @@ class StoreOut(_Out):
     business_day_cutoff: time
     quote_hold_minutes: int
     version: int
+    accent: Accent
     logo_version: int = 0
     logo_mime: str | None = Field(default=None, exclude=True)
 
@@ -202,6 +207,10 @@ class LayoutOut(BaseModel):
 
 LOGO_MIMES = ("image/png", "image/jpeg", "image/webp")
 LOGO_MAX_BYTES = 300 * 1024
+
+
+class StoreAccentIn(BaseModel):
+    accent: Accent
 
 
 class StoreLogoIn(BaseModel):

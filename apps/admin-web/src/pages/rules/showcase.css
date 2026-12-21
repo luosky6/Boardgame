@@ -92,12 +92,12 @@
 }
 
 .showcase__mode--on {
-  border-color: #3f51d8;
-  background: #e6e9fb;
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
 }
 
 .showcase__mode--on .showcase__mode-name {
-  color: #2b3699;
+  color: var(--color-brand-dark);
 }
 
 .showcase__picks {
@@ -147,10 +147,10 @@
   align-self: flex-start;
   height: 32px;
   padding: 0 12px;
-  border: 1px dashed #3f51d8;
+  border: 1px dashed var(--color-brand);
   border-radius: 6px;
   background: #fff;
-  color: #3f51d8;
+  color: var(--color-brand);
   font-size: 13px;
   cursor: pointer;
 }

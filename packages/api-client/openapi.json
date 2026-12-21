@@ -1139,6 +1139,590 @@
         "title": "BadgeSettings",
         "type": "object"
       },
+      "BasicGame": {
+        "properties": {
+          "available_count": {
+            "title": "Available Count",
+            "type": "integer"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "name",
+          "cover_url",
+          "min_players",
+          "max_players",
+          "duration_min",
+          "available_count"
+        ],
+        "title": "BasicGame",
+        "type": "object"
+      },
+      "BasicGames": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BasicGame"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "BEGINNER",
+                  "MEDIUM",
+                  "HARD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "next_offset": {
+            "title": "Next Offset",
+            "type": "integer"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "relax": {
+            "items": {
+              "$ref": "#/components/schemas/RelaxOption"
+            },
+            "title": "Relax",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "next_offset",
+          "players",
+          "minutes",
+          "level",
+          "relax"
+        ],
+        "title": "BasicGames",
+        "type": "object"
+      },
+      "BasicHome": {
+        "properties": {
+          "assistant_name": {
+            "title": "Assistant Name",
+            "type": "string"
+          },
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "seated": {
+            "title": "Seated",
+            "type": "boolean"
+          },
+          "shortcuts": {
+            "items": {
+              "enum": [
+                "GAMES",
+                "TABLES",
+                "PRICES",
+                "HOURS"
+              ],
+              "type": "string"
+            },
+            "title": "Shortcuts",
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "enum": [
+                "GAMES",
+                "TABLES",
+                "PRICES",
+                "HOURS"
+              ],
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assistant_name",
+          "topics",
+          "shortcuts",
+          "seated",
+          "can_ask"
+        ],
+        "title": "BasicHome",
+        "type": "object"
+      },
+      "BasicHours": {
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "open_now": {
+            "title": "Open Now",
+            "type": "boolean"
+          },
+          "open_today": {
+            "title": "Open Today",
+            "type": "boolean"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          }
+        },
+        "required": [
+          "open_today",
+          "opens_at",
+          "closes_at",
+          "open_now"
+        ],
+        "title": "BasicHours",
+        "type": "object"
+      },
+      "BasicOut": {
+        "description": "GAME_FORM = 问条件；TITLE = 提到了某款桌游；RULES_LOCKED = 入桌后才能问；\nASK_RULES = 交给规则问答；UNKNOWN = 听不懂。PRICES 的 prices 为空 = 店里还没有价格。",
+        "properties": {
+          "games": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicGames"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicHours"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "GAME_FORM",
+              "GAMES",
+              "TABLES",
+              "HOURS",
+              "PRICES",
+              "TITLE",
+              "RULES_LOCKED",
+              "ASK_RULES",
+              "UNKNOWN"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "prices": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicPrices"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seated": {
+            "default": false,
+            "title": "Seated",
+            "type": "boolean"
+          },
+          "tables": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicTables"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "BasicOut",
+        "type": "object"
+      },
+      "BasicPrices": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "overtime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicOvertime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPriceRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Minutes"
+          },
+          "today": {
+            "enum": [
+              "WORKDAY",
+              "HOLIDAY"
+            ],
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "rows",
+          "start_minutes",
+          "overtime",
+          "note"
+        ],
+        "title": "BasicPrices",
+        "type": "object"
+      },
+      "BasicQueryIn": {
+        "description": "topic 为空时从 text 识别；带 topic 时只用下面的条件，忽略 text。",
+        "properties": {
+          "browse": {
+            "default": false,
+            "title": "Browse",
+            "type": "boolean"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "BEGINNER",
+                  "MEDIUM",
+                  "HARD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Text",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "GAMES",
+                  "TABLES",
+                  "PRICES",
+                  "HOURS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "visitor": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitor"
+          }
+        },
+        "title": "BasicQueryIn",
+        "type": "object"
+      },
+      "BasicSettings": {
+        "description": "配置 rul.basic（rules-assistant.md §1a）。列表的顺序就是显示顺序。",
+        "properties": {
+          "beginner_max": {
+            "default": 2,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Beginner Max",
+            "type": "integer"
+          },
+          "on_shelf_only": {
+            "default": false,
+            "title": "On Shelf Only",
+            "type": "boolean"
+          },
+          "per_network_minute": {
+            "default": 120,
+            "maximum": 5000.0,
+            "minimum": 10.0,
+            "title": "Per Network Minute",
+            "type": "integer"
+          },
+          "per_user_minute": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Per User Minute",
+            "type": "integer"
+          },
+          "pick_count": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Pick Count",
+            "type": "integer"
+          },
+          "price_fields": {
+            "default": [
+              "HOURLY",
+              "CAP"
+            ],
+            "items": {
+              "enum": [
+                "HOURLY",
+                "CAP",
+                "START",
+                "OVERTIME"
+              ],
+              "type": "string"
+            },
+            "title": "Price Fields",
+            "type": "array"
+          },
+          "price_note": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Price Note",
+            "type": "string"
+          },
+          "shortcuts": {
+            "default": [
+              "GAMES",
+              "TABLES",
+              "PRICES"
+            ],
+            "items": {
+              "enum": [
+                "GAMES",
+                "TABLES",
+                "PRICES",
+                "HOURS"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Shortcuts",
+            "type": "array"
+          },
+          "topics": {
+            "default": [
+              "GAMES",
+              "TABLES",
+              "PRICES",
+              "HOURS"
+            ],
+            "items": {
+              "enum": [
+                "GAMES",
+                "TABLES",
+                "PRICES",
+                "HOURS"
+              ],
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "title": "BasicSettings",
+        "type": "object"
+      },
+      "BasicTables": {
+        "properties": {
+          "free": {
+            "title": "Free",
+            "type": "integer"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/TablesBySize"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "free",
+          "total",
+          "sizes"
+        ],
+        "title": "BasicTables",
+        "type": "object"
+      },
       "BenefitConfig": {
         "additionalProperties": false,
         "properties": {
@@ -10847,6 +11431,11 @@
             "title": "Copy Id",
             "type": "string"
           },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
           "edition_name": {
             "title": "Edition Name",
             "type": "string"
@@ -10930,6 +11519,7 @@
           "copy_code",
           "title_id",
           "title_name",
+          "edition_id",
           "edition_name",
           "table_id",
           "table_code",
@@ -11975,6 +12565,96 @@
           "version"
         ],
         "title": "PromotionUpdate",
+        "type": "object"
+      },
+      "PublicOvertime": {
+        "properties": {
+          "fen": {
+            "title": "Fen",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "HOURLY",
+              "FIXED"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "fen"
+        ],
+        "title": "PublicOvertime",
+        "type": "object"
+      },
+      "PublicPriceRow": {
+        "properties": {
+          "holiday": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "table_type": {
+            "title": "Table Type",
+            "type": "string"
+          },
+          "workday": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "table_type",
+          "workday",
+          "holiday"
+        ],
+        "title": "PublicPriceRow",
+        "type": "object"
+      },
+      "PublicRate": {
+        "description": "公开的单价和封顶（S26）；cap_fen 为空表示不封顶。RUL 按店长设置去掉不显示的项目。",
+        "properties": {
+          "cap_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Fen"
+          },
+          "hourly_fen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Fen"
+          }
+        },
+        "required": [
+          "hourly_fen",
+          "cap_fen"
+        ],
+        "title": "PublicRate",
         "type": "object"
       },
       "PublishIn": {
@@ -13658,6 +14338,30 @@
         "title": "RelationOut",
         "type": "object"
       },
+      "RelaxOption": {
+        "description": "去掉这个条件后有几款。",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "drop": {
+            "enum": [
+              "players",
+              "minutes",
+              "level"
+            ],
+            "title": "Drop",
+            "type": "string"
+          }
+        },
+        "required": [
+          "drop",
+          "count"
+        ],
+        "title": "RelaxOption",
+        "type": "object"
+      },
       "RemoveIn": {
         "properties": {
           "reason": {
@@ -15291,6 +15995,565 @@
           }
         },
         "title": "RsvSettings",
+        "type": "object"
+      },
+      "RulSettings": {
+        "description": "配置 rul.settings。默认值见 rules-assistant.md §6；单价单位是微元 / 千 token。",
+        "properties": {
+          "assistant_name": {
+            "default": "桌游助手",
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Assistant Name",
+            "type": "string"
+          },
+          "daily_budget_micro": {
+            "default": 5000000,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Daily Budget Micro",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "history_turns": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "History Turns",
+            "type": "integer"
+          },
+          "per_table_day": {
+            "default": 100,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Per Table Day",
+            "type": "integer"
+          },
+          "per_user_10min": {
+            "default": 20,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Per User 10Min",
+            "type": "integer"
+          },
+          "price_cached": {
+            "default": 40,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Cached",
+            "type": "integer"
+          },
+          "price_in": {
+            "default": 2000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price In",
+            "type": "integer"
+          },
+          "price_out": {
+            "default": 8000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Out",
+            "type": "integer"
+          },
+          "question_max_chars": {
+            "default": 200,
+            "maximum": 500.0,
+            "minimum": 20.0,
+            "title": "Question Max Chars",
+            "type": "integer"
+          },
+          "require_quote": {
+            "default": true,
+            "title": "Require Quote",
+            "type": "boolean"
+          },
+          "retention_days": {
+            "default": 90,
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Retention Days",
+            "type": "integer"
+          }
+        },
+        "title": "RulSettings",
+        "type": "object"
+      },
+      "RulStatus": {
+        "description": "店长看的运行状态。",
+        "properties": {
+          "llm": {
+            "title": "Llm",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          },
+          "reserved_micro_today": {
+            "title": "Reserved Micro Today",
+            "type": "integer"
+          },
+          "spent_micro_today": {
+            "title": "Spent Micro Today",
+            "type": "integer"
+          },
+          "vector_ready": {
+            "title": "Vector Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "llm",
+          "vector_ready",
+          "published",
+          "spent_micro_today",
+          "reserved_micro_today"
+        ],
+        "title": "RulStatus",
+        "type": "object"
+      },
+      "RuleAskIn": {
+        "properties": {
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "edition_id",
+          "question"
+        ],
+        "title": "RuleAskIn",
+        "type": "object"
+      },
+      "RuleChatOut": {
+        "properties": {
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/RuleMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "edition_id",
+          "messages"
+        ],
+        "title": "RuleChatOut",
+        "type": "object"
+      },
+      "RuleDetail": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "RuleDetail",
+        "type": "object"
+      },
+      "RuleEntry": {
+        "description": "一条规则条目：全文分段，依据的句子标出来；相关补丁附在一起，勘误在前。",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/RuleNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "title",
+          "segments",
+          "notes"
+        ],
+        "title": "RuleEntry",
+        "type": "object"
+      },
+      "RuleFeedbackIn": {
+        "properties": {
+          "helpful": {
+            "title": "Helpful",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MISMATCH",
+                  "OFF_POINT",
+                  "UNCLEAR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "helpful"
+        ],
+        "title": "RuleFeedbackIn",
+        "type": "object"
+      },
+      "RuleGame": {
+        "properties": {
+          "at_table": {
+            "title": "At Table",
+            "type": "boolean"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rulebook_version": {
+            "title": "Rulebook Version",
+            "type": "string"
+          },
+          "starters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Starters",
+            "type": "array"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edition_id",
+          "title_id",
+          "name",
+          "cover_url",
+          "rulebook_version",
+          "at_table",
+          "starters"
+        ],
+        "title": "RuleGame",
+        "type": "object"
+      },
+      "RuleGames": {
+        "properties": {
+          "assistant_name": {
+            "title": "Assistant Name",
+            "type": "string"
+          },
+          "default_edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Edition Id"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/RuleGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "question_max_chars": {
+            "title": "Question Max Chars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "assistant_name",
+          "question_max_chars",
+          "default_edition_id",
+          "missing",
+          "games"
+        ],
+        "title": "RuleGames",
+        "type": "object"
+      },
+      "RuleMessageOut": {
+        "description": "只给出处；原文从 /messages/{id}/entries 取（rules-assistant §4 第 9 条）。",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cites",
+            "type": "array"
+          },
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDetail"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "feedback_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MISMATCH",
+                  "OFF_POINT",
+                  "UNCLEAR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Reason"
+          },
+          "helpful": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helpful"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inferred": {
+            "title": "Inferred",
+            "type": "boolean"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "related": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Related",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ANSWERED",
+                  "NOT_IN_RULES",
+                  "UNCLEAR",
+                  "OFF_TOPIC",
+                  "TEACH",
+                  "ERROR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "suggest_ticket": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RULES",
+                  "TEACH"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggest Ticket"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "question",
+          "result",
+          "conclusion",
+          "answer",
+          "details",
+          "related",
+          "cites",
+          "inferred",
+          "suggest_ticket",
+          "helpful",
+          "feedback_reason",
+          "created_at"
+        ],
+        "title": "RuleMessageOut",
+        "type": "object"
+      },
+      "RuleNote": {
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ERRATA",
+              "FAQ",
+              "PITFALL",
+              "UNCLEAR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "basis",
+          "text",
+          "marked"
+        ],
+        "title": "RuleNote",
+        "type": "object"
+      },
+      "RuleSegment": {
+        "properties": {
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "marked"
+        ],
+        "title": "RuleSegment",
         "type": "object"
       },
       "SchoolPeriodIn": {
@@ -16942,6 +18205,27 @@
         "title": "StageCount",
         "type": "object"
       },
+      "StoreAccentIn": {
+        "properties": {
+          "accent": {
+            "enum": [
+              "indigo",
+              "blue",
+              "cyan",
+              "violet",
+              "magenta",
+              "graphite"
+            ],
+            "title": "Accent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accent"
+        ],
+        "title": "StoreAccentIn",
+        "type": "object"
+      },
       "StoreLogoIn": {
         "description": "店铺 logo：data URL（data:image/png;base64,...）。\n\n前端先缩到 ≤512px；只收 PNG / JPEG / WebP。",
         "properties": {
@@ -16959,6 +18243,18 @@
       },
       "StoreOut": {
         "properties": {
+          "accent": {
+            "enum": [
+              "indigo",
+              "blue",
+              "cyan",
+              "violet",
+              "magenta",
+              "graphite"
+            ],
+            "title": "Accent",
+            "type": "string"
+          },
           "address": {
             "anyOf": [
               {
@@ -17044,6 +18340,7 @@
           "business_day_cutoff",
           "quote_hold_minutes",
           "version",
+          "accent",
           "logo_url"
         ],
         "title": "StoreOut",
@@ -17800,6 +19097,24 @@
           "version"
         ],
         "title": "TableUpdate",
+        "type": "object"
+      },
+      "TablesBySize": {
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "free": {
+            "title": "Free",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capacity",
+          "free"
+        ],
+        "title": "TablesBySize",
         "type": "object"
       },
       "TagIssueIn": {
@@ -33543,6 +34858,523 @@
         ]
       }
     },
+    "/api/v1/rul/ask": {
+      "post": {
+        "description": "问一个问题。要等模型几秒，所以先结束鉴权用的事务、归还连接；ask 自己管理事务。\n\n重复提交：已完成返回原结果，还在处理返回 409 RUL_IN_PROGRESS。",
+        "operationId": "ask_api_v1_rul_ask_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleAskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleMessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/basic": {
+      "get": {
+        "description": "首页入口和对话页开场：能查哪几类、快捷项、现在能不能问规则。不需要登录。",
+        "operationId": "basic_home_api_v1_rul_basic_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasicHome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Basic Home",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/basic/query": {
+      "post": {
+        "description": "只读查询，不调用模型、不保存内容。用 POST 是为了不让输入的文字出现在地址里。",
+        "operationId": "basic_query_api_v1_rul_basic_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasicQueryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasicOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Basic Query",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/basic/settings": {
+      "get": {
+        "operationId": "get_basic_settings_api_v1_rul_basic_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasicSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Basic Settings",
+        "tags": [
+          "rul"
+        ]
+      },
+      "put": {
+        "operationId": "put_basic_settings_api_v1_rul_basic_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasicSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasicSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Basic Settings",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/games": {
+      "get": {
+        "description": "可以问的桌游；table_id 只对店员有效。enabled=false 或列表为空时前端不显示入口。",
+        "operationId": "games_api_v1_rul_games_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Table Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleGames"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Games",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/messages/{message_id}/entries": {
+      "get": {
+        "description": "这条回答依据的规则条目全文。只能看自己的回答。",
+        "operationId": "entries_api_v1_rul_messages__message_id__entries_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleEntry"
+                  },
+                  "title": "Response Entries Api V1 Rul Messages  Message Id  Entries Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entries",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/messages/{message_id}/feedback": {
+      "post": {
+        "description": "反馈只是把状态设成某个值，重复提交结果相同，所以不写 PLT 的幂等记录：\n那里会留下问答原文，注销和到期清理都删不到。",
+        "operationId": "feedback_api_v1_rul_messages__message_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleFeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleMessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feedback",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_rul_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_rul_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "rul"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_rul_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/status": {
+      "get": {
+        "operationId": "status_api_v1_rul_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/ses/board": {
       "get": {
         "description": "可视化桌况：全部桌位、会话和计费中的玩家。",
@@ -35106,6 +36938,67 @@
           }
         },
         "summary": "Update Store",
+        "tags": [
+          "str"
+        ]
+      }
+    },
+    "/api/v1/str/store/accent": {
+      "put": {
+        "description": "设置全局强调色（S25）：三端共用，从预设里选。",
+        "operationId": "put_store_accent_api_v1_str_store_accent_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreAccentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Store Accent",
         "tags": [
           "str"
         ]

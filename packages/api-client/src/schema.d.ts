@@ -3892,6 +3892,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description 问一个问题。要等模型几秒，所以先结束鉴权用的事务、归还连接；ask 自己管理事务。
+         *
+         *     重复提交：已完成返回原结果，还在处理返回 409 RUL_IN_PROGRESS。
+         */
+        post: operations["ask_api_v1_rul_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/basic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Basic Home
+         * @description 首页入口和对话页开场：能查哪几类、快捷项、现在能不能问规则。不需要登录。
+         */
+        get: operations["basic_home_api_v1_rul_basic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/basic/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Basic Query
+         * @description 只读查询，不调用模型、不保存内容。用 POST 是为了不让输入的文字出现在地址里。
+         */
+        post: operations["basic_query_api_v1_rul_basic_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/basic/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Basic Settings */
+        get: operations["get_basic_settings_api_v1_rul_basic_settings_get"];
+        /** Put Basic Settings */
+        put: operations["put_basic_settings_api_v1_rul_basic_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Games
+         * @description 可以问的桌游；table_id 只对店员有效。enabled=false 或列表为空时前端不显示入口。
+         */
+        get: operations["games_api_v1_rul_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/messages/{message_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entries
+         * @description 这条回答依据的规则条目全文。只能看自己的回答。
+         */
+        get: operations["entries_api_v1_rul_messages__message_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/messages/{message_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Feedback
+         * @description 反馈只是把状态设成某个值，重复提交结果相同，所以不写 PLT 的幂等记录：
+         *     那里会留下问答原文，注销和到期清理都删不到。
+         */
+        post: operations["feedback_api_v1_rul_messages__message_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_v1_rul_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_rul_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_rul_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_rul_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ses/board": {
         parameters: {
             query?: never;
@@ -4379,6 +4572,26 @@ export interface paths {
         get: operations["get_store_api_v1_str_store_get"];
         /** Update Store */
         put: operations["update_store_api_v1_str_store_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/str/store/accent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Store Accent
+         * @description 设置全局强调色（S25）：三端共用，从预设里选。
+         */
+        put: operations["put_store_accent_api_v1_str_store_accent_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5955,6 +6168,207 @@ export interface components {
         BadgeSettings: {
             /** Badges */
             badges?: components["schemas"]["BadgeDef"][];
+        };
+        /** BasicGame */
+        BasicGame: {
+            /** Available Count */
+            available_count: number;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Duration Min */
+            duration_min: number;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
+        /** BasicGames */
+        BasicGames: {
+            /** Items */
+            items: components["schemas"]["BasicGame"][];
+            /** Level */
+            level: ("BEGINNER" | "MEDIUM" | "HARD") | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Next Offset */
+            next_offset: number;
+            /** Players */
+            players: number | null;
+            /** Relax */
+            relax: components["schemas"]["RelaxOption"][];
+            /** Total */
+            total: number;
+        };
+        /** BasicHome */
+        BasicHome: {
+            /** Assistant Name */
+            assistant_name: string;
+            /** Can Ask */
+            can_ask: boolean;
+            /** Seated */
+            seated: boolean;
+            /** Shortcuts */
+            shortcuts: ("GAMES" | "TABLES" | "PRICES" | "HOURS")[];
+            /** Topics */
+            topics: ("GAMES" | "TABLES" | "PRICES" | "HOURS")[];
+        };
+        /** BasicHours */
+        BasicHours: {
+            /** Closes At */
+            closes_at: string | null;
+            /** Open Now */
+            open_now: boolean;
+            /** Open Today */
+            open_today: boolean;
+            /** Opens At */
+            opens_at: string | null;
+        };
+        /**
+         * BasicOut
+         * @description GAME_FORM = 问条件；TITLE = 提到了某款桌游；RULES_LOCKED = 入桌后才能问；
+         *     ASK_RULES = 交给规则问答；UNKNOWN = 听不懂。PRICES 的 prices 为空 = 店里还没有价格。
+         */
+        BasicOut: {
+            games?: components["schemas"]["BasicGames"] | null;
+            hours?: components["schemas"]["BasicHours"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GAME_FORM" | "GAMES" | "TABLES" | "HOURS" | "PRICES" | "TITLE" | "RULES_LOCKED" | "ASK_RULES" | "UNKNOWN";
+            prices?: components["schemas"]["BasicPrices"] | null;
+            /**
+             * Seated
+             * @default false
+             */
+            seated: boolean;
+            tables?: components["schemas"]["BasicTables"] | null;
+            title?: components["schemas"]["BasicGame"] | null;
+        };
+        /** BasicPrices */
+        BasicPrices: {
+            /** Note */
+            note: string | null;
+            overtime: components["schemas"]["PublicOvertime"] | null;
+            /** Rows */
+            rows: components["schemas"]["PublicPriceRow"][];
+            /** Start Minutes */
+            start_minutes: number | null;
+            /**
+             * Today
+             * @enum {string}
+             */
+            today: "WORKDAY" | "HOLIDAY";
+        };
+        /**
+         * BasicQueryIn
+         * @description topic 为空时从 text 识别；带 topic 时只用下面的条件，忽略 text。
+         */
+        BasicQueryIn: {
+            /**
+             * Browse
+             * @default false
+             */
+            browse: boolean;
+            /** Level */
+            level?: ("BEGINNER" | "MEDIUM" | "HARD") | null;
+            /** Minutes */
+            minutes?: number | null;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /** Players */
+            players?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Topic */
+            topic?: ("GAMES" | "TABLES" | "PRICES" | "HOURS") | null;
+            /** Visitor */
+            visitor?: string | null;
+        };
+        /**
+         * BasicSettings
+         * @description 配置 rul.basic（rules-assistant.md §1a）。列表的顺序就是显示顺序。
+         */
+        BasicSettings: {
+            /**
+             * Beginner Max
+             * @default 2
+             */
+            beginner_max: number;
+            /**
+             * On Shelf Only
+             * @default false
+             */
+            on_shelf_only: boolean;
+            /**
+             * Per Network Minute
+             * @default 120
+             */
+            per_network_minute: number;
+            /**
+             * Per User Minute
+             * @default 10
+             */
+            per_user_minute: number;
+            /**
+             * Pick Count
+             * @default 3
+             */
+            pick_count: number;
+            /**
+             * Price Fields
+             * @default [
+             *       "HOURLY",
+             *       "CAP"
+             *     ]
+             */
+            price_fields: ("HOURLY" | "CAP" | "START" | "OVERTIME")[];
+            /**
+             * Price Note
+             * @default
+             */
+            price_note: string;
+            /**
+             * Shortcuts
+             * @default [
+             *       "GAMES",
+             *       "TABLES",
+             *       "PRICES"
+             *     ]
+             */
+            shortcuts: ("GAMES" | "TABLES" | "PRICES" | "HOURS")[];
+            /**
+             * Topics
+             * @default [
+             *       "GAMES",
+             *       "TABLES",
+             *       "PRICES",
+             *       "HOURS"
+             *     ]
+             */
+            topics: ("GAMES" | "TABLES" | "PRICES" | "HOURS")[];
+        };
+        /** BasicTables */
+        BasicTables: {
+            /** Free */
+            free: number;
+            /** Sizes */
+            sizes: components["schemas"]["TablesBySize"][];
+            /** Total */
+            total: number;
         };
         /** BenefitConfig */
         BenefitConfig: {
@@ -9882,6 +10296,11 @@ export interface components {
              * Format: uuid
              */
             copy_id: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
             /** Edition Name */
             edition_name: string;
             /** End Reason */
@@ -10378,6 +10797,33 @@ export interface components {
             valid_to?: string | null;
             /** Version */
             version: number;
+        };
+        /** PublicOvertime */
+        PublicOvertime: {
+            /** Fen */
+            fen: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "HOURLY" | "FIXED";
+        };
+        /** PublicPriceRow */
+        PublicPriceRow: {
+            holiday: components["schemas"]["PublicRate"] | null;
+            /** Table Type */
+            table_type: string;
+            workday: components["schemas"]["PublicRate"] | null;
+        };
+        /**
+         * PublicRate
+         * @description 公开的单价和封顶（S26）；cap_fen 为空表示不封顶。RUL 按店长设置去掉不显示的项目。
+         */
+        PublicRate: {
+            /** Cap Fen */
+            cap_fen: number | null;
+            /** Hourly Fen */
+            hourly_fen: number | null;
         };
         /** PublishIn */
         PublishIn: {
@@ -11045,6 +11491,19 @@ export interface components {
              */
             to_edition_id: string;
         };
+        /**
+         * RelaxOption
+         * @description 去掉这个条件后有几款。
+         */
+        RelaxOption: {
+            /** Count */
+            count: number;
+            /**
+             * Drop
+             * @enum {string}
+             */
+            drop: "players" | "minutes" | "level";
+        };
         /** RemoveIn */
         RemoveIn: {
             /** Reason */
@@ -11680,6 +12139,245 @@ export interface components {
              * @default 5
              */
             wish_max: number;
+        };
+        /**
+         * RulSettings
+         * @description 配置 rul.settings。默认值见 rules-assistant.md §6；单价单位是微元 / 千 token。
+         */
+        RulSettings: {
+            /**
+             * Assistant Name
+             * @default 桌游助手
+             */
+            assistant_name: string;
+            /**
+             * Daily Budget Micro
+             * @default 5000000
+             */
+            daily_budget_micro: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * History Turns
+             * @default 3
+             */
+            history_turns: number;
+            /**
+             * Per Table Day
+             * @default 100
+             */
+            per_table_day: number;
+            /**
+             * Per User 10Min
+             * @default 20
+             */
+            per_user_10min: number;
+            /**
+             * Price Cached
+             * @default 40
+             */
+            price_cached: number;
+            /**
+             * Price In
+             * @default 2000
+             */
+            price_in: number;
+            /**
+             * Price Out
+             * @default 8000
+             */
+            price_out: number;
+            /**
+             * Question Max Chars
+             * @default 200
+             */
+            question_max_chars: number;
+            /**
+             * Require Quote
+             * @default true
+             */
+            require_quote: boolean;
+            /**
+             * Retention Days
+             * @default 90
+             */
+            retention_days: number;
+        };
+        /**
+         * RulStatus
+         * @description 店长看的运行状态。
+         */
+        RulStatus: {
+            /** Llm */
+            llm: string;
+            /** Published */
+            published: number;
+            /** Reserved Micro Today */
+            reserved_micro_today: number;
+            /** Spent Micro Today */
+            spent_micro_today: number;
+            /** Vector Ready */
+            vector_ready: boolean;
+        };
+        /** RuleAskIn */
+        RuleAskIn: {
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Question */
+            question: string;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /** RuleChatOut */
+        RuleChatOut: {
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Messages */
+            messages: components["schemas"]["RuleMessageOut"][];
+        };
+        /** RuleDetail */
+        RuleDetail: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * RuleEntry
+         * @description 一条规则条目：全文分段，依据的句子标出来；相关补丁附在一起，勘误在前。
+         */
+        RuleEntry: {
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: components["schemas"]["RuleNote"][];
+            /** Segments */
+            segments: components["schemas"]["RuleSegment"][];
+            /** Title */
+            title: string;
+        };
+        /** RuleFeedbackIn */
+        RuleFeedbackIn: {
+            /** Helpful */
+            helpful: boolean;
+            /** Reason */
+            reason?: ("MISMATCH" | "OFF_POINT" | "UNCLEAR") | null;
+        };
+        /** RuleGame */
+        RuleGame: {
+            /** At Table */
+            at_table: boolean;
+            /** Cover Url */
+            cover_url: string | null;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Name */
+            name: string;
+            /** Rulebook Version */
+            rulebook_version: string;
+            /** Starters */
+            starters: string[];
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+        };
+        /** RuleGames */
+        RuleGames: {
+            /** Assistant Name */
+            assistant_name: string;
+            /** Default Edition Id */
+            default_edition_id: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Games */
+            games: components["schemas"]["RuleGame"][];
+            /** Missing */
+            missing: string[];
+            /** Question Max Chars */
+            question_max_chars: number;
+        };
+        /**
+         * RuleMessageOut
+         * @description 只给出处；原文从 /messages/{id}/entries 取（rules-assistant §4 第 9 条）。
+         */
+        RuleMessageOut: {
+            /** Answer */
+            answer: string;
+            /** Cites */
+            cites: string[];
+            /** Conclusion */
+            conclusion: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Details */
+            details: components["schemas"]["RuleDetail"][];
+            /** Feedback Reason */
+            feedback_reason: ("MISMATCH" | "OFF_POINT" | "UNCLEAR") | null;
+            /** Helpful */
+            helpful: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inferred */
+            inferred: boolean;
+            /** Question */
+            question: string;
+            /** Related */
+            related: string[];
+            /** Result */
+            result: ("ANSWERED" | "NOT_IN_RULES" | "UNCLEAR" | "OFF_TOPIC" | "TEACH" | "ERROR") | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Suggest Ticket */
+            suggest_ticket: ("RULES" | "TEACH") | null;
+        };
+        /** RuleNote */
+        RuleNote: {
+            /** Basis */
+            basis: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            /** Marked */
+            marked: boolean;
+            /** Text */
+            text: string;
+        };
+        /** RuleSegment */
+        RuleSegment: {
+            /** Marked */
+            marked: boolean;
+            /** Text */
+            text: string;
         };
         /** SchoolPeriodIn */
         SchoolPeriodIn: {
@@ -12317,6 +13015,14 @@ export interface components {
             /** Users */
             users: number;
         };
+        /** StoreAccentIn */
+        StoreAccentIn: {
+            /**
+             * Accent
+             * @enum {string}
+             */
+            accent: "indigo" | "blue" | "cyan" | "violet" | "magenta" | "graphite";
+        };
         /**
          * StoreLogoIn
          * @description 店铺 logo：data URL（data:image/png;base64,...）。
@@ -12329,6 +13035,11 @@ export interface components {
         };
         /** StoreOut */
         StoreOut: {
+            /**
+             * Accent
+             * @enum {string}
+             */
+            accent: "indigo" | "blue" | "cyan" | "violet" | "magenta" | "graphite";
             /** Address */
             address: string | null;
             /**
@@ -12654,6 +13365,13 @@ export interface components {
             version: number;
             /** Zone */
             zone?: string | null;
+        };
+        /** TablesBySize */
+        TablesBySize: {
+            /** Capacity */
+            capacity: number;
+            /** Free */
+            free: number;
         };
         /** TagIssueIn */
         TagIssueIn: {
@@ -21488,6 +22206,354 @@ export interface operations {
             };
         };
     };
+    ask_api_v1_rul_ask_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleAskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    basic_home_api_v1_rul_basic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasicHome"];
+                };
+            };
+        };
+    };
+    basic_query_api_v1_rul_basic_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasicQueryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasicOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_basic_settings_api_v1_rul_basic_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasicSettings"];
+                };
+            };
+        };
+    };
+    put_basic_settings_api_v1_rul_basic_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasicSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasicSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    games_api_v1_rul_games_get: {
+        parameters: {
+            query?: {
+                table_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleGames"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entries_api_v1_rul_messages__message_id__entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feedback_api_v1_rul_messages__message_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleFeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_rul_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_rul_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_rul_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_rul_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulStatus"];
+                };
+            };
+        };
+    };
     board_api_v1_ses_board_get: {
         parameters: {
             query?: never;
@@ -22409,6 +23475,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StoreUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_store_accent_api_v1_str_store_accent_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAccentIn"];
             };
         };
         responses: {

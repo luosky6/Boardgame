@@ -142,6 +142,32 @@ async def business_hours_on(
     return domain.business_hours_on(day, hours=hours, tz=store.timezone)
 
 
+async def set_accent(
+    session: AsyncSession,
+    accent: str,
+    *,
+    actor: Principal,
+    store_id: uuid.UUID | None = None,
+) -> StoreOut:
+    """全局强调色（S25）。和 logo 一样单独保存，不动门店信息的版本号。"""
+    store = await _load(session, store_id, lock=True)
+    before, store.accent = store.accent, accent
+    store.updated_at = clock.now()
+    await session.flush()
+    if before != accent:
+        await audit.record(
+            session,
+            actor=actor,
+            action="str.store.accent",
+            target_type="store",
+            target_id=store.id,
+            before={"accent": before},
+            after={"accent": accent},
+            store_id=store.id,
+        )
+    return StoreOut.model_validate(store)
+
+
 # ---------- 店铺 logo ----------
 
 _LOGO_MAGIC = {

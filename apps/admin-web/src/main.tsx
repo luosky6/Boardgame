@@ -16,6 +16,7 @@ import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { LangProvider } from './i18n'
+import { restoreAccent } from './accent'
 import { Layout } from './Layout'
 import { MENU } from './menu'
 import { Audit } from './pages/Audit'
@@ -33,6 +34,8 @@ import { RulesPage } from './pages/rules'
 import { StaffPage } from './pages/Staff'
 import { StorePage } from './pages/Store'
 import { SystemPage } from './pages/system'
+
+restoreAccent()
 
 const PAGES: Record<string, ReactNode> = {
   store: <StorePage />,

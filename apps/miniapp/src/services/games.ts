@@ -87,7 +87,7 @@ export const FLOOR_STATUS: Record<FloorTable['status'], string> = {
 
 /** 在店状态与想玩清单（S10b，GAM-12）。在店状态不需要登录；想玩清单需要登录。 */
 export const gam = {
-  floor: () => call<Floor>('/api/v1/gam/floor'),
+  floor: () => call<Floor>('/api/v1/gam/floor', { public: true }),
   wishlist: () => call<Wish[]>('/api/v1/gam/me/wishlist'),
   wish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'PUT' }),
   unwish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'DELETE' })

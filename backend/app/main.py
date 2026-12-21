@@ -39,6 +39,9 @@ from app.plt import hooks as _plt_hooks  # noqa: F401 — 通知中心、实时�
 from app.rsv import api as rsv_api
 from app.rsv import hooks as _rsv_hooks  # noqa: F401 — 订阅押金付清、到店
 from app.rsv import jobs as _rsv_jobs  # noqa: F401 — 爽约与押金过期
+from app.rul import api as rul_api
+from app.rul import hooks as _rul_hooks  # noqa: F401 — 注销时删除问答
+from app.rul import jobs as _rul_jobs  # noqa: F401 — 中断的提问、过期记录
 from app.ses import api as ses_api
 from app.ses import hooks as _ses_hooks  # noqa: F401 — 注册停用 / 注销检查
 from app.str import api as str_api
@@ -118,6 +121,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ops_api.router)
     app.include_router(dat_api.router)
     app.include_router(iot_api.router)
+    app.include_router(rul_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 

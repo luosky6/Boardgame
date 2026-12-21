@@ -14,13 +14,17 @@ from app.core.store import current_store_id
 from app.plt.service import audit
 from app.str import service as str_service
 from app.txn.models import DRAFT, PUBLISHED, RETIRED, Holiday, PricingVersion
-from app.txn.pricing import PricingConfig
+from app.txn.pricing import HOLIDAY, WORKDAY, PricingConfig, day_type_of
 from app.txn.schemas import (
     HolidayItem,
     HolidaysIn,
     PricingVersionIn,
     PricingVersionOut,
     PricingVersionUpdate,
+    PublicOvertime,
+    PublicPriceRow,
+    PublicPrices,
+    PublicRate,
     PublishIn,
 )
 
@@ -270,3 +274,32 @@ async def holidays_between(session: AsyncSession, start: date, end: date) -> dic
         )
     )
     return {d: t for d, t in rows.all()}
+
+
+async def public_prices(session: AsyncSession) -> PublicPrices | None:
+    """当前生效的桌费，给桌游助手公开显示（S26，RUL-08）。没有生效的价格版本时返回空。"""
+    found = await version_at(session, clock.now())
+    if found is None:
+        return None
+    conf = found[1]
+    day = await str_service.business_day(session)
+
+    def rate(day_type: str, type_id: uuid.UUID) -> PublicRate | None:
+        r = conf.rate(day_type, str(type_id))
+        return PublicRate(hourly_fen=r.hourly_fen, cap_fen=r.cap_fen) if r else None
+
+    rows = [
+        PublicPriceRow(table_type=t.name, workday=rate(WORKDAY, t.id), holiday=rate(HOLIDAY, t.id))
+        for t in await str_service.list_table_types(session)
+    ]
+    over = conf.overtime
+    return PublicPrices(
+        today=day_type_of(day, await holidays_between(session, day, day)),  # type: ignore[arg-type]
+        rows=[r for r in rows if r.workday or r.holiday],
+        start_minutes=conf.start_minutes,
+        overtime=None
+        if over.mode == "NONE"
+        else PublicOvertime(
+            mode=over.mode, fen=over.hourly_fen if over.mode == "HOURLY" else over.fixed_fen
+        ),
+    )

@@ -1,7 +1,7 @@
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useRef, useState } from 'react'
-import { nav, storage } from '@/adapters'
+import { layout, nav, storage } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
 import Sheet from '@/components/Sheet'
@@ -12,9 +12,12 @@ import { usePageView } from '@/hooks/usePageView'
 import { N_, tt, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
+import { askLift, basic, shortcutsOf, type BasicHome } from '@/services/basic'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
 import { FLOOR_STATUS, gam, type Floor, type FloorTable } from '@/services/games'
 import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
+import { assistantName } from '@/services/rules'
+import { hasToken } from '@/services/session'
 import { ses, type MySeat } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import './index.scss'
@@ -31,7 +34,7 @@ const STATUS_HINT: Record<FloorTable['status'], string> = {
 }
 
 /**
- * C-01 首页（S10b；S14c 定稿）：门店与营业时间 → 三格统计 → 立体 / 平面地图（全店 / 各楼层）→ 不在地图上的桌位；
+ * C-01 首页（S10b；S26 精简）：店名与一行状态 → 桌游助手输入框和气泡 → 立体 / 平面地图（全店 / 各楼层）→ 不在地图上的桌位；
  * 点桌弹出桌位卡；在桌时底部浮条显示计时，点开游玩中心。
  * 不需要登录；地图只有桌位状态和桌上的桌游，不显示人（privacy.md）。显示时刷新，之后每 30 秒刷新。
  */
@@ -40,6 +43,7 @@ export default function C01Home() {
   const { t } = useT()
   const { session } = useSession({ required: false })
   const [seat, setSeat] = useState<MySeat | null>(null)
+  const [helper, setHelper] = useState<BasicHome>()
   const [offset, setOffset] = useState(0)
   const [floor, setFloor] = useState<Floor>()
   const [error, setError] = useState('')
@@ -61,8 +65,11 @@ export default function C01Home() {
     loadFloor()
     clearInterval(timer.current)
     timer.current = setInterval(loadFloor, REFRESH_MS)
+    // 助手单独取：取不到只是不显示入口
+    basic.home().then(setHelper, () => undefined)
+    if (!hasToken()) return setSeat(null)
     ses
-      .myCurrent()
+      .myCurrent(true)
       .then((s) => {
         if (s) setOffset(clockOffset(s.server_time))
         setSeat(s)
@@ -70,6 +77,13 @@ export default function C01Home() {
       .catch(() => setSeat(null))
   })
   useDidHide(() => clearInterval(timer.current))
+
+  /** 打开助手。先量好输入框的位置，对话页的输入框从这里接着动（返回时再回到这里） */
+  const openHelper = async (query: string) => {
+    const [box] = await layout.measure('.home__ask').catch(() => [])
+    if (box) askLift.set({ bottom: layout.viewport().height - box.top - box.height, left: box.left, width: box.width })
+    nav.to(`${ROUTES.customer.C23Rules}?${query}`)
+  }
 
   const setView = (v: MapView) => {
     setViewState(v)
@@ -85,7 +99,16 @@ export default function C01Home() {
   // 多层时默认"全店"（各层分解叠放，总是立体）；点楼层看单层，单层可切立体 / 平面
   const shownLevel = multi && (level ?? 'all') === 'all' ? 'all' : currentFloor(floors, level)
   const free = floor ? freeByFloor(elements, floor.tables) : {}
-  const held = floor?.tables.filter((x) => x.status === 'HELD').length ?? 0
+  const canAsk = !!helper && (helper.can_ask || helper.topics.length > 0)
+  const status = !store
+    ? ''
+    : !store.open_today || !store.opens_at || !store.closes_at
+      ? t('今天不营业')
+      : store.open_now
+        ? t('营业至 {{time}}', { time: clockText(store.closes_at) })
+        : Date.now() < Date.parse(store.opens_at)
+          ? t('{{time}} 开始营业', { time: clockText(store.opens_at) })
+          : t('今天已打烊')
   const where = picked && floor ? roomOf(elements, picked.id) : undefined
   const whereName = where && tt(floors.find((f) => f.code === where.floor)?.name)
 
@@ -98,72 +121,48 @@ export default function C01Home() {
       )}
       {store && floor && (
         <>
-          <View className='home__head'>
-            <View>
-              <Text className='muted'>
-                {store.open_today && store.opens_at && store.closes_at
-                  ? t('今天 {{from}} – {{to}} {{state}}', {
-                      from: clockText(store.opens_at),
-                      to: clockText(store.closes_at),
-                      state: store.open_now ? t('营业中') : t('休息中')
-                    })
-                  : t('今天不营业')}
-              </Text>
-              <View className='home__name'>{store.name}</View>
-            </View>
-            {elements.length > 0 && (
-              <View className='seg home__view'>
-                {(['3d', 'flat'] as const).map((v) => (
-                  <Text key={v} className={`seg__item ${view === v ? 'seg__item--active' : ''}`} onClick={() => setView(v)}>
-                    {v === '3d' ? t('立体') : t('平面')}
+          <View className='home__name'>{store.name}</View>
+          <View className='home__status'>
+            <Text className={floor.free ? 'home__status-free' : ''}>
+              {floor.free ? t('{{count}} 张空桌', { count: floor.free }) : t('暂时没有空桌')}
+            </Text>
+            <Text>{` · ${status}`}</Text>
+          </View>
+          {helper && canAsk && (
+            <>
+              <View className='home__ask' onClick={() => openHelper('focus=1')}>
+                <Text>{helper.can_ask ? t('向{{name}}询问规则', { name: assistantName(helper.assistant_name) }) : t('想玩什么，或有什么想问')}</Text>
+                <Icon name='send' size={36} />
+              </View>
+              <View className='chips home__quick'>
+                {shortcutsOf(helper).map((x) => (
+                  <Text key={x.topic} className='chip' onClick={() => openHelper(`topic=${x.topic}`)}>
+                    {t(x.text)}
                   </Text>
                 ))}
               </View>
-            )}
-          </View>
-
-          <View className='home__stats'>
-            <View className='home__stat'>
-              <Text className='muted'>{t('空桌')}</Text>
-              <View>
-                <Text className='home__num home__num--ok'>{floor.free}</Text>
-                <Text className='home__unit'> / {floor.total}</Text>
-              </View>
-            </View>
-            <View className='home__stat'>
-              <Text className='muted'>{t('已预留')}</Text>
-              <View>
-                <Text className='home__num home__num--warn'>{held}</Text>
-                <Text className='home__unit'> {t('桌')}</Text>
-              </View>
-            </View>
-            <View className='home__stat'>
-              <Text className='muted'>{t('桌游在架')}</Text>
-              <View>
-                <Text className='home__num home__num--brand'>{floor.copies_on_shelf}</Text>
-                <Text className='home__unit'> {t('盒')}</Text>
-              </View>
-            </View>
-          </View>
+            </>
+          )}
         </>
       )}
 
       {floor && elements.length > 0 && (
         <View className='home__map'>
-          {multi && (
-            <View className='home__floors'>
-              <Text className={`home__floor ${shownLevel === 'all' ? 'home__floor--on' : ''}`} onClick={() => setLevel('all')}>
-                <Text className='home__fcode'>{t('全店')}</Text>
-              </Text>
-              {floors.map((f) => (
-                <Text key={f.code} className={`home__floor ${shownLevel === f.code ? 'home__floor--on' : ''}`} onClick={() => setLevel(f.code)}>
-                  <Text className='home__fcode'>{f.code}</Text>
-                  {f.name && tt(f.name) !== f.code ? <Text className='home__fname'> {tt(f.name)} </Text> : ' '}
-                  <Text className='home__free'> {t('空 {{n}}', { n: free[f.code] ?? 0 })}</Text>
-                </Text>
-              ))}
-            </View>
-          )}
+          <View className='home__tools'>
+            {multi && (
+              <View className='home__floors'>
+                {['all', ...floors.map((f) => f.code)].map((code) => (
+                  <Text key={code} className={`home__floor ${shownLevel === code ? 'home__floor--on' : ''}`} onClick={() => setLevel(code)}>
+                    {code === 'all' ? t('全店') : code}
+                    {code !== 'all' && <Text className='home__free'>{t('空 {{n}}', { n: free[code] ?? 0 })}</Text>}
+                  </Text>
+                ))}
+              </View>
+            )}
+            <Text className='home__view' onClick={() => setView(view === '3d' ? 'flat' : '3d')}>
+              {view === '3d' ? t('平面') : t('立体')}
+            </Text>
+          </View>
           <StoreMap3D floor={floor} level={shownLevel} tilt={view === '3d'} picked={picked?.id} onTable={setPicked} />
           <StoreMapLegend />
         </View>

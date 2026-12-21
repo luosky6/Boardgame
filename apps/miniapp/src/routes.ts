@@ -34,6 +34,8 @@ export const ROUTES = {
     C20Upcoming: '/customer/C20Upcoming/index',
     C21Points: '/customer/C21Points/index',
     C22Badges: '/customer/C22Badges/index',
+    /** 桌游助手（S24a；C-06、C-03 进入） */
+    C23Rules: '/customer/C23Rules/index',
     C05Table: '/customer/C05Table/index',
     C06Play: '/customer/C06Play/index',
     C07Pay: '/customer/C07Pay/index',
@@ -66,6 +68,8 @@ export const ROUTES = {
     /** S-16 配件检查（S13c；S-09 更多、S-06 库存页进入） */
     S16Inspections: '/staff/S16Inspections/index',
     S17Redeem: '/staff/S17Redeem/index',
+    /** S-18 规则速查（S24a；S-09 更多、S-03 会话详情进入） */
+    S18Rules: '/staff/S18Rules/index',
     /** 后台扫码登录确认（IA 未编号，S2 新增） */
     AdminLoginConfirm: '/staff/AdminLoginConfirm/index',
     /** 扫顾客身份码后的识别结果（IA 未编号，S2 新增；S-02 锁桌向导复用） */

@@ -9,11 +9,13 @@
 - 三端共用同一份设计令牌（design tokens），放在 `packages/` 下，由它生成：小程序端的 NutUI 主题变量、后台的 TDesign 主题变量。
 - 当前主题（v2）：主色 `#3F51D8`；具体取值只写在 `packages/design-tokens/tokens.json`，这里不重复。
 - 换肤只改令牌文件，不改页面。
+- **全局强调色（S25）**：店长在后台"门店"页从 6 种预设里选一种，运行时替换 `color-brand`、`color-brand-dark/-light/-rgb`；预设写在 `packages/design-tokens/src/accents.ts`。因此页面里凡是主色一律用这几个变量，半透明用 `rgba(var(--color-brand-rgb), 0.2)`，不能写死靛蓝。
+- **状态色不随强调色变化**：桌位状态用 `color-table-*`，成功、提醒、危险用各自的变量；表示"使用中"的地方用 `color-table-occupied(-light)`，不能用主色代替。
 
 | 令牌类别 | 示例名称 |
 |---|---|
-| 颜色 | `color-brand(-dark/-light)`、`color-success/warning/danger(-light)`、`color-neutral-light`、`color-text-primary/secondary/placeholder`、`color-bg-page/card`、`color-border`、`color-sidebar`（后台侧栏） |
-| 桌位状态色 | `color-table-available`、`color-table-occupied`、`color-table-reserved`、`color-table-maintenance`、`color-table-alert` |
+| 颜色 | `color-brand(-dark/-light/-rgb)`、`color-success/warning/danger(-light)`、`color-neutral-light`、`color-text-primary/secondary/placeholder`、`color-bg-page/card`、`color-border`、`color-sidebar`（后台侧栏） |
+| 桌位状态色 | `color-table-available`、`color-table-occupied(-light)`、`color-table-reserved`、`color-table-maintenance`、`color-table-alert` |
 | 字号 | `font-size-xs` ~ `font-size-xl`、`font-size-amount`（金额） |
 | 间距 / 圆角 | `space-1` ~ `space-6`、`radius-sm/md/lg/xl` |
 | 阴影 | `shadow-card`（卡片）、`shadow-float`（弹层）、`shadow-brand`（主色凸起按钮） |

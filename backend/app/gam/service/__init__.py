@@ -1,6 +1,6 @@
 """GAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
-from app.gam.schemas import PlaceIn
+from app.gam.schemas import PlaceIn, TitleBrief
 from app.gam.service.catalog import (
     available_counts,
     copy_labels,
@@ -9,9 +9,11 @@ from app.gam.service.catalog import (
     create_term,
     create_title,
     delete_relation,
+    edition_by_code,
     get_title,
     list_terms,
     search_titles,
+    title_covers,
     title_names,
     update_edition,
     update_term,
@@ -67,6 +69,9 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "TitleBrief",
+    "edition_by_code",
+    "title_covers",
     "played_titles",
     "rated_count",
     "PurchaseCopyStat",

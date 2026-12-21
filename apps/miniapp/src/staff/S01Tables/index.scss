@@ -133,7 +133,7 @@
   justify-content: flex-start;
   padding: 4px 6px;
   border: 1px dashed var(--color-border);
-  background: rgba(63, 81, 216, 0.04);
+  background: rgba(var(--color-brand-rgb), 0.04);
 }
 
 .s01-fix--WALL {
@@ -202,7 +202,7 @@
 }
 
 .s01-legend__dot--busy {
-  border-color: var(--color-brand);
+  border-color: var(--color-table-occupied);
 }
 
 .s01-legend__dot--held {
@@ -225,7 +225,7 @@
 }
 
 .s01-legend__shade--1 {
-  background: var(--color-brand-light);
+  background: var(--color-table-occupied-light);
 }
 
 .s01-legend__shade--2 {

@@ -39,7 +39,7 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), quote_hold_minutes, version, layout_version(S10b), logo_mime, logo_data(bytea), logo_version | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2）；logo 由店长在后台上传（PNG/JPEG/WebP，≤300KB，校验文件头），`GET /str/store/logo?v=` 公开读取并长缓存 |
+| `store` | code, name, timezone, address, contact_phone, business_hours(jsonb), business_day_cutoff(time，默认 06:00), quote_hold_minutes, version, layout_version(S10b), logo_mime, logo_data(bytea), logo_version, accent(S25，默认 indigo) | 营业时间按星期几设置，打烊早于或等于开门表示跨午夜；营业日由 `business_day()` 计算（[billing-rules.md](../domain/billing-rules.md) §2.2）；logo 由店长在后台上传（PNG/JPEG/WebP，≤300KB，校验文件头），`GET /str/store/logo?v=` 公开读取并长缓存 |
 | `table_type` | store_id, code, name, sort, billing_mode(PER_SEAT/PER_TABLE，◐ 预留) | 唯一 (store_id, code)；桌型列表，供 D5 的"日类型 × 桌型"定价使用（S2）。`billing_mode` 是包间等按桌收费的配置项（2026-12-06 决定预留，规则在 D5；加字段时随 S5 迁移） |
 | `store_table` | store_id, code(T001), name, short_name(简称，可空，如 T1；用作访客编号前缀，2026-12-06 加入), capacity, zone, table_type_id, **service_status(IN_SERVICE/MAINTENANCE)**, version | 唯一 (store_id, short_name) WHERE short_name 不为空；桌位只保存是否停用；"占用"由 SES 是否有未关闭的桌位会话推导，见 [state-machines.md](../domain/state-machines.md) §1 |
 | `table_tag` | table_id, kind(QR/NFC), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash)；唯一 (table_id, kind) WHERE ACTIVE；只存哈希，明文只在发放时返回一次 |
@@ -215,7 +215,21 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 未建：`device_config_version`（阈值放在版本化配置 `iot.settings`）、`location_estimate`（即 `tag_state`）、`device_health_event`（离线走 OPS 异常与事件）。
 
-## 12. 关键约束汇总
+## 12. RUL 规则助手（S24a，迁移 0053）
+
+| 表 | 主要字段 | 约束 / 说明 |
+|---|---|---|
+| `rule_kb` | store_id, edition_id, title_id, name, language, rulebook_version, version_no, status（DRAFT/PUBLISHED/RETIRED）, sources（jsonb，含授权说明）, embed_model, eval_result, published_at | 唯一 (store_id, edition_id, version_no)；部分唯一 (store_id, edition_id) WHERE PUBLISHED；发布后内容不改 |
+| `rule_section` | kb_id, code, doc, page, title, text, covers | 唯一 (kb_id, code)；covers 不为空表示成组步骤的合并版 |
+| `rule_patch` | kb_id, code, kind, text, basis, source_level, status, sections, supersedes | 唯一 (kb_id, code)；PENDING 不用于回答 |
+| `rule_chunk` | kb_id, ref_code, text, vec（real[]，512 维） | 检索时载入内存计算，不用 pgvector（ADR 0013） |
+| `rule_question` | kb_id, position, text, kind（PITFALL/NORMAL）, refs(jsonb) | 常问问题，只存问题和答案所在编号；唯一 (kb_id, position) |
+| `rule_synonym` | kb_id, aliases, term | 顾客叫法 → 规则术语 |
+| `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
+| `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
+| `qa_daily_cost` | (store_id, business_day), reserved_micro, settled_micro | 预留时锁行，并发提问不超当日上限；单位微元，不是资金流水 |
+
+## 13. 关键约束汇总
 
 | 约束 | 实现 |
 |---|---|

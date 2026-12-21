@@ -9,6 +9,9 @@ from app.txn.schemas import (
     OrderBrief,
     OrderOut,
     ProductOrderOut,
+    PublicOvertime,
+    PublicPriceRow,
+    PublicPrices,
     SeatQuoteItem,
     SeatSegment,
     TxnSettings,
@@ -44,6 +47,7 @@ from app.txn.service.pricing import (
     create_version,
     holidays_between,
     list_versions,
+    public_prices,
     publish_version,
 )
 from app.txn.service.promotions import coupon_template_exists, coupon_template_names
@@ -68,6 +72,10 @@ from app.txn.service.stats import (
 )
 
 __all__ = [
+    "PublicOvertime",
+    "PublicPriceRow",
+    "PublicPrices",
+    "public_prices",
     "PointsBasis",
     "points_basis",
     "product_names",

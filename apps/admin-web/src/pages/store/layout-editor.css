@@ -91,7 +91,7 @@
 
 .m04-floors__add {
   padding: 6px 12px;
-  color: #3f51d8;
+  color: var(--color-brand);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -118,8 +118,8 @@
 .m04-inspect__pill {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #e6e9fb;
-  color: #3f51d8;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
   font-size: 11px;
   font-weight: 600;
 }
@@ -291,8 +291,8 @@
 }
 
 .m04-seg span.is-on {
-  background: #e6e9fb;
-  color: #3f51d8;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
   font-weight: 700;
 }
 

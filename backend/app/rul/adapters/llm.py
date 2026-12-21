@@ -1,0 +1,125 @@
+"""大模型适配器（ADR 0013，硬性规则 6）。
+
+- mock：不联网，测试里用 `mock.replies` 排好回答；没有排好时固定回答"没找到"。
+- deepseek：OpenAI 兼容接口，关闭思考。密钥只放环境变量 DEEPSEEK_API_KEY。
+
+不自动重试；日志只记状态和用量，不记提问和回答。
+"""
+
+import asyncio
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import httpx
+
+from app.core.config import get_settings
+
+log = logging.getLogger(__name__)
+
+TIMEOUT_SECONDS = 15
+MAX_OUTPUT_TOKENS = 800
+
+
+@dataclass(frozen=True)
+class LlmReply:
+    text: str
+    tokens_in: int  # 不含命中缓存的
+    tokens_cached: int
+    tokens_out: int
+
+
+class LlmError(Exception):
+    """billable=True：对方可能已经计费（超时、返回内容不完整），按预留的最大值计入。"""
+
+    def __init__(self, reason: str, *, billable: bool) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.billable = billable
+
+
+class RulesLlm(Protocol):
+    name: str
+
+    async def complete(self, system: str, user: str) -> LlmReply: ...
+
+
+@dataclass
+class MockLlm:
+    name: str = "mock"
+    replies: list[Any] = field(default_factory=list)  # 字典、字符串、异常，或 (system, user) 函数
+    calls: list[tuple[str, str]] = field(default_factory=list)
+    on_call: Callable[[], Any] | None = None
+
+    def reset(self) -> None:
+        self.replies, self.calls, self.on_call = [], [], None
+
+    async def complete(self, system: str, user: str) -> LlmReply:
+        self.calls.append((system, user))
+        if self.on_call is not None:
+            await self.on_call()
+        reply = self.replies.pop(0) if self.replies else {"reason": "NOT_IN_RULES"}
+        if callable(reply):
+            reply = reply(system, user)
+        if isinstance(reply, Exception):
+            raise reply
+        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)
+        return LlmReply(text, tokens_in=1000, tokens_cached=0, tokens_out=100)
+
+
+class DeepSeekLlm:
+    name = "deepseek-flash"
+    url = "https://api.deepseek.com/chat/completions"
+
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._transport = transport
+
+    async def complete(self, system: str, user: str) -> LlmReply:
+        key = get_settings().deepseek_api_key
+        if not key:
+            raise LlmError("没有配置 DEEPSEEK_API_KEY", billable=False)
+        body = {
+            "model": self.name,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "thinking": {"type": "disabled"},
+            "response_format": {"type": "json_object"},
+            "max_tokens": MAX_OUTPUT_TOKENS,
+            "temperature": 0,
+        }
+        try:
+            async with (
+                asyncio.timeout(TIMEOUT_SECONDS),
+                httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as http,
+            ):
+                r = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {key}"})
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            raise LlmError("连不上模型服务", billable=False) from e
+        except (TimeoutError, httpx.HTTPError) as e:
+            raise LlmError("模型服务超时或中断", billable=True) from e
+        if r.status_code != 200:
+            log.warning("rules_llm status=%s", r.status_code)
+            raise LlmError(f"模型服务返回 {r.status_code}", billable=False)
+        try:
+            data = r.json()
+            usage = data["usage"]
+            cached = int(usage.get("prompt_cache_hit_tokens") or 0)
+            return LlmReply(
+                text=data["choices"][0]["message"]["content"] or "",
+                tokens_in=max(0, int(usage["prompt_tokens"]) - cached),
+                tokens_cached=cached,
+                tokens_out=int(usage["completion_tokens"]),
+            )
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise LlmError("模型服务返回的格式不对", billable=True) from e
+
+
+mock = MockLlm()
+
+
+def rules_llm() -> RulesLlm:
+    return DeepSeekLlm() if get_settings().rules_llm_provider == "deepseek" else mock

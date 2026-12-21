@@ -27,6 +27,7 @@ export {
 
 
 
+/** 顾客能发起的类型；RULES 只从桌游助手里发起，C-06 不单独放按钮 */
 export const CUSTOMER_TYPES: CustomerTicketType[] = ['CALL', 'TEACH', 'RULES', 'CLEAN']
 /** 店员新建工单可选的类型（归位由系统生成） */
 export const STAFF_TYPES: TicketType[] = ['CALL', 'CHECKOUT_HELP', 'ORDER', 'TEACH', 'RULES', 'CLEAN', 'REPAIR', 'OTHER']

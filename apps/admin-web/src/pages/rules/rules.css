@@ -37,8 +37,8 @@
 }
 
 .m06-nav__item.is-on {
-  background: #e6e9fb;
-  color: #3f51d8;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
   font-weight: 700;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .m06-ops a {
-  color: #3f51d8;
+  color: var(--color-brand);
   font-weight: 600;
   cursor: pointer;
 }

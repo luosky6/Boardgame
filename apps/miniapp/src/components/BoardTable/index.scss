@@ -22,9 +22,9 @@
 }
 
 .board-table--busy {
-  --bt-edge: var(--color-brand);
+  --bt-edge: var(--color-table-occupied);
   --bt-bg: #f3f5ff;
-  --bt-ink: var(--color-brand);
+  --bt-ink: var(--color-table-occupied);
 }
 
 .board-table--held {
@@ -53,7 +53,7 @@
 
 .board-table--focus {
   border-width: 6px;
-  box-shadow: 0 0 0 8px rgba(63, 81, 216, 0.2), var(--shadow-float);
+  box-shadow: 0 0 0 8px rgba(var(--color-brand-rgb), 0.2), var(--shadow-float);
   z-index: 3;
 }
 
@@ -178,7 +178,7 @@
   line-height: 32px;
   font-weight: 600;
   text-align: center;
-  color: var(--color-brand);
+  color: var(--color-table-occupied);
 }
 
 .seat--shade-0 {
@@ -188,7 +188,7 @@
 }
 
 .seat--shade-1 {
-  background: var(--color-brand-light);
+  background: var(--color-table-occupied-light);
 }
 
 .seat--shade-2 {

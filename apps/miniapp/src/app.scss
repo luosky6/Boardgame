@@ -1334,8 +1334,8 @@ body:has(.taro-navigation-bar-show) .page {
   padding-top: 24px;
 }
 
-/* 桌游详情（定稿 C-03）：封面铺到最顶上，没有页头条；左上角 34px 白色 90% 圆钮里 20px 深色箭头 */
-body:has(.c03) .taro-navigation-bar-show {
+/* 桌游详情（定稿 C-03）和桌游助手（S26）：内容铺到最顶上，没有页头条；左上角 34px 白色 90% 圆钮里 20px 深色箭头 */
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-show {
   position: fixed !important;
   top: 0;
   z-index: 600;
@@ -1345,12 +1345,12 @@ body:has(.c03) .taro-navigation-bar-show {
   pointer-events: none;
 }
 
-body:has(.c03) .taro-navigation-bar-show .taro-navigation-bar-title-wrap {
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-show .taro-navigation-bar-title-wrap {
   visibility: hidden;
 }
 
-body:has(.c03) .taro-navigation-bar-back,
-body:has(.c03) .taro-navigation-bar-home {
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-back,
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-home {
   pointer-events: auto;
   width: 68px !important;
   height: 68px !important;
@@ -1360,19 +1360,19 @@ body:has(.c03) .taro-navigation-bar-home {
   box-shadow: 0 2px 8px rgba(17, 24, 39, 0.15);
 }
 
-body:has(.c03) .taro-navigation-bar-back::before,
-body:has(.c03) .taro-navigation-bar-home::before {
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-back::before,
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-navigation-bar-home::before {
   width: 40px;
   height: 40px;
   background-color: #111827;
 }
 
-body:has(.c03) .taro-page-header-spacer,
-body:has(.c03) .c03 {
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) .taro-page-header-spacer,
+body:has(.taro_page:not(.taro_page_shade) :is(.c03, .rules)) :is(.c03, .rules) {
   padding-top: 0;
 }
 
-body:has(.c03) .c03 .game-hero {
+body:has(.taro_page:not(.taro_page_shade) .c03) .c03 .game-hero {
   margin-top: 0;
 }
 

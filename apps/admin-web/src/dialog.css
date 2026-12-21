@@ -57,7 +57,7 @@
 
 .t-dialog .t-input:hover,
 .t-dialog .t-input--focused {
-  border-color: #3f51d8;
+  border-color: var(--color-brand);
 }
 
 .t-dialog .t-input.t-is-disabled {

@@ -51,7 +51,7 @@ async function newPage() {
 
 /** 小程序 H5 的模拟登录：点"微信登录"，在弹出的列表里选演示身份 */
 async function miniappLogin(page, label) {
-  await page.goto(`${BASE}/m/`)
+  await page.goto(`${BASE}/m/#/customer/C15Login/index`)
   await page.getByText('微信登录').first().click(TIMEOUT)
   await page.getByText(label).first().click(TIMEOUT)
 }
@@ -100,10 +100,24 @@ test('站点密码（S11-AC-10）：没有密码打不开页面和接口；健�
   assert.equal(res.status, 200, '带 Cookie 应能到达后端（公开的门店地图）')
 })
 
-test('顾客端 H5：未登录进入登录页，模拟登录后到首页，底部会员码能弹出动态码（S14a-AC-02）', async () => {
+test('没登录打开首页不跳登录页，能用基础查询，看不到规则问题（S26-AC-01）', async () => {
+  const { page, errors, close } = await newPage()
+  await page.goto(`${BASE}/m/`)
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
+  await page.locator('.home__quick .chip', { hasText: '怎么收费' }).click(TIMEOUT)
+  await page.getByText('按人、按时长计费').first().waitFor(TIMEOUT)
+  await page.locator('.rules__input textarea').fill('现在有空桌吗')
+  await page.locator('.rules__send').click(TIMEOUT)
+  await page.getByText(/有 \d+ 张空桌|暂时没有空桌/).first().waitFor(TIMEOUT)
+  assert.equal(await page.getByText('值得留意').count(), 0)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('顾客端 H5：模拟登录后到首页，底部会员码能弹出动态码（S14a-AC-02）', async () => {
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示顾客')
-  await page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
   await page.locator('.tab-bar__code').click(TIMEOUT)
   await page.getByText(/动态码 · \d+ 秒后自动刷新/).first().waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
@@ -114,14 +128,14 @@ test('布局切换（S14g-AC-01、02）：电脑宽度默认平板电脑布局�
   const { page, errors, close } = await newPage()
   await page.setViewportSize({ width: 1280, height: 800 })
   await miniappLogin(page, '演示顾客')
-  await page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
   const cls = () => page.evaluate(() => document.documentElement.className)
   assert.match(await cls(), /layout-wide/)
   const sw = page.locator('#layout-switch')
   await sw.click(TIMEOUT) // 自动 → 手机
   assert.match(await cls(), /layout-phone layout-framed/)
   await page.reload()
-  await page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
   assert.match(await cls(), /layout-framed/)
   assert.match(await sw.textContent(), /手机/)
   await sw.click(TIMEOUT) // 手机 → 平板电脑
@@ -351,7 +365,7 @@ test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟�
 
   const cust = await newPage()
   await miniappLogin(cust.page, '演示顾客')
-  await cust.page.locator('.home__stats').first().waitFor(TIMEOUT) // 登录完成后再打开订单码
+  await cust.page.locator('.home__status').first().waitFor(TIMEOUT) // 登录完成后再打开订单码
   await cust.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await cust.page.reload() // hash 路由：确保带参数重新进入
   await cust.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
@@ -368,7 +382,7 @@ test('会员中心：C-12 选档位充值 → 模拟微信支付 → 余额到�
   const before = (await api('/api/v1/mbr/me', { token: cust })).data.wallet.principal_fen
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await p.page.locator('.home__status').first().waitFor(TIMEOUT)
   await p.page.goto(`${BASE}/m/#/customer/C12Member/index`)
   await p.page.reload()
   await p.page.getByText('充 ¥100.00', { exact: true }).click(TIMEOUT)
@@ -405,7 +419,7 @@ test('储值支付：店员结账 → 顾客打开 /p/<支付码> → 储值支�
 
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await p.page.locator('.home__status').first().waitFor(TIMEOUT)
   await p.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await p.page.reload()
   await p.page.getByText(/储值支付 ¥/).click(TIMEOUT)
@@ -435,7 +449,7 @@ test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → �
 
   const p = await newPage()
   await miniappLogin(p.page, '演示顾客')
-  await p.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await p.page.locator('.home__status').first().waitFor(TIMEOUT)
   await p.page.goto(`${BASE}/m/#/customer/C09Order/index`)
   await p.page.reload()
   await p.page.locator('.row', { hasText: '柠檬茶' }).locator('.qty__btn').last().click(TIMEOUT)
@@ -500,7 +514,7 @@ test('对账与账单：后台收入日报、对账分页；现金对账；顾�
 
   const cust = await newPage()
   await miniappLogin(cust.page, '演示顾客')
-  await cust.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await cust.page.locator('.home__status').first().waitFor(TIMEOUT)
   await cust.page.goto(`${BASE}/m/#/customer/C13Bills/index`)
   await cust.page.reload()
   await cust.page.getByText(/已付清|还没有账单/).first().waitFor(TIMEOUT)
@@ -536,7 +550,7 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   // 顾客：打开盒子码 → 点"登记到我的桌" → 游玩中心看到这款
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(BASE + new URL(tag.data.url).pathname)
   await c.page.getByText(/登记到我的桌/).first().click(TIMEOUT)
   // H5 的页面栈里 C-03 仍在（隐藏），所以只在"本桌桌游"卡片里找
@@ -593,7 +607,7 @@ test('预约：顾客建预约 → C-10 显示 → 取消；店员代建并预�
   // 顾客：C-10 看到预约 → 取消
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
   const card = c.page.locator('.card', { hasText: `${day.slice(5)} 19:00~21:00` })
   await card.getByText('3 人 · 2 小时').first().waitFor(TIMEOUT)
@@ -642,7 +656,7 @@ test('拼团：接口发起 → 顾客 C-10 大厅看到 → 详情加入 → �
 
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C10Party/index`)
   await c.page.getByText('拼团', { exact: true }).first().click(TIMEOUT)
   await c.page.getByText('新手友好', { exact: true }).first().click(TIMEOUT)
@@ -693,7 +707,7 @@ test('工单：顾客 C-06 呼叫店员 → 店员 S-08 实时看到 → 领取 
 
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C06Play/index`)
   await c.page.reload()
   await c.page.getByText('呼叫店员', { exact: true }).first().click(TIMEOUT)
@@ -767,7 +781,7 @@ test('清单与交接班：店员 S-11 勾选检查项 → S-12 交班 → 店�
 test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 M-01 显示三个区块，M-02 埋点页签看到搜索事件', async () => {
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C19AllGames/index`)
   // 攒 10 秒发一批
   const sent = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/track') && r.request().method() === 'POST', { timeout: 20_000 })
@@ -797,7 +811,7 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
 test('个人数据：顾客 C-11 进入 C-14 → 统计与报告列表', async () => {
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C11Me/index`)
   const stats = c.page.waitForResponse((r) => r.url().includes('/api/v1/dat/me/stats'), TIMEOUT)
   await c.page.getByText('个人数据', { exact: true }).first().click(TIMEOUT)
@@ -860,7 +874,7 @@ test('优惠券：后台 M-06 自动优惠、优惠券分页；店长发券 → 
   assert.equal(co.status, 201)
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(BASE + new URL(co.data.order.pay_url).pathname)
   await c.page.reload()
   await c.page.getByText(co.data.order.code).first().waitFor(TIMEOUT)
@@ -887,7 +901,7 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
 
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   // S14h-AC-07：定稿画法的立体图（可点的桌面、圆环图例）
   await c.page.locator('.m3__p--table').first().waitFor(TIMEOUT)
   await c.page.locator('.m3-legend').first().waitFor(TIMEOUT)
@@ -986,7 +1000,7 @@ test('获客渠道：店长建渠道 → /c/<编号> 打开小程序并记下渠
 
   const c = await newPage()
   await c.page.goto(`${BASE}/c/${code}`)
-  await c.page.getByText('微信登录').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__ask').first().waitFor(TIMEOUT)
   const saved = await c.page.evaluate(() => localStorage.getItem('acq.channel'))
   assert.ok(saved && saved.includes(code), `本地应记下渠道编号：${saved}`)
   assert.deepEqual(c.errors, [])
@@ -1049,7 +1063,7 @@ test('对局记录与配件检查：顾客记一局 → C-18；手动发起检�
   assert.equal(m.status, 201, JSON.stringify(m.data))
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
-  await c.page.locator('.home__stats').first().waitFor(TIMEOUT)
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
   await c.page.goto(`${BASE}/m/#/customer/C18Matches/index`)
   await c.page.getByText('仅作参考', { exact: false }).first().waitFor(TIMEOUT)
   await c.page.getByText(title.name).first().waitFor(TIMEOUT)

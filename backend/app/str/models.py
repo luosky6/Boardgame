@@ -53,6 +53,8 @@ class Store(Base):
     logo_mime: Mapped[str | None] = mapped_column(String(32))
     logo_data: Mapped[bytes | None] = mapped_column(LargeBinary)
     logo_version: Mapped[int] = mapped_column(server_default="0")
+    # 全局强调色编号（S25），色值在 packages/design-tokens
+    accent: Mapped[str] = mapped_column(String(16), server_default="indigo")
     version: Mapped[int] = mapped_column(server_default="1")
     # 地图版本：整张图替换保存时校验（S10b）
     layout_version: Mapped[int] = mapped_column(server_default="0")

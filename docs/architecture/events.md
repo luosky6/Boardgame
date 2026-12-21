@@ -144,6 +144,15 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 OPS 订阅（S8a）：`ops.reshelve`（`GAME_TO_RESHELVE` 开归位工单；`GAME_RESHELVED` 完成；`GAME_PLACED` 取消）、`ops.debt`（`STAFF_CHECKOUT_DEBT` → DEBT，`SEAT_WRITTEN_OFF` → BAD_DEBT，`ORDER_PAID` 自动关闭 DEBT）、`ops.payment`（`PAYMENT_AMOUNT_MISMATCH`、`PAYMENT_ON_VOID_ORDER`）、`ops.overtime`（`SEAT_CLOSED` / `SEAT_REMOVED` / `SEATS_MOVED` / `TABLE_RELEASED` → 桌会话没人计时了就自动关闭超时异常）。
 PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内通知写入后发 `notifications`。信号只说"哪类变了"，页面收到后自己重新拉接口。
 
+### RUL 规则助手（S24a）
+
+| 事件 | payload | 订阅 |
+|---|---|---|
+| `RULES_ASKED` | message_id, kb_id, result, fallback, reused, inferred, duration_ms；不带问答原文和提问人 | — |
+| `RULES_FEEDBACK` | message_id, kb_id, helpful, reason（可空） | — |
+
+RUL 订阅：`rul.privacy`（`USER_DELETED` → 删除本人的问答记录）。
+
 ### IOT（独立轨道）
 
 | 事件 | payload | 订阅 |
@@ -165,4 +174,6 @@ I0 不发观测类事件：读数量大，状态和建议直接存在 IOT 自己
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
 | 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |
 | 营业日汇总 | DAT | 生成 `daily_metric` |
+| 中断的提问（`rul.sweep`，每分钟） | RUL | 5 分钟还没完成的提问标为失败，费用按预留的最大值计入（S24a） |
+| 问答到期清理（`rul.purge`，每天） | RUL | 删除超过 `retention_days` 的问答记录（S24a） |
 | outbox 投递 | PLT | 投递未发布的事件 |

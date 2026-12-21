@@ -51,7 +51,7 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #3f51d8;
+  background: var(--color-brand);
   color: #fff;
   font-weight: 700;
 }
@@ -193,8 +193,8 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #e6e9fb;
-  color: #3f51d8;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
   font-size: 13px;
   font-weight: 700;
 }
@@ -254,6 +254,12 @@ body {
   font-weight: 600;
 }
 
+/* 只放图标的方形、圆形按钮（如数字框的加减）不留左右内边距，否则图标会被压没 */
+.app-content .t-button.t-button--shape-square:not(.t-size-s):not(.t-size-l):not(.t-button--variant-text),
+.app-content .t-button.t-button--shape-circle:not(.t-size-s):not(.t-size-l):not(.t-button--variant-text) {
+  padding: 0;
+}
+
 .app-content .t-button--variant-outline.t-button--theme-default:not(.t-size-s):not(.t-size-l) {
   border-color: #e3e7ee;
 }
@@ -299,7 +305,7 @@ body {
   bottom: 2px;
   width: 16px;
   height: 16px;
-  border: 2px solid #3f51d8;
+  border: 2px solid var(--color-brand);
   border-radius: 50%;
   background: #fff;
   cursor: nwse-resize;
@@ -357,6 +363,55 @@ body {
 .logo-field__ops {
   display: flex;
   gap: 8px;
+}
+
+/* 全局强调色（S25） */
+:root {
+  --td-brand-color-disabled: color-mix(in srgb, var(--color-brand) 40%, #fff);
+}
+
+.accent-field {
+  padding: 16px;
+  border: 1px solid #e3e7ee;
+  border-radius: 14px;
+}
+
+.accent-field__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.accent-field__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid #e3e7ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.accent-field__item--on {
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
+  font-weight: 600;
+}
+
+.accent-field__item:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.accent-field__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
 }
 
 /* 语言切换（S22）：顶栏右侧固定位置 */

@@ -28,6 +28,19 @@ PUBLIC = {
     "GET /api/v1/gam/tags/{token}",
     "GET /api/v1/ses/tables/{token}",
     "POST /api/v1/txn/callbacks/wechat",
+    "POST /api/v1/iam/admin-login/password",
+    "GET /api/v1/iam/password-policy",
+    "POST /api/v1/iam/admin-login/password/change",
+    "GET /api/v1/str/store/logo",
+    "GET /api/v1/str/layout",
+    "GET /api/v1/gam/library-home",
+    "GET /api/v1/gam/floor",
+    "POST /api/v1/dat/track",
+    "GET /api/v1/dat/public-settings",
+    "POST /api/v1/iot/ingest",
+    "POST /api/v1/iot/heartbeat",
+    "GET /api/v1/rul/basic",
+    "POST /api/v1/rul/basic/query",
 }
 # 只要登录、操作对象是本人的接口
 SELF = {
@@ -53,6 +66,61 @@ SELF = {
     "GET /api/v1/mbr/wallet-settings",
     "GET /api/v1/mbr/me",
     "GET /api/v1/mbr/me/ledger",
+    "PUT /api/v1/gam/titles/{title_id}/my-rating",
+    "DELETE /api/v1/gam/titles/{title_id}/my-rating",
+    "GET /api/v1/gam/me/rate-prompt",
+    "GET /api/v1/gam/me/wishlist",
+    "PUT /api/v1/gam/me/wishlist/{title_id}",
+    "DELETE /api/v1/gam/me/wishlist/{title_id}",
+    "POST /api/v1/gam/copies/{copy_id}/place",
+    "GET /api/v1/gam/me/placements",
+    "GET /api/v1/gam/rental-settings",
+    "GET /api/v1/gam/me/rentals",
+    "GET /api/v1/gam/rentals/{rental_id}",
+    "GET /api/v1/gam/me/match-options",
+    "GET /api/v1/gam/me/matches",
+    "POST /api/v1/gam/me/matches",
+    "PUT /api/v1/gam/me/matches/{match_id}/me",
+    "DELETE /api/v1/gam/me/matches/{match_id}/me",
+    "GET /api/v1/ses/me/charges",
+    "POST /api/v1/ses/product-orders",
+    "POST /api/v1/txn/pay/{pay_code}/coupon",
+    "GET /api/v1/txn/me/coupons",
+    "GET /api/v1/txn/catalog",
+    "GET /api/v1/txn/me/orders",
+    "GET /api/v1/txn/me/orders/{order_id}",
+    "GET /api/v1/mbr/me/points",
+    "GET /api/v1/mbr/me/points/ledger",
+    "GET /api/v1/mbr/points/rewards",
+    "POST /api/v1/mbr/me/points/redeem",
+    "GET /api/v1/mbr/me/points/redemptions",
+    "POST /api/v1/mbr/me/points/redemptions/{redemption_id}/cancel",
+    "GET /api/v1/mbr/me/badges",
+    "GET /api/v1/rsv/settings",
+    "POST /api/v1/rsv/reservations",
+    "GET /api/v1/rsv/me/reservations",
+    "PATCH /api/v1/rsv/reservations/{reservation_id}",
+    "POST /api/v1/rsv/reservations/{reservation_id}/cancel",
+    "POST /api/v1/rsv/parties",
+    "GET /api/v1/rsv/parties",
+    "GET /api/v1/rsv/me/parties",
+    "GET /api/v1/rsv/parties/{party_id}",
+    "POST /api/v1/rsv/parties/{party_id}/join",
+    "POST /api/v1/rsv/parties/{party_id}/leave",
+    "POST /api/v1/rsv/parties/{party_id}/cancel",
+    "POST /api/v1/ops/me/tickets",
+    "GET /api/v1/ops/me/tickets",
+    "POST /api/v1/ops/me/tickets/{ticket_id}/cancel",
+    "POST /api/v1/ops/me/wants",
+    "GET /api/v1/dat/me/stats",
+    "GET /api/v1/dat/me/reports",
+    "GET /api/v1/dat/me/reports/{period}",
+    "GET /api/v1/rul/games",
+    "POST /api/v1/rul/ask",
+    "GET /api/v1/rul/sessions/{session_id}",
+    "POST /api/v1/rul/messages/{message_id}/feedback",
+    "GET /api/v1/rul/messages/{message_id}/entries",
+    "POST /api/v1/_dev/txn/mock-pay/{payment_id}",
 }
 
 
@@ -64,13 +132,22 @@ def _calls(dependant) -> list:  # type: ignore[no-untyped-def]
     return out
 
 
+def _api_routes(app) -> list[APIRoute]:  # type: ignore[no-untyped-def]
+    """新版 FastAPI 的 app.routes 里是延迟展开的路由组，要到组里去取。"""
+    out = []
+    for r in app.routes:
+        inner = getattr(r, "original_router", None)
+        out.extend(inner.routes if inner is not None else [r])
+    return [r for r in out if isinstance(r, APIRoute) and r.path.startswith("/api/")]
+
+
 def test_every_route_declares_access():
     """每个业务接口要么在公开 / 本人清单里，要么声明了员工或权限点依赖。"""
     app = create_app()
     problems = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api/"):
-            continue
+    routes = _api_routes(app)
+    assert len(routes) > 300  # 防止 FastAPI 改了内部结构后一条都没查到却通过
+    for route in routes:
         for method in route.methods:
             name = f"{method} {route.path}"
             calls = _calls(route.dependant)

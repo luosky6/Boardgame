@@ -176,7 +176,7 @@
 }
 
 .game-stats__dots {
-  color: #3f51d8;
+  color: var(--color-brand);
   letter-spacing: 4px;
 }
 
@@ -227,7 +227,7 @@
 }
 
 .game-stock__dot--table {
-  color: #3f51d8;
+  color: var(--color-brand);
 }
 
 .game-stock__num {

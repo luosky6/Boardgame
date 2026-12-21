@@ -16,6 +16,7 @@ from app.str.schemas import (
     LayoutOut,
     ShelfIn,
     ShelfOut,
+    StoreAccentIn,
     StoreLogoIn,
     StoreOut,
     StoreUpdate,
@@ -138,6 +139,25 @@ async def update_store(
     return await idempotency.respond(
         session,
         scope=_scope("store.update", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+
+
+@router.put("/store/accent", response_model=StoreOut)
+async def put_store_accent(
+    body: StoreAccentIn, session: DbSession, principal: LayoutManager, key: IdemKey
+) -> JSONResponse:
+    """设置全局强调色（S25）：三端共用，从预设里选。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.set_accent(session, body.accent, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("store.accent", principal),
         key=key,
         body=body.model_dump(mode="json"),
         fn=do,

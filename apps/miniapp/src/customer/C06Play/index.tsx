@@ -12,6 +12,7 @@ import { errorText } from '@/services/api'
 import { placement, type MyTableGames } from '@/services/games'
 import { yuan } from '@/services/money'
 import { CUSTOMER_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type CustomerTicketType, type MyTicket } from '@/services/ops'
+import { assistantName, rules, type RuleGames } from '@/services/rules'
 import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
@@ -23,7 +24,7 @@ import './index.scss'
  * C-06 游玩中心（S4 spec §4.9）：只显示本人的计时（R31），不显示费用和同桌其他人。
  * 没有结账入口，结账请到前台。S5c 加我的点单和点单入口；S6 加本桌在桌桌游（扫盒子码打开 C-03 再确认登记）。
  * S14c：深色计时头卡、桌游列表、点单、呼叫服务宫格、底部结账提示。
- * S8a 加呼叫服务（呼叫店员、教学、规则讲解、清理）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
+ * S8a 加呼叫服务（呼叫店员、请店员教学、清理；规则讲解从桌游助手发起，有未完成的才在这里显示）：同桌同类只有一条，已有时提示"已在处理"；可撤回待处理的。
  */
 // 定稿 C-06：呼叫服务四个小卡片，线性图标 + 名称
 const CALL_ICON: Record<(typeof CUSTOMER_TYPES)[number], IconName> = { CALL: 'hand', TEACH: 'book', RULES: 'help', CLEAN: 'brush' }
@@ -38,6 +39,7 @@ export default function C06Play() {
   const [games, setGames] = useState<MyTableGames>()
   const [calls, setCalls] = useState<MyTicket[]>([])
   const [busy, setBusy] = useState(false)
+  const [helper, setHelper] = useState<RuleGames>()
 
   const load = () =>
     Promise.all([ses.myCurrent(), shop.myCharges(), placement.mine(), ops.myTickets()])
@@ -50,6 +52,11 @@ export default function C06Play() {
       })
       .catch((e) => toast(errorText(e)))
 
+  // 桌游助手单独取：取不到只是不显示入口，不影响计时和呼叫
+  const loadHelper = () => rules.games().then(setHelper).catch(() => undefined)
+
+  // 顾客看到的叫法：教学写成"请店员教学"，免得和桌游助手混淆；店员端仍叫"教学"
+  const callName = (type: MyTicket['type']) => (type === 'TEACH' ? t('请店员教学') : t(TICKET_TEXT[type]))
   const callFor = (type: CustomerTicketType) => calls.find((x) => x.type === type)
   const doCall = async (type: CustomerTicketType) => {
     track.track('service_call_click', { type })
@@ -65,7 +72,7 @@ export default function C06Play() {
     }
   }
   const withdraw = async (tk: MyTicket) => {
-    if (!(await confirm(t('撤回呼叫'), t('撤回“{{name}}”？', { name: t(TICKET_TEXT[tk.type]) })))) return
+    if (!(await confirm(t('撤回呼叫'), t('撤回“{{name}}”？', { name: callName(tk.type) })))) return
     try {
       await ops.withdraw(tk.id)
       setCalls(await ops.myTickets())
@@ -74,10 +81,16 @@ export default function C06Play() {
     }
   }
   useDidShow(() => {
-    if (session) load()
+    if (session) {
+      load()
+      loadHelper()
+    }
   })
   useEffect(() => {
-    if (session) load()
+    if (session) {
+      load()
+      loadHelper()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
@@ -108,6 +121,19 @@ export default function C06Play() {
         </View>
         <Text className='c06__since'>{t('从店员登记入桌时开始计时；费用在前台结账时由店员报价')}</Text>
       </View>
+
+      {!!helper?.games.length && (
+        <View className='card c06__helper' onClick={() => nav.to(ROUTES.customer.C23Rules)}>
+          <View className='c06__helper-icon'>
+            <Icon name='book' size={40} />
+          </View>
+          <View className='c06__game-body'>
+            <Text className='c06__game-name'>{assistantName(helper.assistant_name)}</Text>
+            <Text className='muted'>{t('规则细则，随时查询')}</Text>
+          </View>
+          <Icon name='chev' size={28} className='c06__helper-chev' />
+        </View>
+      )}
 
       <View className='card'>
         <View className='row'>
@@ -161,7 +187,7 @@ export default function C06Play() {
       </View>
 
       <View className='c06__calls'>
-          {CUSTOMER_TYPES.map((type) => {
+          {CUSTOMER_TYPES.filter((type) => type !== 'RULES' || callFor(type)).map((type) => {
             const tk = callFor(type)
             return (
               <View
@@ -170,7 +196,7 @@ export default function C06Play() {
                 onClick={() => (tk ? tk.status === 'OPEN' && withdraw(tk) : !busy && doCall(type))}
               >
                 <Icon name={CALL_ICON[type]} size={40} />
-                <Text>{t(TICKET_TEXT[type])}</Text>
+                <Text>{callName(type)}</Text>
                 {tk && <Text className='c06__call-state'>{t(TICKET_STATUS[tk.status])}</Text>}
               </View>
             )

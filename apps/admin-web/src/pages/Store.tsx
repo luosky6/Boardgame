@@ -21,6 +21,7 @@ import { N_, useT } from '../i18n'
 import { Qr, qrDataUrl } from '../components/Qr'
 import { useWrite } from './common'
 import { LayoutEditor } from './store/LayoutEditor'
+import { AccentField } from '../components/AccentField'
 import { LogoField } from '../components/StoreLogo'
 
 type Store = Schemas['StoreOut']
@@ -100,6 +101,7 @@ function StoreForm() {
   return (
     <Space direction='vertical' style={{ width: 640, paddingTop: 16 }}>
       <LogoField />
+      <AccentField />
       <Typography.Text>
         {t('门店编号 {{code}} · 时区 {{tz}}', { code: form.code, tz: form.timezone })}
       </Typography.Text>

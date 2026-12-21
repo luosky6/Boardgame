@@ -54,9 +54,9 @@
 }
 
 .m05-arrival__mode.is-on {
-  border-color: #3f51d8;
-  background: #e6e9fb;
-  color: #2b3699;
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
   font-weight: 600;
 }
 

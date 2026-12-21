@@ -55,9 +55,9 @@ export function elementStyle(
       };
     case "WINDOW":
       return {
-        background: "var(--color-brand-light)",
-        border: "1px solid var(--color-brand)",
-        color: "var(--color-brand)",
+        background: "var(--color-table-occupied-light)",
+        border: "1px solid var(--color-table-occupied)",
+        color: "var(--color-table-occupied)",
       };
     case "DOOR":
       return {

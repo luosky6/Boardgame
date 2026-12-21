@@ -343,6 +343,7 @@ class PlacementOut(BaseModel):
     copy_code: str
     title_id: uuid.UUID
     title_name: str
+    edition_id: uuid.UUID
     edition_name: str
     table_id: uuid.UUID
     table_code: str | None

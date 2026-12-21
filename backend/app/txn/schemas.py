@@ -47,6 +47,33 @@ class PricingVersionOut(_Out):
     version: int
 
 
+class PublicRate(BaseModel):
+    """公开的单价和封顶（S26）；cap_fen 为空表示不封顶。RUL 按店长设置去掉不显示的项目。"""
+
+    hourly_fen: int | None
+    cap_fen: int | None
+
+
+class PublicPriceRow(BaseModel):
+    table_type: str
+    workday: PublicRate | None
+    holiday: PublicRate | None
+
+
+class PublicOvertime(BaseModel):
+    mode: Literal["HOURLY", "FIXED"]
+    fen: int
+
+
+class PublicPrices(BaseModel):
+    """当前生效的桌费（S26，桌游助手公开显示）。只有价格，不含版本名称和编号。"""
+
+    today: Literal["WORKDAY", "HOLIDAY"]
+    rows: list[PublicPriceRow]
+    start_minutes: int
+    overtime: PublicOvertime | None
+
+
 class HolidayItem(BaseModel):
     day: date
     day_type: Literal["WORKDAY", "HOLIDAY"]

@@ -4,8 +4,11 @@
   "private": true,
   "description": "三端共用的设计令牌（占位主题）。换肤只改 tokens.json。见 docs/ui/design-system.md",
   "type": "module",
+  "main": "src/accents.ts",
+  "types": "src/accents.ts",
   "exports": {
     "./tokens.json": "./tokens.json",
+    ".": "./src/accents.ts",
     "./nutui.css": "./dist/nutui.css",
     "./tdesign.css": "./dist/tdesign.css",
     "./app.css": "./dist/app.css",

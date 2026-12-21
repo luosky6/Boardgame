@@ -1,0 +1,672 @@
+import { Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { useDidShow } from '@tarojs/taro'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { layout, toast } from '@/adapters'
+import BasicAnswer from '@/components/BasicAnswer'
+import Cover from '@/components/Cover'
+import Icon from '@/components/Icon'
+import Sheet from '@/components/Sheet'
+import { usePageView } from '@/hooks/usePageView'
+import { N_, useT } from '@/i18n'
+import { ApiError, errorText } from '@/services/api'
+import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
+import { ops } from '@/services/ops'
+import { hasToken } from '@/services/session'
+import { assistantName, keptChat, rules, type FeedbackReason, type RuleEntry, type RuleGame, type RuleGames, type RuleMessage } from '@/services/rules'
+import './index.scss'
+
+interface Props {
+  /** 店员速查：不显示叫店员按钮，文案改成给店员看的 */
+  staff?: boolean
+  /** 店员从某张桌进入时带上，默认选那张桌的桌游 */
+  tableId?: string
+  /** 从桌游详情进入时直接选中这款 */
+  editionId?: string
+  /** 进入后直接查这一类（首页气泡） */
+  topic?: Topic
+  /** 进入后把光标放进输入框（首页输入框） */
+  focus?: boolean
+}
+
+/** 一问一答：规则回答，或基础查询的结果（只留在本页，不保存） */
+type Turn = { id: string; rule: RuleMessage } | { id: string; q: string; out?: BasicOut }
+const ruleTurn = (rule: RuleMessage): Turn => ({ id: rule.id, rule })
+
+/** 助手关闭规则问答、没登录或没入桌：只剩基础查询 */
+const NO_RULES: RuleGames = { enabled: false, assistant_name: '', question_max_chars: 200, default_edition_id: null, missing: [], games: [] }
+
+/** 这款没有写常问问题时用的通用问题 */
+const STARTERS = [N_('怎样算获胜？'), N_('一个回合可以做什么？'), N_('游戏什么时候结束？')]
+
+/** 没有答案时的说明。后端只给结果码，文字按界面语言和使用者显示，不显示模型写的内容 */
+const FIXED: Record<string, [title: string, customer: string, staff: string]> = {
+  NOT_IN_RULES: [N_('规则书未作说明'), N_('可与同桌事先约定，或由店员协助确认。'), N_('可与顾客协商约定。')],
+  UNCLEAR: [N_('规则书没有明确规定'), N_('可由店员协助约定。'), N_('可与顾客协商约定。')],
+  OFF_TOPIC: [N_('仅解答当前桌游的规则'), N_('其他事宜可联系店员。'), N_('请换一个规则问题。')],
+  TEACH: [N_('完整教学由店员讲解'), N_('讲解期间，可随时在此查询细则。'), N_('具体规则可在此查询。')],
+  ERROR: [N_('暂时无法回答'), N_('请稍后再试，或联系店员。'), N_('请稍后再试。')]
+}
+
+const REASONS: [FeedbackReason, string][] = [
+  ['MISMATCH', N_('与规则书不符')],
+  ['OFF_POINT', N_('未解答所问')],
+  ['UNCLEAR', N_('表述不清')]
+]
+
+const NOTES: Record<RuleEntry['notes'][number]['kind'], string> = {
+  ERRATA: N_('官方勘误'),
+  FAQ: N_('官方问答'),
+  PITFALL: N_('易错提示'),
+  UNCLEAR: N_('未明确之处')
+}
+
+type Panel = { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: string } | { kind: 'reason'; id: string }
+
+/**
+ * 桌游助手对话：C-23 顾客端和 S-18 店员端共用。
+ * 能问规则时（S24a §3a）开场是封面和值得留意的规则，回答先给结论；
+ * 顾客还能做基础查询（S26），没入桌的人只有基础查询。
+ */
+export default function RulesChat({ staff = false, tableId, editionId, topic, focus = false }: Props) {
+  const { t } = useT()
+  // 首页刚取过、且只有基础查询时，不用等请求就能画出开场
+  const [info, setInfo] = useState<RuleGames | undefined>(() => (!staff && lastHome()?.can_ask === false ? NO_RULES : undefined))
+  const [failed, setFailed] = useState('')
+  const [edition, setEdition] = useState<string>()
+  const [home, setHome] = useState<BasicHome | undefined>(() => (staff ? undefined : lastHome()))
+  const [items, setItems] = useState<Turn[]>([])
+  const [asking, setAsking] = useState('')
+  const [text, setText] = useState('')
+  const [panel, setPanel] = useState<Panel>()
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const [entries, setEntries] = useState<Record<string, RuleEntry[]>>({})
+  const [basis, setBasis] = useState('')
+  const [called, setCalled] = useState<Record<string, boolean>>({})
+  const session = useRef<string>()
+  const current = useRef<string>()
+  const started = useRef(false)
+  const [lift] = useState(askLift.take)
+  const [focused, setFocused] = useState(false)
+  /** 打开时内容还没取到：取到后自己淡入（否则跟着页面切换一起淡入） */
+  const [late] = useState(!info)
+  /** 已加载完的封面：加载完再淡入 */
+  const [cover, setCover] = useState('')
+  /** 正在取回上次的对话：先不显示开场，免得闪一下再换成对话 */
+  const [restoring, setRestoring] = useState(false)
+  /** 刚打开或刚换桌游：直接停在最后一问，不演示滚动过程 */
+  const jump = useRef(true)
+  const seq = useRef(0)
+
+  const name = assistantName(info?.assistant_name || home?.assistant_name)
+  usePageView(staff ? 'S-18' : 'C-23', undefined, undefined, name)
+  const rulesOn = !!info?.enabled && info.games.length > 0
+  const topics = staff ? [] : (home?.topics ?? [])
+  const game = rulesOn ? info.games.find((g) => g.edition_id === edition) : undefined
+
+  const choose = (id: string) => {
+    setPanel(undefined)
+    if (id === current.current) return
+    current.current = id
+    const kept = keptChat.get(id)
+    session.current = kept
+    setEdition(id)
+    setItems([])
+    setAsking('')
+    jump.current = true
+    setRestoring(!!kept)
+    if (!kept) return
+    rules
+      .chat(kept)
+      .then((c) => {
+        if (current.current === id) setItems((xs) => [...c.messages.filter((m) => m.result).map(ruleTurn), ...xs.filter((x) => !('rule' in x))])
+      })
+      .catch(() => {
+        // 换了账号或记录已清理：当作新对话
+        keptChat.clear(id)
+        if (current.current === id) session.current = undefined
+      })
+      .finally(() => {
+        if (current.current === id) setRestoring(false)
+      })
+  }
+
+  /** 能不能问规则以服务端为准；没登录时不去取规则列表 */
+  const fetchInfo = async (): Promise<RuleGames> => {
+    if (staff) return rules.games(tableId)
+    const h = await basic.home()
+    setHome(h)
+    return h.can_ask && hasToken() ? rules.games(tableId) : NO_RULES
+  }
+  const load = () =>
+    fetchInfo()
+      .then((r) => {
+        setInfo(r)
+        setFailed('')
+        if (!r.enabled || !r.games.length) {
+          // 离桌或停用后不再显示规则对话，基础查询的内容留着
+          current.current = session.current = undefined
+          setEdition(undefined)
+          setRestoring(false)
+          setItems((xs) => xs.filter((x) => !('rule' in x)))
+        }
+        if (current.current && r.games.some((g) => g.edition_id === current.current)) return
+        // 指定的 → 桌上的 → 最近问过的（桌上没有登记时）→ 只有一款
+        const recent = r.games.some((g) => g.at_table) ? undefined : keptChat.edition()
+        const pick = [editionId, r.default_edition_id, recent, r.games.length === 1 ? r.games[0].edition_id : undefined].find(
+          (id) => id && r.games.some((g) => g.edition_id === id)
+        )
+        if (pick) choose(pick)
+      })
+      .then(() => {
+        if (started.current || staff || !topic || !TOPICS[topic]) return
+        started.current = true
+        look({ topic }, t(TOPICS[topic].ask))
+      })
+      .catch((e) => setFailed(errorText(e)))
+  useDidShow(() => {
+    load()
+  })
+  // 等输入框滑到底部再放光标，免得键盘弹出打断动画
+  useEffect(() => {
+    if (!focus) return
+    const timer = setTimeout(() => setFocused(true), 360)
+    return () => clearTimeout(timer)
+  }, [focus])
+  // 最后一问停在最上面：打开时先看到问了什么，新回答从头读起
+  const turns = items.length + (asking ? 1 : 0)
+  const lastId = items[items.length - 1]?.id
+  useEffect(() => {
+    if (!turns || restoring) return
+    layout.scrollTo(turns > 1 ? '#rules-last' : undefined, !jump.current)
+    jump.current = false
+  }, [turns, lastId, restoring])
+
+  const shown = panel?.kind === 'entries' ? entries[panel.id] : undefined
+  // 打开规则条目时滚到依据那一句；要等内容排好版再告诉滚动容器
+  useEffect(() => {
+    if (!shown) return setBasis('')
+    const timer = setTimeout(() => setBasis('rules-basis'), 100)
+    return () => clearTimeout(timer)
+  }, [shown])
+
+  /** 查一次基础查询并作为新的一问显示；返回 false 表示这句话该交给规则问答 */
+  const look = async (query: BasicQuery, q: string): Promise<boolean> => {
+    let out: BasicOut | undefined
+    try {
+      out = await basic.query(query)
+      if (out.kind === 'ASK_RULES') return false
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 429)) throw e // 429：没有 out，显示"查询过于频繁"
+    }
+    setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q, out }])
+    return true
+  }
+  const ask = async (kind: Topic, q = t(TOPICS[kind].ask)) => {
+    if (asking) return
+    setAsking(q)
+    try {
+      await look({ topic: kind }, q)
+    } catch (e) {
+      toast(errorText(e))
+    } finally {
+      setAsking('')
+    }
+  }
+  const refine = async (id: string, query: BasicQuery) => {
+    try {
+      const out = await basic.query(query)
+      setItems((xs) => xs.map((x) => (x.id === id && !('rule' in x) ? { ...x, out } : x)))
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+
+  const send = async (raw: string) => {
+    const question = raw.trim()
+    if (!question || asking) return
+    if (!game) {
+      if (staff || rulesOn) return
+      setText('')
+      setAsking(question)
+      try {
+        // 刚入桌、页面还没更新：重新取一次，问题留给本人再发
+        if (!(await look({ text: question }, question))) {
+          await load()
+          setText((now) => now || question)
+        }
+      } catch (e) {
+        toast(errorText(e))
+        setText((now) => now || question)
+      } finally {
+        setAsking('')
+      }
+      return
+    }
+    const id = game.edition_id
+    setText('')
+    setAsking(question)
+    try {
+      if (topics.length && (await look({ text: question }, question))) return
+      const m = await rules.ask(id, question, session.current)
+      keptChat.set(id, m.session_id)
+      if (current.current !== id) return
+      session.current = m.session_id
+      setItems((xs) => [...xs, ruleTurn(m)])
+    } catch (e) {
+      toast(errorText(e))
+      if (current.current === id) setText((now) => now || question) // 没问成，问题留在输入框里
+      if (e instanceof ApiError && e.code === 'RUL_NOT_SEATED') load() // 已经离桌：换成只有基础查询
+    } finally {
+      if (current.current === id) setAsking('')
+    }
+  }
+  const restart = () => {
+    if (edition) keptChat.clear(edition)
+    session.current = undefined
+    setItems([])
+    setPanel(undefined)
+  }
+  const rate = async (m: RuleMessage, helpful: boolean, reason?: FeedbackReason) => {
+    try {
+      if (m.helpful !== helpful || (reason && m.feedback_reason !== reason)) {
+        const next = await rules.feedback(m.id, helpful, reason)
+        setItems((xs) => xs.map((x) => (x.id === next.id ? ruleTurn(next) : x)))
+      }
+      if (helpful) toast(t('感谢反馈'))
+      else setPanel({ kind: 'reason', id: m.id })
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
+  const callStaff = async (m: RuleMessage, type: 'RULES' | 'TEACH') => {
+    if (called[m.id]) return
+    setCalled((c) => ({ ...c, [m.id]: true }))
+    try {
+      const r = await ops.call(type)
+      toast(r.existing ? t('已在处理，请稍候') : t('已通知店员'))
+    } catch (e) {
+      setCalled((c) => ({ ...c, [m.id]: false }))
+      toast(errorText(e))
+    }
+  }
+  const showEntries = async (m: RuleMessage) => {
+    setPanel({ kind: 'entries', id: m.id })
+    if (entries[m.id]) return
+    try {
+      const got = await rules.entries(m.id)
+      setEntries((x) => ({ ...x, [m.id]: got }))
+    } catch (e) {
+      setPanel(undefined)
+      toast(errorText(e))
+    }
+  }
+
+  if (info && !rulesOn && !topics.length)
+    return (
+      <View className='page rules'>
+        <View className='rules__none rules__body'>
+          <Icon name='book' size={56} />
+          <Text>{!info.enabled && !staff ? t('入桌后可在此查询规则') : t('暂无可查询的桌游规则')}</Text>
+        </View>
+      </View>
+    )
+
+  const gameRow = (g: RuleGame) => (
+    <View key={g.edition_id} className='list__row' onClick={() => choose(g.edition_id)}>
+      <Cover name={g.name} url={g.cover_url} />
+      <View className='list__main'>
+        <Text className='list__title'>{g.name}</Text>
+        <Text className='muted'>{t('规则书 {{version}} 版', { version: g.rulebook_version })}</Text>
+      </View>
+      {g.at_table && <Text className='tag tag--brand'>{t('本桌')}</Text>}
+      {g.edition_id === edition && <Icon name='check' size={36} className='rules__on' />}
+    </View>
+  )
+  const links = (qs: string[]) =>
+    qs.map((q) => (
+      <View key={q} className='rules__link' onClick={() => send(q)}>
+        <Text>{q}</Text>
+        <Icon name='slant' size={30} />
+      </View>
+    ))
+  const callButton = (m: RuleMessage, type: 'RULES' | 'TEACH') => (
+    <View className={`btn btn--primary btn--small ${called[m.id] ? 'btn--disabled' : ''}`} onClick={() => callStaff(m, type)}>
+      {called[m.id] ? t('已通知店员') : type === 'TEACH' ? t('请店员教学') : t('请店员协助')}
+    </View>
+  )
+
+  const empty = !items.length && !asking
+  const marked = panel?.kind === 'reason' ? items.flatMap((x) => ('rule' in x && x.id === panel.id ? [x.rule] : []))[0] : undefined
+  const isLast = (i: number) => !asking && i > 0 && i === items.length - 1
+  const basicTurn = (x: Extract<Turn, { q: string }>, last: boolean) => (
+    <View className={`rules__turn basic ${last ? 'rules__turn--last' : ''}`}>
+      <View className='rules__q'>
+        <Text>{x.q}</Text>
+      </View>
+      {x.out ? (
+        <BasicAnswer out={x.out} topics={topics} onAsk={(kind) => ask(kind)} onRefine={(q) => refine(x.id, q)} />
+      ) : (
+        <>
+          <Text className='rules__conclusion'>{t('查询过于频繁')}</Text>
+          <Text className='rules__text'>{t('请一分钟后再试。')}</Text>
+        </>
+      )}
+    </View>
+  )
+
+  const hero = !!game && empty
+  const askable = info ? !!game || !rulesOn : !staff
+  const swappable = (info?.games.length ?? 0) > 1
+  // 输入框上面的气泡：还没问过、页面上也没列出来的问题；对话开始后才推荐规则问题（开场已经列了）
+  const seen = new Set(items.map((x) => ('rule' in x ? x.rule.question : x.q)))
+  const lastTurn = items[items.length - 1]
+  const listed = lastTurn && 'rule' in lastTurn ? lastTurn.rule.related : []
+  const starters = game && !empty ? (game.starters.length ? game.starters : STARTERS.map((q) => t(q))) : []
+  const tips =
+    !info || restoring || (!game && empty)
+      ? []
+      : [
+          ...starters
+            .filter((q) => !seen.has(q) && !listed.includes(q))
+            .slice(0, 3)
+            .map((q) => ({ text: q, go: () => void send(q) })),
+          ...topics
+            .filter((x) => !(home?.seated && x === 'TABLES'))
+            .map((x) => ({ topic: x, text: t(home?.seated && x === 'GAMES' ? N_('换一款玩') : TOPICS[x].ask) }))
+            .filter((x) => !seen.has(x.text))
+            .map((x) => ({ text: x.text, go: () => void ask(x.topic, x.text) }))
+        ]
+  const morph = lift && ({ '--ask-lift': `${lift.bottom}px`, '--ask-x': `${lift.left}px`, '--ask-w': `${lift.width}px` } as CSSProperties)
+  const forRules = info ? !!game : !!home?.can_ask
+
+  return (
+    <View className={`page rules ${lift ? 'rules--morph' : ''} ${game ? 'rules--game' : ''} ${tips.length ? 'rules--tips' : ''}`} style={morph}>
+      {game && !empty && (
+        <View className='rules__more' aria-label={t('更多')} onClick={() => setPanel({ kind: 'menu' })}>
+          <Icon name='more' size={44} />
+        </View>
+      )}
+
+      {!hero && <View className='rules__fade rules__fade--top' />}
+      {!info && (
+        <View className='rules__loading' onClick={() => failed && load()}>
+          <Text className='muted'>{failed ? t('{{error}}，点这里重试', { error: failed }) : t('加载中…')}</Text>
+        </View>
+      )}
+      {info && !restoring && (
+        <View className={`rules__body ${hero ? 'rules__body--hero' : ''} ${late ? 'rules__body--late' : ''}`}>
+          {!rulesOn && empty && (
+            <View>
+              <Text className='rules__title'>{t('想了解什么')}</Text>
+              {topics.map((x) => (
+                <View key={x} className='list__row' onClick={() => ask(x)}>
+                  <View className='rules__topic'>
+                    <Icon name={TOPICS[x].icon} size={40} />
+                  </View>
+                  <View className='list__main'>
+                    <Text className='rules__topic-name'>{t(TOPICS[x].name)}</Text>
+                    <Text className='muted'>{t(TOPICS[x].hint)}</Text>
+                  </View>
+                  <Icon name='chev' size={32} className='rules__topic-go' />
+                </View>
+              ))}
+              {!home?.seated && <Text className='rules__tip'>{t('桌游规则可在入桌后查询')}</Text>}
+            </View>
+          )}
+
+          {rulesOn && !game && (
+            <View className='rules__choose'>
+              <Text className='rules__title'>{t('选择桌游')}</Text>
+              {info.games.map(gameRow)}
+            </View>
+          )}
+
+          {game && empty && (
+            <View>
+              <View className='rules__hero'>
+                {game.cover_url && (
+                  <Image
+                    className={`rules__cover ${cover === game.cover_url ? 'rules__cover--on' : ''}`}
+                    src={game.cover_url}
+                    mode='aspectFill'
+                    onLoad={() => setCover(game.cover_url ?? '')}
+                    onError={() => setCover('')}
+                  />
+                )}
+                <View className='rules__plate'>
+                  <Text className='rules__name'>{game.name}</Text>
+                  <Text className='rules__version'>{t('规则书 {{version}} 版', { version: game.rulebook_version })}</Text>
+                </View>
+              </View>
+              <Text className='rules__label'>{game.starters.length ? t('值得留意') : t('常见问题')}</Text>
+              {links(game.starters.length ? game.starters : STARTERS.map((s) => t(s)))}
+            </View>
+          )}
+          {empty && !staff && info.missing.length > 0 && (
+            <Text className='rules__missing'>
+              {t('暂无{{names}}的规则资料，可请店员讲解。', { names: info.missing.map((n) => t('《{{name}}》', { name: n })).join(t('、')) })}
+            </Text>
+          )}
+
+          {items.map((x, i) => {
+            const last = isLast(i)
+            if (!('rule' in x))
+              return (
+                <Fragment key={x.id}>
+                  {last && <View id='rules-last' className='rules__anchor' />}
+                  {basicTurn(x, last)}
+                </Fragment>
+              )
+            const m = x.rule
+            const fixed = m.result && FIXED[m.result]
+            return (
+              <Fragment key={m.id}>
+                {last && <View id='rules-last' className='rules__anchor' />}
+                <View className={`rules__turn ${last ? 'rules__turn--last' : ''}`}>
+                  <View className='rules__q'>
+                    <Text>{m.question}</Text>
+                  </View>
+                  <Text className='rules__conclusion' userSelect>
+                    {fixed ? t(fixed[0]) : m.conclusion}
+                  </Text>
+                  <Text className='rules__text' userSelect>
+                    {fixed ? t(fixed[staff ? 2 : 1]) : m.answer}
+                  </Text>
+                  {opened[m.id] && (
+                    <View className='rules__details'>
+                      {m.details.map((d) => (
+                        <View key={d.label} className='rules__detail'>
+                          <Text className='rules__detail-label'>{d.label}</Text>
+                          <Text userSelect>{d.text}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  {m.inferred && <Text className='rules__infer'>{t('含推算所得的数字，请对照规则书确认。')}</Text>}
+                  {fixed
+                    ? !staff && m.suggest_ticket && <View className='rules__ops'>{callButton(m, m.suggest_ticket)}</View>
+                    : (
+                      <View className='rules__ops'>
+                        {m.details.length > 0 && (
+                          <View className={`btn btn--small ${opened[m.id] ? 'btn--ghost' : 'btn--primary'}`} onClick={() => setOpened((o) => ({ ...o, [m.id]: !o[m.id] }))}>
+                            {opened[m.id] ? t('收起详解') : t('查看详解')}
+                          </View>
+                        )}
+                        {m.cites.length > 0 && (
+                          <View className='btn btn--small btn--ghost rules__entry-btn' onClick={() => showEntries(m)}>
+                            {m.cites.length > 1 ? t('规则条目 · {{first}}等 {{n}} 处', { first: m.cites[0], n: m.cites.length }) : t('规则条目 · {{first}}', { first: m.cites[0] })}
+                          </View>
+                        )}
+                        <View className='rules__rate'>
+                          <View className={m.helpful === true ? 'rules__rate--on' : ''} aria-label={t('回答有用')} onClick={() => rate(m, true)}>
+                            <Icon name='thumb' size={34} />
+                          </View>
+                          <View className={`rules__rate-down ${m.helpful === false ? 'rules__rate--on' : ''}`} aria-label={t('回答有误')} onClick={() => rate(m, false)}>
+                            <Icon name='thumb' size={34} />
+                          </View>
+                        </View>
+                      </View>
+                    )}
+                  {i === items.length - 1 && !asking && m.related.length > 0 && (
+                    <View className='rules__related'>
+                      <Text className='rules__label'>{t('相关规则')}</Text>
+                      {links(m.related)}
+                    </View>
+                  )}
+                </View>
+              </Fragment>
+            )
+          })}
+          {asking && items.length > 0 && <View id='rules-last' className='rules__anchor' />}
+          {asking && (
+            <View className={`rules__turn ${items.length ? 'rules__turn--last' : ''}`}>
+              <View className='rules__q'>
+                <Text>{asking}</Text>
+              </View>
+              <View className='rules__wait'>
+                <View className='rules__dot' />
+                <View className='rules__dot' />
+                <View className='rules__dot' />
+                <Text>{game ? t('正在查阅规则书') : t('正在查询')}</Text>
+              </View>
+            </View>
+          )}
+
+          {game && <Text className='rules__tip'>{topics.length ? t('规则回答由 AI 生成，以规则书为准；请勿输入个人信息') : t('内容由 AI 生成，以规则书为准；请勿输入个人信息')}</Text>}
+        </View>
+      )}
+
+      {askable && (
+        <>
+          <View className='rules__fade' />
+          {/* 输入框自己就是一个控件，直接浮在页面底部，外面没有底栏 */}
+          <View className='rules__ask'>
+            {tips.length > 0 && (
+              <ScrollView className='rules__tips' scrollX>
+                <View className='rules__tips-row'>
+                  {tips.map((x) => (
+                    <Text key={x.text} className='chip' onClick={x.go}>
+                      {x.text}
+                    </Text>
+                  ))}
+                </View>
+              </ScrollView>
+            )}
+            <View className='rules__line'>
+              <Textarea
+                className='rules__input'
+                value={text}
+                autoHeight
+                focus={focused}
+                maxlength={info?.question_max_chars ?? 200}
+                confirmType='send'
+                cursorSpacing={40}
+                showConfirmBar={false}
+                placeholder={!forRules ? t('想玩什么，或有什么想问') : empty ? t('向{{name}}询问规则', { name }) : t('继续提问')}
+                placeholderClass='rules__ph'
+                onInput={(e) => setText(e.detail.value)}
+                // 浏览器在回车事件之后才插入换行；等它写进来再发送，否则输入框清不掉
+                onConfirm={(e) => {
+                  const v = e.detail.value
+                  setTimeout(() => send(v), 0)
+                }}
+              />
+              <View className={`rules__send ${text.trim() && !asking ? 'rules__send--on' : ''}`} aria-label={t('发送')} onClick={() => send(text)}>
+                <Icon name='send' size={36} />
+              </View>
+            </View>
+            {game && (
+              <View className='rules__tools'>
+                <View className='rules__game' aria-label={swappable ? t('更换桌游') : undefined} onClick={() => swappable && setPanel({ kind: 'games' })}>
+                  <Icon name='box' size={28} />
+                  <Text className='rules__game-name'>{game.name}</Text>
+                  {swappable && <Icon name='chev' size={24} className='rules__game-go' />}
+                </View>
+              </View>
+            )}
+          </View>
+        </>
+      )}
+
+      <Sheet open={panel?.kind === 'menu'} onClose={() => setPanel(undefined)} dim>
+        <View>
+          {!empty && !asking && (
+            <View className='rules__menu' onClick={restart}>
+              <Icon name='plus' size={40} />
+              <Text>{t('新对话')}</Text>
+            </View>
+          )}
+        </View>
+      </Sheet>
+
+      <Sheet open={panel?.kind === 'games'} onClose={() => setPanel(undefined)} dim>
+        <Text className='rules__sheet-title'>{t('更换桌游')}</Text>
+        <View className='rules__scroll'>{info?.games.map(gameRow)}</View>
+      </Sheet>
+
+      <Sheet open={panel?.kind === 'entries'} onClose={() => setPanel(undefined)} dim>
+        <View className='rules__sheet-head'>
+          <Text className='rules__sheet-title'>{t('规则条目')}</Text>
+          <View className='rules__close' aria-label={t('关闭')} onClick={() => setPanel(undefined)}>
+            <Icon name='close' size={40} />
+          </View>
+        </View>
+        <ScrollView className='rules__scroll' scrollY scrollIntoView={basis}>
+          {!shown && <Text className='muted'>{t('加载中…')}</Text>}
+          {shown?.map((e) => {
+            const note = (n: RuleEntry['notes'][number]) => (
+              <View key={n.basis + n.text} className={`rules__note ${n.marked ? 'rules__note--on' : ''}`}>
+                <Text className='rules__note-kind'>{`${t(NOTES[n.kind])} · ${n.basis}`}</Text>
+                <Text userSelect>{n.text}</Text>
+              </View>
+            )
+            return (
+              <View key={e.label + e.title} className='rules__entry'>
+                <Text className='rules__entry-from'>{e.label}</Text>
+                <Text className='rules__entry-title'>{e.title}</Text>
+                {e.notes.filter((n) => n.kind === 'ERRATA').map(note)}
+                <Text className='rules__entry-text' userSelect>
+                  {e.segments.map((s, k) => (
+                    <Text key={k} id={s.marked && k === e.segments.findIndex((x) => x.marked) ? 'rules-basis' : undefined} className={s.marked ? 'rules__mark' : ''}>
+                      {s.text}
+                    </Text>
+                  ))}
+                </Text>
+                {e.notes.filter((n) => n.kind !== 'ERRATA').map(note)}
+              </View>
+            )
+          })}
+        </ScrollView>
+      </Sheet>
+
+      <Sheet open={!!marked} onClose={() => setPanel(undefined)} dim>
+        {marked && (
+          <>
+            <View>
+              <Text className='rules__sheet-title'>{t('反馈已记录')}</Text>
+              <Text className='rules__sheet-lead'>{t('可补充原因，便于核对。')}</Text>
+            </View>
+            <View className='rules__reasons'>
+              {REASONS.map(([code, label]) => (
+                <View key={code} className={`rules__reason ${marked.feedback_reason === code ? 'rules__reason--on' : ''}`} onClick={() => rate(marked, false, code)}>
+                  <Text>{t(label)}</Text>
+                  {marked.feedback_reason === code && <Icon name='check' size={36} />}
+                </View>
+              ))}
+            </View>
+            <View className='rules__sheet-ops'>
+              {!staff && (
+                <View className={`btn btn--ghost ${called[marked.id] ? 'btn--disabled' : ''}`} onClick={() => callStaff(marked, 'RULES')}>
+                  {called[marked.id] ? t('已通知店员') : t('请店员协助')}
+                </View>
+              )}
+              <View className='btn btn--primary' onClick={() => setPanel(undefined)}>
+                {t('完成')}
+              </View>
+            </View>
+          </>
+        )}
+      </Sheet>
+    </View>
+  )
+}

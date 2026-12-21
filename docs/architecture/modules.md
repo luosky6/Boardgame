@@ -23,6 +23,7 @@ GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客
 RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、PLT（通知端口）、SES（只在启动时注册预约查询与到店关联，S7a；S7b 起包括拼团）
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
 IOT ──► GAM（在桌登记接口）
+RUL ──► PLT、IAM、STR（营业日）、GAM（在桌桌游、版本编号）、SES（本人是否在桌）、TXN（公开价格，S26）；没有模块依赖它（S24a）
 ```
 
 ## 3. 各模块对外接口
@@ -90,6 +91,7 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `list_placements(table_id=None)` / `my_placements(principal)` | 当前在桌记录（店员）；顾客所在桌的在桌桌游（不含登记人）（S6） |
 | `place(copy_id, PlaceIn, actor)` | 登记在桌 / 改桌；返回扩展兼容提示（S6；IOT 以后也调用，登记人类型 RFID） |
 | `reshelve(ReshelveIn, actor)` / `to_reshelve_count()` | 批量归位；待归位数量（S6） |
+| `edition_by_code(code)` / `title_covers(ids)` | S24a：版本编号 → 版本、作品 ID，作品封面，RUL 用；`list_placements` 同时返回 `edition_id` |
 | `copy_labels(copy_ids)` | S8a：库存的"编号 · 作品名"，归位工单显示用 |
 | `set_manifest` / `add_record` / `update_record` | 配件清单、维修记录（S6） |
 | — | 随换桌移动不提供接口：GAM 订阅 `TABLE_RELEASED`（带 `moved_to_table_id`）自己处理（S6） |
@@ -111,6 +113,7 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 | `get_order(order_id)` | 订单详情 |
 | `create_membership_order` / `create_topup_order` / `pay_with_wallet` / `staff_wallet_pay` | S5b：会员卡、充值订单，顾客 / 店员储值支付（走 TXN 自己的接口） |
 | `list_versions` / `create_version` / `publish_version` | 价格版本（种子数据用；后台走 TXN 自己的接口） |
+| `public_prices()` → `PublicPrices \| None` | S26：当前生效的桌费单价、封顶、起步时长、加班费，RUL 公开显示用；不含版本信息 |
 | `catalog()` / `place_product_order(seat: SeatRef \| None, user_id, items, actor)` | S5c：商品目录；点单（SES 校验玩家后调用，传 `SeatRef`：玩家 ID、绑定的用户） |
 | `seat_charges(seat_ids)` / `has_pending_charges(seat_id)` | 玩家的待结账点单；移除玩家前检查 |
 | `create_deposit_order(reservation_id, amount_fen, user_id)` / `deposit_state(s)(order_id)` → `DepositState` | S7a：预约押金订单（来源 RSV_DEPOSIT，不能用储值付）；押金状态（待付 / 已付 / 作废、已退、是否没收、是否正在支付） |

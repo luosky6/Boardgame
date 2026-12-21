@@ -12,6 +12,7 @@ from app.mbr import models as mbr_models
 from app.ops import models as ops_models
 from app.plt import models as plt_models
 from app.rsv import models as rsv_models
+from app.rul import models as rul_models
 from app.ses import models as ses_models
 from app.str import models as str_models
 from app.txn import models as txn_models
@@ -28,6 +29,7 @@ SCHEMAS: tuple[str, ...] = (
     ops_models.SCHEMA,
     dat_models.SCHEMA,
     iot_models.SCHEMA,
+    rul_models.SCHEMA,
 )
 
 metadata = Base.metadata

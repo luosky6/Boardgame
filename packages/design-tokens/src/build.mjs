@@ -49,6 +49,7 @@ export const NUTUI_MAP = {
 export const TDESIGN_MAP = {
   '--td-brand-color': 'color-brand',
   '--td-brand-color-light': 'color-brand-light',
+  '--td-brand-color-focus': 'color-brand-light',
   '--td-brand-color-hover': 'color-brand-dark',
   '--td-brand-color-active': 'color-brand-dark',
   '--td-success-color-light': 'color-success-light',

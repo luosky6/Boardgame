@@ -181,6 +181,12 @@ export interface MeasuredRect {
 export const layout = {
   /** 设计稿尺寸（750 宽）换成当前端的单位，给行内样式用（行内样式不会被构建自动换算） */
   px: (n: number): string => Taro.pxTransform(n),
+  /** 把元素滚到页面顶上，不传就回到页面开头；等一帧让新内容先排版 */
+  scrollTo: (selector?: string, smooth = true) => {
+    Taro.nextTick(() => {
+      Taro.pageScrollTo({ ...(selector ? { selector } : { scrollTop: 0 }), duration: smooth ? 200 : 0 }).catch(() => undefined)
+    })
+  },
   /** 可用窗口尺寸（真实像素） */
   viewport: (): { width: number; height: number } => {
     const w = Taro.getWindowInfo()

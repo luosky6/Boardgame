@@ -24,7 +24,8 @@ const SHARED = [
   path.resolve(__dirname, '../../../packages/store-map'),
   path.resolve(__dirname, '../../../packages/badge-art'),
   path.resolve(__dirname, '../../../packages/labels'),
-  path.resolve(__dirname, '../../../packages/i18n')
+  path.resolve(__dirname, '../../../packages/i18n'),
+  path.resolve(__dirname, '../../../packages/design-tokens/src')
 ]
 
 export default defineConfig<'webpack5'>(async (merge) => {

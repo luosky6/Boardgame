@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     weather_provider: str = "none"
     # 集石作品页读取（GAM-17，S19）：gstone 真实请求（默认）；mock 返回固定示例，只用于开发和测试
     game_lookup_provider: str = "gstone"
+    # 规则助手（S24a，ADR 0013）：mock 不联网；deepseek 需要密钥（只放 .env）
+    rules_llm_provider: str = "mock"
+    deepseek_api_key: str = ""
+    # 向量模型目录（model.onnx、tokenizer.json）；留空则只用关键词检索
+    rules_embed_model_dir: str = ""
     # 内置管理员 admin 的初始密码（S11 spec §9.1）：首次登录必须修改；忘记密码时重置回这个值
     admin_initial_password: str = DEV_ADMIN_PASSWORD
     # 备份目录（S9c）：后端只读挂载，用于 M-13 备份列表和过期检查；空表示没有配置

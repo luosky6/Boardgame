@@ -1,0 +1,123 @@
+/* 基础查询的回答（S26）：和规则回答同一套标题、正文和按钮，这里只有表格、条件和状态 */
+.basic .rules__conclusion,
+.basic .rules__text {
+  display: block;
+}
+
+.basic__gap {
+  margin-top: var(--space-4);
+}
+
+.basic__topics,
+.basic__options,
+.basic__tags {
+  gap: 16px;
+}
+
+.basic__topics .chip,
+.basic__options .chip,
+.basic__tags .chip {
+  padding: 14px 24px;
+  border-radius: 18px;
+  color: var(--color-text-primary);
+}
+
+.basic__options .chip--on,
+.basic__tags .chip--on {
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+}
+
+.basic__tags {
+  margin-bottom: var(--space-2);
+}
+
+/* 人数一行排开 */
+.basic__options--even {
+  gap: 10px;
+}
+
+.basic__options--even .chip {
+  flex: 1;
+  padding-right: 0;
+  padding-left: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.basic__rows {
+  margin-top: var(--space-2);
+}
+
+.basic__row {
+  display: flex;
+  justify-content: space-between;
+  padding: 26px 0;
+  border-bottom: 1PX solid var(--color-border);
+  font-size: 30px;
+}
+
+.basic__strong {
+  font-weight: 500;
+}
+
+.basic__ok,
+.basic__off {
+  flex: none;
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
+.basic__off,
+.basic__chev {
+  color: var(--color-text-placeholder);
+}
+
+.basic__table {
+  margin-top: var(--space-2);
+}
+
+.basic__tr {
+  display: flex;
+  gap: var(--space-2);
+  padding: 24px 0;
+  border-bottom: 1PX solid var(--color-border);
+}
+
+.basic__tr--head {
+  padding: 12px 0;
+  border-bottom: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.basic__type {
+  flex: 0 0 24%;
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.basic__cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+
+.basic__price {
+  color: var(--color-text-primary);
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.basic__extra {
+  display: block;
+}
+
+.basic__foot {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--color-text-placeholder);
+  font-size: var(--font-size-sm);
+}

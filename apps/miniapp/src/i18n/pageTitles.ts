@@ -27,6 +27,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/customer/C20Upcoming/index': N_('即将到店'),
   '/customer/C21Points/index': N_('我的积分'),
   '/customer/C22Badges/index': N_('我的徽章'),
+  '/customer/C23Rules/index': N_('桌游助手'),
   '/customer/InviteConfirm/index': N_('成为本店员工'),
   '/customer/PartyDetail/index': N_('拼团详情'),
   '/customer/PartyNew/index': N_('发起拼团'),
@@ -54,5 +55,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/staff/S14Work/index': N_('我的工作记录'),
   '/staff/S15Rentals/index': N_('租借管理'),
   '/staff/S16Inspections/index': N_('配件检查'),
-  '/staff/S17Redeem/index': N_('积分兑换核销')
+  '/staff/S17Redeem/index': N_('积分兑换核销'),
+  '/staff/S18Rules/index': N_('桌游助手')
 }

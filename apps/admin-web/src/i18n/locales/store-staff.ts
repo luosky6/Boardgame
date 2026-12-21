@@ -12,6 +12,17 @@ const dict: Dict = {
   ' · 在玩：{{games}}': [' · Playing: {{games}}', ' · プレイ中：{{games}}'],
   '回正': ['Reset view', '向きを戻す'],
 
+  // ---------- 强调色（S25） ----------
+  '强调色': ['Accent color', 'アクセントカラー'],
+  '强调色已更新': ['Accent color updated', 'アクセントカラーを更新しました'],
+  '用于按钮、选中项和链接，后台与小程序共用。桌位状态、成功和提醒的颜色保持不变。': ['Used for buttons, selected items and links in both the admin site and the mini program. Table status, success and warning colors stay the same.', 'ボタン・選択項目・リンクに使い、管理画面とミニプログラムで共通です。卓の状態、成功、注意の色は変わりません。'],
+  '靛蓝': ['Indigo', 'インディゴ'],
+  '湖蓝': ['Blue', 'ブルー'],
+  '青色': ['Teal', 'ティール'],
+  '紫色': ['Violet', 'バイオレット'],
+  '玫红': ['Magenta', 'マゼンタ'],
+  '石墨': ['Graphite', 'グラファイト'],
+
   // ---------- 门店 logo ----------
   '桌|mark': ['T', '卓'],
   '桌游店': ['Board game café', 'ボードゲームカフェ'],

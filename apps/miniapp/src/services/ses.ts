@@ -26,7 +26,8 @@ export const ses = {
   entry: (token: string) => call<TableEntry>(`${API}/tables/${encodeURIComponent(token)}`),
   bindSelf: (token: string, seatId: string) =>
     call<MySeat>(`${API}/tables/${encodeURIComponent(token)}/bind`, { method: 'POST', body: { seat_id: seatId } }),
-  myCurrent: () => call<MySeat | null>(`${API}/me/current`),
+  /** quiet：不需要登录的页面用，登录失效时不跳登录页 */
+  myCurrent: (quiet = false) => call<MySeat | null>(`${API}/me/current`, { quiet401: quiet }),
   // 店员
   board: () => call<Board>(`${API}/board`),
   session: (id: string) => call<Session>(`${API}/sessions/${id}`),

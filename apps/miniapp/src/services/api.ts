@@ -35,6 +35,8 @@ export interface CallOptions {
   idempotent?: boolean
   /** 401 时不跳登录页（登录页自己调用时用） */
   quiet401?: boolean
+  /** 不需要登录的接口：本机令牌失效时清掉令牌，按没登录再取一次，不跳登录页 */
+  public?: boolean
 }
 
 export function newIdempotencyKey(): string {
@@ -59,6 +61,11 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
 
   const body = (res.data ?? {}) as Partial<ApiErrorBody>
   const err = new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.message ?? t('请求失败（{{status}}）', { status: res.status }), body.details ?? {})
+  if (res.status === 401 && opts.public) {
+    if (!token) throw err
+    storage.set(TOKEN_KEY, '')
+    return call<T>(path, opts)
+  }
   if (res.status === 401 && !opts.quiet401) {
     storage.set(TOKEN_KEY, '')
     nav.reLaunch(ROUTES.customer.C15Login)

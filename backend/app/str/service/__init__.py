@@ -11,6 +11,7 @@ from app.str.service.store import (
     ensure_store,
     get_logo,
     get_store,
+    set_accent,
     set_logo,
     update_store,
 )
@@ -48,6 +49,7 @@ __all__ = [
     "get_layout",
     "get_logo",
     "get_store",
+    "set_accent",
     "set_logo",
     "get_shelf",
     "get_table",

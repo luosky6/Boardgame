@@ -1,0 +1,814 @@
+/* 桌游助手（S24a §3a）：白底、留白和细线分隔，不用卡片；颜色、圆角只用令牌变量 */
+.rules {
+  /* 底部输入框连同气泡占的高度，正文、渐隐都按它让位 */
+  --rules-dock: 200px;
+  padding-bottom: var(--rules-dock);
+  background: var(--color-bg-card);
+}
+
+.rules--game {
+  --rules-dock: 272px;
+}
+
+.rules--tips {
+  --rules-dock: 284px;
+}
+
+.rules--game.rules--tips {
+  --rules-dock: 356px;
+}
+
+.rules__none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 240px 0;
+  color: var(--color-text-placeholder);
+}
+
+/* 更多：和返回按钮同样的悬浮圆钮，浮在封面和正文上 */
+.rules__more {
+  position: fixed;
+  top: 24px;
+  right: 32px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-primary);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.15);
+}
+
+.layout-framed .rules__more,
+.layout-wide .rules__more {
+  right: auto;
+  left: calc(var(--app-x) + var(--app-w) - 100px);
+}
+
+
+.rules__body--late {
+  animation: rules-in 0.2s ease-out 0.12s both;
+}
+
+/* 小程序：正文让出右上角的更多按钮 */
+.rules__more ~ .rules__body:not(.rules__body--hero) {
+  padding-top: 80px;
+}
+
+/* H5 没有标题栏：正文从悬浮按钮下面开始，封面仍铺到最顶上 */
+body:has(.taro-navigation-bar-show) .rules__body:not(.rules__body--hero),
+body:has(.taro-navigation-bar-show) .rules__loading {
+  padding-top: 112px;
+}
+
+body:has(.taro-navigation-bar-show) .rules__hero {
+  margin-top: 0;
+}
+
+/* 很快就能加载完时不闪"加载中" */
+.rules__loading {
+  animation: rules-in 0.2s 0.5s both;
+}
+
+@keyframes rules-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.rules__title {
+  display: block;
+  margin: var(--space-3) 0;
+  font-size: 44px;
+  font-weight: 600;
+}
+
+/* 开场：封面，文字垫在深色底上，任何封面都看得清 */
+.rules__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 40vh;
+  min-height: 440px;
+  margin: calc(var(--space-4) * -1) -36px var(--space-5);
+  overflow: hidden;
+  background: var(--color-neutral-light);
+}
+
+/* 封面加载完再淡入，不闪黑块 */
+.rules__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+
+.rules__cover--on {
+  opacity: 1;
+}
+
+.rules__plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--space-4) 36px;
+  background: rgba(17, 24, 39, 0.72);
+  color: var(--color-bg-card);
+}
+
+.rules__name {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rules__version {
+  font-size: var(--font-size-sm);
+  opacity: 0.85;
+}
+
+.rules__label {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rules__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 104px;
+  border-bottom: 1PX solid var(--color-border);
+  font-size: 30px;
+  line-height: 1.5;
+}
+
+.rules__link:last-child {
+  border-bottom: none;
+}
+
+.rules__link .icon {
+  flex: none;
+  color: var(--color-brand);
+}
+
+/* 没入桌的开场：能查的几类（S26） */
+.rules__topic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+}
+
+.rules__topic-name {
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.rules__topic-go {
+  color: var(--color-text-placeholder);
+}
+
+.rules__missing {
+  display: block;
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+/* 一问一答 */
+.rules__turn {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-4) 0 72px;
+}
+
+/* 最后一问滚到最上面时的停靠点：比气泡高出悬浮按钮那一段；不占位置 */
+.rules__anchor {
+  height: 112px;
+  margin-top: -112px;
+  pointer-events: none;
+}
+
+/* 回答很短时也留够高度，让最后一问能停在最上面（减去停靠点、下边距和输入框占的位置） */
+.rules__turn--last {
+  min-height: calc(100vh - 184px - var(--rules-dock));
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+.rules__q {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 var(--space-5) 96px;
+}
+
+.rules__q > * {
+  padding: 18px 28px;
+  border-radius: 36px 36px 8px;
+  background: var(--color-neutral-light);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rules__conclusion {
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.rules__text {
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 30px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rules__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-left: var(--space-4);
+  border-left: 2PX solid var(--color-border);
+}
+
+.rules__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.7;
+}
+
+.rules__detail-label {
+  font-weight: 600;
+}
+
+.rules__infer {
+  margin-top: var(--space-3);
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.rules__ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: var(--space-4);
+}
+
+.rules__entry-btn {
+  max-width: 100%;
+}
+
+.rules__rate {
+  display: flex;
+  margin-left: auto;
+  color: var(--color-text-placeholder);
+}
+
+/* 点按区域放大到 72，图标保持小号 */
+.rules__rate > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+}
+
+.rules__rate-down .icon {
+  transform: rotate(180deg);
+}
+
+.rules__rate--on {
+  color: var(--color-brand);
+}
+
+.rules__related {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1PX solid var(--color-border);
+}
+
+/* 等待 */
+.rules__wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rules__wait > :last-child {
+  margin-left: 8px;
+}
+
+.rules__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  animation: rules-dot 1.2s infinite ease-in-out;
+}
+
+.rules__dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.rules__dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes rules-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules__dot {
+    animation: none;
+  }
+}
+
+/* 输入框：单独一个控件，边线、圆角和页面上的次要按钮一致；正文滚到它后面时渐隐 */
+.rules__fade {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 39;
+  height: calc(var(--rules-dock) - 20px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--color-bg-card) calc(100% - 40px), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.rules__ask {
+  position: fixed;
+  width: calc(100vw - 72px);
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  left: 36px;
+  z-index: 40;
+  box-sizing: border-box;
+  padding: 16px 16px 16px 28px;
+  border: 1PX solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+  transition: border-color 0.2s;
+}
+
+/* 输入框里的一行：文字和发送 */
+.rules__line {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* 在问哪款桌游，点了更换 */
+.rules__tools {
+  display: flex;
+  max-height: 72px;
+  padding-top: 12px;
+  overflow: hidden;
+  transition: max-height 0.2s ease-out, padding 0.2s ease-out;
+  animation: rules-grow 0.2s ease-out;
+}
+
+.rules__game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 60px;
+  padding: 0 20px;
+  border-radius: 18px;
+  background: var(--color-brand-light);
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.rules__game .icon {
+  flex: none;
+}
+
+.rules__game-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rules__game-go {
+  transform: rotate(90deg);
+}
+
+@keyframes rules-grow {
+  from {
+    max-height: 0;
+    padding-top: 0;
+    opacity: 0;
+  }
+}
+
+/* 推荐问题：贴在输入框上面的一行，放不下左右滑，两端滑到页面边上 */
+.rules__tips {
+  position: absolute;
+  right: -36px;
+  bottom: 100%;
+  left: -36px;
+  width: auto;
+  margin-bottom: 16px;
+  white-space: nowrap;
+  scrollbar-width: none;
+  animation: rules-in 0.2s ease-out 0.1s both;
+}
+
+.rules__tips::-webkit-scrollbar {
+  display: none;
+}
+
+.rules__tips-row {
+  display: inline-flex;
+  gap: 16px;
+  padding: 0 36px;
+}
+
+.rules__tips .chip {
+  flex: none;
+  box-sizing: border-box;
+  height: 66px;
+  padding: 0 24px;
+  border-width: 1PX;
+  border-radius: 20px;
+  color: var(--color-text-primary);
+  line-height: 62px;
+}
+
+.rules__ask:focus-within {
+  border-color: var(--color-brand);
+}
+
+.rules__fade--top {
+  display: none;
+  top: 0;
+  bottom: auto;
+  height: 120px;
+  background: linear-gradient(to bottom, var(--color-bg-card) 50%, rgba(255, 255, 255, 0));
+}
+
+/* 只有 H5 需要：小程序有原生标题栏，正文不会滚到屏幕最顶上 */
+body:has(.taro-navigation-bar-show) .rules__fade--top {
+  display: block;
+}
+
+.layout-framed .rules__fade,
+.layout-wide .rules__fade {
+  right: auto;
+  left: var(--app-x);
+  width: var(--app-w);
+}
+
+.layout-framed .rules__ask {
+  left: calc(var(--app-x) + 36px);
+  width: calc(var(--app-w) - 72px);
+}
+
+/* 平板 / 电脑的页面左右留白是 48，跟正文和封面对齐 */
+.layout-wide .rules__ask {
+  left: calc(var(--app-x) + 48px);
+  width: calc(var(--app-w) - 96px);
+}
+
+.layout-framed .page.rules {
+  background: var(--color-bg-card);
+}
+
+.layout-wide .page.rules {
+  padding-bottom: var(--rules-dock);
+}
+
+.layout-wide .rules__hero {
+  margin-right: -48px;
+  margin-left: -48px;
+}
+
+.layout-wide .rules__plate {
+  padding-right: 48px;
+  padding-left: 48px;
+}
+
+.rules__input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  max-height: 240px;
+  padding: 8px 0;
+  background: transparent;
+  font-size: 30px;
+  line-height: 44px;
+}
+
+/* H5 的 taro-textarea 内层输入框自带白底、边框和拖拽角 */
+.rules__ask .rules__input .taro-textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  line-height: 44px;
+  resize: none;
+}
+
+.rules__ph,
+.rules__ask .taro-textarea::placeholder {
+  color: var(--color-text-placeholder);
+}
+
+/* 没有内容时只是一个浅色箭头，有内容才变成按钮 */
+.rules__send {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  color: var(--color-text-placeholder);
+  transition: background 0.2s;
+}
+
+.rules__send--on {
+  background: var(--color-brand);
+  color: var(--color-bg-card);
+}
+
+.rules__tip {
+  display: block;
+  margin-top: var(--space-4);
+  color: var(--color-text-placeholder);
+  font-size: var(--font-size-xs);
+}
+
+/* 弹层 */
+.rules__menu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 104px;
+  font-size: 30px;
+}
+
+.rules__sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rules__sheet-title {
+  display: block;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.rules__sheet-lead {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text-secondary);
+}
+
+.rules__close {
+  margin: -16px;
+  padding: 16px;
+  color: var(--color-text-secondary);
+}
+
+.rules__scroll {
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.rules__on {
+  flex: none;
+  color: var(--color-brand);
+}
+
+.rules__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rules__entry + .rules__entry {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1PX solid var(--color-border);
+}
+
+.rules__entry-from {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rules__entry-title {
+  font-size: 36px;
+  font-weight: 600;
+}
+
+.rules__entry-text {
+  font-size: 30px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rules__mark {
+  background: var(--color-brand-light);
+}
+
+.rules__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: var(--space-3);
+  border-left: 2PX solid var(--color-border);
+  line-height: 1.7;
+}
+
+.rules__note--on {
+  border-left-color: var(--color-brand);
+}
+
+.rules__note-kind {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rules__reason {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100px;
+  border-bottom: 1PX solid var(--color-border);
+  font-size: 30px;
+}
+
+.rules__reason--on {
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.rules__sheet-ops {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.rules__sheet-ops > * {
+  flex: 1;
+}
+
+/* 平板 / 电脑两侧留白是 48 */
+.layout-wide .rules__tips {
+  right: -48px;
+  left: -48px;
+}
+
+.layout-wide .rules__tips-row {
+  padding: 0 48px;
+}
+
+/* —— 进入和返回（H5）——
+   不用 Taro 默认的整页右滑：输入框从首页的位置滑到底部，同时旧页先淡出、新内容再淡入（两页文字不叠在一起）；
+   返回时去掉 taro_page_show，按相反的次序走一遍。从别的页面进来只做淡入淡出。Taro 在 300ms 后移除页面，都要在这之前结束。 */
+.taro_router > .taro_page:has(.rules) {
+  transform: none;
+  transition: none;
+}
+
+.taro_router > .taro_page:has(.rules):not(.taro_page_show) {
+  .rules > * {
+    opacity: 0;
+    transition: opacity 0.12s linear;
+  }
+
+  .rules--morph .rules__tools {
+    max-height: 0;
+    padding-top: 0;
+    opacity: 0;
+  }
+
+  .rules .rules__tips {
+    display: none;
+  }
+
+  .rules--morph {
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color 0.13s linear 0.13s;
+  }
+
+  .rules--morph > .rules__ask {
+    left: var(--ask-x);
+    width: var(--ask-w);
+    transform: translateY(calc(36px + env(safe-area-inset-bottom) - var(--ask-lift)));
+    opacity: 1;
+    transition: all 0.28s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+}
+
+.taro_router > .taro_page.taro_page_show:has(.rules):not(.taro_page_stationed) {
+  .rules > * {
+    transition: opacity 0.15s ease-out;
+  }
+
+  .rules--morph {
+    transition: background-color 0.13s linear;
+  }
+
+  .rules--morph > * {
+    transition-delay: 0.13s;
+  }
+
+  .rules--morph > .rules__ask {
+    transition: all 0.28s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+}
+
+/* 从首页进来：页面底色一起透明，露出下面的首页 */
+.taro_router > .taro_page:has(.rules--morph):not(.taro_page_show) {
+  background-color: transparent;
+  transition: background-color 0.13s linear 0.13s;
+}
+
+.taro_router > .taro_page.taro_page_show:has(.rules--morph):not(.taro_page_stationed) {
+  transition: background-color 0.13s linear;
+}
+
+/* 输入框正在两页之间移动，首页那个先藏起来，免得出现两个；对话页移除后自动恢复 */
+body:has(.rules--morph) .home__ask {
+  visibility: hidden;
+}
+
+/* Taro 在动画一开始就不显示上一页，下面会空一块；从首页进来时动画期间让它留着 */
+.taro_router > .taro_page:has(+ .taro_page:not(.taro_page_stationed) .rules--morph) {
+  display: block !important;
+}
+
+/* 首页没有导航栏，对话页的导航栏出现时它的上边距不能跟着变（见 app.scss 二级页面正文上边距），否则会跳一下 */
+body:has(.taro_page:not(.taro_page_shade) .rules) .page.home {
+  padding-top: var(--space-4);
+}
+
+/* 悬浮返回按钮跟着淡入淡出 */
+body:has(.taro_page:not(.taro_page_shade) .rules) .taro-navigation-bar-show {
+  transition: opacity 0.12s ease-out;
+}
+
+body:has(.taro_page:not(.taro_page_show) .rules) .taro-navigation-bar-show {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taro_router > .taro_page:has(.rules),
+  .taro_router > .taro_page:has(.rules) .rules,
+  .taro_router > .taro_page:has(.rules) .rules > *,
+  .taro_router > .taro_page:has(.rules) .rules > .rules__ask,
+  body:has(.taro_page .rules) .taro-navigation-bar-show,
+  .rules__cover {
+    transition: none !important;
+  }
+
+  .rules__body--late,
+  .rules__tools,
+  .rules__tips {
+    animation: none;
+  }
+}

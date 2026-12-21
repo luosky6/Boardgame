@@ -416,6 +416,30 @@ async def title_names(
     return {tid: name for tid, name in (await session.execute(stmt)).all()}
 
 
+async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, uuid.UUID] | None:
+    """版本编号（G0001-V01）→ (版本 ID, 作品 ID)（RUL 导入规则知识库，S24a）。"""
+    row = (
+        await session.execute(
+            select(GameEdition.id, GameEdition.title_id).where(
+                GameEdition.store_id == current_store_id(), GameEdition.code == code
+            )
+        )
+    ).one_or_none()
+    return (row[0], row[1]) if row else None
+
+
+async def title_covers(
+    session: AsyncSession, title_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str | None]:
+    """作品 ID → 封面地址（RUL 选择桌游的列表，S24a）。"""
+    rows = await session.execute(
+        select(GameTitle.id, GameTitle.cover_url).where(
+            GameTitle.id.in_(title_ids), GameTitle.store_id == current_store_id()
+        )
+    )
+    return {tid: url for tid, url in rows.all()}
+
+
 async def copy_labels(session: AsyncSession, copy_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
     """库存 ID → "编号 · 作品名"（给 OPS 显示归位、维修工单）。"""
     if not copy_ids:

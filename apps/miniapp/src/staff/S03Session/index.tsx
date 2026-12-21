@@ -10,6 +10,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { moveText } from '@/services/board'
 import { placement, type Placement } from '@/services/games'
+import { rules } from '@/services/rules'
 import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
@@ -40,12 +41,13 @@ export default function S03Session() {
   const { t } = useT()
   const { params } = useRouter()
   const id = params.id ?? ''
-  const { can } = useSession({ staff: true })
+  const { session, can } = useSession({ staff: true })
   const [data, setData] = useState<Session>()
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
   const [targets, setTargets] = useState<BoardTable[]>()
   const [games, setGames] = useState<Placement[]>([])
+  const [helper, setHelper] = useState(false)
   // 打开前就有的"新绑定"标记：markSeen 会清掉，所以先记下来，本次打开期间一直显示
   const [fresh, setFresh] = useState<string[]>([])
   const timer = useRef<ReturnType<typeof setInterval>>()
@@ -67,6 +69,16 @@ export default function S03Session() {
       toast(errorText(e))
     }
   }, [id])
+
+  // S24a：有规则资料才显示「查规则」
+  useEffect(() => {
+    if (!can('rul.ask')) return
+    rules
+      .games()
+      .then((r) => setHelper(r.games.length > 0))
+      .catch(() => undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
 
   const reshelve = async (g: Placement) => {
     if (!(await confirm(t('归位'), t('{{title}}（{{code}}）已放回货架？', { title: g.title_name, code: g.copy_code })))) return
@@ -256,6 +268,11 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
         <View className='list'>
           <View className='list__head'>
             <Text>{t('本桌桌游')}</Text>
+            {helper && (
+              <Text className='s03-rules' onClick={() => nav.to(`${ROUTES.staff.S18Rules}?table_id=${data.table_id}`)}>
+                {t('查规则 ›')}
+              </Text>
+            )}
           </View>
           {games.length === 0 && (
             <View className='list__row'>

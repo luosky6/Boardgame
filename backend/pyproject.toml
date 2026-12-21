@@ -8,10 +8,13 @@ dependencies = [
     "cryptography>=51.0.1",
     "fastapi>=0.165.1",
     "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
+    "tokenizers>=0.22.2,<0.23",
     "uvicorn[standard]>=0.55.0",
 ]
 

@@ -47,9 +47,9 @@
 }
 
 .c02.c19 .chip.chip--on {
-  border: 1px solid #3f51d8;
-  background: #e6e9fb;
-  color: #2b3699;
+  border: 1px solid var(--color-brand);
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
   font-weight: 400;
 }
 

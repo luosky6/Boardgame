@@ -15,13 +15,14 @@ import { InspectionRules } from './Inspections'
 import { RentalRules } from './Rentals'
 import { SchoolRules } from './School'
 import { ShowcaseRules } from './Showcase'
+import { AssistantRules } from './Assistant'
 import { ReservationRules } from './Reservations'
 import { Vouchers } from './Vouchers'
 import { WalletRules } from './WalletRules'
 import { SlotContext } from './slots'
 import './rules.css'
 
-/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）；积分与徽章（S18）；密码长度、点单数量、报表范围（S23）。 */
+/** M-06 规则配置中心：价格版本、节假日（S5a）；会员产品、储值与会员规则（S5b）；商品、团购券（S5c）；预约与拼团（S7a、S7b）；租借（S12b）；运营（S8a）；自动优惠、优惠券（S10a）；桌游库首页展示（S16）；积分与徽章（S18）；桌游助手（S24a）；密码长度、点单数量、报表范围（S23）。 */
 const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
   { value: 'pricing', label: N_('价格版本'), el: <PricingVersions /> },
   { value: 'holidays', label: N_('节假日日历'), el: <Holidays /> },
@@ -36,6 +37,7 @@ const SECTIONS: { value: string; label: string; el: ReactNode }[] = [
   { value: 'reservations', label: N_('预约与拼团'), el: <ReservationRules /> },
   { value: 'rentals', label: N_('租借'), el: <RentalRules /> },
   { value: 'showcase', label: N_('桌游库'), el: <ShowcaseRules /> },
+  { value: 'assistant', label: N_('桌游助手'), el: <AssistantRules /> },
   { value: 'inspections', label: N_('配件检查'), el: <InspectionRules /> },
   { value: 'operations', label: N_('各类阈值'), el: <OperationRules /> },
   { value: 'limits', label: N_('密码与点单上限'), el: <LimitRules /> }

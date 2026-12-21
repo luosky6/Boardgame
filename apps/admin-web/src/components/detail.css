@@ -143,8 +143,8 @@
 }
 
 .detail-pill--blue {
-  background: #e6e9fb;
-  color: #2b3699;
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
 }
 
 .detail-pill--orange {
@@ -267,7 +267,7 @@
 .detail .t-button--variant-outline:hover,
 .detail .t-button--variant-base.t-button--theme-default:hover {
   border-color: #c9cff6;
-  color: #3f51d8;
+  color: var(--color-brand);
 }
 
 .detail .t-button--variant-base.t-button--theme-primary {
@@ -282,7 +282,7 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 8px;
-  color: #3f51d8;
+  color: var(--color-brand);
   font-size: 13px;
   font-weight: 600;
 }

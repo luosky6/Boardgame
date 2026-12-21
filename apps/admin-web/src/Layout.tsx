@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { useAccent } from './accent'
 import './layout.css'
 import { Dropdown, Loading } from 'tdesign-react'
 import { CrumbContext } from './crumb'
@@ -18,6 +19,7 @@ import { trackPage } from './track'
 export function Layout() {
   const { pathname } = useLocation()
   const { t } = useT()
+  useAccent()
   const [sub, setSub] = useState<string | undefined>()
   useEffect(() => {
     const item = MENU.find((m) => m.path === pathname.split('/')[1])

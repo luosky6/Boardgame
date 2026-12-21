@@ -65,6 +65,9 @@ PERMISSIONS: tuple[Permission, ...] = (
     _P("ops.checklist.template", "待办和工单模板", "运营", False),
     _P("ops.exception.handle", "处理、关闭异常", "运营", True),
     _P("ops.register", "未满足需求、流失原因等登记", "运营", True),
+    # RUL 规则助手（S24a）
+    _P("rul.ask", "使用规则助手（不要求在桌）", "规则助手", True),
+    _P("rul.manage", "规则助手设置：开关、次数、费用上限", "规则助手", False),
     # IAM / PLT / DAT
     _P("iam.user.view", "查看顾客资料（不含手机号原文）", "系统", True),
     _P("iam.staff.manage", "员工、角色、权限", "系统", False),

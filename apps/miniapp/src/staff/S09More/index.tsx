@@ -13,6 +13,7 @@ import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
 import { CHECKLIST_KIND, ops } from '@/services/ops'
 import { rentals } from '@/services/rentals'
+import { assistantName, rules, type RuleGames } from '@/services/rules'
 import { scanAndOpen } from '@/services/scanOpen'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
@@ -41,7 +42,9 @@ export default function S09More() {
   const [pending, setPending] = useState(0)
   const [msg, setMsg] = useState<{ tickets: number; cases: number }>()
   const [rent, setRent] = useState<{ out: number; overdue: number }>()
+  const [helper, setHelper] = useState<RuleGames>()
   const loadOps = () => {
+    if (can('rul.ask')) rules.games().then(setHelper).catch(() => undefined)
     if (can('gam.rental')) {
       rentals
         .list('open')
@@ -96,6 +99,7 @@ export default function S09More() {
     { text: t('积分兑换核销'), icon: 'star', url: ROUTES.staff.S17Redeem, sub: t('顾客出示兑换码'), show: can('mbr.points.redeem') },
     { text: t('配件检查'), icon: 'list', url: ROUTES.staff.S16Inspections, sub: t('归还后清点配件'), show: true },
     { text: t('消息中心'), icon: 'bell', url: ROUTES.staff.S08Messages, sub: msg ? t('工单 {{tickets}} · 异常 {{cases}}', { tickets: msg.tickets, cases: msg.cases }) : unread ? t('{{n}} 条未读', { n: unread }) : t('工单与异常'), badge: msg ? (msg.tickets + msg.cases ? `${msg.tickets + msg.cases}` : undefined) : unread ? `${unread}` : undefined, show: true },
+    { text: assistantName(helper?.assistant_name), icon: 'book', url: ROUTES.staff.S18Rules, sub: t('规则速查，附页码'), show: !!helper?.games.length },
     { text: t('快速登记'), icon: 'plus', url: ROUTES.staff.S13Register, sub: t('满桌被拒、想玩没有'), show: can('ops.register') },
     { text: t('我的工作记录'), icon: 'chart', url: ROUTES.staff.S14Work, sub: t('工单、检查、交接'), show: true }
   ]

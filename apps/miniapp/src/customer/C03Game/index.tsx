@@ -13,6 +13,7 @@ import { COPY_STATUS, gam, library, placement, type CopyPublic, type TitleDetail
 import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
 import { placeWarnings } from '@/services/reasons'
+import { assistantName, rules } from '@/services/rules'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 import { usePageView } from '@/hooks/usePageView'
@@ -39,6 +40,7 @@ export default function C03Game() {
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
+  const [helper, setHelper] = useState<{ name: string; edition: string }>()
   const arrived = (title?.arrival_status ?? 'ARRIVED') === 'ARRIVED'
 
   useEffect(() => {
@@ -65,6 +67,18 @@ export default function C03Game() {
       else setError(errorText(e))
     })
   }, [params.id, params.tag, t])
+
+  // S24a：在桌、且这款有规则资料时显示桌游助手入口
+  useEffect(() => {
+    if (!title?.id) return
+    loadSession()
+      .then((s) => (s ? rules.games() : undefined))
+      .then((r) => {
+        const g = r?.games.find((x) => x.title_id === title.id)
+        setHelper(r && g ? { name: r.assistant_name, edition: g.edition_id } : undefined)
+      })
+      .catch(() => undefined)
+  }, [title?.id])
 
   const placeMine = async () => {
     if (!box || !seat) return
@@ -166,6 +180,12 @@ export default function C03Game() {
           )}
           <GameStats title={title} />
           {arrived && <GameStock title={title} />}
+          {helper && (
+            <View className='btn btn--soft c03__helper' onClick={() => nav.to(`${ROUTES.customer.C23Rules}?edition_id=${helper.edition}`)}>
+              <Icon name='book' size={34} />
+              <Text>{t('用{{name}}查规则', { name: assistantName(helper.name) })}</Text>
+            </View>
+          )}
           {arrived && title.available_count === 0 && (
             <View className='note'>{t('这款现在没有在架的。点“想玩”加入清单，有人归还后提醒你，店里也会考虑补货。')}</View>
           )}

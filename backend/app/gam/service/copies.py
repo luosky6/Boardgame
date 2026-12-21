@@ -283,6 +283,7 @@ async def placement_outs(
                 copy_code=a.code,
                 title_id=t.id,
                 title_name=t.name,
+                edition_id=e.id,
                 edition_name=e.name,
                 table_id=p.table_id,
                 table_code=tables.get(p.table_id),
