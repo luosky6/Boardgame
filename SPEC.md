@@ -418,7 +418,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S24b 规则助手：完整教学 | RUL-04 | S24a | 未开始 | — |
 | S24c 规则助手：后台维护与自动建库 | RUL-06、RUL-07 | S24a | 未开始 | — |
 | S25 全局强调色 | PLT-10 | S14a、S24a | 已完成，未部署（[spec](docs/slices/S25/spec.md)） | S25-AC-01~04 |
-| S26 桌游助手：首页入口与基础查询 | RUL-08 | S16、S24a | ✅ 完成，未部署（[spec](docs/slices/S26/spec.md)、[tasks](docs/slices/S26/tasks.md)） | S26-AC-01~13 |
+| S26 桌游助手：首页入口与基础查询 | RUL-08 | S16、S24a | ✅ 完成，已部署 dev（[spec](docs/slices/S26/spec.md)、[tasks](docs/slices/S26/tasks.md)） | S26-AC-01~13 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
