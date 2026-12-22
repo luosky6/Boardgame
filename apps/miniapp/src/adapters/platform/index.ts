@@ -282,8 +282,23 @@ export const layout = {
       window.removeEventListener('mouseup', onUp)
     }
   },
+  /** 量当前页面里元素的位置；量之前页面已经离开时得到空列表 */
   measure: (selector: string): Promise<MeasuredRect[]> =>
     new Promise((resolve) => {
+      if (process.env.TARO_ENV === 'h5' && typeof document !== 'undefined') {
+        // 不用 Taro 的查询：它等到下一帧才找页面容器，页面正在切换时会在 Promise 之外抛错，调用处接不到
+        Taro.nextTick(() => {
+          const path = Taro.getCurrentInstance().page?.path
+          const page = path ? document.getElementById(path) : null
+          resolve(
+            Array.from(page?.querySelectorAll(selector) ?? [], (el) => {
+              const r = el.getBoundingClientRect()
+              return { id: el.id, left: r.left, top: r.top, width: r.width, height: r.height }
+            })
+          )
+        })
+        return
+      }
       Taro.createSelectorQuery()
         .selectAll(selector)
         .boundingClientRect()
