@@ -1,19 +1,20 @@
 # 主会话交接卡
 
-> 状态：滚动更新 · 更新：2026-12-21 · 关联：全部切片的开发流程 · SPEC §14 · 用法见 [agent-collaboration.md §8.4](../architecture/agent-collaboration.md)
+> 状态：滚动更新 · 更新：2026-12-22 · 关联：全部切片的开发流程 · SPEC §14 · 用法见 [agent-collaboration.md §8.4](../architecture/agent-collaboration.md)
 
 主会话换新时从这里接手：旧会话输入 `/handoff` 更新本卡，新会话输入 `/takeover` 读本卡。只放不属于任何切片的事项；切片内的进度看各切片 `tasks.md` 的状态卡。处理完的条目直接删掉。
 
 ## 当前进度
 
-- main 已含 S24a（规则问答，真实模型测试未达标，线上用模拟模型且没有规则资料）、S25 全局强调色（迁移 0054）、S26 首页入口与基础查询（首页 2026-12-22 改为方案 H，地图回正改为指南针）。S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)；S24b、S24c 未开始。
-- 没有正在运行的子会话。
+- 最新提交 `3fc612e`（CI 通过）。main 已含 S27a~S27d 门店助手（agent 引擎、待确认卡片、经营分析、店长工作台 `/admin/agent`，迁移 0055~0058），此前有 S24a（规则问答，线上用模拟模型且没有规则资料）、S25、S26。
+- 下一步候选：S27e 采购录入（识别图片的模型待定）、S27f 找规则、S24b、S24c（建库入口在工作台）；S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)。
+- 没有正在运行的子会话。IoT 子会话 [Continue 305F RFID reader experiments](#local_cab993f0-e54c-4bd0-8098-4192d2c9e4cf) 自 12-18 起空闲，未归档。
 
 ## 服务器（118.25.23.33，登录用户 `ubuntu`）
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054 |
+| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054；S27a~S27d 未部署（迁移 0055~0058、新卷 `agt-files`、Nginx 新配置） |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
@@ -24,7 +25,8 @@
 
 ## 等用户决定的可选项
 
-暂无。
+- 本机 `.claude/worktrees/` 下有 3 个旧 worktree（`eager-kapitsa-dbe911`、`funny-zhukovsky-2fa7b6`、`gallant-cannon-1e2b1b`），都没有改动、停在已进 main 的旧提交上，可删（需用户同意）。
+- 是否把 S27a~S27d 部署到 dev（见上表）。
 
 ## 其他轨道
 

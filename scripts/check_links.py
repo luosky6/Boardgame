@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP_DIRS = {"node_modules", ".git", "dist", "backups", ".venv", ".pytest_cache", ".temp"}
+SKIP_DIRS = {"node_modules", ".git", "dist", "backups", ".venv", ".pytest_cache", ".temp", "worktrees"}  # worktrees：.claude/worktrees 下其他会话的本地副本
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 
