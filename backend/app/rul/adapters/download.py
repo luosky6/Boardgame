@@ -22,7 +22,7 @@ from app.core.config import get_settings
 
 MAX_BYTES = 50 * 1024 * 1024  # 占位
 MAX_REDIRECTS = 5
-TOTAL_SECONDS = 60
+TOTAL_SECONDS = 180  # 实测 11 MB 用了 32 秒；改大时 Nginx 的 /rul/sources 读超时也要跟着改
 PROBE_SECONDS = 10
 MOCK_PDF = b"%PDF-1.4\n% mock rulebook\n%%EOF\n"
 

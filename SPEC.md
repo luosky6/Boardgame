@@ -444,7 +444,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S27c 门店助手：经营分析 | AGT-04 | S27a | ✅ 已完成（2026-12-22，规格自审通过、待用户复核；[spec](docs/slices/S27c/spec.md) · [plan](docs/slices/S27c/plan.md) · [tasks](docs/slices/S27c/tasks.md)） | S27c-AC-01~08 |
 | S27d 门店助手：店长工作台 | AGT-08 | S27a、S27b、S27c | ✅ 已完成（2026-12-22，[spec](docs/slices/S27d/spec.md) · [plan](docs/slices/S27d/plan.md) · [tasks](docs/slices/S27d/tasks.md)） | S27d-AC-01~12 |
 | S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 已完成（2026-12-22，未部署；★ 图片和 PDF 暂不识别） | [S27e](docs/slices/S27e/spec.md) |
-| S27f 门店助手：找规则 | AGT-11 | S27d | 已完成（2026-12-23，未部署；真实 PDF 下载未实测） | [S27f](docs/slices/S27f/spec.md) |
+| S27f 门店助手：找规则 | AGT-11 | S27d | 已完成（2026-12-23，未部署） | [S27f](docs/slices/S27f/spec.md) |
 | S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
 | S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
 | S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |

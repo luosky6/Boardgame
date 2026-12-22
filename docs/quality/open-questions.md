@@ -117,5 +117,5 @@
 | 179 | S27e | 一张采购卡片的上限 | 40 行、每行 50 盒、整单 200 盒；占位 | `docs/slices/S27e/spec.md` §4 |
 | 180 | S27e | 采购单合计和逐行合计不同（运费、优惠）时怎么办 | 只提示，不分摊到单价 | `docs/slices/S27e/spec.md` §2 |
 | 181 | S27f | 每个问题最多搜索和读取网页几次 | 合计 12 次；占位 | `docs/slices/S27f/spec.md` |
-| 182 | S27f | 规则书下载的上限 | 单个 50 MB、60 秒、跳转 5 次；占位 | `docs/slices/S27f/spec.md` |
+| 182 | S27f | 规则书下载的上限 | 单个 50 MB、3 分钟、跳转 5 次；占位 | `docs/slices/S27f/spec.md` |
 | 183 | S27f | 哪些网站不列为来源 | BGG 和代码里的屏蔽名单；占位，名单随使用情况补充 | `backend/app/rul/service/sources.py` |
