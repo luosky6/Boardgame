@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import DbSession
 from app.core.errors import Forbidden, Unauthorized
-from app.core.permissions import BY_CODE
+from app.core.permissions import ALL_CODES
 
 APP = "APP"  # 小程序会话
 ADMIN = "ADMIN"  # 后台会话
@@ -51,6 +51,16 @@ _resolver: TokenResolver | None = None
 def register_token_resolver(resolver: TokenResolver | None) -> None:
     global _resolver
     _resolver = resolver
+
+
+# 权限点的显示名存在 IAM 的表里（ADR 0015）；core 不依赖 IAM，由 app.main 注册查询函数
+PermissionLabel = Callable[[AsyncSession, str], Awaitable[str | None]]
+_permission_label: PermissionLabel | None = None
+
+
+def register_permission_label(lookup: PermissionLabel | None) -> None:
+    global _permission_label
+    _permission_label = lookup
 
 
 def _bearer(request: Request) -> str | None:
@@ -100,14 +110,15 @@ def require_staff() -> Any:
 
 def require_permission(code: str) -> Any:
     """指定权限点。需原因的权限点，请求体必须包含必填的 `reason` 字段（见 Reason 类型）。"""
-    if code not in BY_CODE:
+    if code not in ALL_CODES:
         raise ValueError(f"未定义的权限点：{code}")
 
-    async def dependency(principal: CurrentPrincipal) -> Principal:
+    async def dependency(principal: CurrentPrincipal, session: DbSession) -> Principal:
         if not principal.has(code):
+            label = await _permission_label(session, code) if _permission_label else None
             raise Forbidden(
                 "CORE_PERMISSION_DENIED",
-                f"缺少权限：{BY_CODE[code].label}",
+                f"缺少权限：{label or code}",
                 details={"permission": code},
             )
         return principal

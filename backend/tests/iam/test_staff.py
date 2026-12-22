@@ -5,11 +5,12 @@ import pytest
 from app.core.auth import ADMIN
 from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict
-from app.core.permissions import ALL_CODES, STAFF_DEFAULT_CODES
+from app.core.permissions import ALL_CODES
 from app.iam import service
 from app.iam.schemas import InviteIn, RoleUpdate, StaffUpdate
 from app.iam.service.auth import issue_session
 from tests.iam.helpers import SYSTEM, login, make_staff, principal
+from tests.perms import STAFF_DEFAULT_CODES
 
 
 async def test_preset_permissions():

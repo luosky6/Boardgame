@@ -141,7 +141,75 @@ class RolePermission(Base):
     role_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey(f"{SCHEMA}.role.id", ondelete="CASCADE"), primary_key=True
     )
-    permission_code: Mapped[str] = mapped_column(String(64), primary_key=True)
+    permission_code: Mapped[str] = mapped_column(
+        ForeignKey(f"{SCHEMA}.permission.code"), primary_key=True
+    )
+
+
+class Permission(Base):
+    """权限点资料（ADR 0015）。编码与 app/core/permissions.py 一致，只能通过迁移新增。"""
+
+    __tablename__ = "permission"
+    __table_args__ = {"schema": SCHEMA}
+
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
+    label: Mapped[str] = mapped_column(String(64))
+    label_en: Mapped[str | None] = mapped_column(String(128))
+    label_ja: Mapped[str | None] = mapped_column(String(128))
+    group_name: Mapped[str] = mapped_column(String(32))
+    group_en: Mapped[str | None] = mapped_column(String(64))
+    group_ja: Mapped[str | None] = mapped_column(String(64))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    staff_default: Mapped[bool] = mapped_column(server_default=text("false"))
+    requires_reason: Mapped[bool] = mapped_column(server_default=text("false"))
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class Menu(Base):
+    """后台菜单（ADR 0015）。只决定显示，不是安全边界。
+
+    编号对应前端登记的页面组件，只能通过迁移新增。
+    """
+
+    __tablename__ = "menu"
+    __table_args__ = (
+        CheckConstraint("client IN ('ADMIN')", name="client"),
+        CheckConstraint("placement IN ('SIDEBAR', 'TOPBAR')", name="placement"),
+        UniqueConstraint("client", "path"),
+        {"schema": SCHEMA},
+    )
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    client: Mapped[str] = mapped_column(String(16))
+    placement: Mapped[str] = mapped_column(String(16))
+    path: Mapped[str] = mapped_column(String(64))
+    open_new: Mapped[bool] = mapped_column(server_default=text("false"))
+    title: Mapped[str] = mapped_column(String(32))
+    title_en: Mapped[str | None] = mapped_column(String(64))
+    title_ja: Mapped[str | None] = mapped_column(String(64))
+    summary: Mapped[str] = mapped_column(String(200))
+    summary_en: Mapped[str | None] = mapped_column(String(300))
+    summary_ja: Mapped[str | None] = mapped_column(String(300))
+    icon: Mapped[str] = mapped_column(String(32))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    visible: Mapped[bool] = mapped_column(server_default=text("true"))
+    locked: Mapped[bool] = mapped_column(server_default=text("false"))
+    version: Mapped[int] = mapped_column(server_default="1")
+
+
+class MenuPermission(Base):
+    """菜单所需权限点：有其中任一个就显示；没有记录表示所有员工可见。"""
+
+    __tablename__ = "menu_permission"
+    __table_args__ = {"schema": SCHEMA}
+
+    menu_code: Mapped[str] = mapped_column(
+        ForeignKey(f"{SCHEMA}.menu.code", ondelete="CASCADE"), primary_key=True
+    )
+    permission_code: Mapped[str] = mapped_column(
+        ForeignKey(f"{SCHEMA}.permission.code"), primary_key=True
+    )
 
 
 class Staff(Base):

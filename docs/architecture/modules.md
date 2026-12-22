@@ -53,6 +53,7 @@ AGT ──► RUL（基础查询、规则问答、费用账本协议）、SES、
 | `get_staff(user_id, store_id)` | 当前用户的员工身份和权限点 |
 | `has_permission(staff_id, permission_code)` | 权限判断 |
 | `staff_names(ids)` | S8a：员工显示名（工单负责人、异常关闭人），没有显示名时为"店员" |
+| `permission_label(code)` / `verify_permission_catalog()` | S28b：只给 `app.main` 用——把权限点显示名注册给 core 的权限守卫；启动时核对权限点表与代码清单 |
 
 ### STR 门店
 

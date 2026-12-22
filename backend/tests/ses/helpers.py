@@ -11,7 +11,6 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
-from app.core.permissions import STAFF_DEFAULT_CODES
 from app.iam import service as iam_service
 from app.plt.models import Outbox
 from app.ses import hooks as _hooks  # noqa: F401 — 注册停用 / 注销检查
@@ -21,6 +20,7 @@ from app.ses.schemas import CustomerBindIn, RegisterIn, SessionOut
 from app.str import service as str_service
 from app.str.schemas import TableIn
 from tests.iam.helpers import login, principal
+from tests.perms import STAFF_DEFAULT_CODES
 from tests.str.helpers import ACTOR, make_store_with_table
 
 CLERK = Principal(

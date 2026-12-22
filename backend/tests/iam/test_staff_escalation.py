@@ -8,11 +8,11 @@ import pytest
 
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
-from app.core.permissions import STAFF_DEFAULT_CODES
 from app.iam import service
 from app.iam.schemas import InviteIn, RoleIn, RoleUpdate, StaffAccountIn, StaffAddIn, StaffUpdate
 from app.iam.service import admin_password
 from tests.iam.helpers import login, make_staff, principal
+from tests.perms import STAFF_DEFAULT_CODES
 
 
 async def _setup():

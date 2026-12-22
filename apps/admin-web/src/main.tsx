@@ -18,7 +18,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { LangProvider } from './i18n'
 import { restoreAccent } from './accent'
 import { Layout } from './Layout'
-import { MENU } from './menu'
+import { MENU_PATHS, type MenuCode } from './menu'
 import { Workbench } from './pages/agent/Workbench'
 import { Audit } from './pages/Audit'
 import { DevicesPage } from './pages/devices'
@@ -38,32 +38,34 @@ import { SystemPage } from './pages/system'
 
 restoreAccent()
 
-const PAGES: Record<string, ReactNode> = {
-  store: <StorePage />,
-  games: <GamesPage />,
-  staff: <StaffPage />,
-  rules: <RulesPage />,
-  finance: <FinancePage />,
-  members: <MembersPage />,
-  audit: <Audit />,
-  templates: <TemplatesPage />,
-  analytics: <AnalyticsPage />,
-  overview: <OverviewPage />,
-  'data-quality': <QualityPage />,
-  system: <SystemPage />,
-  devices: <DevicesPage />
+/** 菜单编号 → 页面；少登记一个编译不过。工作台是整页，不套后台框架，单独登记路由 */
+const PAGES: Record<Exclude<MenuCode, 'WORKBENCH'>, ReactNode> = {
+  'M-04': <StorePage />,
+  'M-05': <GamesPage />,
+  'M-09': <StaffPage />,
+  'M-06': <RulesPage />,
+  'M-08': <FinancePage />,
+  'M-07': <MembersPage />,
+  'M-12': <Audit />,
+  'M-10': <TemplatesPage />,
+  'M-02': <AnalyticsPage />,
+  'M-01': <OverviewPage />,
+  'M-11': <QualityPage />,
+  'M-13': <SystemPage />,
+  'M-14': <DevicesPage />,
+  'M-03': <Placeholder code='M-03' />
 }
 
 const router = createBrowserRouter(
   [
     { path: '/login', element: <Login /> },
     // S27d 店长工作台：整页，不套后台框架
-    { path: '/agent', element: <Workbench /> },
+    { path: `/${MENU_PATHS.WORKBENCH}`, element: <Workbench /> },
     {
       path: '/',
       element: <Layout />,
       children: [
-        ...MENU.map((item) => ({ path: item.path, element: PAGES[item.path] ?? <Placeholder item={item} /> })),
+        ...Object.entries(PAGES).map(([code, element]) => ({ path: MENU_PATHS[code as MenuCode], element })),
         { path: '*', element: null }
       ]
     }

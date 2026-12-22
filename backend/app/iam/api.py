@@ -25,12 +25,18 @@ from app.iam.schemas import (
     InviteOut,
     LoginIn,
     LoginOut,
+    MenuClient,
+    MenuOut,
+    MenuUpdate,
     MeOut,
     MeUpdate,
+    MyMenuOut,
     PasswordChangeIn,
     PasswordLoginIn,
     PasswordLoginOut,
     PasswordPolicyOut,
+    PermissionOut,
+    PermissionUpdate,
     PhoneIn,
     RoleIn,
     RoleOut,
@@ -255,20 +261,60 @@ async def reject_ticket(
 
 
 @router.get("/permissions", dependencies=[require_permission("iam.staff.manage")])
-async def list_permissions() -> list[dict[str, str | bool]]:
-    """权限点清单（permissions.md §3）。"""
-    from app.core.permissions import PERMISSIONS
+async def list_permissions(session: DbSession) -> list[PermissionOut]:
+    """权限点资料（permissions.md §3），按排序。"""
+    return await service.list_permissions(session)
 
-    return [
-        {
-            "code": p.code,
-            "label": p.label,
-            "group": p.group,
-            "staff_default": p.staff_default,
-            "requires_reason": p.requires_reason,
-        }
-        for p in PERMISSIONS
-    ]
+
+@router.put("/permissions/{code}", response_model=PermissionOut)
+async def update_permission(
+    code: str, body: PermissionUpdate, session: DbSession, principal: StaffManager, key: IdemKey
+) -> JSONResponse:
+    """改权限点的名称、分组、排序；只有店长可以。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.update_permission(session, code, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("permission.update", principal),
+        key=key,
+        body={"code": code, **body.model_dump()},
+        fn=do,
+    )
+
+
+@router.get("/menus/mine")
+async def my_menus(
+    session: DbSession, principal: Staff, client: MenuClient = "ADMIN"
+) -> list[MyMenuOut]:
+    """当前员工有权限看的菜单；visible 为假的不放进导航。"""
+    return await service.my_menus(session, client, principal)
+
+
+@router.get("/menus", dependencies=[require_permission("iam.staff.manage")])
+async def list_menus(session: DbSession) -> list[MenuOut]:
+    return await service.list_menus(session)
+
+
+@router.put("/menus/{code}", response_model=MenuOut)
+async def update_menu(
+    code: str, body: MenuUpdate, session: DbSession, principal: StaffManager, key: IdemKey
+) -> JSONResponse:
+    """改菜单的名称、图标、排序、显示、所需权限点；只有店长可以。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.update_menu(session, code, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=_scope("menu.update", principal),
+        key=key,
+        body={"code": code, **body.model_dump()},
+        fn=do,
+    )
 
 
 @router.get("/roles", dependencies=[require_permission("iam.staff.manage")])

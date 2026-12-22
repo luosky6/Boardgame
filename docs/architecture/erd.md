@@ -28,7 +28,10 @@
 | `user_credential` | user_id, kind(NFC/QR/CARD/WALLET_PASS), token_hash, status(ACTIVE/REVOKED), issued_at, revoked_at | 唯一 (token_hash) WHERE status=ACTIVE；只存哈希 |
 | `staff` | user_id, store_id, display_name, role_id, status(ACTIVE/DISABLED) | 唯一 (store_id, user_id)。店员本身也是用户，可以以顾客身份被登记、绑定玩家 |
 | `role` | store_id, code, name, is_preset | 预设：`staff` 店员、`manager` 店长 |
-| `role_permission` | role_id, permission_code | 权限点在代码中定义，见 [permissions.md](../domain/permissions.md)。店长角色不存行，运行时视为拥有全部权限点 |
+| `role_permission` | role_id, permission_code | permission_code 外键指向 `permission`（S28b）。店长角色不存行，运行时视为拥有代码清单里的全部权限点；其他角色只有 `permission` 里启用、且代码认识的才生效 |
+| `permission` | **code**, label, label_en, label_ja, group_name, group_en, group_ja, sort, staff_default, requires_reason, active, version | S28b 迁移 0059（[ADR 0015](adr/0015-permission-menu-tables.md)）：权限点资料，全店通用。只能通过迁移新增；后台只能改名称、分组、排序。启动时与 `app/core/permissions.py` 核对，缺失或停用就拒绝启动 |
+| `menu` | **code**, client(ADMIN), placement(SIDEBAR/TOPBAR), path, open_new, title / summary（中英日）, icon, sort, visible, locked, version | S28b 迁移 0059：后台菜单，唯一 (client, path)。只能通过迁移新增；`locked` 的（M-09）不能隐藏、不能改所需权限点 |
+| `menu_permission` | menu_code, permission_code | S28b 迁移 0059：有其中任一权限点就显示；没有记录表示所有员工可见。只决定显示，不是安全边界 |
 | `auth_session` | token_hash, user_id, kind(APP/ADMIN), created_at, expires_at, revoked_at | 唯一 (token_hash)；只存令牌哈希。APP 小程序会话（默认 30 天），ADMIN 后台会话（默认 12 小时，不是在职员工即失效）（S2） |
 | `identity_code` | token_hash, user_id, expires_at | 唯一 (token_hash)；顾客动态身份码，60 秒有效，过期记录每小时清理（S2） |
 | `staff_invite` | store_id, code_hash, role_id, created_by, created_at, expires_at, used_by_user_id, used_at | 唯一 (code_hash)；一次性，用过或过期即失效（S2） |

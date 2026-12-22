@@ -17,6 +17,9 @@ const PATHS: Record<string, string> = {
   logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'
 }
 
+/** 可选的图标（M-09「菜单」分页用） */
+export const ICON_NAMES = Object.keys(PATHS)
+
 export function NavIcon({ name, size = 18 }: { name: string; size?: number }) {
   return (
     <svg

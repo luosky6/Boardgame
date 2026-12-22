@@ -62,6 +62,11 @@
 - 两种会话：小程序会话（`wechat-login` 签发，默认 30 天）和后台会话（扫码确认后由后台轮询领取，默认 12 小时）。后台会话的用户不再是在职员工时立即失效。
 - 每次请求实时解析身份和权限点（停用员工、改权限立即生效）。依赖：`CurrentPrincipal`（必须登录）、`OptionalPrincipal`、`require_staff()`（在职员工）、`require_permission(code)`（权限点）。
 - 错误码：未登录或令牌无效 401 `CORE_AUTH_REQUIRED` / `CORE_AUTH_INVALID`；不是员工 403 `CORE_STAFF_REQUIRED`；缺权限点 403 `CORE_PERMISSION_DENIED`（`details.permission` 给出缺少的权限点）。
+- **新增权限点**（S28b，[ADR 0015](adr/0015-permission-menu-tables.md)）要同时做三件事，缺一启动核对或测试就不通过：
+  1. 编码加进 `backend/app/core/permissions.py`，接口用 `require_permission("<编码>")`；
+  2. 写迁移插入 `iam.permission`（中英日名称和分组、排序、店员默认、需原因），店员默认有的再给已有的 `staff` 角色补 `iam.role_permission`；
+  3. 更新 permissions.md §3；店员默认有的同时加进 `backend/tests/perms.py`。
+- **新增后台菜单**：写迁移插入 `iam.menu`、`iam.menu_permission`，并在 `apps/admin-web/src/menu.ts` 登记编号和路径、在 `main.tsx` 登记页面。迁移里的数据直接写死，不引用应用代码。
 - 需原因的权限点（permissions.md §3）：请求体带 `reason` 字段（1~200 字），写入审计日志。
 - 码值格式（扫码只打开页面，硬性规则 7）：桌位标签 `{PUBLIC_BASE_URL}/t/<令牌>`（Nginx 跳到小程序 C-05）；盒子标签 `{PUBLIC_BASE_URL}/g/<令牌>`（Nginx 跳到 C-03，店员模式转 S-06，S3）；后台登录 `bg:login:<密钥>`；员工邀请 `bg:invite:<码>`；顾客身份码 `bg:id:<令牌>`。
 - 前端：小程序令牌存在适配层 storage，`services/api.ts` 统一加令牌和幂等键，401 回登录页；后台令牌存 localStorage，401 回扫码登录页。

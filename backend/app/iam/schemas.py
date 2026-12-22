@@ -129,6 +129,99 @@ class RoleUpdate(BaseModel):
     version: int
 
 
+def _blank_to_none(v: object) -> object:
+    return None if isinstance(v, str) and not v.strip() else v
+
+
+def _text(max_length: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+
+
+# 英文、日文可以不填；空白按没填处理，界面显示中文（S28b spec §4.4）
+OptText64 = Annotated[Annotated[str, _text(64)] | None, BeforeValidator(_blank_to_none)]
+OptText128 = Annotated[Annotated[str, _text(128)] | None, BeforeValidator(_blank_to_none)]
+OptText300 = Annotated[Annotated[str, _text(300)] | None, BeforeValidator(_blank_to_none)]
+SortNo = Annotated[int, Field(ge=0, le=99999)]
+
+
+class PermissionOut(_Out):
+    code: str
+    label: str
+    label_en: str | None
+    label_ja: str | None
+    group_name: str
+    group_en: str | None
+    group_ja: str | None
+    sort: int
+    staff_default: bool
+    requires_reason: bool
+    active: bool
+    # 启用，并且当前版本的程序认识：只有这样的权限点能分配给角色
+    assignable: bool
+    version: int
+
+
+class PermissionUpdate(BaseModel):
+    """编码、店员默认、需原因、启用随版本变化，不能在后台改；提交了就报 422。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: Annotated[str, _text(64)]
+    label_en: OptText128 = None
+    label_ja: OptText128 = None
+    group_name: Annotated[str, _text(32)]
+    group_en: OptText64 = None
+    group_ja: OptText64 = None
+    sort: SortNo
+    version: int
+
+
+MenuClient = Literal["ADMIN"]
+
+
+class MyMenuOut(_Out):
+    """当前员工有权限看的菜单。visible 为假的不放进导航，直接打开网址仍能进。"""
+
+    code: str
+    placement: Literal["SIDEBAR", "TOPBAR"]
+    path: str
+    open_new: bool
+    title: str
+    title_en: str | None
+    title_ja: str | None
+    summary: str
+    summary_en: str | None
+    summary_ja: str | None
+    icon: str
+    visible: bool
+
+
+class MenuOut(MyMenuOut):
+    client: MenuClient
+    sort: int
+    locked: bool
+    permissions: list[str]
+    version: int
+
+
+class MenuUpdate(BaseModel):
+    """编号、路径、位置、打开方式不能在后台改；提交了就报 422。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[str, _text(32)]
+    title_en: OptText64 = None
+    title_ja: OptText64 = None
+    summary: Annotated[str, _text(200)]
+    summary_en: OptText300 = None
+    summary_ja: OptText300 = None
+    icon: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z-]{0,31}$")]
+    sort: SortNo
+    visible: bool
+    permissions: list[str]
+    version: int
+
+
 class StaffOut(BaseModel):
     id: uuid.UUID
     user: UserBrief

@@ -23,6 +23,7 @@ from app.iam.models import (
     USER_CODE_SEQ,
     AppUser,
     AuthSession,
+    Permission,
     Role,
     RolePermission,
     Staff,
@@ -53,7 +54,9 @@ async def _staff_info(session: AsyncSession, user_id: uuid.UUID) -> StaffInfo | 
     else:
         perms = set(
             await session.scalars(
-                select(RolePermission.permission_code).where(RolePermission.role_id == role.id)
+                select(RolePermission.permission_code)
+                .join(Permission, Permission.code == RolePermission.permission_code)
+                .where(RolePermission.role_id == role.id, Permission.active)
             )
         )
     return StaffInfo(

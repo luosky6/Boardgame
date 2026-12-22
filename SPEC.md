@@ -446,7 +446,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 未开始（识别图片的模型待定） | — |
 | S27f 门店助手：找规则 | AGT-11 | S27d | 未开始 | — |
 | S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
-| S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | 规格已冻结，未开始（[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
+| S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
 | S28c 数据字典 | PLT-12 | S28b | 规格已冻结，未开始（[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | 规格已冻结，未开始（[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |

@@ -9505,6 +9505,242 @@
         "title": "MembershipOut",
         "type": "object"
       },
+      "MenuOut": {
+        "properties": {
+          "client": {
+            "const": "ADMIN",
+            "title": "Client",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "open_new": {
+            "title": "Open New",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "placement": {
+            "enum": [
+              "SIDEBAR",
+              "TOPBAR"
+            ],
+            "title": "Placement",
+            "type": "string"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "summary_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Ja"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "title_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ja"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "placement",
+          "path",
+          "open_new",
+          "title",
+          "title_en",
+          "title_ja",
+          "summary",
+          "summary_en",
+          "summary_ja",
+          "icon",
+          "visible",
+          "client",
+          "sort",
+          "locked",
+          "permissions",
+          "version"
+        ],
+        "title": "MenuOut",
+        "type": "object"
+      },
+      "MenuUpdate": {
+        "additionalProperties": false,
+        "description": "编号、路径、位置、打开方式不能在后台改；提交了就报 422。",
+        "properties": {
+          "icon": {
+            "pattern": "^[a-z][a-z-]{0,31}$",
+            "title": "Icon",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "sort": {
+            "maximum": 99999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "summary": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "summary_ja": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Ja"
+          },
+          "title": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "title_ja": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ja"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "icon",
+          "sort",
+          "visible",
+          "permissions",
+          "version"
+        ],
+        "title": "MenuUpdate",
+        "type": "object"
+      },
       "MetricDef": {
         "properties": {
           "category": {
@@ -9695,6 +9931,107 @@
           "items"
         ],
         "title": "MyMatches",
+        "type": "object"
+      },
+      "MyMenuOut": {
+        "description": "当前员工有权限看的菜单。visible 为假的不放进导航，直接打开网址仍能进。",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "open_new": {
+            "title": "Open New",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "placement": {
+            "enum": [
+              "SIDEBAR",
+              "TOPBAR"
+            ],
+            "title": "Placement",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "summary_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Ja"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "title_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ja"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "placement",
+          "path",
+          "open_new",
+          "title",
+          "title_en",
+          "title_ja",
+          "summary",
+          "summary_en",
+          "summary_ja",
+          "icon",
+          "visible"
+        ],
+        "title": "MyMenuOut",
         "type": "object"
       },
       "MyPlacementOut": {
@@ -11613,6 +11950,195 @@
           "quality"
         ],
         "title": "Period",
+        "type": "object"
+      },
+      "PermissionOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "assignable": {
+            "title": "Assignable",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "group_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group En"
+          },
+          "group_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Ja"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "requires_reason": {
+            "title": "Requires Reason",
+            "type": "boolean"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "staff_default": {
+            "title": "Staff Default",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "label_en",
+          "label_ja",
+          "group_name",
+          "group_en",
+          "group_ja",
+          "sort",
+          "staff_default",
+          "requires_reason",
+          "active",
+          "assignable",
+          "version"
+        ],
+        "title": "PermissionOut",
+        "type": "object"
+      },
+      "PermissionUpdate": {
+        "additionalProperties": false,
+        "description": "编码、店员默认、需原因、启用随版本变化，不能在后台改；提交了就报 422。",
+        "properties": {
+          "group_en": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group En"
+          },
+          "group_ja": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Ja"
+          },
+          "group_name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Group Name",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "sort": {
+            "maximum": 99999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "group_name",
+          "sort",
+          "version"
+        ],
+        "title": "PermissionUpdate",
         "type": "object"
       },
       "PersonalStats": {
@@ -30294,6 +30820,150 @@
         ]
       }
     },
+    "/api/v1/iam/menus": {
+      "get": {
+        "operationId": "list_menus_api_v1_iam_menus_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MenuOut"
+                  },
+                  "title": "Response List Menus Api V1 Iam Menus Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Menus",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/menus/mine": {
+      "get": {
+        "description": "当前员工有权限看的菜单；visible 为假的不放进导航。",
+        "operationId": "my_menus_api_v1_iam_menus_mine_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "client",
+            "required": false,
+            "schema": {
+              "const": "ADMIN",
+              "default": "ADMIN",
+              "title": "Client",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyMenuOut"
+                  },
+                  "title": "Response My Menus Api V1 Iam Menus Mine Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Menus",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/menus/{code}": {
+      "put": {
+        "description": "改菜单的名称、图标、排序、显示、所需权限点；只有店长可以。",
+        "operationId": "update_menu_api_v1_iam_menus__code__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Menu",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
     "/api/v1/iam/password-policy": {
       "get": {
         "description": "员工密码规则（公开：首次登录改密页要用）。",
@@ -30318,7 +30988,7 @@
     },
     "/api/v1/iam/permissions": {
       "get": {
-        "description": "权限点清单（permissions.md §3）。",
+        "description": "权限点资料（permissions.md §3），按排序。",
         "operationId": "list_permissions_api_v1_iam_permissions_get",
         "responses": {
           "200": {
@@ -30326,17 +30996,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "boolean"
-                        }
-                      ]
-                    },
-                    "type": "object"
+                    "$ref": "#/components/schemas/PermissionOut"
                   },
                   "title": "Response List Permissions Api V1 Iam Permissions Get",
                   "type": "array"
@@ -30347,6 +31007,76 @@
           }
         },
         "summary": "List Permissions",
+        "tags": [
+          "iam"
+        ]
+      }
+    },
+    "/api/v1/iam/permissions/{code}": {
+      "put": {
+        "description": "改权限点的名称、分组、排序；只有店长可以。",
+        "operationId": "update_permission_api_v1_iam_permissions__code__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Permission",
         "tags": [
           "iam"
         ]

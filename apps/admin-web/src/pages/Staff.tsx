@@ -21,22 +21,15 @@ import { usePasswordMinLength } from '../limits'
 import { Qr } from '../components/Qr'
 import { fmtTime, useWrite } from './common'
 import { WorkPanel } from './ops/Work'
+import { groupText, labelText, MenusPanel, PermissionsPanel, usePermissions } from './staff/Catalog'
 
 type Staff = Schemas['StaffOut']
 type Role = Schemas['RoleOut']
 type Invite = Schemas['InviteOut']
-interface Perm {
-  code: string
-  label: string
-  group: string
-  staff_default: boolean
-  requires_reason: boolean
-}
-
 const useRoles = () =>
   useQuery({ queryKey: ['roles'], queryFn: () => unwrap(api.GET('/api/v1/iam/roles')) }).data ?? []
 
-/** M-09 员工（IAM-06）：员工列表、按用户编号添加、账号密码账号（S11 §9.4）、邀请码、角色与权限点、工作量。 */
+/** M-09 员工（IAM-06）：员工列表、按用户编号添加、账号密码账号（S11 §9.4）、邀请码、角色与权限点、工作量；权限点名称和后台菜单（S28b）。 */
 export function StaffPage() {
   const { t } = useT()
   return (
@@ -53,6 +46,12 @@ export function StaffPage() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='roles' label={t('角色与权限')}>
           <Roles />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='permissions' label={t('权限点')}>
+          <PermissionsPanel />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='menus' label={t('菜单')}>
+          <MenusPanel />
         </Tabs.TabPanel>
       </CrumbTabs>
     </Card>
@@ -322,11 +321,9 @@ function InvitePanel() {
 function Roles() {
   const { t } = useT()
   const roles = useRoles()
-  const { data: perms = [] } = useQuery({
-    queryKey: ['permissions'],
-    queryFn: async () => (await unwrap(api.GET('/api/v1/iam/permissions'))) as unknown as Perm[]
-  })
-  const groups = [...new Set(perms.map((p) => p.group))]
+  // 停用的、当前版本不认识的权限点不能分配
+  const perms = usePermissions().filter((p) => p.assignable)
+  const groups = [...new Set(perms.map((p) => p.group_name))]
   const [edit, setEdit] = useState<{ id?: string; code: string; name: string; permissions: string[]; version?: number; locked?: boolean }>()
   const save = useWrite(
     (r: NonNullable<typeof edit>) =>
@@ -398,15 +395,15 @@ function Roles() {
             {edit.locked && <Typography.Text theme='secondary'>{t('店长拥有全部权限点，不能修改。')}</Typography.Text>}
             {groups.map((g) => (
               <div key={g}>
-                <Typography.Text strong>{tt(g)}</Typography.Text>
+                <Typography.Text strong>{groupText(perms.find((p) => p.group_name === g)!)}</Typography.Text>
                 <Checkbox.Group
                   disabled={edit.locked}
                   value={edit.locked ? perms.map((p) => p.code) : edit.permissions}
                   options={perms
-                    .filter((p) => p.group === g)
-                    .map((p) => ({ label: p.requires_reason ? t('{{label}}（需原因）', { label: tt(p.label) }) : tt(p.label), value: p.code }))}
+                    .filter((p) => p.group_name === g)
+                    .map((p) => ({ label: p.requires_reason ? t('{{label}}（需原因）', { label: labelText(p) }) : labelText(p), value: p.code }))}
                   onChange={(v) => {
-                    const others = edit.permissions.filter((c) => perms.find((p) => p.code === c)?.group !== g)
+                    const others = edit.permissions.filter((c) => perms.find((p) => p.code === c)?.group_name !== g)
                     setEdit({ ...edit, permissions: [...others, ...(v as string[])] })
                   }}
                 />

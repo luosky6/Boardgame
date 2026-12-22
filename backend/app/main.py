@@ -11,7 +11,7 @@ from app.agt import api as agt_api
 from app.agt import hooks as _agt_hooks  # noqa: F401 — 费用账本注册给 RUL；注销删对话
 from app.agt import jobs as _agt_jobs  # noqa: F401 — 中断的轮次、过期对话
 from app.core import db
-from app.core.auth import register_token_resolver
+from app.core.auth import register_permission_label, register_token_resolver
 from app.core.config import AppEnv, Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import (
@@ -59,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
 
     register_token_resolver(iam_service.resolve_token)
+    register_permission_label(iam_service.permission_label)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -67,6 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.check_production_safety()
         if settings.is_prod:
             await db.check_runtime_role()
+        async with db.UnitOfWork() as session:
+            await iam_service.verify_permission_catalog(session)
         if settings.app_env != AppEnv.TEST:
             # 内置管理员（S11 spec §9.1）：没有任何后台密码账号时自动建
             async with db.UnitOfWork() as session:

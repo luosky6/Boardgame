@@ -12,7 +12,6 @@ from sqlalchemy import select
 from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
-from app.core.permissions import STAFF_DEFAULT_CODES
 from app.gam import service as gam
 from app.gam.schemas import AssetTagIssueIn
 from app.iot import sim
@@ -22,6 +21,7 @@ from app.iot.service import binding, devices, health, ingest
 from app.ops.models import ExceptionCase
 from tests.gam.helpers import CLERK, MANAGER, make_copy, make_world
 from tests.gam.test_placements import detail, drain, place
+from tests.perms import STAFF_DEFAULT_CODES
 from tests.plt.helpers import client
 from tests.ses.helpers import T0, make_tables, register
 

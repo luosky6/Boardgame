@@ -30,6 +30,9 @@ TEST_RUNTIME_USER = "boardgame_app_test"
 TEST_RUNTIME_PASSWORD = "test-only-runtime-password"  # noqa: S105
 TEST_RUNTIME_URL = runtime_url(TEST_URL, TEST_RUNTIME_USER, TEST_RUNTIME_PASSWORD)
 
+# 由迁移写入的资料表（ADR 0015）：清理时保留；会改它们的测试用 tests/iam 的 catalog 夹具还原
+REFERENCE_TABLES = {"iam.permission", "iam.menu", "iam.menu_permission"}
+
 
 def alembic_config(url: str = TEST_URL) -> Config:
     cfg = Config("alembic.ini")
@@ -59,7 +62,11 @@ async def migrated_database() -> AsyncIterator[None]:
 async def clean_tables() -> AsyncIterator[None]:
     yield
     clock.reset_clock()
-    tables = ", ".join(f'"{t.schema}"."{t.name}"' for t in metadata.sorted_tables)
+    tables = ", ".join(
+        f'"{t.schema}"."{t.name}"'
+        for t in metadata.sorted_tables
+        if t.fullname not in REFERENCE_TABLES
+    )
     async with _owner_engine().begin() as conn:
         # 只追加的触发器只拦截 UPDATE / DELETE，TRUNCATE 用于测试清理
         # （运行时账号没有 TRUNCATE 权限，所以用拥有者账号）

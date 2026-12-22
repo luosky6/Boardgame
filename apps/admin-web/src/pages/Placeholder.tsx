@@ -1,13 +1,16 @@
 import { Card } from 'tdesign-react'
 import { useT } from '../i18n'
-import type { MenuItem } from '../menu'
+import type { MenuCode } from '../menu'
+import { menuSummary, menuTitle, useMenus } from '../session'
 
 /** S1 占位页：各切片再替换成真实页面 */
-export function Placeholder({ item }: { item: MenuItem }) {
+export function Placeholder({ code }: { code: MenuCode }) {
   const { t } = useT()
+  const item = useMenus().data?.find((m) => m.code === code)
+  if (!item) return null
   return (
-    <Card title={`${item.id} ${t(item.title)}`}>
-      <p>{t(item.summary)}</p>
+    <Card title={`${code} ${menuTitle(item)}`}>
+      <p>{menuSummary(item)}</p>
       <p style={{ color: 'var(--color-text-secondary)' }}>{t('占位页，内容在后续切片实现。')}</p>
     </Card>
   )

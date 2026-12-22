@@ -11,7 +11,8 @@ from app.core.auth import (
     require_staff,
 )
 from app.core.errors import install_error_handlers
-from app.core.permissions import ALL_CODES, BY_CODE, STAFF_DEFAULT_CODES
+from app.core.permissions import ALL_CODES
+from tests.perms import STAFF_DEFAULT_CODES
 
 PRINCIPALS = {"customer": Principal(actor_type="USER", actor_id="u1")}
 
@@ -89,4 +90,3 @@ def test_permission_catalog_matches_doc_defaults():
     manager_only = {"ses.checkout.debt", "txn.refund", "txn.discount", "txn.waive"}
     assert manager_only <= ALL_CODES
     assert not manager_only & STAFF_DEFAULT_CODES
-    assert BY_CODE["str.table.maintain"].requires_reason

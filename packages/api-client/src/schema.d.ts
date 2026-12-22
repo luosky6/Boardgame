@@ -2271,6 +2271,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Menus */
+        get: operations["list_menus_api_v1_iam_menus_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/menus/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Menus
+         * @description 当前员工有权限看的菜单；visible 为假的不放进导航。
+         */
+        get: operations["my_menus_api_v1_iam_menus_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/menus/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Menu
+         * @description 改菜单的名称、图标、排序、显示、所需权限点；只有店长可以。
+         */
+        put: operations["update_menu_api_v1_iam_menus__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/password-policy": {
         parameters: {
             query?: never;
@@ -2300,10 +2357,30 @@ export interface paths {
         };
         /**
          * List Permissions
-         * @description 权限点清单（permissions.md §3）。
+         * @description 权限点资料（permissions.md §3），按排序。
          */
         get: operations["list_permissions_api_v1_iam_permissions_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/permissions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Permission
+         * @description 改权限点的名称、分组、排序；只有店长可以。
+         */
+        put: operations["update_permission_api_v1_iam_permissions__code__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -9942,6 +10019,77 @@ export interface components {
              */
             valid_to_day: string;
         };
+        /** MenuOut */
+        MenuOut: {
+            /**
+             * Client
+             * @constant
+             */
+            client: "ADMIN";
+            /** Code */
+            code: string;
+            /** Icon */
+            icon: string;
+            /** Locked */
+            locked: boolean;
+            /** Open New */
+            open_new: boolean;
+            /** Path */
+            path: string;
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "SIDEBAR" | "TOPBAR";
+            /** Sort */
+            sort: number;
+            /** Summary */
+            summary: string;
+            /** Summary En */
+            summary_en: string | null;
+            /** Summary Ja */
+            summary_ja: string | null;
+            /** Title */
+            title: string;
+            /** Title En */
+            title_en: string | null;
+            /** Title Ja */
+            title_ja: string | null;
+            /** Version */
+            version: number;
+            /** Visible */
+            visible: boolean;
+        };
+        /**
+         * MenuUpdate
+         * @description 编号、路径、位置、打开方式不能在后台改；提交了就报 422。
+         */
+        MenuUpdate: {
+            /** Icon */
+            icon: string;
+            /** Permissions */
+            permissions: string[];
+            /** Sort */
+            sort: number;
+            /** Summary */
+            summary: string;
+            /** Summary En */
+            summary_en?: string | null;
+            /** Summary Ja */
+            summary_ja?: string | null;
+            /** Title */
+            title: string;
+            /** Title En */
+            title_en?: string | null;
+            /** Title Ja */
+            title_ja?: string | null;
+            /** Version */
+            version: number;
+            /** Visible */
+            visible: boolean;
+        };
         /** MetricDef */
         MetricDef: {
             /** Category */
@@ -10010,6 +10158,39 @@ export interface components {
             /** Items */
             items: components["schemas"]["MatchOut"][];
             stats: components["schemas"]["MatchStats"];
+        };
+        /**
+         * MyMenuOut
+         * @description 当前员工有权限看的菜单。visible 为假的不放进导航，直接打开网址仍能进。
+         */
+        MyMenuOut: {
+            /** Code */
+            code: string;
+            /** Icon */
+            icon: string;
+            /** Open New */
+            open_new: boolean;
+            /** Path */
+            path: string;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "SIDEBAR" | "TOPBAR";
+            /** Summary */
+            summary: string;
+            /** Summary En */
+            summary_en: string | null;
+            /** Summary Ja */
+            summary_ja: string | null;
+            /** Title */
+            title: string;
+            /** Title En */
+            title_en: string | null;
+            /** Title Ja */
+            title_ja: string | null;
+            /** Visible */
+            visible: boolean;
         };
         /**
          * MyPlacementOut
@@ -10833,6 +11014,57 @@ export interface components {
              */
             start: string;
             traffic: components["schemas"]["Traffic"];
+        };
+        /** PermissionOut */
+        PermissionOut: {
+            /** Active */
+            active: boolean;
+            /** Assignable */
+            assignable: boolean;
+            /** Code */
+            code: string;
+            /** Group En */
+            group_en: string | null;
+            /** Group Ja */
+            group_ja: string | null;
+            /** Group Name */
+            group_name: string;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en: string | null;
+            /** Label Ja */
+            label_ja: string | null;
+            /** Requires Reason */
+            requires_reason: boolean;
+            /** Sort */
+            sort: number;
+            /** Staff Default */
+            staff_default: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * PermissionUpdate
+         * @description 编码、店员默认、需原因、启用随版本变化，不能在后台改；提交了就报 422。
+         */
+        PermissionUpdate: {
+            /** Group En */
+            group_en?: string | null;
+            /** Group Ja */
+            group_ja?: string | null;
+            /** Group Name */
+            group_name: string;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en?: string | null;
+            /** Label Ja */
+            label_ja?: string | null;
+            /** Sort */
+            sort: number;
+            /** Version */
+            version: number;
         };
         /** PersonalStats */
         PersonalStats: {
@@ -19835,6 +20067,94 @@ export interface operations {
             };
         };
     };
+    list_menus_api_v1_iam_menus_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuOut"][];
+                };
+            };
+        };
+    };
+    my_menus_api_v1_iam_menus_mine_get: {
+        parameters: {
+            query?: {
+                client?: "ADMIN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyMenuOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_menu_api_v1_iam_menus__code__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     password_policy_api_v1_iam_password_policy_get: {
         parameters: {
             query?: never;
@@ -19870,9 +20190,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string | boolean;
-                    }[];
+                    "application/json": components["schemas"]["PermissionOut"][];
+                };
+            };
+        };
+    };
+    update_permission_api_v1_iam_permissions__code__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

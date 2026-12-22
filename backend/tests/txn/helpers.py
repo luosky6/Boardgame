@@ -4,11 +4,12 @@ from datetime import timedelta
 from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
-from app.core.permissions import ALL_CODES, STAFF_DEFAULT_CODES
+from app.core.permissions import ALL_CODES
 from app.str import service as str_service
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import PricingVersionIn, PublishIn, SeatQuoteItem, SeatSegment
 from app.txn.service import pricing
+from tests.perms import STAFF_DEFAULT_CODES
 from tests.ses.helpers import T0, Tables, make_tables
 
 MANAGER = Principal(

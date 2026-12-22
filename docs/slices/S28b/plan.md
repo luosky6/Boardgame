@@ -31,7 +31,7 @@
 |---|---|---|---|
 | GET | `/iam/permissions` | `iam.staff.manage` | 改为有类型的 `PermissionOut`，加三语、排序、启用、版本 |
 | PUT | `/iam/permissions/{code}` | 店长角色 | 名称、分组、排序；幂等键 + `version` |
-| GET | `/iam/menus/mine?client=ADMIN` | 任何员工 | 已按显示和权限过滤、排好序 |
+| GET | `/iam/menus/mine?client=ADMIN` | 任何员工 | 已按权限过滤、排好序；隐藏的带 `visible=false` |
 | GET | `/iam/menus` | `iam.staff.manage` | 全部菜单，管理用 |
 | PUT | `/iam/menus/{code}` | 店长角色 | 可改字段；幂等键 + `version` |
 

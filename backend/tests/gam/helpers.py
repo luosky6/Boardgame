@@ -3,12 +3,13 @@ from dataclasses import dataclass
 
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
-from app.core.permissions import ALL_CODES, STAFF_DEFAULT_CODES
+from app.core.permissions import ALL_CODES
 from app.core.store import current_store_id
 from app.gam import service
 from app.gam.schemas import CopyIn, EditionIn, TermIn, TitleIn
 from app.str import service as str_service
 from app.str.schemas import ShelfIn
+from tests.perms import STAFF_DEFAULT_CODES
 from tests.str.helpers import HOURS
 
 MANAGER = Principal(

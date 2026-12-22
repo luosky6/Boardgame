@@ -8,6 +8,13 @@ from app.iam.service.auth import (
     revoke_sessions,
     session_info,
 )
+from app.iam.service.menus import list_menus, my_menus, update_menu
+from app.iam.service.permissions import (
+    list_permissions,
+    permission_label,
+    update_permission,
+    verify_permission_catalog,
+)
 from app.iam.service.profile import (
     DeletionCheck,
     delete_account,
@@ -45,6 +52,13 @@ from app.iam.service.stats import (
 )
 
 __all__ = [
+    "list_menus",
+    "list_permissions",
+    "my_menus",
+    "permission_label",
+    "update_menu",
+    "update_permission",
+    "verify_permission_catalog",
     "UserLabel",
     "active_user_ids",
     "user_labels",

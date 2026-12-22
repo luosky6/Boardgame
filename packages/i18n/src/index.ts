@@ -162,6 +162,13 @@ export function addErrorDict(d: Dict): void {
 }
 
 /**
+ * 数据库里存三种语言的名称（S28b 菜单、权限点；S28c 数据字典）：按当前语言取，英文 / 日文没填就显示中文。
+ */
+export function pickText(v: { zh: string; en?: string | null; ja?: string | null }, lang: Lang = current): string {
+  return (lang === 'zh' ? v.zh : v[lang]?.trim()) || v.zh
+}
+
+/**
  * 后端 / 前端错误的显示文字（S22 spec §1）：中文界面用原文；其他语言先按错误码查译文，
  * 再看原文本身是不是前端词条（如"网络不可用，请稍后重试"），都没有就显示原文。
  */

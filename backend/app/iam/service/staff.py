@@ -10,7 +10,7 @@ from app.core import clock
 from app.core.auth import ADMIN, Principal
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
-from app.core.permissions import ALL_CODES, STAFF_DEFAULT_CODES
+from app.core.permissions import ALL_CODES
 from app.core.store import current_store_id
 from app.core.tokens import hash_token, new_token
 from app.iam.models import (
@@ -37,6 +37,13 @@ from app.iam.schemas import (
     UserBrief,
 )
 from app.iam.service.auth import revoke_sessions
+from app.iam.service.permissions import (
+    assignable_codes,
+    check_codes,
+    is_manager,
+    require_manager,
+    staff_default_codes,
+)
 from app.plt.service import audit, events
 
 INVITE_PREFIX = "bg:invite:"
@@ -49,19 +56,9 @@ PRESET_ROLES = ((ROLE_MANAGER, "店长"), (ROLE_STAFF, "店员"))
 # ---------- 防止升权（2026-12-14 审核 §6 第 1 条，permissions.md §5） ----------
 
 
-def _is_manager(actor: Principal) -> bool:
-    """店长，或系统（种子、内置管理员）。"""
-    return actor.actor_type == "SYSTEM" or actor.role_code == ROLE_MANAGER
-
-
-def _require_manager(actor: Principal, what: str) -> None:
-    if not _is_manager(actor):
-        raise Forbidden("IAM_MANAGER_ONLY", f"只有店长可以{what}")
-
-
 async def _check_assignable(session: AsyncSession, role: Role, actor: Principal) -> None:
     """非店长只能分配不超过自己权限的角色，不能分配店长角色。"""
-    if _is_manager(actor):
+    if is_manager(actor):
         return
     if role.code == ROLE_MANAGER:
         raise Forbidden("IAM_MANAGER_ONLY", "只有店长可以分配店长角色")
@@ -84,7 +81,7 @@ async def check_password_resettable(
     if actor.staff_id is not None and staff.id == actor.staff_id:
         raise Forbidden("IAM_SELF_FORBIDDEN", "不能在这里重置自己的密码，请用修改密码")
     if (await _load_role(session, staff.role_id)).code == ROLE_MANAGER:
-        _require_manager(actor, "重置店长的密码")
+        require_manager(actor, "重置店长的密码")
 
 
 async def _role_out(session: AsyncSession, role: Role) -> RoleOut:
@@ -93,7 +90,10 @@ async def _role_out(session: AsyncSession, role: Role) -> RoleOut:
     else:
         perms = sorted(
             await session.scalars(
-                select(RolePermission.permission_code).where(RolePermission.role_id == role.id)
+                select(RolePermission.permission_code).where(
+                    RolePermission.role_id == role.id,
+                    RolePermission.permission_code.in_(await assignable_codes(session)),
+                )
             )
         )
     return RoleOut(
@@ -106,17 +106,14 @@ async def _role_out(session: AsyncSession, role: Role) -> RoleOut:
     )
 
 
-def _check_codes(codes: list[str]) -> set[str]:
-    unknown = set(codes) - ALL_CODES
-    if unknown:
-        raise AppError(
-            "IAM_PERMISSION_UNKNOWN", "包含未定义的权限点", details={"unknown": sorted(unknown)}
-        )
-    return set(codes)
-
-
 async def _set_permissions(session: AsyncSession, role_id: uuid.UUID, codes: set[str]) -> None:
-    await session.execute(delete(RolePermission).where(RolePermission.role_id == role_id))
+    # 停用的、当前版本不认识的编码不在界面上，保留原记录（S28b spec §7）
+    await session.execute(
+        delete(RolePermission).where(
+            RolePermission.role_id == role_id,
+            RolePermission.permission_code.in_(await assignable_codes(session)),
+        )
+    )
     session.add_all(RolePermission(role_id=role_id, permission_code=c) for c in sorted(codes))
     await session.flush()
 
@@ -134,7 +131,7 @@ async def ensure_preset_roles(session: AsyncSession) -> dict[str, uuid.UUID]:
             session.add(role)
             await session.flush()
             if code == ROLE_STAFF:
-                await _set_permissions(session, role.id, set(STAFF_DEFAULT_CODES))
+                await _set_permissions(session, role.id, await staff_default_codes(session))
         ids[code] = role.id
     return ids
 
@@ -156,8 +153,8 @@ async def _load_role(session: AsyncSession, role_id: uuid.UUID, *, lock: bool = 
 
 
 async def create_role(session: AsyncSession, data: RoleIn, *, actor: Principal) -> RoleOut:
-    _require_manager(actor, "新建角色")
-    codes = _check_codes(data.permissions)
+    require_manager(actor, "新建角色")
+    codes = await check_codes(session, data.permissions)
     exists = (
         await session.execute(
             select(Role.id).where(Role.store_id == current_store_id(), Role.code == data.code)
@@ -184,13 +181,13 @@ async def create_role(session: AsyncSession, data: RoleIn, *, actor: Principal) 
 async def update_role(
     session: AsyncSession, role_id: uuid.UUID, data: RoleUpdate, *, actor: Principal
 ) -> RoleOut:
-    _require_manager(actor, "修改角色")
+    require_manager(actor, "修改角色")
     role = await _load_role(session, role_id, lock=True)
     if role.version != data.version:
         raise Conflict("IAM_VERSION_CONFLICT", "角色已被他人修改，请刷新后重试")
     if role.code == ROLE_MANAGER and set(data.permissions) != set(ALL_CODES):
         raise AppError("IAM_MANAGER_ROLE_FIXED", "店长角色固定拥有全部权限，不能修改")
-    codes = _check_codes(data.permissions)
+    codes = await check_codes(session, data.permissions)
     before = (await _role_out(session, role)).model_dump(mode="json")
     role.name = data.name
     role.version += 1
@@ -336,7 +333,7 @@ async def update_staff(
     new_role = await _load_role(session, data.role_id)
     is_self = actor.staff_id is not None and staff.id == actor.staff_id
     if old_role.code == ROLE_MANAGER and not is_self:
-        _require_manager(actor, "修改店长")
+        require_manager(actor, "修改店长")
     if new_role.id != old_role.id:
         await _check_assignable(session, new_role, actor)
     was_manager = staff.status == ACTIVE and old_role.code == ROLE_MANAGER
