@@ -118,7 +118,10 @@ class Prepared:
 async def _free_form(session: AsyncSession, who: Subject, s: AgtSettings) -> bool:
     if not (await rul.get_rul_settings(session)).enabled:
         return False
-    return who.kind != VISITOR or s.visitor_free_form
+    if who.kind != VISITOR:
+        return True
+    # 没登录的访客始终不能自由提问（用户 2026-12-22 决定，open-questions 169）
+    return who.user_id is not None and s.visitor_free_form
 
 
 async def home(principal: Principal | None, *, network: str, visitor: str) -> AgtHome:

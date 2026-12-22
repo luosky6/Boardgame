@@ -33,7 +33,7 @@ class AgtSettings(BaseModel):
     （同 rul.settings，open-questions 167）。
     """
 
-    # 没有入桌的顾客能否自由提问（★ 默认不能）
+    # 已登录、没有入桌的顾客能否自由提问（★ 默认不能）；没登录的访客始终不能
     visitor_free_form: bool = False
     customer_daily_micro: int = Field(default=200_000, ge=0, le=1_000_000_000)
     staff_daily_micro: int = Field(default=2_000_000, ge=0, le=1_000_000_000)

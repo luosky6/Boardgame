@@ -40,7 +40,7 @@ const dict: Dict = {
     '店舗アシスタントはルール回答のオン／オフと名前を使います。ルール回答がオフのときは基本検索のみになります。'
   ],
   '未入桌顾客可以自由提问': ['Customers who are not seated can ask freely', '未着席の顧客も自由に質問できる'],
-  '关闭时，未入桌的顾客只能用基础查询': ['When off, customers who are not seated can only use basic lookups', 'オフのとき、未着席の顧客は基本検索のみ利用できます'],
+  '只对已登录的顾客；没登录的访客始终只能用基础查询': ['Applies to signed-in customers only; visitors who are not signed in can only use basic lookups', 'ログイン済みの顧客のみ。未ログインの訪問者は常に基本検索のみ'],
   '调用一次模型算一步': ['Each model call counts as one step', 'モデルの呼び出し1回を1ステップとします'],
   '步': [{ one: 'step', other: 'steps' }, 'ステップ'],
   '每个问题最长': ['Longest per question', '質問1件あたり最長'],

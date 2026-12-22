@@ -308,6 +308,11 @@ async def test_not_free_form_lists_topics(st: Setup):
     out = await turn("给我讲个笑话", bob)
     assert out.route == "AGENT"
     assert "my_play" not in {t.name for t in agent.calls[0][2]}
+    # 店长打开后，没登录的访客仍然不能（open-questions 169）
+    out = await turn("给我讲个笑话", None, visitor="v1")
+    assert out.route == "LIST" and len(agent.calls) == 1
+    home = await loop.home(None, network=NET, visitor="v1")
+    assert home.free_form is False
 
 
 async def test_runs_have_no_text_or_ids(st: Setup):

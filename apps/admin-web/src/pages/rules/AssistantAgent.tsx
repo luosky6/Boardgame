@@ -85,7 +85,7 @@ export function AgentRules() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Alert theme='info' message={t('门店助手用规则问答的开关和名字；规则问答关闭时，只剩基础查询。')} />
-      <Row label={t('未入桌顾客可以自由提问')} help={t('关闭时，未入桌的顾客只能用基础查询')}>
+      <Row label={t('未入桌顾客可以自由提问')} help={t('只对已登录的顾客；没登录的访客始终只能用基础查询')}>
         <Switch value={form.visitor_free_form} onChange={(v) => setForm({ ...form, visitor_free_form: Boolean(v) })} />
       </Row>
       {MONEY.map((m) => (
