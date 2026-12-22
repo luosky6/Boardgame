@@ -36,10 +36,12 @@ interface Props {
   onCancel?: () => void
   /** 整页模式（S14c 新建预约页）：提交按钮放在页面底部固定条，带时间人数摘要 */
   page?: boolean
+  /** 新建时的预填（S27b 门店助手"去预约"卡片）；只预填，用户仍可改 */
+  preset?: { day?: string; time?: string; party?: number }
 }
 
 /** 预约表单（C-10 顾客、S-10 店员共用；S14c 定稿）：日期条、时段格、时长、人数、想玩的桌游；店员另有桌位、备注、会员码。 */
-export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel, page }: Props) {
+export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel, page, preset }: Props) {
   const { t } = useT()
   const now = Date.now()
   const days = useMemo(
@@ -54,10 +56,10 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   }, [settings.min_minutes, settings.max_minutes])
 
   const start = initial ? isoToLocal(initial.start_at) : undefined
-  const [day, setDay] = useState(start?.day ?? days[0])
-  const [time, setTime] = useState(start?.time ?? '19:00')
+  const [day, setDay] = useState(start?.day ?? (preset?.day && days.includes(preset.day) ? preset.day : days[0]))
+  const [time, setTime] = useState(start?.time ?? preset?.time ?? '19:00')
   const [minutes, setMinutes] = useState(initial?.minutes ?? settings.default_minutes)
-  const [party, setParty] = useState(initial?.party_size ?? 4)
+  const [party, setParty] = useState(initial?.party_size ?? preset?.party ?? 4)
   const [wish, setWish] = useState<{ id: string; name: string }[]>(initial?.wish_titles ?? [])
   const [q, setQ] = useState('')
   const [found, setFound] = useState<TitleBrief[]>()

@@ -1,6 +1,9 @@
 import type { components } from '@boardgame/api-client'
 import { N_, t } from '@boardgame/i18n'
-import { call } from './api'
+import { call, type CallOptions } from './api'
+
+/** S27b 门店助手卡片：指定幂等键和请求编号 */
+type Via = Pick<CallOptions, 'idempotencyKey' | 'requestId'>
 
 export type TitleBrief = components['schemas']['TitleBrief']
 export type TitleDetail = components['schemas']['TitleDetail']
@@ -67,7 +70,7 @@ export const MAINT_KIND: Record<Maintenance['kind'], string> = { REPAIR: N_('修
 export const placement = {
   place: (copyId: string, body: { table_id?: string; correct?: boolean }) =>
     call<PlaceOut>(`/api/v1/gam/copies/${copyId}/place`, { method: 'POST', body }),
-  reshelve: (ids: string[]) => call<{ reshelved: number }>('/api/v1/gam/copies/reshelve', { method: 'POST', body: { copy_ids: ids } }),
+  reshelve: (ids: string[], via?: Via) => call<{ reshelved: number }>('/api/v1/gam/copies/reshelve', { method: 'POST', body: { copy_ids: ids }, ...via }),
   ofTable: (tableId: string) => call<Placement[]>(`/api/v1/gam/placements?table_id=${tableId}`),
   mine: () => call<MyTableGames>('/api/v1/gam/me/placements'),
   toReshelveCount: () => call<{ count: number }>('/api/v1/gam/copies/to-reshelve/count')
@@ -89,7 +92,7 @@ export const FLOOR_STATUS: Record<FloorTable['status'], string> = {
 export const gam = {
   floor: () => call<Floor>('/api/v1/gam/floor', { public: true }),
   wishlist: () => call<Wish[]>('/api/v1/gam/me/wishlist'),
-  wish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'PUT' }),
+  wish: (titleId: string, via?: Via) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'PUT', ...via }),
   unwish: (titleId: string) => call<void>(`/api/v1/gam/me/wishlist/${titleId}`, { method: 'DELETE' })
 }
 

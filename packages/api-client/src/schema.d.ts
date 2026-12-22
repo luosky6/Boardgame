@@ -4,6 +4,63 @@
  */
 
 export interface paths {
+    "/api/v1/agt/cards/{card_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Card */
+        post: operations["cancel_card_api_v1_agt_cards__card_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/cards/{card_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Card
+         * @description 核对卡片（本人、未取消、未过期、仍有权限），交还原接口要用的参数。
+         */
+        post: operations["confirm_card_api_v1_agt_cards__card_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/cards/{card_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Card
+         * @description 客户端报告原接口的结果（成功或错误码），只用于运行记录。
+         */
+        post: operations["report_card_api_v1_agt_cards__card_id__result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agt/home": {
         parameters: {
             query?: never;
@@ -5913,6 +5970,11 @@ export interface components {
          */
         AgtSettings: {
             /**
+             * Card Minutes
+             * @default 10
+             */
+            card_minutes: number;
+            /**
              * Customer Daily Micro
              * @default 200000
              */
@@ -5923,7 +5985,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve")[];
             /**
              * History Turns
              * @default 3
@@ -5964,6 +6026,11 @@ export interface components {
              * @default 10000000
              */
             store_daily_micro: number;
+            /**
+             * Turn Cards
+             * @default 3
+             */
+            turn_cards: number;
             /**
              * Turn Seconds
              * @default 60
@@ -6791,6 +6858,32 @@ export interface components {
             /** Kind */
             kind: string;
             rule?: components["schemas"]["RuleMessageOut"] | null;
+        };
+        /**
+         * CardDecision
+         * @description S27b：确认（或取消）之后交还客户端的内容。params 只有编号和枚举。
+         */
+        CardDecision: {
+            /** Action */
+            action: string;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+        };
+        /** CardReport */
+        CardReport: {
+            /** Code */
+            code?: string | null;
+            /** Ok */
+            ok: boolean;
         };
         /** CartItem */
         CartItem: {
@@ -12569,12 +12662,27 @@ export interface components {
         };
         /** RunRow */
         RunRow: {
+            /**
+             * Cards
+             * @default 0
+             */
+            cards: number;
+            /**
+             * Confirmed
+             * @default 0
+             */
+            confirmed: number;
             /** Cost Micro */
             cost_micro: number;
             /** Denied */
             denied: number;
             /** Duration Ms */
             duration_ms: number | null;
+            /**
+             * Executed
+             * @default 0
+             */
+            executed: number;
             /** Route */
             route: string;
             /**
@@ -14800,6 +14908,101 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cancel_card_api_v1_agt_cards__card_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_card_api_v1_agt_cards__card_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_card_api_v1_agt_cards__card_id__result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     home_api_v1_agt_home_get: {
         parameters: {
             query?: {

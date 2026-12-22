@@ -110,6 +110,11 @@ def test_route_words():
     assert wants_agent("Do you have Splendor? How many players?")
     assert not wants_agent("Splendor 几个人玩")
     assert wants_agent("今空いているテーブルは？")
+    # S27b：要办事的交给助手出卡片；推荐类仍是基础查询
+    assert wants_agent("明天晚上7点我们4个人，帮我订个桌")
+    assert wants_agent("把璀璨宝石加到我的想玩清单")
+    assert wants_agent("桌子有点乱，叫人来收拾一下")
+    assert not wants_agent("帮我选桌游")
     assert [language_of(t) for t in ("有空桌吗", "Any free tables?", "空いてますか")] == [
         "zh",
         "en",
@@ -498,6 +503,10 @@ async def test_every_tool_hides_personal_fields(st: Setup):
         "game_info": {"name": "星港商人"},
         "game_whereabouts": {"name": "星港商人"},
         "rules_answer": {"question": "风暴会怎样"},
+        "propose_wish": {"name": "星港商人"},
+        "propose_open_game": {"name": "星港商人"},
+        "propose_claim_ticket": {"table": "T001"},
+        "propose_reshelve": {"copies": ["X"]},
     }
     for name, tool in tools.TOOLS.items():
         who = alice if tool.allowed(alice) else clerk

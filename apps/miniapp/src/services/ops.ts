@@ -1,5 +1,8 @@
 import type { components } from '@boardgame/api-client'
-import { call } from '@/services/api'
+import { call, type CallOptions } from '@/services/api'
+
+/** S27b 门店助手卡片：指定幂等键和请求编号 */
+type Via = Pick<CallOptions, 'idempotencyKey' | 'requestId'>
 
 export type Ticket = components['schemas']['ServiceTicketOut']
 export type MyTicket = components['schemas']['MyTicketOut']
@@ -34,13 +37,13 @@ export const STAFF_TYPES: TicketType[] = ['CALL', 'CHECKOUT_HELP', 'ORDER', 'TEA
 
 export const ops = {
   // 顾客
-  call: (type: CustomerTicketType) => call<CustomerTicketResult>(`${API}/me/tickets`, { method: 'POST', body: { type } }),
+  call: (type: CustomerTicketType, via?: Via) => call<CustomerTicketResult>(`${API}/me/tickets`, { method: 'POST', body: { type }, ...via }),
   myTickets: () => call<MyTicket[]>(`${API}/me/tickets`),
   withdraw: (id: string) => call<MyTicket>(`${API}/me/tickets/${id}/cancel`, { method: 'POST' }),
   // 店员
   tickets: (view: 'open' | 'mine' | 'all') => call<Ticket[]>(`${API}/tickets?view=${view}`),
   create: (body: { type: TicketType; table_id?: string | null; note?: string | null }) => call<Ticket>(`${API}/tickets`, { method: 'POST', body }),
-  claim: (id: string) => call<Ticket>(`${API}/tickets/${id}/claim`, { method: 'POST' }),
+  claim: (id: string, via?: Via) => call<Ticket>(`${API}/tickets/${id}/claim`, { method: 'POST', ...via }),
   release: (id: string) => call<Ticket>(`${API}/tickets/${id}/release`, { method: 'POST' }),
   complete: (id: string, teach?: { title_id?: string | null; players?: number | null }) =>
     call<Ticket>(`${API}/tickets/${id}/complete`, { method: 'POST', body: teach }),

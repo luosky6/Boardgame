@@ -39,7 +39,14 @@ const TOOLS: [Tool, string][] = [
   ['table_board', N_('桌况（店员）')],
   ['game_whereabouts', N_('桌游位置（店员）')],
   ['open_tickets', N_('待领取工单（店员）')],
-  ['to_reshelve', N_('待归位（店员）')]
+  ['to_reshelve', N_('待归位（店员）')],
+  // S27b 待确认卡片：只出卡片，用户点确认后走原接口
+  ['propose_call_staff', N_('卡片：叫店员（在桌顾客）')],
+  ['propose_wish', N_('卡片：加入想玩（在桌顾客）')],
+  ['propose_reserve', N_('卡片：去预约（顾客）')],
+  ['propose_open_game', N_('卡片：看桌游详情（顾客）')],
+  ['propose_claim_ticket', N_('卡片：领取工单（店员）')],
+  ['propose_reshelve', N_('卡片：登记归位（店员）')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 
@@ -102,6 +109,12 @@ export function AgentRules() {
       <Row label={t('带上最近几轮对话')} help={t('只带问题和文字回答')}>
         <InputNumber style={{ width: 200 }} min={0} max={5} suffix={t('轮')} value={form.history_turns} onChange={(v) => setForm({ ...form, history_turns: Number(v) })} />
       </Row>
+      <Row label={t('待确认卡片有效时间')} help={t('过期后点确认不会执行，需要重新问')}>
+        <InputNumber style={{ width: 200 }} min={1} max={60} suffix={t('分钟')} value={form.card_minutes} onChange={(v) => setForm({ ...form, card_minutes: Number(v) })} />
+      </Row>
+      <Row label={t('每个问题最多出几张卡片')}>
+        <InputNumber style={{ width: 200 }} min={1} max={10} suffix={t('张')} value={form.turn_cards} onChange={(v) => setForm({ ...form, turn_cards: Number(v) })} />
+      </Row>
       <Row label={t('可以使用的工具')} help={t('关闭后助手看不到这个工具，也不能调用')}>
         <Space breakLine>
           {TOOLS.map(([name, label]) => (
@@ -152,6 +165,12 @@ export function AgentRuns() {
           { colKey: 'tools', title: t('用到的工具'), cell: ({ row }: { row: Run }) => row.tools.map((x) => t(TOOL_NAME[x] ?? x)).join(t('、')) || '—' },
           { colKey: 'steps', title: t('步数'), width: 80 },
           { colKey: 'denied', title: t('被拒绝'), width: 90 },
+          {
+            colKey: 'cards',
+            title: t('卡片（确认 / 成功）'),
+            width: 140,
+            cell: ({ row }: { row: Run }) => (row.cards ? `${row.cards}（${row.confirmed ?? 0} / ${row.executed ?? 0}）` : '—')
+          },
           {
             colKey: 'stop_reason',
             title: t('结束原因'),

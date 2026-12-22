@@ -29,6 +29,9 @@ RUNNING, DONE, STOPPED, FAILED = "RUNNING", "DONE", "STOPPED", "FAILED"
 RESERVE, SETTLE = "RESERVE", "SETTLE"
 REF_RUL, REF_AGT, REF_MIGRATED = "RUL", "AGT", "RUL_MIGRATED"
 
+# 待确认卡片（S27b，store-assistant §4）
+PROPOSED, CONFIRMED, CANCELLED = "PROPOSED", "CONFIRMED", "CANCELLED"
+
 
 class AgtTurn(Base):
     """一轮的运行记录。同一人同时只能有一轮在跑（部分唯一索引）。"""
@@ -63,6 +66,7 @@ class AgtTurn(Base):
     cost_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))
     # 重复提交时原样返回；只存给界面的结构化结果，不含提问
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    cards: Mapped[int] = mapped_column(Integer, server_default=sql("0"))  # S27b 本轮出的卡片数
     started_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
 
@@ -140,3 +144,32 @@ class AgtMessage(Base):
     question: Mapped[str] = mapped_column(Text)
     answer_text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime]
+
+
+class AgtCard(Base):
+    """待确认卡片（S27b）。确认后由用户自己的客户端调用原接口执行，幂等键就是卡片编号。
+
+    params 只有编号和枚举，display 只有卡片上显示的公开内容；都不含个人信息。
+    过期不改状态，读取和确认时比较 expires_at。
+    """
+
+    __tablename__ = "agt_card"
+    __table_args__ = (
+        CheckConstraint("status IN ('PROPOSED', 'CONFIRMED', 'CANCELLED')", name="status"),
+        Index("ix_agt_card_turn", "store_id", "turn_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    turn_id: Mapped[uuid.UUID]
+    subject_key: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(24))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    display: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(12))
+    result: Mapped[str | None] = mapped_column(String(64))  # OK / 原接口错误码
+    expires_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+    decided_at: Mapped[datetime | None]
+    reported_at: Mapped[datetime | None]

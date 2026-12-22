@@ -6,8 +6,9 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agt.models import STORE_KEY, AgtDailyCost, AgtStep, AgtTurn
+from app.agt.models import STORE_KEY, AgtCard, AgtDailyCost, AgtStep, AgtTurn
 from app.agt.schemas import CostRow, RunRow, Runs
+from app.agt.service import cards as card_service
 from app.core.store import current_store_id
 from app.str import service as str_service
 
@@ -23,11 +24,19 @@ async def list_runs(session: AsyncSession, day: date | None = None, limit: int =
         )
     )
     steps: dict[object, list[AgtStep]] = defaultdict(list)
+    cards: dict[object, list[AgtCard]] = defaultdict(list)
     if turns:
         for st in await session.scalars(
             select(AgtStep).where(AgtStep.turn_id.in_([t.id for t in turns])).order_by(AgtStep.seq)
         ):
             steps[st.turn_id].append(st)
+        for card in await session.scalars(
+            select(AgtCard).where(
+                AgtCard.store_id == current_store_id(),
+                AgtCard.turn_id.in_([t.id for t in turns]),
+            )
+        ):
+            cards[card.turn_id].append(card)
     rows = [
         RunRow(
             started_at=t.started_at,
@@ -44,6 +53,7 @@ async def list_runs(session: AsyncSession, day: date | None = None, limit: int =
                 if t.finished_at
                 else None
             ),
+            **card_service.summary(cards[t.id]),
         )
         for t in turns
     ]

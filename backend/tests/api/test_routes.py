@@ -47,6 +47,10 @@ PUBLIC = {
 }
 # 只要登录、操作对象是本人的接口
 SELF = {
+    # S27b 门店助手卡片：只能处理本人的卡片（按身份哈希核对）
+    "POST /api/v1/agt/cards/{card_id}/confirm",
+    "POST /api/v1/agt/cards/{card_id}/cancel",
+    "POST /api/v1/agt/cards/{card_id}/result",
     "POST /api/v1/iam/auth/logout",
     "GET /api/v1/iam/auth/session",
     "GET /api/v1/iam/me",

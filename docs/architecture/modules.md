@@ -173,7 +173,7 @@ OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` 
 
 ### AGT 门店助手（S27a）
 
-对其他模块不提供接口。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。
+对其他模块不提供接口。S27b 待确认卡片不调用其他模块的写接口：确认后由用户的客户端调用原接口（幂等键 = 卡片编号）。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。
 
 ### DAT 数据（S9a）
 

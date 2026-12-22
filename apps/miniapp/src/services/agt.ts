@@ -7,6 +7,7 @@ export type TurnOut = S['TurnOut']
 export type AgentOut = S['AgentOut']
 export type AgentCard = S['Card']
 export type AgtHome = S['AgtHome']
+export type CardDecision = S['CardDecision']
 
 const API = '/api/v1/agt'
 const VISITOR_KEY = 'assistant.visitor'
@@ -37,5 +38,10 @@ export const agt = {
       body: { text: q.text, edition_id: q.edition_id ?? null, rule_session_id: q.rule_session_id ?? null, table_id: q.table_id ?? null, visitor: visitor() },
       public: true,
       timeout: 90_000
-    })
+    }),
+  // S27b 待确认卡片：确认只核对卡片并交还参数，执行见 agtCards.ts
+  confirmCard: (id: string) => call<CardDecision>(`${API}/cards/${id}/confirm`, { method: 'POST', idempotent: false }),
+  cancelCard: (id: string) => call<CardDecision>(`${API}/cards/${id}/cancel`, { method: 'POST', idempotent: false }),
+  reportCard: (id: string, ok: boolean, code?: string) =>
+    call<void>(`${API}/cards/${id}/result`, { method: 'POST', body: { ok, code: code ?? null }, idempotent: false })
 }

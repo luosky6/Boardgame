@@ -255,6 +255,13 @@
       "AgtSettings": {
         "description": "配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。\n\n费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token\n（同 rul.settings，open-questions 167）。",
         "properties": {
+          "card_minutes": {
+            "default": 10,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Card Minutes",
+            "type": "integer"
+          },
           "customer_daily_micro": {
             "default": 200000,
             "maximum": 1000000000.0,
@@ -284,7 +291,13 @@
                 "table_board",
                 "game_whereabouts",
                 "open_tickets",
-                "to_reshelve"
+                "to_reshelve",
+                "propose_call_staff",
+                "propose_wish",
+                "propose_reserve",
+                "propose_open_game",
+                "propose_claim_ticket",
+                "propose_reshelve"
               ],
               "type": "string"
             },
@@ -345,6 +358,13 @@
             "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Store Daily Micro",
+            "type": "integer"
+          },
+          "turn_cards": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Turn Cards",
             "type": "integer"
           },
           "turn_seconds": {
@@ -2509,6 +2529,63 @@
           "kind"
         ],
         "title": "Card",
+        "type": "object"
+      },
+      "CardDecision": {
+        "description": "S27b：确认（或取消）之后交还客户端的内容。params 只有编号和枚举。",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "action",
+          "params",
+          "status"
+        ],
+        "title": "CardDecision",
+        "type": "object"
+      },
+      "CardReport": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "CardReport",
         "type": "object"
       },
       "CartItem": {
@@ -16788,6 +16865,16 @@
       },
       "RunRow": {
         "properties": {
+          "cards": {
+            "default": 0,
+            "title": "Cards",
+            "type": "integer"
+          },
+          "confirmed": {
+            "default": 0,
+            "title": "Confirmed",
+            "type": "integer"
+          },
           "cost_micro": {
             "title": "Cost Micro",
             "type": "integer"
@@ -16806,6 +16893,11 @@
               }
             ],
             "title": "Duration Ms"
+          },
+          "executed": {
+            "default": 0,
+            "title": "Executed",
+            "type": "integer"
           },
           "route": {
             "title": "Route",
@@ -22706,6 +22798,140 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agt/cards/{card_id}/cancel": {
+      "post": {
+        "operationId": "cancel_card_api_v1_agt_cards__card_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Card",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/cards/{card_id}/confirm": {
+      "post": {
+        "description": "核对卡片（本人、未取消、未过期、仍有权限），交还原接口要用的参数。",
+        "operationId": "confirm_card_api_v1_agt_cards__card_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Card",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/cards/{card_id}/result": {
+      "post": {
+        "description": "客户端报告原接口的结果（成功或错误码），只用于运行记录。",
+        "operationId": "report_card_api_v1_agt_cards__card_id__result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Card",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
     "/api/v1/agt/home": {
       "get": {
         "description": "能不能自由提问、今天的额度是否用完（不给金额）。",

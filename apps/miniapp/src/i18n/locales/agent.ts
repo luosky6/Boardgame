@@ -2,6 +2,21 @@ import type { Dict } from '@boardgame/i18n'
 
 /** 门店助手（S27a）：C-23、S-18 的回答卡片和提示 */
 const dict: Dict = {
+  // S27b 待确认卡片
+  '叫店员到本桌': ['Call staff to my table', 'スタッフを呼ぶ'],
+  '加入我的想玩': ['Add to my want-to-play list', '遊びたいリストに追加'],
+  '去预约': ['Make a reservation', '予約する'],
+  '看桌游详情': ['View game details', 'ゲームの詳細を見る'],
+  '领取工单': ['Claim ticket', 'チケットを引き受ける'],
+  '登记归位': ['Mark as reshelved', '棚戻しを登録'],
+  '{{table}} 桌 · {{type}}': ['Table {{table}} · {{type}}', '{{table}}卓・{{type}}'],
+  '重试': ['Retry', '再試行'],
+  '在预约页选择时间和人数': ['Choose the time and party size on the reservation page', '予約ページで時間と人数を選択'],
+  '{{table}} 桌 · {{type}} · 等了 {{n}} 分钟': ['Table {{table}} · {{type}} · waiting {{n}} min', '{{table}}卓・{{type}}・{{n}}分待ち'],
+  '不在待归位里：{{codes}}': ['Not waiting to be reshelved: {{codes}}', '棚戻し待ちではありません：{{codes}}'],
+  '由助手起草，点确认后才会执行': ['Drafted by the assistant; nothing happens until you confirm', 'アシスタントが作成。確認するまで実行されません'],
+  '已打开页面': ['Page opened', 'ページを開きました'],
+  '打开': ['Open', '開く'],
   '维护中': ['Under maintenance', 'メンテナンス中'],
   '待确认': ['Pending', '確認待ち'],
   '这个问题步骤太多，先停在这里。可以换个说法，或者分开问。': [

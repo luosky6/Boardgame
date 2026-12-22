@@ -10,7 +10,10 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { rsv, timeChange, type Reservation, type RsvSettings } from '@/services/rsv'
 
-/** 新建 / 修改预约（C-10 子页，S14c）：整页表单，底部固定提交条。`?id=` 为修改自己的预约。 */
+/**
+ * 新建 / 修改预约（C-10 子页，S14c）：整页表单，底部固定提交条。`?id=` 为修改自己的预约。
+ * 新建时可带 `?date=YYYY-MM-DD&time=HH:MM&size=4` 预填（S27b 门店助手卡片），用户仍可改。
+ */
 export default function ReserveNew() {
   usePageView('ReserveNew')
   const { t } = useT()
@@ -69,6 +72,7 @@ export default function ReserveNew() {
           busy={busy}
           submitText={initial ? t('保存修改') : t('提交预约')}
           onSubmit={submit}
+          preset={{ day: params.date, time: params.time, party: params.size ? Number(params.size) : undefined }}
         />
       )}
     </View>

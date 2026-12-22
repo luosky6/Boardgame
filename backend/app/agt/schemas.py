@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.rul.service import BasicOut, RuleMessageOut
 
@@ -22,6 +22,12 @@ ToolName = Literal[
     "game_whereabouts",
     "open_tickets",
     "to_reshelve",
+    "propose_call_staff",
+    "propose_wish",
+    "propose_reserve",
+    "propose_open_game",
+    "propose_claim_ticket",
+    "propose_reshelve",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 
@@ -45,6 +51,9 @@ class AgtSettings(BaseModel):
     manager_turn_micro: int = Field(default=500_000, ge=0, le=100_000_000)
     history_turns: int = Field(default=3, ge=0, le=5)
     disabled_tools: list[ToolName] = Field(default_factory=list)
+    # S27b 待确认卡片：有效分钟数、一轮最多几张（占位）
+    card_minutes: int = Field(default=10, ge=1, le=60)
+    turn_cards: int = Field(default=3, ge=1, le=10)
     price_in: int = Field(default=2000, ge=0, le=1_000_000)
     price_cached: int = Field(default=40, ge=0, le=1_000_000)
     price_out: int = Field(default=8000, ge=0, le=1_000_000)
@@ -90,6 +99,22 @@ class AgtHome(BaseModel):
     exhausted: bool  # 今天的额度是否已经用完（不给金额）
 
 
+class CardDecision(BaseModel):
+    """S27b：确认（或取消）之后交还客户端的内容。params 只有编号和枚举。"""
+
+    card_id: uuid.UUID
+    action: str
+    params: dict[str, Any]
+    status: str
+
+
+class CardReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    code: Annotated[str, StringConstraints(max_length=64)] | None = None
+
+
 class RunRow(BaseModel):
     started_at: datetime
     subject_kind: str
@@ -101,6 +126,10 @@ class RunRow(BaseModel):
     denied: int
     cost_micro: int
     duration_ms: int | None
+    # S27b：本轮出的卡片、其中已确认的、客户端报告执行成功的
+    cards: int = 0
+    confirmed: int = 0
+    executed: int = 0
 
 
 class CostRow(BaseModel):

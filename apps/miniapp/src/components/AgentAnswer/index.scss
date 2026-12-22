@@ -21,3 +21,32 @@
   margin-top: var(--space-3);
   color: var(--color-text-secondary);
 }
+
+// S27b 待确认卡片
+.agent-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &__by {
+    font-size: 22px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  &__status {
+    align-self: flex-end;
+    font-size: 24px;
+    color: var(--color-success, #16a34a);
+  }
+
+  &__error {
+    font-size: 24px;
+    color: var(--color-danger, #dc2626);
+  }
+}

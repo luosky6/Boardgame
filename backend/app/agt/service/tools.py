@@ -10,17 +10,20 @@ run 返回给界面的卡片和给模型的精简结果；给模型的结果由�
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
-from typing import Annotated, Any
+from datetime import date, datetime, timedelta
+from datetime import date as date_type
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from app.agt.models import MANAGER, SEATED, STAFF, VISITOR
+from app.agt.models import MANAGER, PROPOSED, SEATED, STAFF, VISITOR, AgtCard
 from app.agt.schemas import Card
 from app.agt.service.subject import Subject
 from app.core import clock
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
+from app.core.ids import new_id
+from app.core.store import current_store_id
 from app.gam import service as gam
 from app.mbr import service as mbr
 from app.ops import service as ops
@@ -74,6 +77,10 @@ class Ctx:
     rule_session_id: uuid.UUID | None = None
     table_id: uuid.UUID | None = None
     calls: int = 0
+    # S27b 待确认卡片
+    card_minutes: int = 10
+    card_limit: int = 3
+    cards: list[uuid.UUID] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -422,6 +429,166 @@ async def _to_reshelve(ctx: Ctx, _: NoArgs) -> Result:
     return Result(Card(kind="RESHELVE", data=data), data)
 
 
+# ---------- 待确认卡片（S27b，store-assistant §4）----------
+# 提议工具只生成卡片，不执行；确认后由用户自己的客户端调用原接口（cards.py）。
+
+CARD_NOTE = {
+    "card": "已生成待确认卡片，等用户点卡片上的确认",
+    "instruction": "不要说已经办好；告诉用户请点卡片上的确认",
+}
+
+
+async def _propose(
+    ctx: Ctx, action: str, params: dict[str, Any], display: dict[str, Any]
+) -> Result:
+    if len(ctx.cards) >= ctx.card_limit:
+        return Result(None, {"card": None}, error="TOO_MANY_CARDS")
+    now = clock.now()
+    card = AgtCard(
+        id=new_id(),
+        store_id=current_store_id(),
+        turn_id=ctx.turn_id,
+        subject_key=ctx.who.key,
+        action=action,
+        params=scrub(params),
+        display=scrub(display),
+        status=PROPOSED,
+        expires_at=now + timedelta(minutes=ctx.card_minutes),
+        created_at=now,
+    )
+    async with UnitOfWork() as s:
+        s.add(card)
+    ctx.cards.append(card.id)
+    data = {
+        "card_id": str(card.id),
+        "action": action,
+        "display": card.display,
+        "expires_at": card.expires_at,
+    }
+    model = dict(card.display)
+    if "type" in model:
+        model["type"] = TICKET_NAME.get(str(model["type"]), model["type"])
+    return Result(Card(kind="CONFIRM", data=scrub(data)), {**CARD_NOTE, "display": model})
+
+
+TicketKind = Literal["CALL", "TEACH", "RULES", "CLEAN"]
+# 给模型看的中文名（真实模型只看到代码时会照抄 "CALL"）；卡片界面按代码自己翻译
+TICKET_NAME = {
+    "CALL": "叫店员",
+    "TEACH": "教学",
+    "RULES": "讲规则",
+    "CLEAN": "清理桌面",
+    "RESHELVE": "归位",
+    "CHECKOUT_HELP": "结账协助",
+    "ORDER": "点单",
+    "REPAIR": "维修",
+    "OTHER": "其他",
+}
+
+
+class CallArgs(_Args):
+    type: TicketKind = Field(
+        default="CALL", description="CALL 叫店员 / TEACH 教学 / RULES 讲规则 / CLEAN 清理桌面"
+    )
+
+
+async def _propose_call(ctx: Ctx, a: CallArgs) -> Result:
+    assert ctx.who.principal is not None
+    async with UnitOfWork() as s:
+        seat = await ses.my_current(s, principal=ctx.who.principal)
+    if seat is None:
+        return Result(None, {"seated": False}, error="NOT_SEATED")
+    return await _propose(
+        ctx, "CALL_STAFF", {"type": a.type}, {"type": a.type, "table": seat.table_code}
+    )
+
+
+async def _propose_wish(ctx: Ctx, a: NameArgs) -> Result:
+    t = await _find_title(a.name)
+    if t is None:
+        return Result(None, {"found": False}, error="NOT_FOUND")
+    return await _propose(
+        ctx, "WISH", {"title_id": t.id}, {"game": t.name, "on_shelf": t.available_count}
+    )
+
+
+async def _propose_open_game(ctx: Ctx, a: NameArgs) -> Result:
+    t = await _find_title(a.name)
+    if t is None:
+        return Result(None, {"found": False}, error="NOT_FOUND")
+    return await _propose(ctx, "OPEN_GAME", {"title_id": t.id}, {"game": t.name})
+
+
+class ReserveArgs(_Args):
+    date: date_type | None = Field(default=None, description="日期，YYYY-MM-DD；用户没说就不填")
+    time: Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")] | None = Field(
+        default=None, description="到店时间，HH:MM（24 小时制）；用户没说就不填"
+    )
+    party_size: int | None = Field(default=None, ge=1, le=30, description="人数；用户没说就不填")
+
+
+async def _propose_reserve(ctx: Ctx, a: ReserveArgs) -> Result:
+    if a.date is not None and a.date < clock.now().astimezone(clock.DISPLAY_TZ).date():
+        return Result(None, {"date": "已经过去"}, error="PAST_DATE")
+    params = {"date": a.date, "time": a.time, "size": a.party_size}
+    return await _propose(ctx, "OPEN_RESERVE", params, params)
+
+
+class ClaimArgs(_Args):
+    table: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)] = (
+        Field(description="桌号，例如 T003")
+    )
+    type: Literal["CALL", "TEACH", "RULES", "CLEAN", "RESHELVE", "OTHER"] | None = Field(
+        default=None, description="工单类型；那张桌只有一张待领工单时可以不填"
+    )
+
+
+async def _propose_claim(ctx: Ctx, a: ClaimArgs) -> Result:
+    assert ctx.who.principal is not None
+    async with UnitOfWork() as s:
+        rows = await ops.list_tickets(s, "open", viewer=ctx.who.principal)
+    want = a.table.upper()
+    hits = [
+        r
+        for r in rows
+        if r.status == "OPEN"
+        and (r.table_code or "").upper() == want
+        and (a.type is None or r.type == a.type)
+    ]
+    if not hits:
+        return Result(None, {"found": False}, error="NOT_FOUND")
+    if len(hits) > 1:
+        return Result(None, {"types": sorted({r.type for r in hits})}, error="AMBIGUOUS")
+    r = hits[0]
+    display = {"type": r.type, "table": r.table_code, "waiting_minutes": _mins(r.created_at)}
+    return await _propose(ctx, "CLAIM_TICKET", {"ticket_id": r.id}, display)
+
+
+class ReshelveArgs(_Args):
+    copies: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    ] = Field(min_length=1, max_length=20, description="待归位的盒子编号，可多个")
+
+
+async def _propose_reshelve(ctx: Ctx, a: ReshelveArgs) -> Result:
+    async with UnitOfWork() as s:
+        pending = await gam.list_copies(s, status="TO_RESHELVE", limit=200)
+    by_code = {c.code.upper(): c for c in pending}
+    found = [by_code[c.upper()] for c in dict.fromkeys(a.copies) if c.upper() in by_code]
+    missing = [c for c in a.copies if c.upper() not in by_code]
+    if not found:
+        return Result(None, {"not_waiting": missing}, error="NOT_FOUND")
+    display = {
+        "copies": [
+            {"code": c.code, "game": c.title_name, "shelf": c.home_shelf_code} for c in found
+        ],
+        "not_waiting": missing,
+    }
+    return await _propose(ctx, "RESHELVE", {"copy_ids": [c.id for c in found]}, display)
+
+
+CUSTOMERS = frozenset({VISITOR, SEATED})
+
 TOOLS: dict[str, Tool] = {
     t.name: t
     for t in (
@@ -479,6 +646,61 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "to_reshelve", "待归位的桌游", NoArgs, WORKERS, _to_reshelve, permission="gam.reshelve"
+        ),
+        # S27b 提议工具：只出卡片，用户点确认后才执行
+        Tool(
+            "propose_call_staff",
+            "出一张“叫店员到本桌”的待确认卡片（叫店员、教学、讲规则、清理桌面）",
+            CallArgs,
+            frozenset({SEATED}),
+            _propose_call,
+            needs_login=True,
+            mutates=True,
+        ),
+        Tool(
+            "propose_wish",
+            "出一张“把某款桌游加入我的想玩清单”的待确认卡片",
+            NameArgs,
+            frozenset({SEATED}),
+            _propose_wish,
+            needs_login=True,
+            mutates=True,
+        ),
+        Tool(
+            "propose_reserve",
+            "出一张“去预约页订桌”的卡片，预填用户说的日期、时间、人数；不会直接预约",
+            ReserveArgs,
+            CUSTOMERS,
+            _propose_reserve,
+            needs_login=True,
+            mutates=True,
+        ),
+        Tool(
+            "propose_open_game",
+            "出一张“打开某款桌游详情页”的卡片",
+            NameArgs,
+            CUSTOMERS,
+            _propose_open_game,
+            needs_login=True,
+            mutates=True,
+        ),
+        Tool(
+            "propose_claim_ticket",
+            "出一张“由我领取某张桌的服务工单”的待确认卡片",
+            ClaimArgs,
+            WORKERS,
+            _propose_claim,
+            permission="ops.ticket.handle",
+            mutates=True,
+        ),
+        Tool(
+            "propose_reshelve",
+            "出一张“把这些盒子登记归位”的待确认卡片",
+            ReshelveArgs,
+            WORKERS,
+            _propose_reshelve,
+            permission="gam.reshelve",
+            mutates=True,
         ),
     )
 }

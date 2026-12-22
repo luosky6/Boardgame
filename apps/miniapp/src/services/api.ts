@@ -39,6 +39,10 @@ export interface CallOptions {
   public?: boolean
   /** 毫秒；不填用平台默认值（60 秒） */
   timeout?: number
+  /** 指定幂等键（S27b：门店助手卡片用卡片编号，重复确认只执行一次）；不填自动生成 */
+  idempotencyKey?: string
+  /** 请求编号（S27b：`agtcard-<卡片编号>`，原接口写审计时记下） */
+  requestId?: string
 }
 
 export function newIdempotencyKey(): string {
@@ -51,7 +55,8 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
   const header: Record<string, string> = { 'Content-Type': 'application/json' }
   const token = storage.get<string>(TOKEN_KEY)
   if (token) header.Authorization = `Bearer ${token}`
-  if (method !== 'GET' && opts.idempotent !== false) header['Idempotency-Key'] = newIdempotencyKey()
+  if (method !== 'GET' && opts.idempotent !== false) header['Idempotency-Key'] = opts.idempotencyKey ?? newIdempotencyKey()
+  if (opts.requestId) header['X-Request-ID'] = opts.requestId
 
   let res
   try {

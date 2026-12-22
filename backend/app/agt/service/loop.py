@@ -69,8 +69,9 @@ SYSTEM = "\n".join(
         "2. 桌游规则问题必须调用 rules_answer，不能自己回答。"
         "规则回答已经原样展示给用户，你不要复述、改写或补充。",
         "3. 金额单位是分，回答时换算成元；桌费以前台结账为准。",
-        "4. 你只能查询，不能替用户办理任何事（入桌、点单、付款、结账、预约、改设置等）。"
-        "需要办理时，告诉用户去哪个页面或找店员。",
+        "4. 你自己不能办理任何事。用户要办的事如果有 propose_ 开头的工具，就用它出一张待确认卡片，"
+        "然后请用户点卡片上的确认；卡片还没确认，不能说已经办好。没有对应工具的"
+        "（入桌、点单、付款、结账、改设置等），告诉用户去哪个页面或找店员。",
         "5. 回答简短，用提问的语言（中文、英文或日文），不超过 120 字；"
         "结果已经以卡片显示的，不要逐条重复，概括一句即可。",
     ]
@@ -183,6 +184,7 @@ class Trace:
     model_steps: int = 0
     tokens: list[int] = field(default_factory=lambda: [0, 0, 0])
     cost: int = 0
+    cards: int = 0  # S27b 本轮出的卡片数
 
     def add(
         self,
@@ -230,6 +232,7 @@ async def _finish(
         turn.steps = trace.model_steps
         turn.tokens_in, turn.tokens_cached, turn.tokens_out = trace.tokens
         turn.cost_micro = trace.cost
+        turn.cards = trace.cards
         turn.result = out.model_dump(mode="json")
         turn.finished_at = clock.now()
         for st in trace.steps:
@@ -359,6 +362,8 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         edition_id=data.edition_id,
         rule_session_id=data.rule_session_id,
         table_id=data.table_id,
+        card_minutes=s.card_minutes,
+        card_limit=s.turn_cards,
     )
     offered = tools.available(p.who, list(s.disabled_tools))
     specs = [llms.ToolSpec(t.name, t.description, t.schema()) for t in offered]
@@ -404,6 +409,7 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         texts.append(STOP_TEXT[stop])
     out = TurnOut(route="AGENT", agent=AgentOut(text="\n".join(texts), cards=cards, stopped=stop))
     status = DONE if stop is None else (FAILED if stop == "ERROR" else STOPPED)
+    trace.cards = len(ctx.cards)
     return await _finish(
         p,
         out,

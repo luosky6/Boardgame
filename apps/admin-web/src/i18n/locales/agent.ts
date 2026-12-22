@@ -2,6 +2,18 @@ import type { Dict } from '@boardgame/i18n'
 
 /** M-06 门店助手设置和运行记录（S27a） */
 const dict: Dict = {
+  // S27b 待确认卡片
+  '卡片：叫店员（在桌顾客）': ['Card: call staff (seated customers)', 'カード：スタッフ呼び出し（着席中の顧客）'],
+  '卡片：加入想玩（在桌顾客）': ['Card: add to want-to-play (seated customers)', 'カード：遊びたいリストに追加（着席中の顧客）'],
+  '卡片：去预约（顾客）': ['Card: go to reservations (customers)', 'カード：予約へ（顧客）'],
+  '卡片：看桌游详情（顾客）': ['Card: view game details (customers)', 'カード：ゲーム詳細（顧客）'],
+  '卡片：领取工单（店员）': ['Card: claim ticket (staff)', 'カード：チケット引き受け（スタッフ）'],
+  '卡片：登记归位（店员）': ['Card: mark reshelved (staff)', 'カード：棚戻し登録（スタッフ）'],
+  '待确认卡片有效时间': ['Confirmation card valid for', '確認カードの有効時間'],
+  '过期后点确认不会执行，需要重新问': ['After it expires, confirming does nothing; ask again', '期限切れ後は確認しても実行されません。もう一度質問してください'],
+  '每个问题最多出几张卡片': ['Max cards per question', '1回の質問で出せるカードの上限'],
+  '张': ['cards', '枚'],
+  '卡片（确认 / 成功）': ['Cards (confirmed / done)', 'カード（確認 / 成功）'],
   '门店助手': ['Store assistant', '店舗アシスタント'],
   '运行记录': ['Run log', '実行記録'],
   '每天模型费用': ['Model cost today', '本日のモデル費用'],

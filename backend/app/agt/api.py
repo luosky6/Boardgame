@@ -1,14 +1,15 @@
 """AGT 的路由（/api/v1/agt）。"""
 
+import uuid
 from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from app.agt.schemas import AgtHome, AgtSettings, Runs, TurnIn, TurnOut
-from app.agt.service import loop, runs, settings
-from app.core.auth import OptionalPrincipal, Principal, require_permission
+from app.agt.schemas import AgtHome, AgtSettings, CardDecision, CardReport, Runs, TurnIn, TurnOut
+from app.agt.service import cards, loop, runs, settings
+from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
 from app.plt.service import idempotency
 
@@ -76,3 +77,31 @@ async def put_settings(
 @router.get("/runs")
 async def list_runs(session: DbSession, _: Admin, day: date | None = None) -> Runs:
     return await runs.list_runs(session, day)
+
+
+# ---------- 待确认卡片（S27b）----------
+# 状态转换本身幂等（再确认返回同样的参数、再取消不变），不另写幂等记录。
+# 真正的执行由客户端用卡片编号作幂等键调用原接口。
+
+
+@router.post("/cards/{card_id}/confirm")
+async def confirm_card(
+    card_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> CardDecision:
+    """核对卡片（本人、未取消、未过期、仍有权限），交还原接口要用的参数。"""
+    return await cards.confirm(session, card_id, principal)
+
+
+@router.post("/cards/{card_id}/cancel")
+async def cancel_card(
+    card_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> CardDecision:
+    return await cards.cancel(session, card_id, principal)
+
+
+@router.post("/cards/{card_id}/result", status_code=204)
+async def report_card(
+    card_id: uuid.UUID, body: CardReport, session: DbSession, principal: CurrentPrincipal
+) -> None:
+    """客户端报告原接口的结果（成功或错误码），只用于运行记录。"""
+    await cards.report(session, card_id, body, principal)

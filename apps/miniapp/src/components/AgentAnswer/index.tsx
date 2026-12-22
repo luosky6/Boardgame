@@ -5,6 +5,7 @@ import type { AgentCard, AgentOut } from '@/services/agt'
 import type { BasicQuery, Topic } from '@/services/basic'
 import { yuan } from '@/services/money'
 import { clockText } from '@/services/timer'
+import ConfirmCard from './ConfirmCard'
 import './index.scss'
 
 interface Props {
@@ -183,6 +184,8 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
         </View>
       )
     }
+    case 'CONFIRM':
+      return <ConfirmCard data={d} />
     default:
       return null
   }

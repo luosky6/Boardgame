@@ -146,6 +146,8 @@ _KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("table_board", ("桌况",)),
     ("open_tickets", ("工单",)),
     ("to_reshelve", ("归位",)),
+    # S27b：dev / test 服务器上也能看到待确认卡片
+    ("propose_call_staff", ("叫店员", "叫个店员", "叫一下店员")),
 )
 
 
