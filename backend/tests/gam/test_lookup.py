@@ -6,7 +6,7 @@ from app.core.config import get_settings
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
 from app.gam.adapters.gstone import MockProvider, game_id_from
-from app.gam.service import lookup
+from app.gam.service import aliases, lookup
 from tests.gam.helpers import CLERK, MANAGER, make_world
 from tests.plt.helpers import client
 
@@ -23,6 +23,8 @@ def test_link_formats():
 async def test_draft_fills_form():
     """S19-AC-02：草稿带名称、英文别名、人数、时长、难度、封面、简介；机制和推荐标签只选在用的词，对不上的模式列出来。"""
     w = await make_world()
+    async with UnitOfWork() as s:
+        await aliases.load_defaults(s, actor=MANAGER)
     async with UnitOfWork() as s:
         d = await lookup.draft_from_gstone(
             s, "https://www.gstonegames.com/game/info-1.html", MockProvider()

@@ -3,8 +3,8 @@
 首页展示的排序都只算已上架、已到店的作品，同分按作品编号（spec §3.1）：
 - PLAYS 游玩次数：周期内出现过该作品在桌记录的桌位会话数（更正类不算）
   + 周期内没有关联桌位会话的对局记录数；
-- POPULAR 人气：周期内想玩加入数 × 2 + 游玩次数；
-- RATING 评分：评分人数 ≥ 3 的按平均分降序，同分按人数降序；
+- POPULAR 人气：周期内想玩加入数 × 权重（默认 2）+ 游玩次数；
+- RATING 评分：评分人数达到下限（gam.settings，默认 3）的按平均分降序，同分按人数降序；
 - MANUAL 店长手动：只显示所选。非手动策略时所选排最前，其余按策略补满。
 """
 
@@ -31,7 +31,6 @@ from app.gam.models import (
 )
 from app.gam.schemas import LibraryHome, Showcase, ShowcaseItem, ShowcaseSettings, TitleBrief
 from app.gam.service.catalog import (
-    RATING_MIN_COUNT,
     available_counts,
     briefs,
     rating_summaries,
@@ -41,7 +40,6 @@ from app.plt.service import audit, config
 
 SETTINGS_KEY = "gam.showcase"
 NEW_ARRIVALS_MAX = 10
-POPULAR_WISH_WEIGHT = 2  # 人气 = 想玩加入数 × 2 + 游玩次数（open-questions）
 
 
 # ---------- 设置 ----------
@@ -174,7 +172,8 @@ async def showcase(session: AsyncSession, settings: ShowcaseSettings) -> Showcas
         )
     elif settings.strategy == "POPULAR":
         adds = await wish_adds(session, since)
-        score = {tid: adds.get(tid, 0) * POPULAR_WISH_WEIGHT + plays.get(tid, 0) for tid in visible}
+        weight = settings.wish_weight
+        score = {tid: adds.get(tid, 0) * weight + plays.get(tid, 0) for tid in visible}
         ranked = sorted(
             (tid for tid, n in score.items() if n > 0),
             key=lambda tid: (-score[tid], visible[tid].code),
@@ -182,7 +181,7 @@ async def showcase(session: AsyncSession, settings: ShowcaseSettings) -> Showcas
     elif settings.strategy == "RATING":
         ratings = await rating_summaries(session, list(visible))
         ranked = sorted(
-            (tid for tid, r in ratings.items() if r.count >= RATING_MIN_COUNT),
+            (tid for tid, r in ratings.items() if r.avg is not None),
             key=lambda tid: (-(ratings[tid].avg or 0), -ratings[tid].count, visible[tid].code),
         )
     chosen = [tid for tid in pinned if tid in visible]

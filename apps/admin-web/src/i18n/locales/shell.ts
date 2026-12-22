@@ -2,6 +2,8 @@
 import type { Dict } from '@boardgame/i18n'
 
 const dict: Dict = {
+  '超出允许范围：不能小于 {{n}}': ['Out of range: must be at least {{n}}', '範囲外です：{{n}}以上にしてください'],
+  '超出允许范围：不能大于 {{n}}': ['Out of range: must be at most {{n}}', '範囲外です：{{n}}以下にしてください'],
   桌游店后台: ['Board Game Café Admin', 'ボードゲームカフェ管理画面'],
   首页: ['Home', 'ホーム'],
   退出登录: ['Log out', 'ログアウト'],

@@ -88,6 +88,28 @@ function AnswerRules() {
       <Row label={t('每天模型费用')} help={t('上限在「门店助手」页设置，规则问答和门店助手合计')}>
         <Typography.Text>{status ? t('今天已用 {{amount}} 元', { amount: (status.spent_micro_today / 1_000_000).toFixed(4) }) : '—'}</Typography.Text>
       </Row>
+      <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
+        {t('保存桌游助手设置')}
+      </Button>
+      <PriceRules />
+    </Space>
+  )
+}
+
+/** 模型单价（S28d，配置 plt.llm_price）：规则问答和门店助手共用，只在这里改 */
+function PriceRules() {
+  const { t } = useT()
+  const { data } = useQuery({ queryKey: ['llm-price'], queryFn: () => unwrap(api.GET('/api/v1/plt/llm-price')) })
+  const [form, setForm] = useState<Schemas['LlmPrice']>()
+  useEffect(() => {
+    if (data) setForm(data)
+  }, [data])
+  const save = useWrite(() => unwrap(api.PUT('/api/v1/plt/llm-price', { body: form! })), [['llm-price']], t('已保存'))
+  if (!form) return null
+  return (
+    <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
+      <Typography.Title level='h6'>{t('模型单价')}</Typography.Title>
+      <Typography.Text theme='secondary'>{t('规则问答和门店助手共用；改动只影响之后的费用估算。')}</Typography.Text>
       {PRICES.map((p) => (
         <Row key={p.key} label={t(p.label)}>
           <InputNumber
@@ -104,7 +126,7 @@ function AnswerRules() {
       ))}
       <Typography.Text theme='secondary'>{t('单价只用来估算费用，请按模型平台公布的价格填写；分时段计价的填高峰价。')}</Typography.Text>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
-        {t('保存桌游助手设置')}
+        {t('保存模型单价')}
       </Button>
     </Space>
   )

@@ -28,6 +28,7 @@ EXPANSION = "EXPANSION"
 # 词表类型
 MECHANIC = "MECHANIC"
 STAFF_TAG = "STAFF_TAG"
+GSTONE = "GSTONE"  # 机制对照的来源：集石
 
 # 版本关系
 REQUIRES = "REQUIRES"
@@ -173,6 +174,24 @@ class VocabularyTerm(Base):
     name: Mapped[str] = mapped_column(String(32))
     sort: Mapped[int] = mapped_column(server_default="0")
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class MechanicAlias(Base):
+    """外部站点的机制名称 → 本店词表里的机制（S28d，GAM-17）。一个外部名称只对应一个机制。"""
+
+    __tablename__ = "mechanic_alias"
+    __table_args__ = (
+        UniqueConstraint("store_id", "source", "alias"),
+        CheckConstraint(_in("source", (GSTONE,)), name="source"),
+        Index("ix_mechanic_alias_term", "term_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    source: Mapped[str] = mapped_column(String(16))
+    alias: Mapped[str] = mapped_column(String(32))
+    term_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.vocabulary_term.id"))
 
 
 class TitleTerm(Base):

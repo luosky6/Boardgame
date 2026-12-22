@@ -44,6 +44,11 @@ export function useTerms() {
   return useQuery({ queryKey: ['gam', 'terms'], queryFn: () => unwrap(api.GET('/api/v1/gam/vocabulary')) })
 }
 
+/** 集石机制名称 → 本店机制（S28d） */
+export function useAliases() {
+  return useQuery({ queryKey: ['gam', 'aliases'], queryFn: () => unwrap(api.GET('/api/v1/gam/mechanic-aliases')) })
+}
+
 /** 货架的层（入库和归属只能选层） */
 export function useLayers() {
   return useQuery({

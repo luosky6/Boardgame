@@ -2,6 +2,14 @@
 import type { Dict } from '@boardgame/i18n'
 
 const dict: Dict = {
+  '集石的「{{name}}」还没有对应的机制': ['“{{name}}” on Gstone has no matching mechanic yet', '集石の「{{name}}」に対応するメカニクスがありません'],
+  '对应到…': ['Map to…', '対応先…'],
+  '已保存对照': ['Mapping saved', '対応を保存しました'],
+  '集石上的名称': ['Name on Gstone', '集石での名称'],
+  '＋ 集石名称': ['+ Gstone name', '＋ 集石の名称'],
+  '载入默认对照': ['Load default mappings', '既定の対応を読み込む'],
+  '从集石填写作品时，按"集石上的名称"自动选上机制；"载入默认对照"只补缺的，不改已有的。': ['When filling a title from Gstone, mechanics are selected by “Name on Gstone”. “Load default mappings” only adds missing ones and never changes existing ones.', '集石からタイトルを入力する際、「集石での名称」をもとにメカニクスを自動選択します。「既定の対応を読み込む」は不足分のみ追加し、既存の対応は変更しません。'],
+  '补了 {{added}} 个集石名称；已有的 {{kept}} 个没有改动，本店没有对应机制的 {{skipped}} 个跳过': ['Added {{added}} Gstone names. {{kept}} existing ones were left unchanged; {{skipped}} were skipped because the mechanic is not in your vocabulary.', '集石の名称を{{added}}件追加しました。既存の{{kept}}件は変更せず、対応するメカニクスがない{{skipped}}件はスキップしました。'],
   // ---------- 页签与通用 ----------
   词表: ['Vocabulary', '用語リスト'],
   批量导入: ['Bulk import', '一括インポート'],
@@ -76,7 +84,6 @@ const dict: Dict = {
   '来源：': ['Source:', '出典：'],
   集石作品页: ['Jishi title page', '集石タイトルページ'],
   '出版社 {{name}}（记在版本上）': ['Publisher {{name}} (saved on the edition)', '出版社 {{name}}（版に記録）'],
-  '词表里没有的模式：{{modes}}': ['Modes not in the vocabulary: {{modes}}', '用語リストにないモード：{{modes}}'],
   '已按集石填好，请核对后保存': ['Filled from Jishi. Please check before saving.', '集石の情報を入力しました。内容を確認して保存してください。'],
   '别名：': ['Aliases:', '別名：'],
   别名: ['Aliases', '別名'],

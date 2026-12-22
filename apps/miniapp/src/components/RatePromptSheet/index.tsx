@@ -13,7 +13,7 @@ const KEY = 'gam.ratePrompted' // 已经弹过的桌位会话（同一会话只�
 const KEEP = 20
 
 /**
- * 结账后打分（S16 spec §4）：付清后查本人最近一次（12 小时内）结束的桌位会话里玩过、还没打分的作品，
+ * 结账后打分（S16 spec §4）：付清后查本人最近一次（时限在后台设置，默认 12 小时）结束的桌位会话里玩过、还没打分的作品，
  * 有就从底部弹出；"下次再说"或提交后记下这个桌位会话，不再弹。
  */
 export default function RatePromptSheet({ when }: { when: boolean }) {

@@ -50,6 +50,7 @@ from app.gam.schemas import (
     TitleUpdate,
     TutorialLink,
 )
+from app.gam.service.settings import get_settings
 from app.plt.service import audit
 
 
@@ -296,9 +297,6 @@ async def on_table_counts(
     return {tid: n for tid, n in rows.tuples()}
 
 
-RATING_MIN_COUNT = 3  # 评分人数不足时不显示平均分（S16 §4，open-questions）
-
-
 def today() -> date:
     """上海日期（到店日期用）。"""
     return clock.now().astimezone(clock.DISPLAY_TZ).date()
@@ -307,7 +305,7 @@ def today() -> date:
 async def rating_summaries(
     session: AsyncSession, title_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, RatingSummary]:
-    """每个作品的评分汇总：平均分（人数 ≥ 3 时）、人数、1~5 星分布。"""
+    """每个作品的评分汇总：平均分（人数达到 gam.settings 的下限时）、人数、1~5 星分布。"""
     out: dict[uuid.UUID, RatingSummary] = {}
     if not title_ids:
         return out
@@ -320,8 +318,9 @@ async def rating_summaries(
         summary = out.setdefault(tid, RatingSummary())
         summary.dist[stars - 1] = n
         summary.count += n
+    min_count = (await get_settings(session)).rating_min_count
     for summary in out.values():
-        if summary.count >= RATING_MIN_COUNT:
+        if summary.count >= min_count:
             total = sum((i + 1) * n for i, n in enumerate(summary.dist))
             summary.avg = round(total / summary.count, 1)
     return out

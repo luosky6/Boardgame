@@ -9,7 +9,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { gam, type Wish } from '@/services/games'
 
-/** C-04 想玩清单（S10b，GAM-12）：没有在架的桌游有货时提醒一次（同一款 24 小时内最多一次）。 */
+/** C-04 想玩清单（S10b，GAM-12）：没有在架的桌游有货时提醒一次（同一款的最少间隔在后台设置）。 */
 export default function C04Wishlist() {
   usePageView('C-04')
   const { t } = useT()

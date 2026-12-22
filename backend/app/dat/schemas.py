@@ -682,6 +682,7 @@ class PurchaseAdviceSettings(BaseModel):
     hot_unmet: int = Field(default=2, ge=1, le=1000)
     buy_min_demand: int = Field(default=2, ge=1, le=1000)
     idle_days: int = Field(default=60, ge=7, le=730)
+    unmet_weight: int = Field(default=2, ge=0, le=10)  # 补货排序里"未满足"的权重（S28d）
 
 
 class RestockAdvice(BaseModel):

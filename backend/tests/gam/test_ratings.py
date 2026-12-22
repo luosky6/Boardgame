@@ -1,16 +1,15 @@
 """S16 顾客评分（S16-AC-04~07）。"""
 
-from datetime import timedelta
-
 import pytest
 
 from app.core.db import UnitOfWork
 from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅 USER_DELETED
 from app.gam import service
-from app.gam.schemas import MatchIn
+from app.gam.schemas import GamSettings, MatchIn
 from app.gam.service import matches, ratings
+from app.gam.service import settings as gam_settings
 from app.iam import service as iam
-from tests.gam.helpers import make_copy, make_world
+from tests.gam.helpers import MANAGER, make_copy, make_world
 from tests.gam.test_placements import drain, place
 from tests.plt.helpers import client
 from tests.ses.helpers import advance, customer, error, identity_code, register
@@ -110,12 +109,18 @@ async def test_rate_prompt(table) -> None:  # type: ignore[no-untyped-def]
     async with client(alice) as c:
         body = (await c.get("/api/v1/gam/me/rate-prompt")).json()
         assert [t["name"] for t in body["titles"]] == ["卡坦"]
+    # S28d-AC-04：询问时限设为 0 时不询问
+    async with UnitOfWork() as s:
+        await gam_settings.put_settings(s, GamSettings(rate_prompt_hours=0), actor=MANAGER)
+    assert (await _prompt(alice)).titles == []
+    async with UnitOfWork() as s:
+        await gam_settings.put_settings(s, GamSettings(), actor=MANAGER)
+    assert [t.name for t in (await _prompt(alice)).titles] == ["卡坦"]
     await _rate(alice, catan.id, 5)
     assert (await _prompt(alice)).titles == []
     await _rate(people["bob"], catan.id, 5)  # 别人打分不影响
     advance(13 * 60)
     assert (await _prompt(alice)).table_session_id is None
-    assert timedelta(hours=12) == ratings.PROMPT_WINDOW
 
 
 async def test_user_deleted(table) -> None:  # type: ignore[no-untyped-def]

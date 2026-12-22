@@ -1,10 +1,11 @@
-import { dictLabel } from '@boardgame/labels'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Button, InputNumber, Space, TagInput, Typography } from 'tdesign-react'
+import { Button, Checkbox, InputNumber, Space, TagInput, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import { useT } from '../../i18n'
+import { Row } from './Row'
 
 type Settings = Schemas['OpsSettings']
 type TicketType = keyof NonNullable<Settings['ticket_priority']>
@@ -89,6 +90,43 @@ export function OperationRules() {
       <Typography.Text theme='secondary'>{t('店员在小程序「快速登记」登记流失原因时从这些选项里选；改动不影响已登记的记录。')}</Typography.Text>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         {t('保存运营设置')}
+      </Button>
+      <BotRules />
+    </Space>
+  )
+}
+
+/** 群机器人发送哪些工单和异常（S28d，配置 plt.notify）：只影响是否发到群，站内通知不变。 */
+function BotRules() {
+  const { t } = useT()
+  const { data } = useQuery({ queryKey: ['notify-rules'], queryFn: () => unwrap(api.GET('/api/v1/plt/notify-rules')) })
+  const [form, setForm] = useState<Schemas['NotifyRules']>()
+  useEffect(() => {
+    if (data) setForm(data)
+  }, [data])
+  const save = useWrite(() => unwrap(api.PUT('/api/v1/plt/notify-rules', { body: form! })), [['notify-rules']], t('已保存'))
+  if (!form) return null
+  // 归位工单只刷新列表，不提醒，所以不能选
+  const ticketTypes = dictOptions('ops.ticket_type').filter((o) => o.value !== 'RESHELVE')
+  const exceptionTypes = dictOptions('ops.exception_type')
+  const all = exceptionTypes.map((o) => String(o.value))
+  return (
+    <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
+      <Typography.Title level='h6'>{t('发到群机器人')}</Typography.Title>
+      <Typography.Text theme='secondary'>{t('只决定是否发到工作群；店员在小程序里收到的通知不变。')}</Typography.Text>
+      <Row label={t('工单')}>
+        <Checkbox.Group options={ticketTypes} value={form.ticket_types ?? []} onChange={(v) => setForm({ ...form, ticket_types: v.map(String) })} />
+      </Row>
+      <Row label={t('异常')} help={t('全选时，以后新增的异常类型也会发送')}>
+        {/* 空值表示全部 */}
+        <Checkbox.Group
+          options={exceptionTypes}
+          value={form.exception_types ?? all}
+          onChange={(v) => setForm({ ...form, exception_types: all.every((x) => v.includes(x)) ? null : v.map(String) })}
+        />
+      </Row>
+      <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
+        {t('保存群机器人设置')}
       </Button>
     </Space>
   )

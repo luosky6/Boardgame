@@ -28,10 +28,9 @@ from app.gam.models import (
 )
 from app.gam.schemas import RatePrompt
 from app.gam.service.catalog import briefs
+from app.gam.service.settings import get_settings
 from app.plt.service import events
 from app.ses import service as ses
-
-PROMPT_WINDOW = timedelta(hours=12)  # 结账后打分：只问 12 小时内结束的桌位会话（open-questions）
 
 
 async def _placed_titles(
@@ -138,8 +137,11 @@ async def unrate(session: AsyncSession, user_id: uuid.UUID, title_id: uuid.UUID)
 
 
 async def rate_prompt(session: AsyncSession, user_id: uuid.UUID) -> RatePrompt:
-    """结账后打分候选：本人最近一次（12 小时内）结束的桌位会话里在桌过、本人还没打分的作品。"""
-    since = clock.now() - PROMPT_WINDOW
+    """结账后打分候选：本人最近一次（设置的时限内）结束的桌位会话里在桌过、还没打分的作品。"""
+    hours = (await get_settings(session)).rate_prompt_hours
+    if hours == 0:  # 不询问
+        return RatePrompt()
+    since = clock.now() - timedelta(hours=hours)
     ended = [b for b in await ses.user_seats(session, user_id) if b.end_at and b.end_at >= since]
     if not ended:
         return RatePrompt()

@@ -16,7 +16,10 @@ DEFAULT_NAME = "桌游助手"
 
 
 class RulSettings(BaseModel):
-    """配置 rul.settings。默认值见 rules-assistant.md §6；单价单位是微元 / 千 token。"""
+    """配置 rul.settings。默认值见 rules-assistant.md §6。
+
+    模型单价在 plt.llm_price（S28d）；历史版本里带着的旧单价字段读取时忽略。
+    """
 
     enabled: bool = False
     # 顾客和店员看到的名字，店长可改；默认名由前端翻译
@@ -28,10 +31,6 @@ class RulSettings(BaseModel):
     question_max_chars: int = Field(default=200, ge=20, le=500)
     history_turns: int = Field(default=3, ge=0, le=5)
     retention_days: int = Field(default=90, ge=1, le=730)
-    # 按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高
-    price_in: int = Field(default=2000, ge=0, le=1_000_000)
-    price_cached: int = Field(default=40, ge=0, le=1_000_000)
-    price_out: int = Field(default=8000, ge=0, le=1_000_000)
     require_quote: bool = True  # 引文核对（plan §4.3）；T02 对比后决定是否保留
 
 

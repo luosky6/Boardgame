@@ -253,7 +253,7 @@
         "type": "object"
       },
       "AgtSettings": {
-        "description": "配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。\n\n费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token\n（同 rul.settings，open-questions 167）。",
+        "description": "配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。\n\n费用单位是微元（1 元 = 1,000,000）。模型单价在 plt.llm_price（S28d）；\n历史版本里带着的旧单价字段读取时忽略。",
         "properties": {
           "card_minutes": {
             "default": 10,
@@ -335,27 +335,6 @@
             "maximum": 100000000.0,
             "minimum": 0.0,
             "title": "Manager Turn Micro",
-            "type": "integer"
-          },
-          "price_cached": {
-            "default": 40,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price Cached",
-            "type": "integer"
-          },
-          "price_in": {
-            "default": 2000,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price In",
-            "type": "integer"
-          },
-          "price_out": {
-            "default": 8000,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price Out",
             "type": "integer"
           },
           "staff_daily_micro": {
@@ -470,6 +449,29 @@
           }
         },
         "title": "AgtSettings",
+        "type": "object"
+      },
+      "AliasDefaultsOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "kept",
+          "skipped"
+        ],
+        "title": "AliasDefaultsOut",
         "type": "object"
       },
       "AnalyticsOut": {
@@ -7074,6 +7076,49 @@
         "title": "ForecastDay",
         "type": "object"
       },
+      "GamSettings": {
+        "additionalProperties": false,
+        "description": "配置 gam.settings（S28d）。默认值就是改为可配置之前写死的值。",
+        "properties": {
+          "match_daily_max": {
+            "default": 30,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Match Daily Max",
+            "type": "integer"
+          },
+          "rate_prompt_hours": {
+            "default": 12,
+            "maximum": 72.0,
+            "minimum": 0.0,
+            "title": "Rate Prompt Hours",
+            "type": "integer"
+          },
+          "rating_min_count": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rating Min Count",
+            "type": "integer"
+          },
+          "wish_remind_hours": {
+            "default": 24,
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "Wish Remind Hours",
+            "type": "integer"
+          },
+          "wishlist_max": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Wishlist Max",
+            "type": "integer"
+          }
+        },
+        "title": "GamSettings",
+        "type": "object"
+      },
       "Games": {
         "properties": {
           "available_copies": {
@@ -8934,6 +8979,35 @@
         "title": "LiveTable",
         "type": "object"
       },
+      "LlmPrice": {
+        "additionalProperties": false,
+        "description": "默认值按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高。",
+        "properties": {
+          "price_cached": {
+            "default": 40,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Cached",
+            "type": "integer"
+          },
+          "price_in": {
+            "default": 2000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price In",
+            "type": "integer"
+          },
+          "price_out": {
+            "default": 8000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Out",
+            "type": "integer"
+          }
+        },
+        "title": "LlmPrice",
+        "type": "object"
+      },
       "LocationOut": {
         "properties": {
           "from_at": {
@@ -9678,6 +9752,53 @@
           "version"
         ],
         "title": "MeUpdate",
+        "type": "object"
+      },
+      "MechanicAliasIn": {
+        "properties": {
+          "alias": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Alias",
+            "type": "string"
+          },
+          "term_id": {
+            "format": "uuid",
+            "title": "Term Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "term_id"
+        ],
+        "title": "MechanicAliasIn",
+        "type": "object"
+      },
+      "MechanicAliasOut": {
+        "description": "集石机制名称 → 本店机制（S28d）。",
+        "properties": {
+          "alias": {
+            "title": "Alias",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "term_id": {
+            "format": "uuid",
+            "title": "Term Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "alias",
+          "term_id"
+        ],
+        "title": "MechanicAliasOut",
         "type": "object"
       },
       "MechanicCount": {
@@ -10670,6 +10791,36 @@
           "read"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "NotifyRules": {
+        "additionalProperties": false,
+        "properties": {
+          "exception_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Types"
+          },
+          "ticket_types": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Ticket Types",
+            "type": "array"
+          }
+        },
+        "title": "NotifyRules",
         "type": "object"
       },
       "ObservationIn": {
@@ -12256,6 +12407,18 @@
             "title": "Amount Fen",
             "type": "integer"
           },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "order_status": {
             "title": "Order Status",
             "type": "string"
@@ -12263,6 +12426,11 @@
           "payment_id": {
             "format": "uuid",
             "title": "Payment Id",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
             "type": "string"
           },
           "status": {
@@ -12274,7 +12442,9 @@
           "payment_id",
           "status",
           "order_status",
-          "amount_fen"
+          "amount_fen",
+          "expires_at",
+          "server_time"
         ],
         "title": "PaymentStatusOut",
         "type": "object"
@@ -14037,6 +14207,13 @@
             "maximum": 730.0,
             "minimum": 7.0,
             "title": "Idle Days",
+            "type": "integer"
+          },
+          "unmet_weight": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Unmet Weight",
             "type": "integer"
           },
           "window_days": {
@@ -17283,7 +17460,7 @@
         "type": "object"
       },
       "RulSettings": {
-        "description": "配置 rul.settings。默认值见 rules-assistant.md §6；单价单位是微元 / 千 token。",
+        "description": "配置 rul.settings。默认值见 rules-assistant.md §6。\n\n模型单价在 plt.llm_price（S28d）；历史版本里带着的旧单价字段读取时忽略。",
         "properties": {
           "assistant_name": {
             "default": "桌游助手",
@@ -17316,27 +17493,6 @@
             "maximum": 200.0,
             "minimum": 1.0,
             "title": "Per User 10Min",
-            "type": "integer"
-          },
-          "price_cached": {
-            "default": 40,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price Cached",
-            "type": "integer"
-          },
-          "price_in": {
-            "default": 2000,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price In",
-            "type": "integer"
-          },
-          "price_out": {
-            "default": 8000,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Price Out",
             "type": "integer"
           },
           "question_max_chars": {
@@ -19064,6 +19220,13 @@
               90
             ],
             "title": "Window Days",
+            "type": "integer"
+          },
+          "wish_weight": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Wish Weight",
             "type": "integer"
           }
         },
@@ -22342,6 +22505,13 @@
             "maximum": 999.0,
             "minimum": 1.0,
             "title": "Cart Qty Max",
+            "type": "integer"
+          },
+          "pay_timeout_minutes": {
+            "default": 5,
+            "maximum": 30.0,
+            "minimum": 2.0,
+            "title": "Pay Timeout Minutes",
             "type": "integer"
           },
           "report_max_days": {
@@ -29129,6 +29299,177 @@
         ]
       }
     },
+    "/api/v1/gam/mechanic-aliases": {
+      "get": {
+        "description": "集石机制名称 → 本店机制（M-05「词表」，S28d）。",
+        "operationId": "list_mechanic_aliases_api_v1_gam_mechanic_aliases_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MechanicAliasOut"
+                  },
+                  "title": "Response List Mechanic Aliases Api V1 Gam Mechanic Aliases Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Mechanic Aliases",
+        "tags": [
+          "gam"
+        ]
+      },
+      "post": {
+        "operationId": "add_mechanic_alias_api_v1_gam_mechanic_aliases_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MechanicAliasIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MechanicAliasOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Mechanic Alias",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/mechanic-aliases/load-defaults": {
+      "post": {
+        "description": "载入默认对照：只补缺的，不覆盖已有的。",
+        "operationId": "load_default_mechanic_aliases_api_v1_gam_mechanic_aliases_load_defaults_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasDefaultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Default Mechanic Aliases",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/mechanic-aliases/{alias_id}": {
+      "delete": {
+        "operationId": "remove_mechanic_alias_api_v1_gam_mechanic_aliases__alias_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alias_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alias Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Mechanic Alias",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/placements": {
       "get": {
         "description": "当前在桌记录（店员）。",
@@ -29751,6 +30092,86 @@
           }
         },
         "summary": "Rental Return Quote",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/settings": {
+      "get": {
+        "description": "想玩、对局、评分的数量和时间规则（M-06 规则 · 桌游库，S28d）。",
+        "operationId": "get_gam_settings_api_v1_gam_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GamSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Gam Settings",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "operationId": "put_gam_settings_api_v1_gam_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GamSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GamSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Gam Settings",
         "tags": [
           "gam"
         ]
@@ -37417,6 +37838,86 @@
         ]
       }
     },
+    "/api/v1/plt/llm-price": {
+      "get": {
+        "description": "模型单价：规则问答和门店助手共用（M-06「桌游助手」，S28d）。",
+        "operationId": "get_llm_price_api_v1_plt_llm_price_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmPrice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Llm Price",
+        "tags": [
+          "plt"
+        ]
+      },
+      "put": {
+        "operationId": "put_llm_price_api_v1_plt_llm_price_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LlmPrice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmPrice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Llm Price",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
     "/api/v1/plt/notifications": {
       "get": {
         "description": "店员站内通知（最近 7 天、最多 50 条），新的在前。",
@@ -37474,6 +37975,86 @@
           }
         },
         "summary": "Unread",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/notify-rules": {
+      "get": {
+        "description": "群机器人发送哪些工单和异常（M-06「各类阈值」，S28d）。",
+        "operationId": "get_notify_rules_api_v1_plt_notify_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyRules"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Notify Rules",
+        "tags": [
+          "plt"
+        ]
+      },
+      "put": {
+        "operationId": "put_notify_rules_api_v1_plt_notify_rules_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyRules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyRules"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Notify Rules",
         "tags": [
           "plt"
         ]

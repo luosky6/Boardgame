@@ -22,13 +22,23 @@ from app.core.auth import (
     require_staff,
 )
 from app.core.db import DbSession
-from app.plt.service import audit, dicts, idempotency, notify, realtime, system
+from app.plt.service import (
+    audit,
+    dicts,
+    idempotency,
+    llm_price,
+    notify,
+    notify_rules,
+    realtime,
+    system,
+)
 
 public_router = APIRouter(tags=["health"])
 api_router = APIRouter(prefix="/api/v1/plt", tags=["plt"])
 Staff = Annotated[Principal, require_staff()]
 AuditViewer = Annotated[Principal, require_permission("plt.audit.view")]
 ConfigManager = Annotated[Principal, require_permission("plt.config.manage")]
+AssistantManager = Annotated[Principal, require_permission("rul.manage")]
 IdemKey = Annotated[str, Depends(idempotency.require_key)]
 
 
@@ -281,6 +291,52 @@ async def mark_read(session: DbSession, principal: Staff) -> None:
     """全部标为已读（打开消息中心时调用；天然幂等，不要求幂等键）。"""
     assert principal.staff_id is not None
     await notify.mark_read(session, principal.staff_id)
+
+
+@api_router.get("/notify-rules")
+async def get_notify_rules(session: DbSession, _: ConfigManager) -> notify_rules.NotifyRules:
+    """群机器人发送哪些工单和异常（M-06「各类阈值」，S28d）。"""
+    return await notify_rules.get_rules(session)
+
+
+@api_router.put("/notify-rules", response_model=notify_rules.NotifyRules)
+async def put_notify_rules(
+    body: notify_rules.NotifyRules, session: DbSession, principal: ConfigManager, key: IdemKey
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await notify_rules.put_rules(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"plt.notify_rules:{principal.actor_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+
+
+@api_router.get("/llm-price")
+async def get_llm_price(session: DbSession, _: AssistantManager) -> llm_price.LlmPrice:
+    """模型单价：规则问答和门店助手共用（M-06「桌游助手」，S28d）。"""
+    return await llm_price.get_price(session)
+
+
+@api_router.put("/llm-price", response_model=llm_price.LlmPrice)
+async def put_llm_price(
+    body: llm_price.LlmPrice, session: DbSession, principal: AssistantManager, key: IdemKey
+) -> JSONResponse:
+    async def do() -> idempotency.Result:
+        out = await llm_price.put_price(session, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"plt.llm_price:{principal.actor_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
 
 
 HEARTBEAT_SECONDS = 15.0

@@ -15,6 +15,7 @@ from typing import Any
 
 from app.core import db
 from app.core.errors import NotFound
+from app.plt.service.llm_price import LlmPrice
 from app.rul.adapters import embedder as embedders
 from app.rul.adapters import llm as llms
 from app.rul.adapters.llm import LlmReply
@@ -56,7 +57,7 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
         if kb is None:
             raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
         index = await load_index(s, kb)
-    conf = RulSettings()  # 单价用默认的高峰价，费用只会偏高
+    conf, price = RulSettings(), LlmPrice()  # 单价用默认的高峰价，费用只会偏高
     spent = 0
     rows: list[dict[str, Any]] = []
     # 同一题连着问几次，后几次能用上平台缓存，便宜得多
@@ -66,7 +67,7 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
             print(f"接近 {max_yuan} 元上限，停在第 {len(rows)} 题")
             break
         rec = _Recorder(llms.rules_llm())
-        got, cost, fallback, failed = await answer_once(conf, index, q["question"], rec)
+        got, cost, fallback, failed = await answer_once(conf, price, index, q["question"], rec)
         spent += cost
         found = index.search(redact(q["question"]), embedders.text_embedder())
         # 同一份输出再按"不要求引文"检查一次，看引文核对拦下了多少（T02）

@@ -15,10 +15,9 @@ from app.core.store import current_store_id
 from app.gam.models import GameTitle, Wishlist
 from app.gam.schemas import WishOut
 from app.gam.service.catalog import available_counts
+from app.gam.service.settings import get_settings
 from app.plt.service import notify
 
-MAX_ITEMS = 50
-REMIND_GAP = timedelta(hours=24)  # 两次提醒至少间隔（防止来回借还时反复打扰）
 TEMPLATE = "WISHLIST_AVAILABLE"
 
 
@@ -47,8 +46,9 @@ async def add(session: AsyncSession, user_id: uuid.UUID, title_id: uuid.UUID) ->
         .select_from(Wishlist)
         .where(Wishlist.store_id == store_id, Wishlist.user_id == user_id)
     )
-    if (n or 0) >= MAX_ITEMS:
-        raise AppError("GAM_WISHLIST_FULL", f"想玩清单最多 {MAX_ITEMS} 款")
+    limit = (await get_settings(session)).wishlist_max
+    if (n or 0) >= limit:
+        raise AppError("GAM_WISHLIST_FULL", f"想玩清单最多 {limit} 款", details={"limit": limit})
     available = (await available_counts(session, [title_id])).get(title_id, 0)
     await session.execute(
         insert(Wishlist)
@@ -126,14 +126,14 @@ async def remind(session: AsyncSession) -> int:
     if not rows:
         return 0
     counts = await available_counts(session, list({r.title_id for r in rows}))
+    # 两次提醒至少间隔这么久（防止来回借还时反复打扰）
+    gap = timedelta(hours=(await get_settings(session)).wish_remind_hours)
     due: dict[uuid.UUID, list[uuid.UUID]] = {}
     for r in rows:
         available = counts.get(r.title_id, 0) > 0
         if not available:
             r.available_notified = False
-        elif not r.available_notified and (
-            r.notified_at is None or now - r.notified_at >= REMIND_GAP
-        ):
+        elif not r.available_notified and (r.notified_at is None or now - r.notified_at >= gap):
             r.available_notified = True
             r.notified_at = now
             due.setdefault(r.title_id, []).append(r.user_id)

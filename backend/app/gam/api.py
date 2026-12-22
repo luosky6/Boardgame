@@ -17,6 +17,7 @@ from app.core.db import DbSession
 from app.core.errors import Forbidden
 from app.gam import service
 from app.gam.schemas import (
+    AliasDefaultsOut,
     AssetTagIssued,
     AssetTagIssueIn,
     CopyDetail,
@@ -33,6 +34,7 @@ from app.gam.schemas import (
     EditionOut,
     EditionUpdate,
     FloorOut,
+    GamSettings,
     ImportIn,
     ImportReport,
     ImportResult,
@@ -49,6 +51,8 @@ from app.gam.schemas import (
     MatchIn,
     MatchOptions,
     MatchOut,
+    MechanicAliasIn,
+    MechanicAliasOut,
     MyMatches,
     MyResultIn,
     MyTableGames,
@@ -83,7 +87,17 @@ from app.gam.schemas import (
     TitleUpdate,
     WishOut,
 )
-from app.gam.service import inspections, lookup, matches, ratings, rentals, showcase, wishlist
+from app.gam.service import (
+    aliases,
+    inspections,
+    lookup,
+    matches,
+    ratings,
+    rentals,
+    settings,
+    showcase,
+    wishlist,
+)
 from app.plt.service import idempotency
 
 router = APIRouter(prefix="/api/v1/gam", tags=["gam"])
@@ -420,6 +434,42 @@ async def update_term(
         {"id": str(term_id), **body.model_dump()},
         lambda: service.update_term(session, term_id, body, actor=principal),
     )
+
+
+@router.get("/mechanic-aliases")
+async def list_mechanic_aliases(session: DbSession, _: Catalog) -> list[MechanicAliasOut]:
+    """集石机制名称 → 本店机制（M-05「词表」，S28d）。"""
+    return await aliases.list_aliases(session)
+
+
+@router.post("/mechanic-aliases", status_code=201, response_model=MechanicAliasOut)
+async def add_mechanic_alias(
+    body: MechanicAliasIn, session: DbSession, principal: Catalog, key: IdemKey
+) -> JSONResponse:
+    return await _write("alias.create", 201)(
+        session,
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: aliases.add_alias(session, body, actor=principal),
+    )
+
+
+@router.post("/mechanic-aliases/load-defaults", response_model=AliasDefaultsOut)
+async def load_default_mechanic_aliases(
+    session: DbSession, principal: Catalog, key: IdemKey
+) -> JSONResponse:
+    """载入默认对照：只补缺的，不覆盖已有的。"""
+    return await _write("alias.defaults")(
+        session, principal, key, {}, lambda: aliases.load_defaults(session, actor=principal)
+    )
+
+
+@router.delete("/mechanic-aliases/{alias_id}", status_code=204)
+async def remove_mechanic_alias(
+    alias_id: uuid.UUID, session: DbSession, principal: Catalog
+) -> None:
+    await aliases.remove_alias(session, alias_id, actor=principal)
 
 
 @router.post("/titles/draft-from-gstone")
@@ -864,6 +914,25 @@ async def put_inspection_settings(
         key,
         body.model_dump(mode="json"),
         lambda: inspections.put_settings(session, body, actor=principal),
+    )
+
+
+@router.get("/settings", dependencies=[require_staff()])
+async def get_gam_settings(session: DbSession) -> GamSettings:
+    """想玩、对局、评分的数量和时间规则（M-06 规则 · 桌游库，S28d）。"""
+    return await settings.get_settings(session)
+
+
+@router.put("/settings", response_model=GamSettings)
+async def put_gam_settings(
+    body: GamSettings, session: DbSession, principal: ConfigAdmin, key: IdemKey
+) -> JSONResponse:
+    return await _write("settings")(
+        session,
+        principal,
+        key,
+        body.model_dump(mode="json"),
+        lambda: settings.put_settings(session, body, actor=principal),
     )
 
 

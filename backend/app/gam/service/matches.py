@@ -34,11 +34,11 @@ from app.gam.schemas import (
     MyResultIn,
     TitleCount,
 )
+from app.gam.service.settings import get_settings
 from app.iam import service as iam
 from app.ses import service as ses
 from app.str import service as str_service
 
-DAILY_LIMIT = 30
 LIST_MAX = 100
 TOP_N = 5
 
@@ -94,8 +94,9 @@ async def record(session: AsyncSession, user_id: uuid.UUID, data: MatchIn) -> Ma
             GameMatch.deleted_at.is_(None),
         )
     )
-    if (today_count or 0) >= DAILY_LIMIT:
-        raise Conflict("GAM_MATCH_LIMIT", f"每天最多记 {DAILY_LIMIT} 局")
+    limit = (await get_settings(session)).match_daily_max
+    if (today_count or 0) >= limit:
+        raise Conflict("GAM_MATCH_LIMIT", f"每天最多记 {limit} 局", details={"limit": limit})
     picked = list(dict.fromkeys(data.mates))
     ts_id, mates = await _mates(session, user_id) if picked else (None, [])
     if picked:

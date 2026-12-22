@@ -1,4 +1,4 @@
-"""TXN 设置（配置 txn.settings，S23）：购物车单项数量上限、报表最长日期范围。"""
+"""TXN 设置（配置 txn.settings，S23）：单项数量上限、报表最长日期范围、线上支付超时。"""
 
 from datetime import UTC, datetime
 

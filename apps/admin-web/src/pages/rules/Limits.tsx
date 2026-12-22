@@ -40,7 +40,7 @@ function PasswordRule() {
   )
 }
 
-/** 点单数量上限、营业报表最长日期范围（S23，txn.settings）：只影响之后的操作。 */
+/** 点单数量上限、营业报表最长日期范围（S23）、线上支付超时（S28d），配置 txn.settings：只影响之后的操作。 */
 function TxnRule() {
   const { t } = useT()
   const { data } = useQuery({ queryKey: ['txn-settings'], queryFn: () => unwrap(api.GET('/api/v1/txn/settings')) })
@@ -62,9 +62,14 @@ function TxnRule() {
         <InputNumber style={{ width: 180 }} min={1} max={366} suffix={t('天')} value={form.report_max_days} onChange={(v) => setForm({ ...form, report_max_days: Number(v) })} />
         <Typography.Text theme='secondary'>{t('允许 1~366 天')}</Typography.Text>
       </Space>
+      <Space align='center'>
+        <span style={LABEL}>{t('线上支付多久没付就关闭')}：</span>
+        <InputNumber style={{ width: 180 }} min={2} max={30} suffix={t('分钟')} value={form.pay_timeout_minutes} onChange={(v) => setForm({ ...form, pay_timeout_minutes: Number(v) })} />
+        <Typography.Text theme='secondary'>{t('允许 2~30 分钟；已经发起的支付仍按发起时的时间')}</Typography.Text>
+      </Space>
       <div>
         <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
-          {t('保存点单与报表设置')}
+          {t('保存点单、报表与支付设置')}
         </Button>
       </div>
     </Space>

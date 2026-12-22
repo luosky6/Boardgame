@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import { useAllTitles } from '../games/shared'
 import { N_, useT } from '../../i18n'
+import { GameRules, useGamSettings } from './GameRules'
 import './showcase.css'
 
 type Settings = Schemas['ShowcaseSettings']
@@ -13,7 +14,7 @@ type Strategy = NonNullable<Settings['strategy']>
 const STRATEGIES: { key: Strategy; name: string; desc: string }[] = [
   { key: 'PLAYS', name: N_('游玩次数'), desc: N_('到桌次数，周期内最多') },
   { key: 'POPULAR', name: N_('人气'), desc: N_('想玩、到桌次数综合') },
-  { key: 'RATING', name: N_('评分'), desc: N_('顾客打分平均分（不少于 3 人评分）') },
+  { key: 'RATING', name: N_('评分'), desc: N_('顾客打分平均分（不少于 {{n}} 人评分）') },
   { key: 'MANUAL', name: N_('店长手动'), desc: N_('只显示下面选定的作品') }
 ]
 
@@ -22,6 +23,7 @@ export function ShowcaseRules() {
   const { t } = useT()
   const { data } = useQuery({ queryKey: ['showcase-settings'], queryFn: () => unwrap(api.GET('/api/v1/gam/showcase-settings')) })
   const { data: titles = [] } = useAllTitles()
+  const { data: gam } = useGamSettings()
   const [form, setForm] = useState<Settings>()
   const [adding, setAdding] = useState(false)
   const [dragFrom, setDragFrom] = useState<number>()
@@ -47,6 +49,7 @@ export function ShowcaseRules() {
   }
 
   return (
+    <>
     <div className='showcase'>
       <div className='showcase__card'>
         <div className='showcase__head'>
@@ -67,7 +70,7 @@ export function ShowcaseRules() {
                 onClick={() => setForm({ ...form, strategy: m.key })}
               >
                 <span className='showcase__mode-name'>{t(m.name)}</span>
-                <span className='showcase__help'>{t(m.desc)}</span>
+                <span className='showcase__help'>{t(m.desc, { n: gam?.rating_min_count ?? '—' })}</span>
               </button>
             ))}
           </div>
@@ -82,6 +85,20 @@ export function ShowcaseRules() {
               onChange={(v) => setForm({ ...form, window_days: Number(v) as Settings['window_days'] })}
             />
             <span className='showcase__help'>{t('"店长手动"不用')}</span>
+          </div>
+
+          <span className='showcase__label'>{t('想玩的权重')}</span>
+          <div className='showcase__line'>
+            <InputNumber
+              style={{ width: 72 }}
+              theme='normal'
+              min={0}
+              max={10}
+              disabled={strategy !== 'POPULAR'}
+              value={form.wish_weight ?? 2}
+              onChange={(v) => setForm({ ...form, wish_weight: Number(v) })}
+            />
+            <span className='showcase__help'>{t('允许 0~10，只用于"人气"：想玩加入数 × 权重 + 游玩次数')}</span>
           </div>
 
           <span className='showcase__label'>{t('展示数量')}</span>
@@ -157,5 +174,7 @@ export function ShowcaseRules() {
         </div>
       </div>
     </div>
+    <GameRules />
+    </>
   )
 }

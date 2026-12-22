@@ -14,7 +14,8 @@ from pathlib import Path
 
 import httpx
 
-from app.gam.adapters.gstone import MODE_MAP, difficulty, parse_page, tags
+from app.gam.adapters.gstone import difficulty, parse_page, tags
+from app.gam.mechanic_defaults import GSTONE_MECHANICS
 
 SITE = "https://www.gstonegames.com"
 DATA = Path(__file__).parent / "data"
@@ -86,8 +87,8 @@ def main() -> None:
 
     def add(g: dict, base: str, n: int, shelf: int) -> None:
         diff = difficulty(g["level"])
-        mechs = sorted({MODE_MAP[m] for m in g["modes"] if m in MODE_MAP})
-        unmapped.update(m for m in g["modes"] if m not in MODE_MAP)
+        mechs = sorted({GSTONE_MECHANICS[m] for m in g["modes"] if m in GSTONE_MECHANICS})
+        unmapped.update(m for m in g["modes"] if m not in GSTONE_MECHANICS)
         lang = "中文" if re.search(r"[一-鿿]", g["name"]) else "英文"
         for box in range(1, n + 1):
             rows.append([

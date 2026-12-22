@@ -1,9 +1,10 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Dialog, Input, InputNumber, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
-import { api, unwrap } from '../../api'
+import { Button, Dialog, Input, InputNumber, MessagePlugin, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
+import { api, errorText, unwrap } from '../../api'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
-import { useTerms, type Term } from './shared'
+import { useAliases, useTerms, type Term } from './shared'
 
 type Kind = Term['kind']
 interface Form {
@@ -14,10 +15,11 @@ interface Form {
   active: boolean
 }
 
-/** 词表：机制、推荐标签。停用的词不能再被新选，已关联的作品保留 */
+/** 词表：机制、推荐标签。停用的词不能再被新选，已关联的作品保留。机制另有集石名称对照（S28d） */
 export function Vocabulary() {
   const { t } = useT()
   const { data = [] } = useTerms()
+  const qc = useQueryClient()
   const [edit, setEdit] = useState<Form>()
   const save = useWrite(
     (f: Form) =>
@@ -31,6 +33,59 @@ export function Vocabulary() {
       ),
     [['gam']]
   )
+  const { data: aliases = [] } = useAliases()
+  const [adding, setAdding] = useState<{ term_id: string; alias: string }>()
+  const addAlias = useWrite((a: { term_id: string; alias: string }) => unwrap(api.POST('/api/v1/gam/mechanic-aliases', { body: a })), [['gam', 'aliases']])
+  const removeAlias = useWrite(
+    (id: string) => unwrap(api.DELETE('/api/v1/gam/mechanic-aliases/{alias_id}', { params: { path: { alias_id: id } } })),
+    [['gam', 'aliases']],
+    t('已删除')
+  )
+  const loadDefaults = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/gam/mechanic-aliases/load-defaults')),
+    onSuccess: (r) => {
+      MessagePlugin.success(t('补了 {{added}} 个集石名称；已有的 {{kept}} 个没有改动，本店没有对应机制的 {{skipped}} 个跳过', { ...r }))
+      qc.invalidateQueries({ queryKey: ['gam', 'aliases'] })
+    },
+    onError: (e) => {
+      MessagePlugin.error(errorText(e))
+    }
+  })
+  /** 每个机制对应的集石名称：从集石填写作品时按它自动对上 */
+  const aliasCell = (row: Term) => {
+    const submit = () => {
+      const alias = adding?.alias.trim()
+      if (alias) addAlias.mutate({ term_id: row.id, alias }, { onSuccess: () => setAdding(undefined) })
+    }
+    return (
+      <Space size='small' breakLine align='center'>
+        {aliases
+          .filter((a) => a.term_id === row.id)
+          .map((a) => (
+            <Tag key={a.id} closable onClose={() => removeAlias.mutate(a.id)}>
+              {a.alias}
+            </Tag>
+          ))}
+        {adding?.term_id === row.id ? (
+          <Space size='small'>
+            <Input autofocus size='small' style={{ width: 140 }} maxlength={32} placeholder={t('集石上的名称')} value={adding.alias} onChange={(v) => setAdding({ ...adding, alias: String(v) })} onEnter={submit} />
+            <Button size='small' loading={addAlias.isPending} disabled={!adding.alias.trim()} onClick={submit}>
+              {t('添加')}
+            </Button>
+            <Button size='small' variant='text' onClick={() => setAdding(undefined)}>
+              {t('取消')}
+            </Button>
+          </Space>
+        ) : (
+          row.active && (
+            <Button size='small' variant='text' theme='primary' onClick={() => setAdding({ term_id: row.id, alias: '' })}>
+              {t('＋ 集石名称')}
+            </Button>
+          )
+        )}
+      </Space>
+    )
+  }
   const section = (kind: Kind, title: string) => (
     <Space direction='vertical' style={{ width: '100%' }}>
       <Space align='center'>
@@ -38,13 +93,22 @@ export function Vocabulary() {
         <Button size='small' onClick={() => setEdit({ kind, name: '', sort: 0, active: true })}>
           {t('新增')}
         </Button>
+        {kind === 'MECHANIC' && (
+          <Button size='small' variant='outline' loading={loadDefaults.isPending} onClick={() => loadDefaults.mutate()}>
+            {t('载入默认对照')}
+          </Button>
+        )}
       </Space>
+      {kind === 'MECHANIC' && (
+        <Typography.Text theme='secondary'>{t('从集石填写作品时，按"集石上的名称"自动选上机制；"载入默认对照"只补缺的，不改已有的。')}</Typography.Text>
+      )}
       <Table
         rowKey='id'
         size='small'
         data={data.filter((it) => it.kind === kind)}
         columns={[
-          { colKey: 'name', title: t('名称') },
+          { colKey: 'name', title: t('名称'), ...(kind === 'MECHANIC' ? { width: 140 } : {}) },
+          ...(kind === 'MECHANIC' ? [{ colKey: 'aliases', title: t('集石上的名称'), cell: ({ row }: { row: Term }) => aliasCell(row) }] : []),
           { colKey: 'sort', title: t('排序'), width: 80 },
           {
             colKey: 'active',

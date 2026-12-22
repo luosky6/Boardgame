@@ -55,6 +55,25 @@ class TermUpdate(BaseModel):
     active: bool = True
 
 
+class MechanicAliasOut(_Out):
+    """集石机制名称 → 本店机制（S28d）。"""
+
+    id: uuid.UUID
+    alias: str
+    term_id: uuid.UUID
+
+
+class MechanicAliasIn(BaseModel):
+    alias: ShortText
+    term_id: uuid.UUID
+
+
+class AliasDefaultsOut(BaseModel):
+    added: int
+    kept: int  # 已有的集石名称，不覆盖
+    skipped: int  # 本店词表里没有对应的机制
+
+
 # ---------- 作品 ----------
 
 
@@ -215,12 +234,25 @@ class RatePrompt(BaseModel):
     titles: list[TitleBrief] = []
 
 
+class GamSettings(BaseModel):
+    """配置 gam.settings（S28d）。默认值就是改为可配置之前写死的值。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    wishlist_max: int = Field(default=50, ge=1, le=200)  # 想玩清单每人上限（款）
+    wish_remind_hours: int = Field(default=24, ge=1, le=168)  # 同一款有货提醒的最少间隔
+    match_daily_max: int = Field(default=30, ge=1, le=100)  # 对局每人每营业日上限（局）
+    rating_min_count: int = Field(default=3, ge=1, le=20)  # 评分人数达到多少才显示平均分
+    rate_prompt_hours: int = Field(default=12, ge=0, le=72)  # 结账后多久内询问评分；0 = 不询问
+
+
 class ShowcaseSettings(BaseModel):
     strategy: ShowcaseStrategy = "PLAYS"
     window_days: Literal[7, 30, 90] = 30
     count: int = Field(default=6, ge=2, le=20)
     manual_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
     new_days: int = Field(default=30, ge=1, le=180)
+    wish_weight: int = Field(default=2, ge=0, le=10)  # 人气 = 想玩加入数 × 权重 + 游玩次数
 
 
 class ShowcaseItem(BaseModel):

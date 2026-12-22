@@ -214,7 +214,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | GAM-14 | 到店状态（已到店 / 众筹中 / 在路上、预计发货到月或到日）、桌游库首页即将到店与最新到店、首页展示策略（游玩次数 / 人气 / 评分 / 店长手动） | ✅（S16；参数见 open-questions 144、147） |
 | GAM-15 | 顾客评分（玩过才能打，1~5 星，平均分与分布，结账后打分） | ✅（S16；open-questions 145、146、148） |
 | GAM-16 | 库存采购信息：每份库存记采购价（分）、采购日期、渠道，作品层自动汇总 | ✅（S17） |
-| GAM-17 | 后台新增作品时粘贴集石链接自动填表（名称、人数、时长、难度、机制、推荐标签、封面、简介），店长确认后保存 | ✅（S19） |
+| GAM-17 | 后台新增作品时粘贴集石链接自动填表（名称、人数、时长、难度、机制、推荐标签、封面、简介），店长确认后保存；机制名称对照可在词表维护 | ✅（S19、S28d） |
 | GAM-13 | 租借（带出店）：租出登记、租期、到期提醒、归还验收、逾期 | ✅（S12b；条件和金额为可配置占位，默认见 open-questions 93~100） |
 
 ### 5.7 TXN 计费与交易
@@ -448,7 +448,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
 | S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
 | S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
-| S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | 规格已冻结，未开始（[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
+| S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

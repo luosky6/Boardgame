@@ -6,12 +6,9 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.plt.service import dicts, notify
+from app.plt.service import dicts, notify, notify_rules
 from app.plt.service.events import Event, subscribe
 from app.plt.service.realtime import broadcast_after_commit
-
-# 发群机器人的工单类型（需要人马上过去的）
-BOT_TICKETS = {"CALL", "CHECKOUT_HELP", "TEACH", "RULES"}
 
 BOARD_EVENTS = (
     "TABLE_LOCKED",
@@ -46,7 +43,7 @@ async def on_ticket(session: AsyncSession, event: Event) -> None:
             "TICKET_CREATED",
             f"{_where(p)}{text}",
             data,
-            bot=p.get("type") in BOT_TICKETS,
+            bot=(await notify_rules.get_rules(session)).ticket_to_bot(str(p.get("type"))),
         )
     elif p.get("by") == "ASSIGN" and p.get("assignee_staff_id"):
         await notify.notify_staff(
@@ -67,7 +64,7 @@ async def on_exception(session: AsyncSession, event: Event) -> None:
         "EXCEPTION_RAISED",
         f"异常：{_where(p)}{text}",
         {"case_id": p["case_id"], "type": p.get("type"), "table_code": p.get("table_code")},
-        bot=True,
+        bot=(await notify_rules.get_rules(session)).exception_to_bot(str(p.get("type"))),
     )
 
 

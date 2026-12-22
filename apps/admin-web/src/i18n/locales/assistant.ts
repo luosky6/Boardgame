@@ -2,6 +2,9 @@ import type { Dict } from '@boardgame/i18n'
 
 /** M-06 桌游助手设置（S24a） */
 const dict: Dict = {
+  '模型单价': ['Model prices', 'モデル単価'],
+  '保存模型单价': ['Save model prices', 'モデル単価を保存'],
+  '规则问答和门店助手共用；改动只影响之后的费用估算。': ['Shared by rules Q&A and the store assistant. Changes affect later cost estimates only.', 'ルールQ&Aと店舗アシスタントで共通です。変更は以後の費用見積もりにのみ適用されます。'],
   '桌游助手': ['Game assistant', 'ボードゲームアシスタント'],
   '每人每 10 分钟最多问': ['Max questions per person per 10 min', '1人あたり10分間の質問上限'],
   '顾客和店员都按这个数限制': ['Applies to both customers and staff', 'お客様とスタッフの両方に適用されます'],

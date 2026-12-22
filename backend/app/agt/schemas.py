@@ -55,8 +55,8 @@ TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 class AgtSettings(BaseModel):
     """配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。
 
-    费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token
-    （同 rul.settings，open-questions 167）。
+    费用单位是微元（1 元 = 1,000,000）。模型单价在 plt.llm_price（S28d）；
+    历史版本里带着的旧单价字段读取时忽略。
     """
 
     # 已登录、没有入桌的顾客能否自由提问（★ 默认不能）；没登录的访客始终不能
@@ -84,9 +84,6 @@ class AgtSettings(BaseModel):
     wb_file_mb: int = Field(default=50, ge=1, le=200)
     wb_job_minutes: int = Field(default=30, ge=1, le=240)
     wb_jobs_parallel: int = Field(default=2, ge=1, le=10)
-    price_in: int = Field(default=2000, ge=0, le=1_000_000)
-    price_cached: int = Field(default=40, ge=0, le=1_000_000)
-    price_out: int = Field(default=8000, ge=0, le=1_000_000)
 
 
 class TurnIn(BaseModel):

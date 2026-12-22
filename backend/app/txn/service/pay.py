@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.config import get_settings
 from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
@@ -58,6 +57,7 @@ from app.txn.service.orders import (
     wallet_cap,
     wallet_price,
 )
+from app.txn.service.settings import get_settings as get_txn_settings
 
 logger = logging.getLogger("app.txn.pay")
 
@@ -221,7 +221,7 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
         status=INITIATED,
         payer_user_id=user.user_id,
         created_at=now,
-        expires_at=now + timedelta(minutes=get_settings().pay_timeout_minutes),
+        expires_at=now + timedelta(minutes=(await get_txn_settings(session)).pay_timeout_minutes),
     )
     session.add(payment)
     await session.flush()
@@ -382,4 +382,6 @@ async def payment_status(
         status=payment.status,
         order_status=order.status,
         amount_fen=payment.amount_fen,
+        expires_at=payment.expires_at,
+        server_time=clock.now(),
     )

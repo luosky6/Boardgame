@@ -1,7 +1,7 @@
 """从集石链接生成作品草稿（GAM-17，S19）：只读一款作品的详情页，不写库；店长在后台确认后按普通新增作品保存。
 
-- 模式按 MODE_MAP 对到本店机制词表，推荐标签按人数、时长、难度、类别推断，都只选在用的词；
-  对不上的集石模式原样返回给店长参考。
+- 模式按对照表（gam.mechanic_alias，S28d）对到本店机制，推荐标签按人数、时长、难度、类别推断，
+  都只选在用的词；  对不上的集石模式原样返回给店长参考。
 - 封面用集石 CDN 链接，简介照抄（用户 2026-12-09 确认已获授权）。
 - 读取失败（网络、页面结构变化）时返回明确的错误，不影响手工填写。
 """
@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, NotFound
 from app.gam.adapters.gstone import (
-    MODE_MAP,
     SITE,
     GstoneProvider,
     difficulty,
@@ -20,8 +19,9 @@ from app.gam.adapters.gstone import (
     parse_page,
     tags,
 )
-from app.gam.models import MECHANIC, STAFF_TAG
+from app.gam.models import STAFF_TAG
 from app.gam.schemas import TitleDraft
+from app.gam.service.aliases import active_mechanics
 from app.gam.service.catalog import list_terms
 
 
@@ -45,7 +45,8 @@ async def draft_from_gstone(
         raise AppError("GAM_LOOKUP_PARSE", "集石页面读不出作品信息（页面可能改版了），请手工填写")
     diff = difficulty(g["level"])
     terms = [t for t in await list_terms(session) if t.active]
-    mechanics = {MODE_MAP[m] for m in g["modes"] if m in MODE_MAP}
+    mechanics = await active_mechanics(session, g["modes"])
+    matched = set(mechanics.values())
     staff_tags = set(tags(g, diff))
     return TitleDraft(
         source_url=f"{SITE}/game/info-{game_id}.html",
@@ -59,10 +60,7 @@ async def draft_from_gstone(
         rules_summary=g["summary"] or None,
         publisher=g["publisher"] or None,
         term_ids=[
-            t.id
-            for t in terms
-            if (t.kind == MECHANIC and t.name in mechanics)
-            or (t.kind == STAFF_TAG and t.name in staff_tags)
+            t.id for t in terms if t.id in matched or (t.kind == STAFF_TAG and t.name in staff_tags)
         ],
-        unmatched_modes=[m for m in g["modes"] if MODE_MAP.get(m) not in {t.name for t in terms}],
+        unmatched_modes=[m for m in g["modes"] if m not in mechanics],
     )

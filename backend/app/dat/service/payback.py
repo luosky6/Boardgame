@@ -37,7 +37,6 @@ SETTINGS_KEY = "dat.purchase_advice"
 ADVICE_MAX = 50
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
-UNMET_WEIGHT = 2  # 热门补货排序：每盒游玩次数 + 未满足次数 × 2（open-questions）
 
 Span = tuple[datetime, datetime]
 
@@ -224,7 +223,7 @@ async def advice(session: AsyncSession) -> PurchaseAdvice:
                         plays_per_copy=round(per, 1),
                         unmet=u,
                         wishes=w,
-                        score=round(per + u * UNMET_WEIGHT, 1),
+                        score=round(per + u * s.unmet_weight, 1),
                     )
                 )
         elif not t.active_copies and t.arrival_status == "ARRIVED" and w + u >= s.buy_min_demand:

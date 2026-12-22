@@ -68,7 +68,7 @@ export function metricText(
   return t('近 {{d}}玩了 {{n}} 次', { d: t('{{days}} 天', { days: windowDays }), n: item.plays ?? 0 })
 }
 
-/** 评分人数不足 3 人时不显示平均分 */
+/** 评分人数不足（后台设置，默认 3 人）时不显示平均分 */
 export function ratingText(r: { avg?: number | null; count?: number }): string {
   if (!r.count) return t('还没有评分')
   if (r.avg == null) return t('评分人数不足（{{n}} 人）', { n: r.count })

@@ -1,6 +1,7 @@
 """GAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
 from app.gam.schemas import PlaceIn, TitleBrief
+from app.gam.service.aliases import load_defaults as load_default_aliases
 from app.gam.service.catalog import (
     available_counts,
     copy_labels,
@@ -69,6 +70,7 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "load_default_aliases",
     "TitleBrief",
     "edition_by_code",
     "title_covers",

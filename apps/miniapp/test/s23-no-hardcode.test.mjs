@@ -52,3 +52,18 @@ test('S23-AC-10 上海时区偏移只在 packages/i18n 定义一处', () => {
   assert.equal(found.length, 1, found.join('\n'))
   assert.match(found[0], /^packages\/i18n\/src\/index\.ts/)
 })
+
+// S28d §2、§3、§5：改为后台设置的各项，后端和前端都不再有写死的常量
+const py = (dir) =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n)
+    if (statSync(p).isDirectory()) return py(p)
+    return n.endsWith('.py') ? [p] : []
+  })
+
+test('S28d 参数不再写死', () => {
+  assert.deepEqual(hits(/MAX_POLLS|不少于 3 人|PRICE_IN\b/), [])
+  const old = /\b(MAX_ITEMS|REMIND_GAP|DAILY_LIMIT|RATING_MIN_COUNT|PROMPT_WINDOW|POPULAR_WISH_WEIGHT|UNMET_WEIGHT|BOT_TICKETS|MODE_MAP)\b|get_settings\(\)\.pay_timeout/
+  const found = py(join(ROOT, 'backend/app')).filter((f) => old.test(read(f)))
+  assert.deepEqual(found, [])
+})

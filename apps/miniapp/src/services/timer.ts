@@ -72,3 +72,13 @@ export function hitTest(rects: Rect[], x: number, y: number): string | undefined
 export function seatMark(id: string, bound: boolean): string {
   return `${id}:${bound ? 1 : 0}`
 }
+
+/** 支付过期后多等一会儿：后端每分钟关闭一次过期支付，留出查单时间 */
+const PAY_GRACE_MS = 90_000
+/** 还没拿到过支付信息（一直请求失败）时，最多试这么久 */
+const PAY_UNKNOWN_MS = 6 * 60_000
+
+/** C-08 是否继续轮询（S28d）：到这笔支付的过期时间 + 90 秒为止；now 已用服务端时间校正 */
+export function keepPolling(expiresAt: string | null | undefined, startedAt: number, now: number): boolean {
+  return now < (expiresAt ? Date.parse(expiresAt) + PAY_GRACE_MS : startedAt + PAY_UNKNOWN_MS)
+}

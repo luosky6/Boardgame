@@ -9,12 +9,12 @@ import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
+import { clockOffset, keepPolling } from '@/services/timer'
 import { txn, type PaymentStatus } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 const POLL_MS = 2000
-const MAX_POLLS = 180 // 6 分钟：超过支付超时（5 分钟）后后端会关闭这笔支付
 
 /**
  * C-08 支付结果：轮询后端，以服务端收到并验签的回调为准（客户端"成功"只用来跳到这里）。
@@ -33,17 +33,21 @@ export default function C08PayResult() {
   useEffect(() => {
     if (!session || !paymentId) return
     let alive = true
-    let n = 0
+    const startedAt = Date.now()
+    let expiresAt: string | null | undefined
+    let offset = 0
     const tick = async () => {
       try {
         const s = await txn.payment(paymentId)
         if (!alive) return
         setStatus(s)
+        expiresAt = s.expires_at
+        offset = clockOffset(s.server_time)
         if (s.status !== 'INITIATED') return
       } catch (e) {
         if (alive) setError(errorText(e))
       }
-      if (alive && ++n < MAX_POLLS) setTimeout(tick, POLL_MS)
+      if (alive && keepPolling(expiresAt, startedAt, Date.now() + offset)) setTimeout(tick, POLL_MS)
     }
     tick()
     return () => {

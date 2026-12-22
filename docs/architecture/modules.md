@@ -37,9 +37,10 @@ AGT ──► RUL（基础查询、规则问答、费用账本协议）、SES、
 | `audit.record(actor, action, target, reason, before, after)` | 写审计日志 |
 | `events.publish(event)` | 在当前事务内写 outbox |
 | `notify.send(user_ids, template, data)` | S7b：通知端口（订阅消息，经适配器 `NOTIFY_PROVIDER`；mock 只在日志记模板和人数、内存里留给测试）。尽力而为，失败只记日志；在事件订阅者里调用，不在业务事务里。站内、平板通道见下两行 |
-| `notify.notify_staff(template, title, payload, staff_id=None, bot=False)` | S8a：店员站内通知（全体或某人），`bot=True` 同时发群机器人（适配器 `GROUP_BOT_PROVIDER`，mock / wecom 占位，ADR 0008）；提交后广播 `notifications` 信号 |
+| `notify.notify_staff(template, title, payload, staff_id=None, bot=False)` | S8a：店员站内通知（全体或某人），`bot=True` 同时发群机器人（工单、异常是否发由 `plt.notify` 决定，S28d；适配器 `GROUP_BOT_PROVIDER`，mock / wecom 占位，ADR 0008）；提交后广播 `notifications` 信号 |
 | `realtime.broadcast_after_commit(session, kind)` | S8a：进程内广播"某类数据变了"（board / tickets / exceptions / notifications），`GET /plt/stream` 以 SSE 推给店员端；多进程部署需换成 PG LISTEN/NOTIFY，见 open-questions |
 | `config.get(store_id, key, at)` | 读取某时刻生效的配置版本 |
+| `llm_price.get_price(session)` → `LlmPrice` | S28d：模型单价（`plt.llm_price`），RUL 规则问答和 AGT 门店助手共用；`cost_micro(...)` 算费用。原来两处设置里的单价字段停用 |
 | `dicts.label(...)` / `labels(...)` / `ensure_active(...)` | S28c：数据字典——取类型里某个值或全部值的中文名称（通知、助手用）；写入团购平台、采购渠道、维护类型时校验值存在且启用（编辑旧记录可保留原来的停用值） |
 | `idempotency.run(scope, key, fn)` | 接口幂等包装 |
 | `system.status()` / `system.retry_failed(actor, reason)` | S10b：M-13 系统状态（环境、适配器、迁移版本、定时任务、投递积压；不返回错误原文）；把已放弃的事件重新投递（审计）。只在 PLT 自己的接口里用 |

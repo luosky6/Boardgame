@@ -22,7 +22,7 @@ from app.core import clock
 from app.core.db import UnitOfWork
 from app.iam import service as iam
 from app.ops import service as ops
-from app.plt.service import audit, dicts
+from app.plt.service import audit, dicts, llm_price
 from app.rsv import service as rsv
 from app.rul import service as rul
 from app.str import service as str_service
@@ -30,7 +30,7 @@ from app.txn import service as txn
 
 # ---------- 设置 ----------
 
-ConfigTarget = Literal["agt", "rul", "rul.basic", "rsv", "ops"]
+ConfigTarget = Literal["agt", "rul", "rul.basic", "llm_price", "rsv", "ops"]
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,9 @@ TARGETS: dict[str, Target] = {
         "/rul/basic/settings",
         rul.BasicSettings,
         rul.get_basic_settings,
+    ),
+    "llm_price": Target(
+        "模型单价", "rul.manage", "/plt/llm-price", llm_price.LlmPrice, llm_price.get_price
     ),
     "rsv": Target(
         "预约设置", "plt.config.manage", "/rsv/settings", rsv.RsvSettings, rsv.get_settings
@@ -93,7 +96,8 @@ def _fields(schema: type[BaseModel]) -> dict[str, Any]:
 
 class ConfigArgs(_Args):
     target: ConfigTarget = Field(
-        description="agt 门店助手、rul 规则助手、rul.basic 基础查询、rsv 预约、ops 运营"
+        description="agt 门店助手、rul 规则助手、rul.basic 基础查询、"
+        "llm_price 模型单价（微元 / 千 token）、rsv 预约、ops 运营"
     )
 
 

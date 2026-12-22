@@ -1633,6 +1633,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/mechanic-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mechanic Aliases
+         * @description 集石机制名称 → 本店机制（M-05「词表」，S28d）。
+         */
+        get: operations["list_mechanic_aliases_api_v1_gam_mechanic_aliases_get"];
+        put?: never;
+        /** Add Mechanic Alias */
+        post: operations["add_mechanic_alias_api_v1_gam_mechanic_aliases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/mechanic-aliases/load-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Default Mechanic Aliases
+         * @description 载入默认对照：只补缺的，不覆盖已有的。
+         */
+        post: operations["load_default_mechanic_aliases_api_v1_gam_mechanic_aliases_load_defaults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/mechanic-aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Mechanic Alias */
+        delete: operations["remove_mechanic_alias_api_v1_gam_mechanic_aliases__alias_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/placements": {
         parameters: {
             query?: never;
@@ -1797,6 +1855,27 @@ export interface paths {
          * @description 归还试算（不写库）：按现在归还的租金、逾期费。
          */
         post: operations["rental_return_quote_api_v1_gam_rentals__rental_id__return_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Gam Settings
+         * @description 想玩、对局、评分的数量和时间规则（M-06 规则 · 桌游库，S28d）。
+         */
+        get: operations["get_gam_settings_api_v1_gam_settings_get"];
+        /** Put Gam Settings */
+        put: operations["put_gam_settings_api_v1_gam_settings_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4087,6 +4166,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plt/llm-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Llm Price
+         * @description 模型单价：规则问答和门店助手共用（M-06「桌游助手」，S28d）。
+         */
+        get: operations["get_llm_price_api_v1_plt_llm_price_get"];
+        /** Put Llm Price */
+        put: operations["put_llm_price_api_v1_plt_llm_price_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plt/notifications": {
         parameters: {
             query?: never;
@@ -4137,6 +4237,27 @@ export interface paths {
         /** Unread */
         get: operations["unread_api_v1_plt_notifications_unread_count_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/notify-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Notify Rules
+         * @description 群机器人发送哪些工单和异常（M-06「各类阈值」，S28d）。
+         */
+        get: operations["get_notify_rules_api_v1_plt_notify_rules_get"];
+        /** Put Notify Rules */
+        put: operations["put_notify_rules_api_v1_plt_notify_rules_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6416,8 +6537,8 @@ export interface components {
          * AgtSettings
          * @description 配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。
          *
-         *     费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token
-         *     （同 rul.settings，open-questions 167）。
+         *     费用单位是微元（1 元 = 1,000,000）。模型单价在 plt.llm_price（S28d）；
+         *     历史版本里带着的旧单价字段读取时忽略。
          */
         AgtSettings: {
             /**
@@ -6447,21 +6568,6 @@ export interface components {
              * @default 500000
              */
             manager_turn_micro: number;
-            /**
-             * Price Cached
-             * @default 40
-             */
-            price_cached: number;
-            /**
-             * Price In
-             * @default 2000
-             */
-            price_in: number;
-            /**
-             * Price Out
-             * @default 8000
-             */
-            price_out: number;
             /**
              * Staff Daily Micro
              * @default 2000000
@@ -6542,6 +6648,15 @@ export interface components {
              * @default 5
              */
             wb_turn_cards: number;
+        };
+        /** AliasDefaultsOut */
+        AliasDefaultsOut: {
+            /** Added */
+            added: number;
+            /** Kept */
+            kept: number;
+            /** Skipped */
+            skipped: number;
         };
         /** AnalyticsOut */
         AnalyticsOut: {
@@ -9165,6 +9280,37 @@ export interface components {
             /** Weather Kind */
             weather_kind: string | null;
         };
+        /**
+         * GamSettings
+         * @description 配置 gam.settings（S28d）。默认值就是改为可配置之前写死的值。
+         */
+        GamSettings: {
+            /**
+             * Match Daily Max
+             * @default 30
+             */
+            match_daily_max: number;
+            /**
+             * Rate Prompt Hours
+             * @default 12
+             */
+            rate_prompt_hours: number;
+            /**
+             * Rating Min Count
+             * @default 3
+             */
+            rating_min_count: number;
+            /**
+             * Wish Remind Hours
+             * @default 24
+             */
+            wish_remind_hours: number;
+            /**
+             * Wishlist Max
+             * @default 50
+             */
+            wishlist_max: number;
+        };
         /** Games */
         Games: {
             /** Available Copies */
@@ -9883,6 +10029,27 @@ export interface components {
              */
             table_id: string;
         };
+        /**
+         * LlmPrice
+         * @description 默认值按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高。
+         */
+        LlmPrice: {
+            /**
+             * Price Cached
+             * @default 40
+             */
+            price_cached: number;
+            /**
+             * Price In
+             * @default 2000
+             */
+            price_in: number;
+            /**
+             * Price Out
+             * @default 8000
+             */
+            price_out: number;
+        };
         /** LocationOut */
         LocationOut: {
             /**
@@ -10136,6 +10303,34 @@ export interface components {
             show_in_companions: boolean;
             /** Version */
             version: number;
+        };
+        /** MechanicAliasIn */
+        MechanicAliasIn: {
+            /** Alias */
+            alias: string;
+            /**
+             * Term Id
+             * Format: uuid
+             */
+            term_id: string;
+        };
+        /**
+         * MechanicAliasOut
+         * @description 集石机制名称 → 本店机制（S28d）。
+         */
+        MechanicAliasOut: {
+            /** Alias */
+            alias: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Term Id
+             * Format: uuid
+             */
+            term_id: string;
         };
         /** MechanicCount */
         MechanicCount: {
@@ -10539,6 +10734,13 @@ export interface components {
             template: string;
             /** Title */
             title: string;
+        };
+        /** NotifyRules */
+        NotifyRules: {
+            /** Exception Types */
+            exception_types?: string[] | null;
+            /** Ticket Types */
+            ticket_types?: string[];
         };
         /** ObservationIn */
         ObservationIn: {
@@ -11195,6 +11397,8 @@ export interface components {
         PaymentStatusOut: {
             /** Amount Fen */
             amount_fen: number;
+            /** Expires At */
+            expires_at: string | null;
             /** Order Status */
             order_status: string;
             /**
@@ -11202,6 +11406,11 @@ export interface components {
              * Format: uuid
              */
             payment_id: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
             /** Status */
             status: string;
         };
@@ -11921,6 +12130,11 @@ export interface components {
              * @default 60
              */
             idle_days: number;
+            /**
+             * Unmet Weight
+             * @default 2
+             */
+            unmet_weight: number;
             /**
              * Window Days
              * @default 90
@@ -13186,7 +13400,9 @@ export interface components {
         };
         /**
          * RulSettings
-         * @description 配置 rul.settings。默认值见 rules-assistant.md §6；单价单位是微元 / 千 token。
+         * @description 配置 rul.settings。默认值见 rules-assistant.md §6。
+         *
+         *     模型单价在 plt.llm_price（S28d）；历史版本里带着的旧单价字段读取时忽略。
          */
         RulSettings: {
             /**
@@ -13214,21 +13430,6 @@ export interface components {
              * @default 20
              */
             per_user_10min: number;
-            /**
-             * Price Cached
-             * @default 40
-             */
-            price_cached: number;
-            /**
-             * Price In
-             * @default 2000
-             */
-            price_in: number;
-            /**
-             * Price Out
-             * @default 8000
-             */
-            price_out: number;
             /**
              * Question Max Chars
              * @default 200
@@ -13902,6 +14103,11 @@ export interface components {
              * @enum {integer}
              */
             window_days: 7 | 30 | 90;
+            /**
+             * Wish Weight
+             * @default 2
+             */
+            wish_weight: number;
         };
         /** SlotCount */
         SlotCount: {
@@ -15112,6 +15318,11 @@ export interface components {
              * @default 99
              */
             cart_qty_max: number;
+            /**
+             * Pay Timeout Minutes
+             * @default 5
+             */
+            pay_timeout_minutes: number;
             /**
              * Report Max Days
              * @default 62
@@ -18978,6 +19189,121 @@ export interface operations {
             };
         };
     };
+    list_mechanic_aliases_api_v1_gam_mechanic_aliases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MechanicAliasOut"][];
+                };
+            };
+        };
+    };
+    add_mechanic_alias_api_v1_gam_mechanic_aliases_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MechanicAliasIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MechanicAliasOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_default_mechanic_aliases_api_v1_gam_mechanic_aliases_load_defaults_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliasDefaultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_mechanic_alias_api_v1_gam_mechanic_aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alias_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_placements_api_v1_gam_placements_get: {
         parameters: {
             query?: {
@@ -19328,6 +19654,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RentalQuote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gam_settings_api_v1_gam_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamSettings"];
+                };
+            };
+        };
+    };
+    put_gam_settings_api_v1_gam_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GamSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamSettings"];
                 };
             };
             /** @description Validation Error */
@@ -23930,6 +24311,61 @@ export interface operations {
             };
         };
     };
+    get_llm_price_api_v1_plt_llm_price_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmPrice"];
+                };
+            };
+        };
+    };
+    put_llm_price_api_v1_plt_llm_price_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LlmPrice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmPrice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     notifications_api_v1_plt_notifications_get: {
         parameters: {
             query?: never;
@@ -23984,6 +24420,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadOut"];
+                };
+            };
+        };
+    };
+    get_notify_rules_api_v1_plt_notify_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyRules"];
+                };
+            };
+        };
+    };
+    put_notify_rules_api_v1_plt_notify_rules_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

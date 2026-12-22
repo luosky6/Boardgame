@@ -178,12 +178,13 @@ function Items({ items }: { items: Item[] }) {
   )
 }
 
-const FIELDS: [keyof Settings, string, string][] = [
-  ['window_days', N_('统计窗口'), N_('天')],
-  ['hot_plays_per_copy', N_('热门：每盒游玩达到'), N_('次')],
-  ['hot_unmet', N_('热门：或没空闲达到'), N_('次')],
-  ['buy_min_demand', N_('新购：想玩 + 没空闲至少'), N_('次')],
-  ['idle_days', N_('闲置：多少天没上桌也没租出'), N_('天')]
+const FIELDS: { key: keyof Settings; label: string; unit?: string; min: number; max: number }[] = [
+  { key: 'window_days', label: N_('统计窗口'), unit: N_('天'), min: 7, max: 730 },
+  { key: 'hot_plays_per_copy', label: N_('热门：每盒游玩达到'), unit: N_('次'), min: 1, max: 1000 },
+  { key: 'hot_unmet', label: N_('热门：或没空闲达到'), unit: N_('次'), min: 1, max: 1000 },
+  { key: 'unmet_weight', label: N_('补货排序里没空闲的权重（0~10）'), min: 0, max: 10 },
+  { key: 'buy_min_demand', label: N_('新购：想玩 + 没空闲至少'), unit: N_('次'), min: 1, max: 1000 },
+  { key: 'idle_days', label: N_('闲置：多少天没上桌也没租出'), unit: N_('天'), min: 7, max: 730 }
 ]
 
 function SettingsDialog({ initial, onClose }: { initial: Settings; onClose: () => void }) {
@@ -193,8 +194,8 @@ function SettingsDialog({ initial, onClose }: { initial: Settings; onClose: () =
   return (
     <Dialog visible header={t('采购建议阈值')} onClose={onClose} confirmBtn={{ content: t('保存'), loading: save.isPending }} onConfirm={() => save.mutate(f, { onSuccess: onClose })}>
       <Space direction='vertical' style={{ width: '100%' }}>
-        {FIELDS.map(([k, label, unit]) => (
-          <InputNumber key={k} label={`${t(label)}：`} suffix={t(unit)} min={1} max={k.endsWith('days') ? 730 : 1000} theme='normal' value={f[k]} onChange={(v) => setF({ ...f, [k]: Number(v) || initial[k] })} />
+        {FIELDS.map((x) => (
+          <InputNumber key={x.key} label={`${t(x.label)}：`} suffix={x.unit && t(x.unit)} min={x.min} max={x.max} theme='normal' value={f[x.key]} onChange={(v) => setF({ ...f, [x.key]: Number(v) })} />
         ))}
       </Space>
     </Dialog>

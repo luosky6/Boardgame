@@ -55,6 +55,7 @@ from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import audit
+from app.plt.service.llm_price import get_price
 from app.str import service as str_service
 
 log = logging.getLogger(__name__)
@@ -316,6 +317,7 @@ async def start_turn(
     if row.archived_at is not None:
         row.archived_at = None
     s = await get_settings(session)
+    price = await get_price(session)
     day = await str_service.business_day(session)
     turn = AgtTurn(
         id=new_id(),
@@ -339,7 +341,7 @@ async def start_turn(
         row.title = text.strip().splitlines()[0][:30] or row.title
     await session.commit()  # 后台协程要能看到这一轮
 
-    p = loop.Prepared(turn.id, who, day, s, True)
+    p = loop.Prepared(turn.id, who, day, s, price, True)
     live = hub.start(turn.id)
     live.task = asyncio.create_task(_run(p, sid, text))
     return turn.id

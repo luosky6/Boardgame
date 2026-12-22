@@ -45,6 +45,7 @@ from app.core.errors import AppError, Conflict
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import dicts
+from app.plt.service.llm_price import LlmPrice, get_price
 from app.rul import service as rul
 from app.str import service as str_service
 
@@ -83,11 +84,6 @@ SYSTEM = "\n".join(
 LANG_TEXT = {"en": "；请用英文回答", "ja": "；请用日文回答"}
 
 
-def cost_micro(s: AgtSettings, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
-    total = tokens_in * s.price_in + tokens_cached * s.price_cached + tokens_out * s.price_out
-    return -(-total // 1000)
-
-
 def estimate_tokens(text: str) -> int:
     """偏高的估算：中文每字算 1 个 token，其他字符每 3 个算 1 个。"""
     wide = sum(1 for ch in text if ord(ch) > 0x2E7F)
@@ -95,7 +91,7 @@ def estimate_tokens(text: str) -> int:
 
 
 def _max_cost(
-    s: AgtSettings,
+    price: LlmPrice,
     system: str,
     msgs: list[llms.Message],
     specs: list[llms.ToolSpec],
@@ -105,7 +101,7 @@ def _max_cost(
         [[b.__dict__ for b in m.blocks] for m in msgs], ensure_ascii=False, default=str
     )
     raw += json.dumps([t.__dict__ for t in specs], ensure_ascii=False)
-    return cost_micro(s, estimate_tokens(raw), 0, max_tokens)
+    return price.cost_micro(estimate_tokens(raw), 0, max_tokens)
 
 
 # ---------- 准备 ----------
@@ -117,6 +113,7 @@ class Prepared:
     who: Subject
     day: date
     settings: AgtSettings
+    price: LlmPrice
     free_form: bool
     replay: TurnOut | None = None
 
@@ -146,6 +143,7 @@ async def _prepare(
     async with UnitOfWork() as session:
         who = await subject_of(session, principal, network=network, visitor=data.visitor or "")
         s = await get_settings(session)
+        price = await get_price(session)
         old = await session.scalar(
             select(AgtTurn).where(
                 AgtTurn.store_id == current_store_id(),
@@ -160,7 +158,7 @@ async def _prepare(
                 raise Conflict("AGT_BUSY", "上一个问题还在处理，请稍等")
             if old.result is None:
                 raise Conflict("AGT_FAILED", "上次没有问成，请重新发送")
-            return Prepared(old.id, who, day, s, free, TurnOut.model_validate(old.result))
+            return Prepared(old.id, who, day, s, price, free, TurnOut.model_validate(old.result))
         turn = AgtTurn(
             id=new_id(),
             store_id=current_store_id(),
@@ -177,7 +175,7 @@ async def _prepare(
             await session.flush()
         except IntegrityError as e:
             raise Conflict("AGT_BUSY", "上一个问题还在处理，请稍等") from e
-    return Prepared(turn.id, who, day, s, free)
+    return Prepared(turn.id, who, day, s, price, free)
 
 
 # ---------- 收尾 ----------
@@ -535,9 +533,8 @@ async def _model_step(
     ev: Events,
 ) -> llms.StepReply | None:
     """预留 → 调模型 → 结算。额度不够返回 None。"""
-    s = p.settings
     step_id = new_id()
-    hold = _max_cost(s, limits.system, msgs, specs, limits.max_tokens)
+    hold = _max_cost(p.price, limits.system, msgs, specs, limits.max_tokens)
     try:
         async with UnitOfWork() as session:
             await ledger.reserve(
@@ -566,7 +563,7 @@ async def _model_step(
         trace.add("MODEL", outcome="ERROR", reason="TIMEOUT", ms=_ms(started), cost=cost)
         raise
     ev.model_busy(False)
-    actual = cost_micro(s, reply.tokens_in, reply.tokens_cached, reply.tokens_out)
+    actual = p.price.cost_micro(reply.tokens_in, reply.tokens_cached, reply.tokens_out)
     await _settle(step_id, actual)
     trace.tokens[0] += reply.tokens_in
     trace.tokens[1] += reply.tokens_cached

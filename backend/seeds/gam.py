@@ -115,6 +115,9 @@ async def seed_gam(session: AsyncSession, actor: Principal) -> list[str]:
                     actor=actor,
                 )
                 created.append(f"term:{word}")
+    aliases = await gam.load_default_aliases(session, actor=actor)
+    if aliases.added:
+        created.append(f"gam:mechanic_alias {aliases.added}")
     data = ImportIn(file_name="seed-catalog.csv", content=catalog_csv())
     report = await gam.preview(session, data)
     if report.new_titles or report.new_editions or report.new_copies:

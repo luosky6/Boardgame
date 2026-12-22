@@ -239,6 +239,22 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
       setLooking(false)
     }
   }
+  // 没对上的集石机制：选好本店机制后保存对照（以后自动对上），并加到当前草稿（S28d）
+  const mapMode = useWrite(
+    (x: { alias: string; term_id: string }) => unwrap(api.POST('/api/v1/gam/mechanic-aliases', { body: x })),
+    [['gam', 'aliases']],
+    t('已保存对照')
+  )
+  const onMap = (alias: string, term_id: string) =>
+    mapMode.mutate(
+      { alias, term_id },
+      {
+        onSuccess: () => {
+          setDraft((d) => d && { ...d, unmatched_modes: d.unmatched_modes.filter((m) => m !== alias) })
+          setF((x) => (x.term_ids.includes(term_id) ? x : { ...x, term_ids: [...x.term_ids, term_id] }))
+        }
+      }
+    )
   const chosen = (kind: Schemas['TermOut']['kind']) => f.term_ids.filter((id) => terms.find((it) => it.id === id)?.kind === kind)
 
   return (
@@ -298,9 +314,23 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
               {t('集石作品页')}
             </a>
             {draft.publisher && ` · ${t('出版社 {{name}}（记在版本上）', { name: draft.publisher })}`}
-            {draft.unmatched_modes.length > 0 && ` · ${t('词表里没有的模式：{{modes}}', { modes: draft.unmatched_modes.join(t('、')) })}`}
           </Typography.Text>
         )}
+        {draft?.unmatched_modes.map((m) => (
+          <Space key={m} align='center' size='small'>
+            <Typography.Text>{t('集石的「{{name}}」还没有对应的机制', { name: m })}</Typography.Text>
+            <Select
+              size='small'
+              filterable
+              style={{ width: 180 }}
+              placeholder={t('对应到…')}
+              value=''
+              disabled={mapMode.isPending}
+              options={terms.filter((it) => it.kind === 'MECHANIC' && it.active).map((it) => ({ label: it.name, value: it.id }))}
+              onChange={(v) => v && onMap(m, String(v))}
+            />
+          </Space>
+        ))}
         {!f.id && <Input label={t('编号：')} placeholder={t('留空自动分配')} value={f.code} onChange={(v) => set({ code: String(v) })} />}
         <Input label={t('名称：')} maxlength={64} value={f.name} onChange={(v) => set({ name: String(v) })} />
         <Input label={t('别名：')} placeholder={t('多个用逗号分隔，用于搜索')} value={f.aliases} onChange={(v) => set({ aliases: String(v) })} />

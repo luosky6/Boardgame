@@ -75,6 +75,7 @@ async function run(action: string, p: Params, headers: Record<string, string>): 
       if (path === '/agt/settings') await unwrap(api.PUT('/api/v1/agt/settings', { body, headers }))
       else if (path === '/rul/settings') await unwrap(api.PUT('/api/v1/rul/settings', { body, headers }))
       else if (path === '/rul/basic/settings') await unwrap(api.PUT('/api/v1/rul/basic/settings', { body, headers }))
+      else if (path === '/plt/llm-price') await unwrap(api.PUT('/api/v1/plt/llm-price', { body, headers }))
       else if (path === '/rsv/settings') await unwrap(api.PUT('/api/v1/rsv/settings', { body, headers }))
       else if (path === '/ops/settings') await unwrap(api.PUT('/api/v1/ops/settings', { body, headers }))
       else throw new ApiError(400, 'AGT_CARD_UNKNOWN', path)

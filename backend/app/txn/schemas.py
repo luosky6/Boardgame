@@ -233,6 +233,8 @@ class PaymentStatusOut(BaseModel):
     status: str
     order_status: str
     amount_fen: int
+    expires_at: datetime | None  # 到时没付就关闭；结果页据此决定轮询到何时（S28d）
+    server_time: datetime
 
 
 class DebtLookupIn(BaseModel):
@@ -368,6 +370,8 @@ class TxnSettings(BaseModel):
     schema_version: Literal[1] = 1
     cart_qty_max: Annotated[int, Field(ge=1, le=999)] = 99  # 购物车单项数量上限
     report_max_days: Annotated[int, Field(ge=1, le=366)] = 62  # 营业报表、总览的最长日期范围
+    # 线上支付多少分钟没回调就关闭（S28d）；已发起的支付按发起时的值
+    pay_timeout_minutes: Annotated[int, Field(ge=2, le=30)] = 5
 
 
 class CartItem(BaseModel):

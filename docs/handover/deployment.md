@@ -79,7 +79,7 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `WECHAT_APP_ID` | `mock-app` | 小程序 AppID | |
 | `WECHAT_AUTH_ADAPTER` | `mock` | `weapp` | 正式实现由接手方完成（[miniapp-migration.md](miniapp-migration.md) §3） |
 | `PAY_PROVIDER` | `mock` | `wechat` | 同上 |
-| `PAY_TIMEOUT_MINUTES` | `5` | 按商户配置 | 线上支付多少分钟没回调就关闭 |
+| ~~`PAY_TIMEOUT_MINUTES`~~ | 删除 | 删除 | S28d 起不再读取：改在后台「规则配置 → 密码与点单上限」设置（默认 5 分钟）。**原来改过这个变量的环境，升级后要在后台改成同样的值** |
 | `NOTIFY_PROVIDER` | `mock` | `weapp` | 订阅消息 |
 | `GROUP_BOT_PROVIDER` / `GROUP_BOT_WEBHOOK` | `mock` / 空 | `wecom` / webhook 地址 | 店员群机器人；webhook 等同密钥 |
 | `WEATHER_PROVIDER` | `none` | `none`，或接入的天气服务 | 天气适配器（S13d）：`none` 时天气在后台手工录入或导入；接真实服务要在 `backend/app/dat/adapters/weather.py` 加实现，密钥只放环境变量；`mock` 只用于开发演示 |

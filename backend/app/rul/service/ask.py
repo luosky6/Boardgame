@@ -21,6 +21,7 @@ from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import events
+from app.plt.service.llm_price import LlmPrice, get_price
 from app.rul.adapters import embedder as embedders
 from app.rul.adapters import llm as llms
 from app.rul.models import (
@@ -88,14 +89,9 @@ def engine_name() -> str:
 # ---------- 费用 ----------
 
 
-def cost_micro(s: RulSettings, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
-    total = tokens_in * s.price_in + tokens_cached * s.price_cached + tokens_out * s.price_out
-    return -(-total // 1000)
-
-
-def _max_cost(s: RulSettings, prompt_chars: int) -> int:
+def _max_cost(price: LlmPrice, prompt_chars: int) -> int:
     # 中文大约每字不到 1 个 token；按每字 1 个算，偏高
-    return cost_micro(s, prompt_chars, 0, llms.MAX_OUTPUT_TOKENS)
+    return price.cost_micro(prompt_chars, 0, llms.MAX_OUTPUT_TOKENS)
 
 
 # ---------- 输出 ----------
@@ -136,6 +132,7 @@ def message_out(m: QaMessage) -> RuleMessageOut:
 class _Job:
     message_id: uuid.UUID
     settings: RulSettings
+    price: LlmPrice
     index: KbIndex
     question: str
     history: tuple[Turn, ...]
@@ -313,15 +310,16 @@ async def _prepare(
     index = await load_index(session, kb)
     talk = len(user_prompt(question, history)) + len(SYSTEM)
     # 检索一次加整本一次；每条资料另有编号和出处，多留一些
-    reserve = _max_cost(s, talk + CONTEXT_MAX_CHARS + 8000)
-    reserve += _max_cost(s, talk + len(index.full_text))
+    price = await get_price(session)
+    reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
+    reserve += _max_cost(price, talk + len(index.full_text))
     try:
         await ledger().reserve(session, principal, ref_id=msg.id, amount=reserve, day=day)
     except BudgetExceeded as e:
         raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429) from e
     msg.reserved_micro = reserve
     await session.flush()
-    return _Job(msg.id, s, index, question, history)
+    return _Job(msg.id, s, price, index, question, history)
 
 
 # ---------- 第二步：检索和调用模型 ----------
@@ -352,10 +350,10 @@ async def _run(job: _Job, model: llms.RulesLlm | None = None) -> _Outcome:
             reply = await model.complete(system, user)
         except llms.LlmError as e:
             if e.billable:
-                out.cost += _max_cost(s, len(system) + len(user))
+                out.cost += _max_cost(job.price, len(system) + len(user))
             out.failed = True
             return out
-        out.cost += cost_micro(s, reply.tokens_in, reply.tokens_cached, reply.tokens_out)
+        out.cost += job.price.cost_micro(reply.tokens_in, reply.tokens_cached, reply.tokens_out)
         out.checked = check(reply.text, material, job.question, require_quote=s.require_quote)
         if out.checked.accepted:
             break
@@ -370,10 +368,10 @@ async def _run(job: _Job, model: llms.RulesLlm | None = None) -> _Outcome:
 
 
 async def answer_once(
-    settings: RulSettings, index: KbIndex, question: str, model: llms.RulesLlm
+    settings: RulSettings, price: LlmPrice, index: KbIndex, question: str, model: llms.RulesLlm
 ) -> tuple[Checked, int, bool, bool]:
     """发布前测试用：与线上走同一套流程，但不写库。返回 (结果, 费用, 是否兜底, 是否出错)。"""
-    out = await _run(_Job(new_id(), settings, index, redact(question), ()), model)
+    out = await _run(_Job(new_id(), settings, price, index, redact(question), ()), model)
     return out.checked, out.cost, out.fallback, out.failed
 
 

@@ -2,6 +2,7 @@
 import type { Dict } from '@boardgame/i18n'
 
 const dict: Dict = {
+  '补货排序里没空闲的权重（0~10）': ['Weight of “none available” in restock ranking (0–10)', '補充順位での「空きなし」の重み（0～10）'],
   // 运营分析 · 标签页与指标字典、埋点
   运营: ['Operations', '運営'],
   渠道: ['Channel', 'チャネル'],

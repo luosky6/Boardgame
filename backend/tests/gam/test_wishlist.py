@@ -62,7 +62,7 @@ async def test_add_remove_list():
         assert (await c.get(BASE)).json() == []
     # 上限
     async with UnitOfWork() as s:
-        for i in range(wishlist.MAX_ITEMS):
+        for i in range(50):
             t = await service.create_title(s, title_in(f"作品{i}"), actor=CLERK)
             await wishlist.add(s, pa.user_id, t.id)  # type: ignore[union-attr, arg-type]
     async with client(pa) as c:
