@@ -768,6 +768,7 @@ const JOB_ERROR: Record<string, string> = {
   NO_TEXT: N_('规则书里没有读到文字'),
   SOURCE_GONE: N_('规则书文件已经删除，请重新生成卡片'),
   FEW_TESTS: N_('测试题没有出够，可能规则书内容太少；可以重试'),
+  NO_LESSON: N_('没有起草出可用的讲稿，可以重试'),
   KB_GONE: N_('草稿或桌游版本已经删除'),
   CHANGED: N_('测试期间草稿改过，请重新测试'),
   PDF_PASSWORD: N_('这份 PDF 有打开密码，不能建库'),
@@ -784,6 +785,16 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
   const pages = (k: string) => (Array.isArray(r[k]) ? (r[k] as string[]) : [])
   const c = (r.counts ?? {}) as Record<string, Record<string, number>>
   const of = (g: string) => ['PITFALL', 'NORMAL', 'NONE'].reduce((s, k) => s + (c[k]?.[g] ?? 0), 0)
+  const cost = <span className='wb-xs wb-muted'>{t('费用约 {{yuan}} 元', { yuan: (n('cost_micro') / 1_000_000).toFixed(4) })}</span>
+  // 单独起草讲稿（S24b）
+  if (!('tests' in r))
+    return (
+      <div className='wb-po'>
+        <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>
+        {cost}
+        <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"的讲稿页签逐段确认')}</span>
+      </div>
+    )
   return (
     <div className='wb-po'>
       <span className='wb-sm'>{t('小节 {{a}} 个，补丁卡 {{b}} 张，其中 {{c}} 张要店长确认', { a: n('sections'), b: n('patches'), c: n('pending') })}</span>
@@ -793,7 +804,8 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
       <span className={`wb-sm ${r.passed ? '' : 'down'}`}>{r.passed ? t('模型初判达到发布标准，还要店长复核') : t('模型初判没有达到发布标准')}</span>
       {pages('ocr_pages').length > 0 && <span className='wb-xs wb-muted'>{t('做过文字识别的页，请重点核对：{{list}}', { list: pages('ocr_pages').join('、') })}</span>}
       {pages('cut_pages').length > 0 && <span className='wb-xs down'>{t('这些页文字太多，识别不完整：{{list}}', { list: pages('cut_pages').join('、') })}</span>}
-      <span className='wb-xs wb-muted'>{t('费用约 {{yuan}} 元', { yuan: (n('cost_micro') / 1_000_000).toFixed(4) })}</span>
+      {n('lesson') > 0 && <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>}
+      {cost}
       <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"核对、复核测试，再发布')}</span>
     </div>
   )

@@ -125,6 +125,7 @@ SELF = {
     "GET /api/v1/dat/me/reports",
     "GET /api/v1/dat/me/reports/{period}",
     "GET /api/v1/rul/games",
+    "GET /api/v1/rul/lessons/{edition_id}",
     "POST /api/v1/rul/ask",
     "GET /api/v1/rul/sessions/{session_id}",
     "POST /api/v1/rul/messages/{message_id}/feedback",

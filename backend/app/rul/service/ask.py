@@ -246,7 +246,9 @@ async def _prepare(
     kb = await kbs.published(session, data.edition_id)
     if kb is None:
         raise NotFound("RUL_NO_KB", "这款桌游还没有规则资料")
-    await _check_limits(session, s, user_id, table_id, day)
+    # 要完整教学的不调用模型，本桌次数用完也能问（S24b）
+    teach = wants_teaching(question)
+    await _check_limits(session, s, user_id, None if teach else table_id, day)
 
     now = clock.now()
     if data.session_id is None:
@@ -299,7 +301,7 @@ async def _prepare(
     except IntegrityError as e:
         raise Conflict("RUL_IN_PROGRESS", "这个问题还在处理") from e
     # 不需要调用模型的两种情况：要完整教学、同样的问题刚答过
-    if wants_teaching(question):
+    if teach:
         await _complete(session, msg, Checked(TEACH))
         return message_out(msg)
     if not history and (old := await _reusable(session, kb, digest)) is not None:

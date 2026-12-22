@@ -379,9 +379,9 @@ async def test_rate_limits():
     await ask(st, "教我们玩")
     assert (await error(ask(st, "教我们玩"))).code == "RUL_TOO_MANY"
     await ask(st, "教我们玩", by=bob)
-    assert (await error(ask(st, "教我们玩", by=bob))).code == "RUL_TABLE_LIMIT"
+    assert (await error(ask(st, "风暴后退几格", by=bob))).code == "RUL_TABLE_LIMIT"
     later(11)
-    assert (await error(ask(st, "教我们玩"))).code == "RUL_TABLE_LIMIT"
+    assert (await error(ask(st, "风暴后退几格"))).code == "RUL_TABLE_LIMIT"
 
 
 async def test_connection_released_while_waiting():

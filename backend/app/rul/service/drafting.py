@@ -90,6 +90,19 @@ grade 取最差的一次：
 {{"results":[{{"n":1,"grade":"RIGHT","note":"理由，40 字内"}}]}}"""
 
 
+LESSON = f"""你在为桌游店写一份新手教学讲稿，顾客照着一段一段学，学完就能开始玩。
+{GUARD}
+- steps 按这个顺序：GOAL 目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
+  END 何时结束和怎么算分、PITFALL 最容易玩错的几点。ACTION 1~4 段，没有特别的行动可以不写；
+  SETUP、TURN、END 各 1~2 段；GOAL、PITFALL 各 1 段。
+- title 是这一段的小标题，简体中文，15 字内。text 用简体中文，80~300 字，先说做什么再说细节，
+  语句短，可以分行；影响玩法的数量、条件、例外都要写对，次要的例外留给顾客提问。
+- 只能依据给出的资料，不能用自己的记忆，不能推测；资料里有补丁时以补丁为准。
+  资料没有写的种类就不要写。不写寒暄，不称"您"，不用俗语。
+- refs 是这一段所有依据的编号，1~5 个。
+{{"steps":[{{"kind":"GOAL","title":"……","text":"……","refs":["S001"]}}]}}"""
+
+
 class BadReply(Exception):
     """模型的回复结构不对。"""
 
@@ -326,6 +339,60 @@ def synonyms(reply: dict[str, Any], text: str) -> list[tuple[list[str], str]]:
         if len(term) >= 2 and squash(term) in text and names:
             out.append((names[:5], term))
     return out
+
+
+# ---------- 教学讲稿（S24b）----------
+
+LESSON_PARTS = ("GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL")
+LESSON_MAX, LESSON_TEXT, LESSON_TITLE = 15, 400, 30
+
+
+@dataclass
+class Step:
+    kind: str
+    title: str
+    text: str
+    refs: list[str]
+    note: str | None = None  # 要店长留意的；NUMBER = 数字在依据里找不到
+
+
+def _lines(x: Any) -> str:
+    """保留分行，其余空白合并。"""
+    if not isinstance(x, str):
+        return ""
+    return "\n".join(y for y in (" ".join(line.split()) for line in x.splitlines()) if y)
+
+
+def lesson(reply: dict[str, Any], texts: dict[str, str]) -> list[Step]:
+    """texts：编号 → 可以引用的原文。太长的整段不要，截断会丢掉条件。"""
+    out = []
+    for r in rows(reply, "steps"):
+        kind, title, text = _str(r.get("kind")), _str(r.get("title")), _lines(r.get("text"))
+        raw = r.get("refs")
+        refs = [c for c in map(_str, raw) if c in texts] if isinstance(raw, list) else []
+        refs = list(dict.fromkeys(refs))[:5]
+        if kind not in LESSON_PARTS or not title or not refs or not 0 < len(text) <= LESSON_TEXT:
+            continue
+        known = numbers("\n".join(texts[c] for c in refs))
+        note = "NUMBER" if numbers(text) - known else None
+        out.append(Step(kind, title[:LESSON_TITLE], text, refs, note))
+    out.sort(key=lambda x: LESSON_PARTS.index(x.kind))
+    return out[:LESSON_MAX]
+
+
+def lesson_verify_prompt(steps: list[Step], texts: dict[str, str]) -> str:
+    return "\n\n".join(
+        f"第 {n} 条说明：{x.title}\n{x.text}\n依据的原文：\n"
+        + "\n\n".join(f"[{c}]\n{texts[c]}" for c in x.refs)
+        for n, x in enumerate(steps, start=1)
+    )
+
+
+def objections(reply: dict[str, Any], count: int) -> list[str | None]:
+    """独立核对的意见；None 为通过。没有明确说通过的都算有意见。"""
+    ok = verdicts(reply, count)
+    why = {r.get("n"): _str(r.get("reason"))[:300] for r in rows(reply, "results")}
+    return [None if ok[n - 1] else why.get(n) or "UNSURE" for n in range(1, count + 1)]
 
 
 # ---------- 测试题和判分 ----------

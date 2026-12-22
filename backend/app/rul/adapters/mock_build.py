@@ -60,6 +60,22 @@ def _tests(system: str, user: str) -> dict[str, Any]:
     return {"tests": rows}
 
 
+def _lesson(user: str) -> dict[str, Any]:
+    found = [
+        (c, x)
+        for c, text in re.findall(r"\[(S\d+)\] [^\n]*\n(.*?)(?=\n\n\[|\Z)", user, re.S)
+        for x in _sentences(text)
+    ]
+    parts = ("GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL")
+    return {
+        "steps": [
+            {"kind": k, "title": f"示例讲稿 {i + 1}", "text": x[:200], "refs": [c]}
+            for i, k in enumerate(parts if found else ())
+            for c, x in [found[i % len(found)]]
+        ]
+    }
+
+
 def _numbered(key: str, user: str, row: dict[str, Any]) -> dict[str, Any]:
     numbers = re.findall(r"^第 (\d+) (?:条说明|题)：", user, re.M)
     return {key: [{"n": int(n), **row} for n in numbers]}
@@ -86,6 +102,8 @@ def reply(system: str, user: str) -> dict[str, Any] | None:
         return _split(user)
     if '{"patches":[' in system:
         return _patches(system, user)
+    if '{"steps":[' in system:
+        return _lesson(user)
     if '{"tests":[' in system:
         return _tests(system, user)
     if '"grade"' in system:

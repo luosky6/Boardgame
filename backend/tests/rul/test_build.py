@@ -100,6 +100,7 @@ async def test_build_makes_tested_draft(st: Setup):
     res = job.result
     assert res["tests"] == 44 and res["passed"] is True, res
     assert res["ocr_pages"] == []
+    assert res["lesson"] == 6  # S24b：顺带起草讲稿
     kb_id = uuid.UUID(res["kb_id"])
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)
@@ -206,6 +207,21 @@ async def test_link_only_source_refused(st: Setup):
     assert r.json()["code"] == "RUL_BUILD_NO_FILE", r.text
 
 
+async def test_lesson_failure_keeps_build(st: Setup, monkeypatch):
+    """S24b-AC-08：讲稿起草不出来，规则库照样建好，只是没有讲稿。"""
+    real = mock_build.reply
+
+    def script(system: str, user: str) -> Any:
+        if '{"steps":[' in system:
+            raise LlmError("SERVICE", billable=False)
+        return real(system, user)
+
+    monkeypatch.setattr(mock_build, "reply", script)
+    job = await built(st)
+    assert (job.status, job.error) == ("DONE", None)
+    assert job.result["lesson"] == 0
+
+
 async def test_retry_reuses_paid_calls(st: Setup):
     """AC-07：出题那步一直失败，任务停下；重试时做过的步骤不再调用模型。"""
     seen: list[str] = []
@@ -234,7 +250,7 @@ async def test_retry_reuses_paid_calls(st: Setup):
         await jobs.join_all()
     finally:
         mock_build.reply = real
-    assert not any(x.startswith(("你在整理桌游规则书", "你在为桌游店")) for x in seen)
+    assert not any(x.startswith(("你在整理桌游规则书", "你在为桌游店整理规则书")) for x in seen)
     async with UnitOfWork() as s:
         done = await s.get(AgtJob, job.id)
         assert done.status == "DONE", done.error

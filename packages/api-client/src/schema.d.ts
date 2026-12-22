@@ -248,6 +248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agt/wb/rule-lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Rule Lesson
+         * @description 给一份规则库起草教学讲稿（后台任务，S24b）。
+         */
+        post: operations["wb_rule_lesson_api_v1_agt_wb_rule_lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agt/wb/rule-tests": {
         parameters: {
             query?: never;
@@ -4851,6 +4871,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/kbs/{kb_id}/lesson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kb Lesson Add */
+        post: operations["kb_lesson_add_api_v1_rul_kbs__kb_id__lesson_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/lesson/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kb Lesson Save
+         * @description 改一段讲稿；保存即确认，内容不变也可以用来确认。
+         */
+        put: operations["kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put"];
+        post?: never;
+        /** Kb Lesson Delete */
+        delete: operations["kb_lesson_delete_api_v1_rul_kbs__kb_id__lesson__step_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/kbs/{kb_id}/patches": {
         parameters: {
             query?: never;
@@ -5007,6 +5065,26 @@ export interface paths {
          * @description 店长看过一道题；grade 为空表示同意模型的判定。
          */
         put: operations["kb_test_review_api_v1_rul_kbs__kb_id__tests__test_id__review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/lessons/{edition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lesson
+         * @description 讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。
+         */
+        get: operations["get_lesson_api_v1_rul_lessons__edition_id__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -10364,6 +10442,12 @@ export interface components {
             id: string;
             /** Language */
             language: string;
+            /** Lesson */
+            lesson: components["schemas"]["KbLessonOut"][];
+            /** Lesson Missing */
+            lesson_missing: ("GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL")[];
+            /** Lesson Ready */
+            lesson_ready: boolean;
             /** Name */
             name: string;
             /** Passed */
@@ -10400,6 +10484,29 @@ export interface components {
             to_review: number;
             /** Version No */
             version_no: number;
+        };
+        /** KbLessonOut */
+        KbLessonOut: {
+            /** Confirmed */
+            confirmed: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
+            /** Note */
+            note: string | null;
+            /** Refs */
+            refs: string[];
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** KbPatchOut */
         KbPatchOut: {
@@ -10670,6 +10777,48 @@ export interface components {
             ref_type: string | null;
             /** Type */
             type: string;
+        };
+        /**
+         * LessonEdit
+         * @description 保存即店长确认。
+         */
+        LessonEdit: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
+            /** Refs */
+            refs: string[];
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * LessonOut
+         * @description 讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。
+         */
+        LessonOut: {
+            /** Cites */
+            cites: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
+            /** Restarted */
+            restarted: boolean;
+            /** Rev */
+            rev: string;
+            /** Step */
+            step: number;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
         };
         /** LibraryHome */
         LibraryHome: {
@@ -14330,6 +14479,8 @@ export interface components {
              * Format: uuid
              */
             edition_id: string;
+            /** Has Lesson */
+            has_lesson: boolean;
             /** Name */
             name: string;
             /** Rulebook Version */
@@ -17417,6 +17568,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RuleBuildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_rule_lesson_api_v1_agt_wb_rule_lessons_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleTestIn"];
             };
         };
         responses: {
@@ -26494,6 +26680,109 @@ export interface operations {
             };
         };
     };
+    kb_lesson_add_api_v1_rul_kbs__kb_id__lesson_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_lesson_delete_api_v1_rul_kbs__kb_id__lesson__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     kb_patch_add_api_v1_rul_kbs__kb_id__patches_post: {
         parameters: {
             query?: never;
@@ -26824,6 +27113,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lesson_api_v1_rul_lessons__edition_id__get: {
+        parameters: {
+            query?: {
+                step?: number;
+                rev?: string | null;
+            };
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
                 };
             };
             /** @description Validation Error */

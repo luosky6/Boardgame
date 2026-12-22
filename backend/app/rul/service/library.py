@@ -23,6 +23,7 @@ from app.rul.models import (
     QaMessage,
     RuleChunk,
     RuleKb,
+    RuleLessonStep,
     RulePatch,
     RuleQuestion,
     RuleSection,
@@ -34,6 +35,7 @@ from app.rul.schemas import (
     FeedbackRow,
     KbAnswerOut,
     KbDetail,
+    KbLessonOut,
     KbPatchOut,
     KbRow,
     KbSectionOut,
@@ -50,6 +52,7 @@ from app.rul.schemas import (
     TestReview,
 )
 from app.rul.service import kb as kbs
+from app.rul.service import lesson as lessons
 from app.rul.service.ask import engine_name
 from app.rul.service.retrieval import split_chunks
 
@@ -134,6 +137,7 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
         select(RuleQuestion).where(RuleQuestion.kb_id == kb.id).order_by(RuleQuestion.position)
     )
     tests = await kbs.tests_of(session, kb.id)
+    steps = await lessons.steps_of(session, kb.id)
     return KbDetail(
         **_row(kb),
         sources=[KbSourceOut(**s) for s in kb.sources],
@@ -176,6 +180,20 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
         counts=(kb.eval_result or {}).get("counts", {}),
         to_review=sum(_must_review(t) and t.reviewed_at is None for t in tests),
         blockers=_blockers(kb, tests) if kb.status == DRAFT else [],
+        lesson=[
+            KbLessonOut(
+                id=x.id,
+                kind=x.kind,  # type: ignore[arg-type]
+                title=x.title,
+                text=x.text,
+                refs=x.refs,
+                note=x.note,
+                confirmed=x.confirmed_at is not None,
+            )
+            for x in steps
+        ],
+        lesson_ready=lessons.ready(steps),
+        lesson_missing=lessons.missing(steps),  # type: ignore[arg-type]
     )
 
 
@@ -244,6 +262,7 @@ async def edit_section(
             raise Bad("RUL_KB_SUPERSEDED", f"补丁卡 {p.code} 取代了这一节里的一句，这句不能改")
     row.title, row.text = data.title, data.text
     await _rechunk(session, kb, code, data.title, data.text)
+    await lessons.stale(session, kb.id, code)
     # 合并版跟着更新
     for whole in await session.scalars(select(RuleSection).where(RuleSection.kb_id == kb.id)):
         if code in whole.covers:
@@ -257,6 +276,7 @@ async def edit_section(
             }
             whole.text = "\n".join(parts[c] for c in whole.covers)
             await _rechunk(session, kb, whole.code, whole.title, whole.text)
+            await lessons.stale(session, kb.id, whole.code)
     await _touch(session, kb, actor, "section", code=code)
 
 
@@ -300,6 +320,7 @@ async def save_patch(
         for k, v in data.model_dump().items():
             setattr(row, k, v)
         row.status = status
+        await lessons.stale(session, kb.id, code)
     await _rechunk(session, kb, code, "", data.text)
     await _touch(session, kb, actor, "patch", code=code, status=status)
 
@@ -319,6 +340,7 @@ async def drop_patch(
     for t in await kbs.tests_of(session, kb.id):
         if code in t.refs:
             t.refs = [c for c in t.refs if c != code] or list(row.sections)
+    await lessons.stale(session, kb.id, code, instead=list(row.sections)[:5])
     await session.delete(row)
     await _rechunk(session, kb, code, "", None)
     await _touch(session, kb, actor, "patch_delete", code=code)
@@ -451,7 +473,15 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
     session.add(kb)
     await session.flush()
     reset = {"answers", "model_grade", "model_note", "staff_grade", "reviewed_at"}
-    for model in (RuleSection, RulePatch, RuleSynonym, RuleQuestion, RuleChunk, RuleTest):
+    for model in (
+        RuleSection,
+        RulePatch,
+        RuleSynonym,
+        RuleQuestion,
+        RuleChunk,
+        RuleTest,
+        RuleLessonStep,
+    ):
         cols = [c.key for c in model.__table__.columns if c.key not in {"id", "kb_id", *reset}]
         rows = await session.scalars(select(model).where(model.kb_id == old.id).order_by(model.id))
         session.add_all(

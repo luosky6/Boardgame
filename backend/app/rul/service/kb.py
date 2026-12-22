@@ -49,6 +49,8 @@ def _embed(pieces: list[str]) -> tuple[TextEmbedder | None, np.ndarray | None]:
 
 async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) -> RuleKb:
     """校验已在 KbFile 里做完；这里写成 DRAFT 并算好向量。"""
+    from app.rul.service import lesson as lessons
+
     found = await gam.edition_by_code(session, data.edition_code)
     if found is None:
         raise NotFound("RUL_EDITION_NOT_FOUND", f"没有版本编号 {data.edition_code}")
@@ -86,6 +88,7 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         RuleQuestion(id=new_id(), kb_id=kb.id, position=i, **q.model_dump())
         for i, q in enumerate(data.questions)
     )
+    session.add_all(lessons.rows(kb.id, data.lesson))
     if vectors is not None:
         session.add_all(
             RuleChunk(id=new_id(), kb_id=kb.id, ref_code=code, text=piece, vec=vec.tolist())
@@ -208,6 +211,8 @@ async def list_games(
     桌位：顾客固定是自己所在的桌；店员可以指定（从 S-03 进入时带上）。
     功能关闭，或既不在桌也不是店员时 enabled=False，前端据此不显示入口（AC-12）。
     """
+    from app.rul.service import lesson as lessons
+
     conf = await get_settings(session)
     off = RuleGames(
         enabled=False,
@@ -244,6 +249,7 @@ async def list_games(
         .order_by(*QUESTION_ORDER)
     ):
         starters.setdefault(q.kb_id, []).append(q.text)
+    taught = await lessons.steps_by_kb(session, [k.id for k in kbs])
     covers = await gam.title_covers(session, [k.title_id for k in kbs])
     games = [
         RuleGame(
@@ -254,6 +260,7 @@ async def list_games(
             rulebook_version=k.rulebook_version,
             at_table=k.edition_id in here,
             starters=starters.get(k.id, [])[:STARTERS_MAX],
+            has_lesson=lessons.ready(taught.get(k.id, [])),
         )
         for k in kbs
     ]

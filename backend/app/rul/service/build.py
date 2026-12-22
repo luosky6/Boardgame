@@ -44,9 +44,10 @@ from app.rul.models import (
     RuleSource,
     RuleTest,
 )
-from app.rul.schemas import KbFile, RulSettings
+from app.rul.schemas import KbFile, LessonFile, RulSettings
 from app.rul.service import drafting as d
 from app.rul.service import kb as kbs
+from app.rul.service import lesson as lessons
 from app.rul.service import sources
 from app.rul.service.answer import Checked
 from app.rul.service.ask import answer_once, engine_name
@@ -77,7 +78,7 @@ Progress = Callable[[int, str], Awaitable[None]]
 class BuildStop(Exception):
     """不能继续。code 给界面翻译：
 
-    BUDGET、MODEL、OCR、NO_TEXT、SOURCE_GONE、FEW_TESTS、KB_GONE、PDF_*。"""
+    BUDGET、MODEL、OCR、NO_TEXT、SOURCE_GONE、FEW_TESTS、NO_LESSON、KB_GONE、PDF_*。"""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -356,6 +357,26 @@ async def start_test(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principa
     return build.id
 
 
+async def start_lesson(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> uuid.UUID:
+    """给已有的规则库起草讲稿（S24b），草稿和已发布的都可以。"""
+    assert actor.staff_id is not None
+    kb = await lessons.own(session, kb_id)
+    build = RuleBuild(
+        id=new_id(),
+        store_id=current_store_id(),
+        kind="LESSON",
+        title_id=kb.title_id,
+        edition_id=kb.edition_id,
+        source_ids=[],
+        kb_id=kb.id,
+        created_by=actor.staff_id,
+        created_at=clock.now(),
+    )
+    session.add(build)
+    await session.flush()
+    return build.id
+
+
 async def purge(session: AsyncSession) -> None:
     """30 天还没做完的建库不会再接着做：结清没有结果的调用，删掉存下的回复。"""
     old = select(RuleBuild.id).where(
@@ -386,10 +407,14 @@ async def run(build_id: uuid.UUID, actor: Principal, progress: Progress) -> dict
     counts: dict[str, Any] = {}
     kb_id = build.kb_id
     if kb_id is None:
-        if build.kind == "TEST":
+        if build.kind != "BUILD":
             raise BuildStop("KB_GONE")
         kb_id, counts = await _draft(build, meter, actor, progress)
-    result = await _test(kb_id, build_id, meter, conf, price, progress)
+    if build.kind == "LESSON":
+        counts = await _lesson_only(kb_id, meter, actor, progress)
+        result: dict[str, Any] = {}
+    else:
+        result = await _test(kb_id, build_id, meter, conf, price, progress)
     async with UnitOfWork() as s:
         done = await s.get(RuleBuild, build_id, with_for_update=True)
         if done is None:
@@ -543,6 +568,16 @@ async def _draft(
     codes = set(by_code) | {c for c, p in usable if p.ok}
     tests = await _make_tests(meter, game, whole, codes)
 
+    await progress(53, "起草讲稿")
+    texts_of = {s.code: f"{s.title}\n{s.text}" for s in sections}
+    texts_of |= {c: p.text for c, p in usable if p.ok}
+    try:
+        steps = await _make_lesson(meter, game, whole, texts_of)
+    except BuildStop as e:
+        if e.code != "MODEL":
+            raise
+        steps = []  # 讲稿不是必需的，起草不出来不影响建库
+
     starters = [
         {"text": t.question, "kind": kind, "refs": t.refs}
         for kind in ("PITFALL", "NORMAL")
@@ -580,6 +615,7 @@ async def _draft(
             ],
             "synonyms": [{"aliases": a, "term": t} for t, a in synonyms.items()],
             "questions": starters,
+            "lesson": [asdict(x) for x in steps],
         }
     )
     await progress(55, "写入草稿")
@@ -596,6 +632,7 @@ async def _draft(
         "sections": len(sections),
         "patches": len(patches),
         "pending": sum(not p.ok for p in patches),
+        "lesson": len(steps),
         "ocr_pages": ocr_pages,
         "cut_pages": cut_pages,
     }
@@ -663,6 +700,43 @@ async def _make_tests(meter: _Meter, game: str, whole: str, codes: set[str]) -> 
             raise BuildStop("FEW_TESTS")
         out += got
     return out
+
+
+async def _make_lesson(meter: _Meter, game: str, whole: str, texts: dict[str, str]) -> list[d.Step]:
+    """起草讲稿并独立核对。有意见的也留着，写明原因，由店长决定。"""
+    reply = await meter.draft(d.LESSON, f"桌游：{game}\n\n资料：\n{whole}", "steps")
+    steps = d.lesson(reply, texts)
+    chunks = [steps[i : i + VERIFY_EACH] for i in range(0, len(steps), VERIFY_EACH)]
+    replies = await _all(
+        [meter.draft(d.VERIFY, d.lesson_verify_prompt(c, texts), "results") for c in chunks]
+    )
+    for chunk, got in zip(chunks, replies, strict=True):
+        for x, why in zip(chunk, d.objections(got, len(chunk)), strict=True):
+            x.note = x.note or why
+    return steps
+
+
+async def _lesson_only(
+    kb_id: uuid.UUID, meter: _Meter, actor: Principal, progress: Progress
+) -> dict[str, Any]:
+    await progress(10, "起草讲稿")
+    async with UnitOfWork() as s:
+        kb = await s.get(RuleKb, kb_id)
+        if kb is None:
+            raise BuildStop("KB_GONE")
+        index = await load_index(s, kb)
+    texts = {c: f"{x.title}\n{x.text}" for c, x in index.docs.items()}
+    steps = await _make_lesson(meter, index.name, index.full_text, texts)
+    await progress(95, "写入讲稿")
+    async with UnitOfWork() as s:
+        try:
+            files = [LessonFile(**asdict(x)) for x in steps]
+            count = await lessons.replace(s, kb_id, files, actor=actor)
+        except AppError as e:  # 起草期间被删除或退役
+            raise BuildStop("KB_GONE") from e
+    if not count:
+        raise BuildStop("NO_LESSON")
+    return {"lesson": count}
 
 
 # ---------- 测试 ----------

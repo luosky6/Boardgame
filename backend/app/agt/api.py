@@ -333,3 +333,25 @@ async def wb_rule_test(
     await session.commit()
     await jobs.kick()
     return out
+
+
+@router.post("/wb/rule-lessons", response_model=WbJobOut)
+async def wb_rule_lesson(
+    body: RuleTestIn, session: DbSession, principal: Bench, _: Admin, key: IdemKey
+) -> JSONResponse:
+    """给一份规则库起草教学讲稿（后台任务，S24b）。"""
+
+    async def do() -> idempotency.Result:
+        job = await rulekb.start_lesson(session, body.kb_id, principal)
+        return 200, job.model_dump(mode="json")
+
+    out = await idempotency.respond(
+        session,
+        scope=f"agt.rule_lesson:{principal.staff_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+    await session.commit()
+    await jobs.kick()
+    return out

@@ -243,6 +243,21 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   overflow-wrap: anywhere;
 }
 
+.rules__text--lesson {
+  color: var(--color-text-primary);
+}
+
+.rules__from {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rules__ops .rules__from {
+  margin-top: 0;
+}
+
 .rules__details {
   display: flex;
   flex-direction: column;

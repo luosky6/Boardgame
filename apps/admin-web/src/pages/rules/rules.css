@@ -332,3 +332,15 @@
 .kb-row > .t-select__wrap {
   flex: 1;
 }
+
+.kb-lesson {
+  white-space: pre-wrap;
+}
+
+.kb-warn {
+  color: var(--td-warning-color);
+}
+
+.kb-alert {
+  margin: 12px 0;
+}

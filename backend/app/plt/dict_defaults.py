@@ -823,6 +823,19 @@ TYPES: tuple[DictType, ...] = (
         ),
     ),
     _T(
+        "rul.lesson_part",
+        "讲稿段落种类",
+        NONE,
+        (
+            _I("GOAL", "目标", "Goal", "目的"),
+            _I("SETUP", "准备", "Setup", "準備"),
+            _I("TURN", "回合流程", "Turn", "手番の流れ"),
+            _I("ACTION", "关键行动", "Key actions", "主なアクション"),
+            _I("END", "结束和算分", "End and scoring", "終了と得点計算"),
+            _I("PITFALL", "容易玩错", "Common mistakes", "間違えやすい点"),
+        ),
+    ),
+    _T(
         "plt.audit_module",
         "审计模块",
         NONE,

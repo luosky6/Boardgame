@@ -153,6 +153,36 @@ export function TestDialog({ kb, feedback, onClose, onAdded }: { kb: Kb; feedbac
   )
 }
 
+export function LessonDialog({ kb, step, onClose }: { kb: Kb; step?: Schemas['KbLessonOut']; onClose: () => void }) {
+  const { t } = useT()
+  const [f, setF] = useState<Schemas['LessonEdit']>({ kind: step?.kind ?? kb.lesson_missing[0] ?? 'ACTION', title: step?.title ?? '', text: step?.text ?? '', refs: step?.refs ?? [] })
+  const save = useKbWrite(
+    kb.id,
+    () =>
+      step
+        ? unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', { params: { path: { kb_id: kb.id, step_id: step.id } }, body: f }))
+        : unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/lesson', { ...pathOf(kb), body: f })),
+    onClose
+  )
+  return (
+    <Form title={step ? t('修改讲稿') : t('加一段讲稿')} busy={save.isPending} ok={!!f.title.trim() && !!f.text.trim() && f.refs.length > 0} onSave={() => save.mutate(undefined)} onClose={onClose}>
+      <Field label={t('种类')}>
+        <KindPicker type='rul.lesson_part' value={f.kind} onChange={(kind) => setF({ ...f, kind })} />
+      </Field>
+      <Field label={t('标题')}>
+        <Input value={f.title} maxlength={30} onChange={(title) => setF({ ...f, title })} />
+      </Field>
+      <Field label={t('内容')}>
+        <Textarea value={f.text} maxlength={400} autosize={{ minRows: 5, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
+      </Field>
+      <Field label={t('依据')}>
+        <RefPicker kb={kb} value={f.refs} onChange={(refs) => setF({ ...f, refs })} />
+      </Field>
+      <Typography.Text theme='secondary'>{t('保存就表示您已核对过。')}</Typography.Text>
+    </Form>
+  )
+}
+
 export function SynonymsDialog({ kb, onClose }: { kb: Kb; onClose: () => void }) {
   const { t } = useT()
   const [rows, setRows] = useState(kb.synonyms.map((s) => ({ names: s.aliases.join('、'), term: s.term })))

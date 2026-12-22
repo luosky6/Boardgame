@@ -91,6 +91,7 @@ const dict: Dict = {
   '补丁卡种类': ['Note type', '補足カードの種類'],
   '补丁卡状态': ['Note status', '補足カードの状態'],
   '规则测试题种类': ['Rules test question type', 'ルールテスト問題の種類'],
+  '讲稿段落种类': ['Script part', '台本の段落種類'],
   '规则测试判定': ['Rules test grade', 'ルールテストの判定'],
 }
 export default dict

@@ -163,6 +163,7 @@ CODE_VALUES: dict[str, set[str]] = {
     "rul.patch_status": {"AUTO", "STAFF", "UNCLEAR", "PENDING"},
     "rul.test_kind": set(get_args(rul_s.TestKind)),
     "rul.test_grade": {*get_args(rul_s.Grade), "BROKEN"},
+    "rul.lesson_part": set(get_args(rul_s.LessonPart)),
 }
 
 

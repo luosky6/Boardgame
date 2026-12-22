@@ -275,7 +275,7 @@ class RuleBuild(Base):
 
     __tablename__ = "rule_build"
     __table_args__ = (
-        CheckConstraint("kind IN ('BUILD', 'TEST')", name="kind"),
+        CheckConstraint("kind IN ('BUILD', 'TEST', 'LESSON')", name="kind"),
         {"schema": SCHEMA},
     )
 
@@ -340,3 +340,27 @@ class RuleTest(Base):
     model_note: Mapped[str | None] = mapped_column(String(300))
     staff_grade: Mapped[str | None] = mapped_column(String(8))
     reviewed_at: Mapped[datetime | None]
+
+
+class RuleLessonStep(Base):
+    """教学讲稿的一段（S24b）。全部由店长确认过、必需的种类齐了才给顾客用；取用时不调用模型。"""
+
+    __tablename__ = "rule_lesson_step"
+    __table_args__ = (
+        UniqueConstraint("kb_id", "position"),
+        CheckConstraint(
+            "kind IN ('GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL')", name="kind"
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="CASCADE"))
+    position: Mapped[int]  # 添加的先后；显示时先按种类排
+    kind: Mapped[str] = mapped_column(String(8))  # 字典 rul.lesson_part
+    title: Mapped[str] = mapped_column(String(30))
+    text: Mapped[str] = mapped_column(Text)
+    refs: Mapped[list[str]] = mapped_column(JSONB)  # 小节或补丁卡编号
+    # 要店长留意的：NUMBER 数字对不上 / CHANGED 依据改过 / 其他为独立核对写的原因
+    note: Mapped[str | None] = mapped_column(String(300))
+    confirmed_at: Mapped[datetime | None]

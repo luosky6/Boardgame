@@ -44,6 +44,7 @@ class RuleGame(BaseModel):
     rulebook_version: str
     at_table: bool  # 正在这张桌上
     starters: list[str]  # 开场显示的常问问题，易错点在前
+    has_lesson: bool  # 有可以自己分步学的讲稿（S24b）
 
 
 class RuleGames(BaseModel):
@@ -129,6 +130,22 @@ class RuleEntry(BaseModel):
     notes: list[RuleNote]
 
 
+LessonPart = Literal["GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL"]
+
+
+class LessonOut(BaseModel):
+    """讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。"""
+
+    rev: str
+    restarted: bool  # 讲稿已更新，从第 1 段重新开始
+    step: int
+    total: int
+    kind: LessonPart
+    title: str
+    text: str
+    cites: list[str]  # 例如"规则书第 8 页"
+
+
 class RulStatus(BaseModel):
     """店长看的运行状态。"""
 
@@ -189,6 +206,14 @@ class QuestionFile(_Strict):
     refs: list[Code] = Field(min_length=1)
 
 
+class LessonFile(_Strict):
+    kind: LessonPart
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+    refs: list[Code] = Field(min_length=1, max_length=5)
+    note: Annotated[str, StringConstraints(max_length=300)] | None = None
+
+
 class KbFile(_Strict):
     edition_code: Text
     name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
@@ -199,6 +224,7 @@ class KbFile(_Strict):
     patches: list[PatchFile] = Field(default_factory=list)
     synonyms: list[SynonymFile] = Field(default_factory=list)
     questions: list[QuestionFile] = Field(default_factory=list)
+    lesson: list[LessonFile] = Field(default_factory=list, max_length=15)  # 导入后要店长逐段确认
 
     @model_validator(mode="after")
     def _references(self) -> KbFile:
@@ -222,6 +248,9 @@ class KbFile(_Strict):
         for q in self.questions:
             if missing := set(q.refs) - usable:
                 raise ValueError(f"常问问题「{q.text}」的答案编号不可用：{sorted(missing)}")
+        for step in self.lesson:
+            if missing := set(step.refs) - usable:
+                raise ValueError(f"讲稿「{step.title}」的依据编号不可用：{sorted(missing)}")
         return self
 
 
@@ -498,6 +527,16 @@ class KbTestOut(BaseModel):
     reviewed: bool
 
 
+class KbLessonOut(BaseModel):
+    id: uuid.UUID
+    kind: LessonPart
+    title: str
+    text: str
+    refs: list[str]
+    note: str | None  # NUMBER / CHANGED / 独立核对写的原因
+    confirmed: bool
+
+
 class KbDetail(KbRow):
     sources: list[KbSourceOut]
     sections: list[KbSectionOut]
@@ -508,6 +547,9 @@ class KbDetail(KbRow):
     counts: dict[str, Any]
     to_review: int
     blockers: list[str]  # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED
+    lesson: list[KbLessonOut]
+    lesson_ready: bool  # 顾客现在能不能用（还要这份规则库已发布）
+    lesson_missing: list[LessonPart]  # 必需但还没有的种类
 
 
 class SectionEdit(_Strict):
@@ -522,6 +564,15 @@ class PatchEdit(_Strict):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     basis: Annotated[str, _line(128)]
     sections: list[Code] = Field(min_length=1, max_length=5)
+
+
+class LessonEdit(_Strict):
+    """保存即店长确认。"""
+
+    kind: LessonPart
+    title: Annotated[str, _line(30)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+    refs: list[Code] = Field(min_length=1, max_length=5)
 
 
 class SynonymsEdit(_Strict):

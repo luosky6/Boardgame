@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
@@ -19,6 +19,8 @@ from app.rul.schemas import (
     FeedbackRow,
     KbDetail,
     KbRow,
+    LessonEdit,
+    LessonOut,
     PatchEdit,
     QuestionsEdit,
     RuleAskIn,
@@ -37,7 +39,7 @@ from app.rul.schemas import (
     TestReview,
 )
 from app.rul.service import ask as service
-from app.rul.service import basic, kb, library, settings, sources
+from app.rul.service import basic, kb, lesson, library, settings, sources
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
 
@@ -91,6 +93,18 @@ async def entries(
 ) -> list[RuleEntry]:
     """这条回答依据的规则条目全文。只能看自己的回答。"""
     return await service.entries(session, message_id, principal=principal)
+
+
+@router.get("/lessons/{edition_id}")
+async def get_lesson(
+    edition_id: uuid.UUID,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    step: Annotated[int, Query(ge=1, le=100)] = 1,
+    rev: Annotated[str | None, Query(max_length=32)] = None,
+) -> LessonOut:
+    """讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。"""
+    return await lesson.read(session, edition_id, step, rev, principal=principal)
 
 
 @router.get("/settings")
@@ -243,6 +257,31 @@ async def kb_questions(
     kb_id: uuid.UUID, body: QuestionsEdit, session: DbSession, principal: Admin
 ) -> KbDetail:
     await library.put_questions(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.post("/kbs/{kb_id}/lesson")
+async def kb_lesson_add(
+    kb_id: uuid.UUID, body: LessonEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await lesson.save(session, kb_id, None, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/lesson/{step_id}")
+async def kb_lesson_save(
+    kb_id: uuid.UUID, step_id: uuid.UUID, body: LessonEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    """改一段讲稿；保存即确认，内容不变也可以用来确认。"""
+    await lesson.save(session, kb_id, step_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.delete("/kbs/{kb_id}/lesson/{step_id}")
+async def kb_lesson_delete(
+    kb_id: uuid.UUID, step_id: uuid.UUID, session: DbSession, principal: Admin
+) -> KbDetail:
+    await lesson.drop(session, kb_id, step_id, actor=principal)
     return await library.detail(session, kb_id)
 
 

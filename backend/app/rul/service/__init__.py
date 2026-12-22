@@ -16,7 +16,7 @@ from app.rul.service.ask import ask as ask_rules
 from app.rul.service.basic import get_basic_settings
 from app.rul.service.basic import query as basic_query
 from app.rul.service.budget import BudgetExceeded, CostLedger, set_ledger
-from app.rul.service.build import BuildStop, start_test
+from app.rul.service.build import BuildStop, start_lesson, start_test
 from app.rul.service.build import inspect as inspect_pdf
 from app.rul.service.build import run as run_build
 from app.rul.service.build import start as start_build
@@ -48,6 +48,7 @@ __all__ = [
     "run_build",
     "saved_files",
     "start_build",
+    "start_lesson",
     "start_test",
     "CostLedger",
     "Intent",

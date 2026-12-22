@@ -8,13 +8,14 @@ import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detai
 import { DictPill, DictTag } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { fmtTime, useWrite } from '../common'
-import { PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
+import { LessonDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
 
 export type Kb = Schemas['KbDetail']
 type KbListRow = Schemas['KbRow']
 type Test = Schemas['KbTestOut']
 type Patch = Schemas['KbPatchOut']
 type Feedback = Schemas['FeedbackRow']
+type LessonStep = Schemas['KbLessonOut']
 type Grade = NonNullable<Schemas['TestReview']['grade']>
 
 const LIST = ['rul-kbs']
@@ -25,6 +26,12 @@ const BLOCKER: Record<string, string> = {
   BROKEN: N_('有测试题没有测出结果，要重新测试'),
   REVIEW: N_('还有必须复核的测试题没有看'),
   NOT_PASSED: N_('没有达到发布标准：易错点题和没写到的题不能答错，普通题要答对九成以上')
+}
+/** 讲稿段落要店长留意的原因；其他值是独立核对写的说明 */
+const LESSON_NOTE: Record<string, string> = {
+  NUMBER: N_('有数字在依据里找不到'),
+  CHANGED: N_('依据的小节或补丁卡改过'),
+  UNSURE: N_('独立核对没有明确通过')
 }
 const REASON: Record<string, string> = {
   MISMATCH: N_('与规则书不符'),
@@ -124,7 +131,7 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   const qc = useQueryClient()
   const { data: kb } = useQuery({ queryKey: ['rul-kb', id], queryFn: () => unwrap(api.GET('/api/v1/rul/kbs/{kb_id}', pathOf(id))) })
   const draft = kb?.status === 'DRAFT'
-  const testing = useRetest(id, draft)
+  const testing = useKbJob(id, draft, 'rule-tests')
   const publish = useKbWrite(
     id,
     () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/publish', pathOf(id))),
@@ -190,6 +197,9 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
         <Tabs.TabPanel value='sections' label={t('小节')}>
           <Sections kb={kb} draft={draft} />
         </Tabs.TabPanel>
+        <Tabs.TabPanel value='lesson' label={t('讲稿')}>
+          <Lesson kb={kb} />
+        </Tabs.TabPanel>
         <Tabs.TabPanel value='words' label={t('叫法和常问问题')}>
           <Words kb={kb} draft={draft} />
         </Tabs.TabPanel>
@@ -198,8 +208,8 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   )
 }
 
-/** 重新测试是后台任务：跑完后刷新草稿 */
-function useRetest(id: string, on: boolean) {
+/** 重新测试、起草讲稿是后台任务：跑完后刷新这份规则库 */
+function useKbJob(id: string, on: boolean, what: 'rule-tests' | 'rule-lessons') {
   const { t } = useT()
   const qc = useQueryClient()
   const [job, setJob] = useState<string>()
@@ -220,7 +230,7 @@ function useRetest(id: string, on: boolean) {
     void qc.invalidateQueries({ queryKey: LIST })
   }, [over, cur?.status, id, qc])
   const begin = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/v1/agt/wb/rule-tests', { body: { kb_id: id }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
+    mutationFn: () => unwrap(api.POST(`/api/v1/agt/wb/${what}`, { body: { kb_id: id }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
     onSuccess: (j) => {
       setFailed(false)
       setJob(j.id)
@@ -459,6 +469,110 @@ function PatchRow({ kb, p, draft, onEdit }: { kb: Kb; p: Patch; draft: boolean; 
         )}
       </div>
       {open && <Refs kb={kb} refs={p.sections} />}
+    </div>
+  )
+}
+
+/** 教学讲稿（S24b）：不影响问答，已发布的也能改；全部确认后顾客才能用 */
+function Lesson({ kb }: { kb: Kb }) {
+  const { t } = useT()
+  const can = kb.status !== 'RETIRED'
+  const [edit, setEdit] = useState<LessonStep | 'new'>()
+  const job = useKbJob(kb.id, can, 'rule-lessons')
+  const waiting = kb.lesson.filter((x) => !x.confirmed).length
+  const draftButton = (
+    <Button variant='text' theme='primary' loading={job.busy} onClick={kb.lesson.length ? undefined : job.start}>
+      {job.busy ? t('起草中 {{n}}%', { n: job.progress }) : kb.lesson.length ? t('重新起草') : t('起草讲稿')}
+    </Button>
+  )
+  return (
+    <Section
+      title={t('教学讲稿')}
+      extra={
+        can && (
+          <Space size={8}>
+            <Button variant='text' disabled={job.busy} onClick={() => setEdit('new')}>
+              {t('加一段')}
+            </Button>
+            {kb.lesson.length > 0 && !job.busy ? (
+              <Popconfirm content={t('重新起草会替换现在的全部段落，确认前顾客不能用。')} onConfirm={job.start}>
+                {draftButton}
+              </Popconfirm>
+            ) : (
+              draftButton
+            )}
+          </Space>
+        )
+      }
+    >
+      <Typography.Text theme='secondary'>
+        {t('顾客说"教我们玩"时，先建议请店员教学，也可以按讲稿自己一段一段学。讲稿不影响规则问答，改了不用重新测试。起草由 AI 完成，请对照原文逐段确认。')}
+      </Typography.Text>
+      {job.failed && <Alert className='kb-alert' theme='error' message={t('起草没有成功，可以在工作台的后台任务里查看原因')} />}
+      {kb.lesson.length > 0 &&
+        (kb.lesson_ready ? (
+          <Alert className='kb-alert' theme='success' message={kb.status === 'PUBLISHED' ? t('顾客现在可以用这份讲稿') : t('讲稿已齐，规则库发布后顾客可以用')} />
+        ) : (
+          <Alert
+            className='kb-alert'
+            theme='warning'
+            message={[
+              waiting > 0 && t('还有 {{n}} 段没有确认', { n: waiting }),
+              kb.lesson_missing.length > 0 && t('还缺：{{list}}', { list: kb.lesson_missing.map((k) => dictLabel('rul.lesson_part', k)).join('、') })
+            ]
+              .filter(Boolean)
+              .join(t('；'))}
+          />
+        ))}
+      {kb.lesson.length === 0 && <Empty>{t('还没有讲稿，顾客只能请店员教学')}</Empty>}
+      {kb.lesson.map((x) => (
+        <LessonRow key={x.id} kb={kb} x={x} can={can && !job.busy} onEdit={() => setEdit(x)} />
+      ))}
+      {edit && <LessonDialog kb={kb} step={edit === 'new' ? undefined : edit} onClose={() => setEdit(undefined)} />}
+    </Section>
+  )
+}
+
+function LessonRow({ kb, x, can, onEdit }: { kb: Kb; x: LessonStep; can: boolean; onEdit: () => void }) {
+  const { t } = useT()
+  const [open, setOpen] = useState(false)
+  const path = { params: { path: { kb_id: kb.id, step_id: x.id } } }
+  const confirm = useKbWrite(kb.id, () =>
+    unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', { ...path, body: { kind: x.kind, title: x.title, text: x.text, refs: x.refs } }))
+  )
+  const drop = useKbWrite(kb.id, () => unwrap(api.DELETE('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', path)))
+  return (
+    <div className='kb-item'>
+      <div className='kb-item__head'>
+        <b>{x.title}</b>
+        <Pill>{dictLabel('rul.lesson_part', x.kind)}</Pill>
+        {x.confirmed ? <Pill tone='green'>{t('已确认')}</Pill> : <Pill tone='orange'>{t('待确认')}</Pill>}
+      </div>
+      <div className='kb-lesson'>{x.text}</div>
+      {!x.confirmed && x.note && <div className='kb-warn'>{t('请留意：{{text}}', { text: t(LESSON_NOTE[x.note] ?? x.note) })}</div>}
+      <div className='kb-item__head'>
+        <Button size='small' variant='text' onClick={() => setOpen(!open)}>
+          {open ? t('收起原文') : t('看原文')}
+        </Button>
+        {can && !x.confirmed && (
+          <Button size='small' theme='primary' variant='outline' loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
+            {t('核对过，确认')}
+          </Button>
+        )}
+        {can && (
+          <Button size='small' variant='outline' onClick={onEdit}>
+            {t('修改')}
+          </Button>
+        )}
+        {can && (
+          <Popconfirm content={t('删除这一段？')} onConfirm={() => drop.mutate(undefined)}>
+            <Button size='small' variant='text' theme='danger'>
+              {t('删除')}
+            </Button>
+          </Popconfirm>
+        )}
+      </div>
+      {open && <Refs kb={kb} refs={x.refs} />}
     </div>
   )
 }

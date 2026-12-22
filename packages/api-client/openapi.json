@@ -8917,6 +8917,32 @@
             "title": "Language",
             "type": "string"
           },
+          "lesson": {
+            "items": {
+              "$ref": "#/components/schemas/KbLessonOut"
+            },
+            "title": "Lesson",
+            "type": "array"
+          },
+          "lesson_missing": {
+            "items": {
+              "enum": [
+                "GOAL",
+                "SETUP",
+                "TURN",
+                "ACTION",
+                "END",
+                "PITFALL"
+              ],
+              "type": "string"
+            },
+            "title": "Lesson Missing",
+            "type": "array"
+          },
+          "lesson_ready": {
+            "title": "Lesson Ready",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -9031,9 +9057,74 @@
           "tests",
           "counts",
           "to_review",
-          "blockers"
+          "blockers",
+          "lesson",
+          "lesson_ready",
+          "lesson_missing"
         ],
         "title": "KbDetail",
+        "type": "object"
+      },
+      "KbLessonOut": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL",
+              "SETUP",
+              "TURN",
+              "ACTION",
+              "END",
+              "PITFALL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "text",
+          "refs",
+          "note",
+          "confirmed"
+        ],
+        "title": "KbLessonOut",
         "type": "object"
       },
       "KbPatchOut": {
@@ -9772,6 +9863,114 @@
           "created_at"
         ],
         "title": "LedgerOut",
+        "type": "object"
+      },
+      "LessonEdit": {
+        "additionalProperties": false,
+        "description": "保存即店长确认。",
+        "properties": {
+          "kind": {
+            "enum": [
+              "GOAL",
+              "SETUP",
+              "TURN",
+              "ACTION",
+              "END",
+              "PITFALL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "text",
+          "refs"
+        ],
+        "title": "LessonEdit",
+        "type": "object"
+      },
+      "LessonOut": {
+        "description": "讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。",
+        "properties": {
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cites",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "GOAL",
+              "SETUP",
+              "TURN",
+              "ACTION",
+              "END",
+              "PITFALL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "restarted": {
+            "title": "Restarted",
+            "type": "boolean"
+          },
+          "rev": {
+            "title": "Rev",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rev",
+          "restarted",
+          "step",
+          "total",
+          "kind",
+          "title",
+          "text",
+          "cites"
+        ],
+        "title": "LessonOut",
         "type": "object"
       },
       "LibraryHome": {
@@ -18933,6 +19132,10 @@
             "title": "Edition Id",
             "type": "string"
           },
+          "has_lesson": {
+            "title": "Has Lesson",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -18961,7 +19164,8 @@
           "cover_url",
           "rulebook_version",
           "at_table",
-          "starters"
+          "starters",
+          "has_lesson"
         ],
         "title": "RuleGame",
         "type": "object"
@@ -26633,6 +26837,67 @@
           }
         },
         "summary": "Wb Rule Build",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/rule-lessons": {
+      "post": {
+        "description": "给一份规则库起草教学讲稿（后台任务，S24b）。",
+        "operationId": "wb_rule_lesson_api_v1_agt_wb_rule_lessons_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Rule Lesson",
         "tags": [
           "agt"
         ]
@@ -41396,6 +41661,174 @@
         ]
       }
     },
+    "/api/v1/rul/kbs/{kb_id}/lesson": {
+      "post": {
+        "operationId": "kb_lesson_add_api_v1_rul_kbs__kb_id__lesson_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Add",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/lesson/{step_id}": {
+      "delete": {
+        "operationId": "kb_lesson_delete_api_v1_rul_kbs__kb_id__lesson__step_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "step_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Step Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Delete",
+        "tags": [
+          "rul"
+        ]
+      },
+      "put": {
+        "description": "改一段讲稿；保存即确认，内容不变也可以用来确认。",
+        "operationId": "kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "step_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Step Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Save",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/rul/kbs/{kb_id}/patches": {
       "post": {
         "operationId": "kb_patch_add_api_v1_rul_kbs__kb_id__patches_post",
@@ -41939,6 +42372,79 @@
           }
         },
         "summary": "Kb Test Review",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/lessons/{edition_id}": {
+      "get": {
+        "description": "讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。",
+        "operationId": "get_lesson_api_v1_rul_lessons__edition_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Step",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rev",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rev"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Lesson",
         "tags": [
           "rul"
         ]

@@ -425,6 +425,14 @@ export const DEFAULTS = {
     ['MISS', '没答对', 'Not answered', '未回答', 'orange'],
     ['BROKEN', '测试出错', 'Test failed', 'テスト失敗', 'red']
   ],
+  'rul.lesson_part': [
+    ['GOAL', '目标', 'Goal', '目的', null],
+    ['SETUP', '准备', 'Setup', '準備', null],
+    ['TURN', '回合流程', 'Turn', '手番の流れ', null],
+    ['ACTION', '关键行动', 'Key actions', '主なアクション', null],
+    ['END', '结束和算分', 'End and scoring', '終了と得点計算', null],
+    ['PITFALL', '容易玩错', 'Common mistakes', '間違えやすい点', null]
+  ],
   'plt.audit_module': [
     ['iam.', '身份与员工', 'Identity & staff', 'IDとスタッフ', null],
     ['str.', '门店', 'Store', '店舗', null],

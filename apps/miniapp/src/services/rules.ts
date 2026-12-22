@@ -8,6 +8,7 @@ export type RuleGame = components['schemas']['RuleGame']
 export type RuleMessage = components['schemas']['RuleMessageOut']
 export type RuleEntry = components['schemas']['RuleEntry']
 export type FeedbackReason = NonNullable<RuleMessage['feedback_reason']>
+export type RuleLesson = components['schemas']['LessonOut']
 export type RuleChat = components['schemas']['RuleChatOut']
 
 const API = '/api/v1/rul'
@@ -21,7 +22,9 @@ export const rules = {
   feedback: (id: string, helpful: boolean, reason?: FeedbackReason) =>
     call<RuleMessage>(`${API}/messages/${id}/feedback`, { method: 'POST', body: { helpful, reason: reason ?? null } }),
   /** 这条回答依据的规则条目原文 */
-  entries: (id: string) => call<RuleEntry[]>(`${API}/messages/${id}/entries`)
+  entries: (id: string) => call<RuleEntry[]>(`${API}/messages/${id}/entries`),
+  /** 讲稿的一段（S24b）。带上之前的 rev，讲稿改过时服务端会从第 1 段给起 */
+  lesson: (editionId: string, step: number, rev?: string) => call<RuleLesson>(`${API}/lessons/${editionId}?step=${step}${rev ? `&rev=${rev}` : ''}`)
 }
 
 const DEFAULT_NAME = '桌游助手' // i18n-exempt 与后端默认值一致，用来判断店长有没有改名
@@ -46,5 +49,26 @@ export const keptChat = {
     const all = load()
     delete all[edition]
     storage.set<Kept>(KEY, all)
+  }
+}
+
+/** 分步教学学到哪一段：只记在本机，和对话一样保留 6 小时（S24b） */
+const LESSON_KEY = 'rules.lessons'
+export interface LessonAt {
+  step: number
+  total: number
+  rev: string
+}
+type KeptLessons = Record<string, LessonAt & { at: number }>
+const loadLessons = (): KeptLessons =>
+  Object.fromEntries(Object.entries(storage.get<KeptLessons>(LESSON_KEY) || {}).filter(([, k]) => Date.now() - k.at < CHAT_TTL_MS))
+
+export const keptLesson = {
+  get: (edition: string): LessonAt | undefined => loadLessons()[edition],
+  set: (edition: string, { step, total, rev }: LessonAt) => storage.set<KeptLessons>(LESSON_KEY, { ...loadLessons(), [edition]: { step, total, rev, at: Date.now() } }),
+  clear: (edition: string) => {
+    const all = loadLessons()
+    delete all[edition]
+    storage.set<KeptLessons>(LESSON_KEY, all)
   }
 }
