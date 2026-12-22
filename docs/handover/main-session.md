@@ -6,20 +6,20 @@
 
 ## 当前进度
 
-- main 已含 S24a（规则问答，真实模型测试未达标，线上用模拟模型且没有规则资料）、S25 全局强调色（迁移 0054）、S26 首页入口与基础查询。S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)；S24b、S24c 未开始。
+- main 已含 S24a（规则问答，真实模型测试未达标，线上用模拟模型且没有规则资料）、S25 全局强调色（迁移 0054）、S26 首页入口与基础查询（首页 2026-12-22 改为方案 H，地图回正改为指南针）。S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)；S24b、S24c 未开始。
 - 没有正在运行的子会话。
 
 ## 服务器（118.25.23.33，登录用户 `ubuntu`）
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `1012c19`（2026-12-21），迁移到 0054 |
+| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054 |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
-- dev 部署前备份：`backups/boardgame-20261221T083825Z.dump`。回滚用代码 `~/boardgame.rollback-2bd5119` 和镜像标签 `2bd5119`（`boardgame-backend`、`boardgame-web`）；迁移不自动降级，回滚要连备份一起恢复。
+- dev 部署前备份：`backups/boardgame-20261222T010655Z.dump`。回滚到上一版用代码 `~/boardgame.rollback-1012c19` 和镜像标签 `1012c19`（`boardgame-backend`、`boardgame-web`），这次没有迁移；更早的 `~/boardgame.rollback-2bd5119` 和标签 `2bd5119` 仍在。迁移不自动降级，跨迁移回滚要连备份一起恢复。
 - **test 的每日备份写错了目录**：12-17 换目录后备份容器没有重建，一直写进 `~/boardgame-test.old-202612171012/backups/test/`。修正前**不能删这个旧目录**；修法是在 `~/boardgame-test` 执行 `make compose env=test args="up -d --force-recreate --no-deps backup"`，再把旧目录里 12-17 之后的备份拷过来。dev 已这样修好（2026-12-21），`~/boardgame.old-202612171016` 确认后可删（需用户同意）。
-- 磁盘：2026-12-21 部署后为 86%，剩 7 GB；构建缓存约 19 GB，可用 `docker builder prune -a` 回收，未做，需用户决定。
+- 磁盘：2026-12-22 部署后为 89%，剩 5.3 GB；构建缓存约 19 GB，可用 `docker builder prune -a` 回收，未做，需用户决定。
 - 手工部署方法：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md) 第 253 行一节。
 
 ## 等用户决定的可选项
