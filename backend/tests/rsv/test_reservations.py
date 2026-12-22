@@ -28,7 +28,7 @@ from app.ses import service as ses
 from app.ses.schemas import RegisterIn
 from app.txn import service as txn
 from app.txn.models import SalesOrder
-from app.txn.service import reports
+from app.txn.service import pay, reports
 from tests.gam.helpers import MANAGER as GAM_MANAGER
 from tests.gam.helpers import title_in
 from tests.mbr.helpers import pay_offline
@@ -320,6 +320,23 @@ async def test_deposit_unpaid_expires_and_late_payment_refunds():
     await drain()
     got = await get(r.id)
     assert got.status == "CANCELLED" and got.deposit_refunded_fen == 5000
+
+
+async def test_deposit_abandoned_payment_released():
+    """S28a-AC-06：顾客发起押金支付后离开；支付超时关闭后，预约清扫能作废押金、取消预约。"""
+    await setup_pricing()
+    await settings(deposit_fen=5000)
+    alice = await customer("alice")
+    r = await create(alice, hours=5)
+    async with UnitOfWork() as s:
+        await pay.initiate(s, r.deposit_pay_code, user=alice)  # type: ignore[arg-type]
+    at(60 * 3)
+    assert await sweep() == 0  # 支付还没关闭，押金订单动不了
+    async with UnitOfWork() as s:
+        assert await pay.sweep_overdue(s) == 1
+    assert await sweep() == 1
+    got = await get(r.id)
+    assert (got.status, got.deposit_status) == ("CANCELLED", "VOIDED")
 
 
 # ---------- S7a-AC-10 ----------

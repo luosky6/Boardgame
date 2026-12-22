@@ -1,4 +1,4 @@
-"""支付适配层（硬性规则 6）：下单、回调验签、主动查询。
+"""支付适配层（硬性规则 6）：下单、回调验签、主动查询、关单。
 
 - MockPayProvider：开发 / 测试用。回调用 HMAC-SHA256 签名（密钥由 APP_SECRET 派生），
   验签逻辑与正式实现一样严格：签名不对就拒绝。
@@ -66,6 +66,10 @@ class PayProvider(Protocol):
         """主动查询支付结果；还没支付返回 None。"""
         ...
 
+    def close(self, payment_id: str) -> bool:
+        """关单，之后顾客不能再付这一笔。返回 False 表示平台说已经支付；结果不明时抛异常。"""
+        ...
+
     def refund(self, req: RefundRequest) -> RefundResult:
         """申请退款（退回原支付）。正式实现多为异步：返回 PENDING，结果以通知或查询为准。"""
         ...
@@ -113,6 +117,9 @@ class MockPayProvider:
     def query(self, payment_id: str) -> Notification | None:
         return None
 
+    def close(self, payment_id: str) -> bool:
+        return True
+
     def refund(self, req: RefundRequest) -> RefundResult:
         """模拟：直接成功。金额异常时失败（不会发生，服务层已校验）。"""
         if req.amount_fen <= 0 or req.amount_fen > req.total_fen:
@@ -121,7 +128,7 @@ class MockPayProvider:
 
 
 class WechatPayProvider:
-    """微信支付 v3（JSAPI / 小程序）。接手方实现：统一下单、回调证书验签与解密、查单。"""
+    """微信支付 v3（JSAPI / 小程序）。接手方实现：统一下单、回调证书验签与解密、查单、关单。"""
 
     def create(self, req: PayRequest) -> dict[str, str]:
         raise NotImplementedError("微信支付尚未配置（PAY_PROVIDER=wechat）")
@@ -130,6 +137,9 @@ class WechatPayProvider:
         raise SignatureError("微信支付尚未配置")
 
     def query(self, payment_id: str) -> Notification | None:
+        raise NotImplementedError("微信支付尚未配置")
+
+    def close(self, payment_id: str) -> bool:
         raise NotImplementedError("微信支付尚未配置")
 
     def refund(self, req: RefundRequest) -> RefundResult:

@@ -49,6 +49,7 @@ from app.ses import api as ses_api
 from app.ses import hooks as _ses_hooks  # noqa: F401 — 注册停用 / 注销检查
 from app.str import api as str_api
 from app.txn import api as txn_api
+from app.txn import jobs as _txn_jobs  # noqa: F401 — 关闭超时未付的支付
 
 logger = logging.getLogger("app.access")
 

@@ -174,7 +174,7 @@ I0 不发观测类事件：读数量大，状态和建议直接存在 IOT 自己
 | 拼团截止与结束（`rsv.party.sweep`，每分钟） | RSV | OPEN 且到了截止时间 → CANCELLED（SYSTEM，通知成员）；CONFIRMED 且结束时间已过、没有到店 → COMPLETED（`PARTY_ENDED`），S7b |
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
-| 支付超时关闭 | TXN | 长时间 INITIATED 的支付主动查询，确认或关闭 |
+| 支付超时关闭（`txn.payment.sweep`，每分钟） | TXN | INITIATED 且过了 `expires_at` 的支付（每次最多 50 笔，每笔单独事务）：先向平台查单，已付 → 照回调入账；没付 → 平台关单，再改为 CLOSED；金额不符 → 报 `PAYMENT_AMOUNT_MISMATCH`、改为 FAILED；平台报错 → 保持 INITIATED，下次再试（S28a） |
 | 营业日汇总 | DAT | 生成 `daily_metric` |
 | 中断的提问（`rul.sweep`，每分钟） | RUL | 5 分钟还没完成的提问标为失败，费用按预留的最大值计入（S24a） |
 | 问答到期清理（`rul.purge`，每天） | RUL | 删除超过 `retention_days` 的问答记录（S24a） |

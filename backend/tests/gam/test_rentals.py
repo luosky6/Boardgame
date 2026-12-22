@@ -30,7 +30,7 @@ from app.ops.models import ExceptionCase
 from app.plt.dispatcher import Dispatcher
 from app.plt.service import notify
 from app.txn.service import orders as txn_orders
-from app.txn.service import reports
+from app.txn.service import pay, reports
 from tests.gam.helpers import MANAGER, make_copy, make_world
 from tests.mbr.helpers import pay_offline
 from tests.plt.helpers import client
@@ -204,6 +204,24 @@ async def test_deposit_pending_paid_expired_cancelled(world) -> None:  # type: i
     async with UnitOfWork() as s:
         rep = await reports.daily(s, date(2026, 12, 5), date(2026, 12, 5))
     assert rep.days[0].revenue_fen == 0 and rep.days[0].collected == {"CASH": 10000}
+
+
+async def test_deposit_abandoned_payment_released(world) -> None:  # type: ignore[no-untyped-def]
+    """S28a-AC-06：顾客发起租借押金支付后离开；支付超时关闭后，租借取消、库存回到在架。"""
+    _, w = world
+    _, _, c = await make_copy(w, "卡坦")
+    alice = await customer("alice")
+    await settings(deposit_fen=10000)
+    r = await rent(alice, c.id)
+    async with UnitOfWork() as s:
+        await pay.initiate(s, r.deposit_pay_code, user=alice)  # type: ignore[arg-type]
+    at(timedelta(hours=3))
+    assert await sweep() == 0
+    async with UnitOfWork() as s:
+        assert await pay.sweep_overdue(s) == 1
+    assert await sweep() == 1
+    assert (await get(r.id)).status == "CANCELLED"
+    assert await copy_status(c.id) == "ON_SHELF"
 
 
 async def _deposit_order(rid: uuid.UUID) -> uuid.UUID:

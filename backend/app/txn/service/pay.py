@@ -1,9 +1,11 @@
 """顾客线上支付：订单码页面、发起支付、回调、状态查询（S5a spec §4.4，TXN-05）。
 
 支付事实只认服务端验签的回调或主动查询的结果；客户端返回的"成功"只用来跳转页面。
-回调幂等：支付行加锁 + 状态检查，重放只入账一次（AC-07）。
+回调幂等：加锁 + 状态检查，重放只入账一次（AC-07）。
+加锁顺序一律先订单、后支付（S28a）：发起支付也是这个顺序，反过来会死锁。
 """
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta
@@ -15,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.auth import Principal
 from app.core.config import get_settings
+from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
@@ -24,6 +27,7 @@ from app.txn.adapters.pay import Notification, PayRequest, SignatureError, get_p
 from app.txn.models import (
     CLOSED,
     CONFIRMED,
+    FAILED,
     INITIATED,
     LINE_COUPON,
     LINE_SEAT_TIME,
@@ -58,6 +62,7 @@ from app.txn.service.orders import (
 logger = logging.getLogger("app.txn.pay")
 
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="pay-callback")
+SWEEP_BATCH = 50  # 定时任务一次最多处理的超时支付
 
 
 async def _order_by_code(
@@ -227,18 +232,38 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
     return PayInitOut(payment_id=payment.id, amount_fen=due, payload=payment.prepay)
 
 
+async def _lock(session: AsyncSession, payment_id: uuid.UUID) -> tuple[SalesOrder, Payment] | None:
+    """先锁订单、再锁支付，并读取最新值。支付不存在返回 None。"""
+    order_id = await session.scalar(select(Payment.order_id).where(Payment.id == payment_id))
+    if order_id is None:
+        return None
+    fresh = {"populate_existing": True}
+    order = (
+        await session.execute(
+            select(SalesOrder).where(SalesOrder.id == order_id).with_for_update(),
+            execution_options=fresh,
+        )
+    ).scalar_one()
+    payment = (
+        await session.execute(
+            select(Payment).where(Payment.id == payment_id).with_for_update(),
+            execution_options=fresh,
+        )
+    ).scalar_one()
+    return order, payment
+
+
 async def _confirm(session: AsyncSession, note: Notification) -> bool:
     """确认一条验签通过的通知。返回是否已入账（含之前已入账的重放）。"""
     try:
         payment_id = uuid.UUID(note.out_trade_no)
     except ValueError:
         return False
-    payment = (
-        await session.execute(select(Payment).where(Payment.id == payment_id).with_for_update())
-    ).scalar_one_or_none()
-    if payment is None:
+    locked = await _lock(session, payment_id)
+    if locked is None:
         logger.warning("支付回调找不到支付记录")
         return False
+    order, payment = locked
     if payment.status == CONFIRMED:
         return True  # 重放：已经入账，直接返回成功
     if not note.success:
@@ -259,11 +284,6 @@ async def _confirm(session: AsyncSession, note: Notification) -> bool:
         )
         logger.warning("支付回调金额与支付记录不一致，未入账")
         return False
-    order = (
-        await session.execute(
-            select(SalesOrder).where(SalesOrder.id == payment.order_id).with_for_update()
-        )
-    ).scalar_one()
     # 过期关闭之后才回调成功的支付照常入账（state-machines §6）
     payment.status = CONFIRMED
     payment.provider_txn_id = note.provider_txn_id
@@ -289,28 +309,73 @@ async def handle_callback(session: AsyncSession, headers: dict[str, str], body: 
         raise
 
 
+async def settle_overdue(session: AsyncSession, payment_id: uuid.UUID) -> None:
+    """处理一笔过了超时时间的支付（S28a §3）：已付的入账，没付的通知平台关单再关闭。
+
+    先问平台、再加锁：等平台回复时不占着订单。平台报错时抛异常，支付保持进行中，下次再试。
+    """
+    provider = get_provider()
+    ref = str(payment_id)
+    note = await asyncio.to_thread(provider.query, ref)
+    paid = note is not None and note.success
+    if not paid and not await asyncio.to_thread(provider.close, ref):
+        # 查单之后、关单之前刚好付了
+        note = await asyncio.to_thread(provider.query, ref)
+        paid = note is not None and note.success
+        if not paid:
+            raise RuntimeError("平台关单说已支付，但查不到支付结果")
+    if paid:
+        assert note is not None
+        if await _confirm(session, note):
+            return
+    locked = await _lock(session, payment_id)
+    if locked is None or locked[1].status != INITIATED:
+        return  # 等平台回复期间已由回调或别的请求处理
+    payment = locked[1]
+    # 平台收了钱但金额对不上：_confirm 已报异常，由店员处理；这里结束它，不让订单一直卡住
+    payment.status = FAILED if paid else CLOSED
+    payment.closed_at = clock.now()
+    payment.version += 1
+    await session.flush()
+
+
+async def sweep_overdue(session: AsyncSession) -> int:
+    """定时任务：处理顾客没付也没回来的超时支付。每笔单独一个事务，返回处理成功的笔数。"""
+    ids = await session.scalars(
+        select(Payment.id)
+        .where(
+            Payment.store_id == current_store_id(),
+            Payment.status == INITIATED,
+            Payment.expires_at <= clock.now(),
+        )
+        .order_by(Payment.expires_at)
+        .limit(SWEEP_BATCH)
+    )
+    done = 0
+    for payment_id in list(ids):
+        try:
+            async with UnitOfWork() as own:
+                await settle_overdue(own, payment_id)
+            done += 1
+        except Exception:  # noqa: BLE001 — 一笔出错不影响其他，下一分钟再试
+            logger.exception("超时支付处理失败", extra={"payment_id": str(payment_id)})
+    return done
+
+
 async def payment_status(
     session: AsyncSession, payment_id: uuid.UUID, *, user: Principal
 ) -> PaymentStatusOut:
     """C-08 轮询。超时还没回调的，向支付平台主动查询一次；仍未支付就关闭。"""
     payment = (
         await session.execute(
-            select(Payment)
-            .where(Payment.id == payment_id, Payment.payer_user_id == user.user_id)
-            .with_for_update()
+            select(Payment).where(Payment.id == payment_id, Payment.payer_user_id == user.user_id)
         )
     ).scalar_one_or_none()
     if payment is None:
         raise NotFound("TXN_PAYMENT_NOT_FOUND", "支付不存在")
     if payment.status == INITIATED and payment.expires_at and payment.expires_at <= clock.now():
-        note = get_provider().query(str(payment.id))
-        if note is not None and note.success:
-            await _confirm(session, note)
-        else:
-            payment.status = CLOSED
-            payment.closed_at = clock.now()
-            payment.version += 1
-            await session.flush()
+        await settle_overdue(session, payment_id)
+        await session.refresh(payment)
     order = await load_order(session, payment.order_id)
     return PaymentStatusOut(
         payment_id=payment.id,
