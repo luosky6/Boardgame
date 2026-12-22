@@ -20,7 +20,7 @@ export function RuleSources() {
   const open = (s: Source) => openRuleFile(s.id, `${s.name}.pdf`).catch((e) => MessagePlugin.error(errorText(e)))
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
-      <Alert theme='info' message={t('在门店助手工作台说"帮我找某款桌游的规则书"，核对确认后会出现在这里。这些资料还没有用于规则问答。')} />
+      <Alert theme='info' message={t('在门店助手工作台说"帮我找某款桌游的规则书"，核对确认后会出现在这里；建库时上传的规则书也在这里。要用于规则问答，在工作台说"用规则书建库"。')} />
       <Table
         rowKey='id'
         loading={isPending}
@@ -34,9 +34,13 @@ export function RuleSources() {
               <Space direction='vertical' size={2}>
                 <b>{row.name}</b>
                 <span>{`${dictLabel('rul.source_kind', row.kind)} · ${t('{{level}} 级', { level: row.level })}`}</span>
-                <a href={row.url} target='_blank' rel='noopener noreferrer' style={{ overflowWrap: 'anywhere' }}>
-                  {row.url}
-                </a>
+                {row.url ? (
+                  <a href={row.url} target='_blank' rel='noopener noreferrer' style={{ overflowWrap: 'anywhere' }}>
+                    {row.url}
+                  </a>
+                ) : (
+                  <Typography.Text theme='secondary'>{t('店长上传')}</Typography.Text>
+                )}
                 <Typography.Text theme='secondary'>{[row.publisher, row.language, row.version].filter(Boolean).join(' · ')}</Typography.Text>
                 <Typography.Text theme='secondary'>{t('授权说明：{{text}}', { text: row.license })}</Typography.Text>
                 <Typography.Text theme='secondary'>{t('保存于 {{time}}', { time: fmtTime(row.created_at) })}</Typography.Text>

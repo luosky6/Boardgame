@@ -1,0 +1,477 @@
+"""S24c 规则书建库：流程、断点、费用上限、程序核对。只用模拟模型和自编规则，不联网。"""
+
+import json
+import uuid
+from typing import Any
+
+import httpx
+import pytest
+from sqlalchemy import func, select, update
+
+from app.agt.models import AgtJob
+from app.agt.service import jobs
+from app.core.config import get_settings
+from app.core.db import UnitOfWork
+from app.core.ids import new_id
+from app.plt.models import AuditLog
+from app.rul.adapters import mock_build, ocr
+from app.rul.adapters.llm import LlmError, mock
+from app.rul.models import (
+    RuleBuild,
+    RuleBuildCall,
+    RuleKb,
+    RulePage,
+    RuleSection,
+    RuleSource,
+    RuleTest,
+)
+from app.rul.service import build, drafting
+from app.rul.service.budget import ledger
+from app.rul.service.settings import get_settings as rul_settings
+from tests.gam.helpers import CLERK, MANAGER
+from tests.plt.helpers import client
+from tests.rul import pdfs
+from tests.rul.helpers import Setup, configure, setup
+
+BUILDS = "/api/v1/agt/wb/rule-builds"
+
+
+@pytest.fixture
+async def st(monkeypatch, tmp_path) -> Setup:
+    monkeypatch.setattr(get_settings(), "agt_file_dir", str(tmp_path))
+    ocr.mock.reset()
+    out = await setup()
+    yield out
+    await jobs.join_all()
+    mock.reset()
+    ocr.mock.reset()
+
+
+async def session_with(data: bytes, name: str = "book.pdf") -> tuple[str, str]:
+    async with client(MANAGER) as c:
+        sid = (await c.post("/api/v1/agt/wb/sessions", json={})).json()["id"]
+        r = await c.post(
+            f"/api/v1/agt/wb/sessions/{sid}/files", params={"name": name}, content=data
+        )
+    assert r.status_code == 201, r.text
+    return sid, r.json()["id"]
+
+
+def upload(file_id: str, **kw: Any) -> dict[str, Any]:
+    info = {
+        "kind": "RULEBOOK",
+        "name": "星港商人 规则书",
+        "publisher": "示例出版社",
+        "language": "英文",
+        "license": "出版社许可本店使用",
+    }
+    return {"file_id": file_id, "upload": info | kw}
+
+
+async def post(st: Setup, docs: list[Any], *, key: str = "", by: Any = MANAGER, **kw: Any) -> Any:
+    body = {"title_id": str(st.kb.title_id), "edition_id": str(st.edition.id), "docs": docs, **kw}
+    async with client(by) as c:
+        return await c.post(BUILDS, json=body, headers={"Idempotency-Key": key or str(new_id())})
+
+
+async def job_of(r: Any) -> AgtJob:
+    assert r.status_code == 200, r.text
+    await jobs.join_all()
+    async with UnitOfWork() as s:
+        job = await s.get(AgtJob, uuid.UUID(r.json()["id"]))
+        assert job is not None
+        return job
+
+
+async def built(st: Setup, data: bytes | None = None, **kw: Any) -> AgtJob:
+    _, fid = await session_with(data or pdfs.make(pdfs.BOOK))
+    return await job_of(await post(st, [upload(fid)], **kw))
+
+
+async def count(model: Any, *where: Any) -> int:
+    async with UnitOfWork() as s:
+        return await s.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+
+async def test_build_makes_tested_draft(st: Setup):
+    """AC-01、04、06：上传的 PDF 建成草稿，小节原文不变，44 道题都测过，没有自动发布。"""
+    job = await built(st)
+    assert job.status == "DONE", job.error
+    res = job.result
+    assert res["tests"] == 44 and res["passed"] is True, res
+    assert res["ocr_pages"] == []
+    kb_id = uuid.UUID(res["kb_id"])
+    async with UnitOfWork() as s:
+        kb = await s.get(RuleKb, kb_id)
+        assert (kb.status, kb.version_no, kb.tested_revision) == ("DRAFT", 2, kb.revision)
+        texts = list(
+            await s.scalars(
+                select(RuleSection.text)
+                .where(RuleSection.kb_id == kb_id)
+                .order_by(RuleSection.code)
+            )
+        )
+        src = await s.scalar(select(RuleSource))
+        assert (src.url, src.basis, src.level) == (None, "店长上传", "A")
+        live = await s.get(RuleKb, st.kb.id)
+        assert live.status == "PUBLISHED"
+        # AC-15：审计里没有原文
+        logs = list(await s.scalars(select(AuditLog).where(AuditLog.action.like("rul.%"))))
+        assert not any("lighthouse" in str(x.after) for x in logs)
+        report = await s.scalar(select(RuleBuild.report))
+    whole = "".join("".join(t.split()) for t in texts)
+    assert whole == "".join("".join(p.split()) for p in pdfs.BOOK)
+    assert "lighthouse" not in json.dumps([report, job.params, job.result])
+    assert await count(RuleBuildCall) == 0
+    assert await count(RuleTest, RuleTest.kb_id == kb_id, RuleTest.model_grade.is_(None)) == 0
+
+
+async def test_same_card_builds_once(st: Setup):
+    """AC-02：同一张卡片重复确认只有一个任务；同一份文件只登记一次来源。"""
+    _, fid = await session_with(pdfs.make(pdfs.BOOK))
+    a = await post(st, [upload(fid)], key="card-1")
+    b = await post(st, [upload(fid)], key="card-1")
+    assert a.json()["id"] == b.json()["id"]
+    await jobs.join_all()
+    await job_of(await post(st, [upload(fid)]))
+    assert await count(RuleSource) == 1
+    assert await count(AgtJob) == 2
+
+
+async def test_scanned_pages_go_to_ocr_once(st: Setup):
+    """AC-03：只识别没有文字的页；再次建库用存下的文字，不重复付费。"""
+    ocr.mock.texts = ["Harbour tax\nPay 1 coin whenever you leave the harbour area."]
+    _, fid = await session_with(pdfs.make([*pdfs.BOOK, ""]))
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.status == "DONE", job.error
+    assert job.result["ocr_pages"] == ["星港商人 规则书 第 3 页"]
+    assert ocr.mock.calls == [1]
+    async with UnitOfWork() as s:
+        page = await s.scalar(select(RulePage).where(RulePage.page == 3))
+        assert page.ocr and "Harbour tax" in page.text
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.status == "DONE" and ocr.mock.calls == [1]
+
+
+async def test_no_text_at_all(st: Setup):
+    ocr.mock.texts = ["", ""]
+    job = await built(st, pdfs.make(["", ""]))
+    assert (job.status, job.error) == ("FAILED", "NO_TEXT")
+
+
+async def test_refuses_what_cannot_be_built(st: Setup):
+    """AC-05、AC-13：没权限、别人的文件、只有勘误、密码、没有授权确认。"""
+    _, fid = await session_with(pdfs.make(pdfs.BOOK))
+    assert (await post(st, [upload(fid)], by=CLERK)).status_code == 403
+    assert (await post(st, [upload(str(new_id()))])).status_code == 404
+    r = await post(st, [upload(fid, kind="FAQ")])
+    assert r.json()["code"] == "RUL_BUILD_NO_BOOK", r.text
+    _, locked = await session_with(pdfs.make(pdfs.BOOK, password="x"))
+    r = await post(st, [upload(locked)])
+    assert r.json()["code"] == "RUL_PDF_PASSWORD"
+    _, bad = await session_with(b"%PDF-1.4 broken")
+    assert (await post(st, [upload(bad)])).json()["code"] == "RUL_PDF_BROKEN"
+    _, limited = await session_with(pdfs.make(pdfs.BOOK, no_copy=True))
+    r = await post(st, [upload(limited)])
+    assert r.status_code == 422 and r.json()["code"] == "RUL_BUILD_COPY"
+    assert await count(RuleSource) == 0 and await count(AgtJob) == 0
+    job = await job_of(await post(st, [upload(limited)], copy_ok=True))
+    assert job.status == "DONE"
+    async with UnitOfWork() as s:
+        log = await s.scalar(select(AuditLog).where(AuditLog.action == "rul.build.start"))
+        assert log.after["copy_authorized"] is True and len(log.after["copy_limited"]) == 1
+
+
+async def test_link_only_source_refused(st: Setup):
+    sid = new_id()
+    async with UnitOfWork() as s:
+        s.add(
+            RuleSource(
+                id=sid,
+                store_id=st.kb.store_id,
+                title_id=st.kb.title_id,
+                url="https://example.com/a.pdf",
+                kind="RULEBOOK",
+                level="A",
+                name="链接",
+                publisher="x",
+                language="中文",
+                basis="x",
+                license="x",
+                created_by=MANAGER.staff_id,
+                created_at=st.kb.created_at,
+            )
+        )
+    r = await post(st, [{"source_id": str(sid)}])
+    assert r.json()["code"] == "RUL_BUILD_NO_FILE", r.text
+
+
+async def test_retry_reuses_paid_calls(st: Setup):
+    """AC-07：出题那步一直失败，任务停下；重试时做过的步骤不再调用模型。"""
+    seen: list[str] = []
+    broken = True
+
+    real = mock_build.reply
+
+    def script(system: str, user: str) -> Any:
+        seen.append(system[:40])
+        if broken and '{"tests":[' in system:
+            raise LlmError("SERVICE", billable=False)
+        return real(system, user)
+
+    mock_build.reply = script
+    try:
+        job = await built(st)
+        assert (job.status, job.error) == ("FAILED", "MODEL")
+        assert await count(RuleKb) == 1  # 没有写出半份草稿
+        before = len([x for x in seen if x.startswith("你在整理桌游规则书")])
+        assert before == 1
+        broken = False
+        seen.clear()
+        async with client(MANAGER) as c:
+            r = await c.post(f"/api/v1/agt/wb/jobs/{job.id}/retry")
+        assert r.status_code < 300, r.text
+        await jobs.join_all()
+    finally:
+        mock_build.reply = real
+    assert not any(x.startswith(("你在整理桌游规则书", "你在为桌游店")) for x in seen)
+    async with UnitOfWork() as s:
+        done = await s.get(AgtJob, job.id)
+        assert done.status == "DONE", done.error
+
+
+async def test_cost_cap_stops_build(st: Setup):
+    """AC-08：算上预留会超过上限就停下，已花的照实结算。"""
+    await configure(build_max_micro=100_000)
+    job = await built(st)
+    assert (job.status, job.error) == ("FAILED", "BUDGET")
+    async with UnitOfWork() as s:
+        spent = await s.scalar(select(RuleBuild.cost_micro))
+        held = await s.scalar(
+            select(func.sum(RuleBuildCall.reserved_micro)).where(RuleBuildCall.reply.is_(None))
+        )
+        kept = await s.scalar(
+            select(func.count()).select_from(RuleBuildCall).where(RuleBuildCall.reply.is_not(None))
+        )
+    assert 0 < spent <= 100_000 and not held and kept
+
+
+async def test_interrupted_call_is_settled_at_reserved(st: Setup):
+    """进程中断留下的调用没有结果：重做前按预留值结算。"""
+    bid = new_id()
+    ref = new_id()
+    async with UnitOfWork() as s:
+        conf = await rul_settings(s)
+        s.add(
+            RuleBuild(
+                id=bid,
+                store_id=st.kb.store_id,
+                kind="BUILD",
+                title_id=st.kb.title_id,
+                edition_id=st.edition.id,
+                source_ids=[],
+                created_by=MANAGER.staff_id,
+                created_at=st.kb.created_at,
+            )
+        )
+        await s.flush()
+        await ledger().reserve(s, MANAGER, ref_id=ref, amount=700, day=st.kb.created_at.date())
+        s.add(
+            RuleBuildCall(
+                build_id=bid,
+                key="k" * 64,
+                ref_id=ref,
+                reserved_micro=700,
+                created_at=st.kb.created_at,
+            )
+        )
+        price = await build.get_price(s)
+    m = build._Meter(bid, MANAGER, price, conf.build_max_micro)
+    again = await m._begin("k" * 64, 500)
+    assert isinstance(again, uuid.UUID) and again != ref
+    async with UnitOfWork() as s:
+        assert (await s.get(RuleBuild, bid)).cost_micro == 700
+    await m._end("k" * 64, again, 20, "{}")
+    assert await m._begin("k" * 64, 500) == "{}"
+    async with UnitOfWork() as s:
+        assert (await s.get(RuleBuild, bid)).cost_micro == 720
+
+
+async def test_change_during_test_discards_result(st: Setup):
+    """测试答题期间草稿又改了：结果作废，不算测过。"""
+    job = await built(st)
+    kb_id = uuid.UUID(job.result["kb_id"])
+    real = mock_build.reply
+    changed = False
+
+    async def bump() -> None:
+        nonlocal changed
+        if not changed:
+            changed = True
+            async with UnitOfWork() as s:
+                await s.execute(
+                    update(RuleKb).where(RuleKb.id == kb_id).values(revision=RuleKb.revision + 1)
+                )
+
+    mock.on_call = bump
+    async with client(MANAGER) as c:
+        r = await c.post(
+            "/api/v1/agt/wb/rule-tests",
+            json={"kb_id": str(kb_id)},
+            headers={"Idempotency-Key": "t1"},
+        )
+    again = await job_of(r)
+    assert (again.status, again.error) == ("FAILED", "CHANGED")
+    assert mock_build.reply is real
+
+
+# ---------- 程序核对（纯函数）----------
+
+
+def pages(*texts: str) -> list[drafting.Page]:
+    return [drafting.Page(i, t) for i, t in enumerate(texts, start=1)]
+
+
+def test_split_keeps_every_character():
+    """AC-04：切开的都是原文；找不到的开头丢掉；页首续文并进上一节。"""
+    text = pages(
+        "序言文字在最前面。\n目标 先到 5 分的玩家获胜。", "接着上一页的话。\n风暴 所有船后退四格。"
+    )
+    reply = {
+        "sections": [
+            {"page": 1, "title": "目标", "start": "目标 先到 5 分的"},
+            {"page": 1, "title": "编的", "start": "原文里没有这一句话"},
+            {"page": 2, "title": "风暴", "start": "风暴所有船后退"},
+        ],
+        "groups": [{"title": "合起来", "members": [0, 2]}],
+    }
+    out = drafting.split("D1", text, reply, 1)
+    assert [(s.code, s.title) for s in out] == [
+        ("S001", "第 1 页"),
+        ("S002", "目标"),
+        ("S003", "风暴"),
+        ("S004", "合起来"),
+    ]
+    assert out[1].text.endswith("接着上一页的话。")
+    assert out[3].covers == ["S002", "S003"]
+    plain = "".join("".join(s.text.split()) for s in out[:3])
+    assert plain == "".join("".join(p.text.split()) for p in text)
+
+
+def _home() -> dict[str, drafting.Section]:
+    return {"S001": drafting.Section("S001", "D1", 1, "停靠费", "停靠时支付 2 枚金币给码头主人。")}
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "ok"),
+    [
+        ("停靠别人的码头付 2 枚金币", "支付 2 枚金币给码头主人", True),
+        ("停靠别人的码头付 3 枚金币", "支付 2 枚金币给码头主人", False),
+        ("停靠别人的码头付 2 枚金币", "支付金币的规则在别处写着", False),
+    ],
+)
+def test_pitfall_needs_quote_and_numbers(text: str, quote: str, ok: bool):
+    """AC-04：引文不在原文、数字对不上的补丁卡不采用，等店员确认。"""
+    reply = {"patches": [{"text": text, "section": "S001", "quote": quote}]}
+    (p,) = drafting.pitfalls(reply, _home(), "规则书")
+    assert p.ok is ok
+
+
+def test_notes_level_and_supersedes():
+    by_code = _home() | {
+        "S101": drafting.Section("S101", "D2", 1, "勘误", "停靠费应为 3 枚金币，不是 2 枚金币。")
+    }
+    row = {
+        "text": "停靠费改为 3 枚金币",
+        "source": "S101",
+        "quote": "停靠费应为 3 枚金币",
+        "sections": ["S001"],
+        "replaces": {"section": "S001", "text": "支付 2 枚金币"},
+    }
+    (p,) = drafting.notes({"patches": [row]}, by_code, "勘误", "ERRATA", "A")
+    assert p.ok and p.supersedes == [{"section": "S001", "text": "支付 2 枚金币"}]
+    (b,) = drafting.notes({"patches": [row]}, by_code, "回复", "FAQ", "B")
+    assert not b.ok
+    row["replaces"] = {"section": "S001", "text": "原文没有的话"}
+    (c,) = drafting.notes({"patches": [row]}, by_code, "勘误", "ERRATA", "A")
+    assert not c.ok and c.supersedes == []
+
+
+def test_verdicts_and_tests_are_strict():
+    got = {"results": [{"n": 1, "ok": True}, {"n": 2, "ok": "true"}, {"n": 3, "ok": True}]}
+    assert drafting.verdicts(got, 4) == [True, False, True, False]
+    reply = {
+        "tests": [
+            {"question": "风暴退几格？", "expect": "4 格", "refs": ["S001", "S9"]},
+            {"question": "风暴退几格", "expect": "重复", "refs": ["S001"]},
+            {"question": "没有依据的题", "expect": "x", "refs": ["S9"]},
+        ]
+    }
+    (t,) = drafting.tests(reply, "NORMAL", {"S001"}, set())
+    assert t.refs == ["S001"]
+
+
+def test_grade_by_rule():
+    """AC-09：没写到的题给出答案就是编造；出错算 BROKEN；一次都没找到算没答对。"""
+    yes, no, err = ({"reason": x} for x in ("ANSWERED", "NOT_IN_RULES", "ERROR"))
+    assert build._by_rule("NONE", [no, no, no])[0] == "RIGHT"
+    assert build._by_rule("NONE", [no, yes, no])[0] == "WRONG"
+    assert build._by_rule("NORMAL", [no, no, no])[0] == "MISS"
+    assert build._by_rule("NORMAL", [yes, err, yes])[0] == "BROKEN"
+    assert build._by_rule("PITFALL", [yes, no, yes]) is None
+
+
+# ---------- 文字识别适配器 ----------
+
+
+async def test_deepseek_ocr(monkeypatch):
+    monkeypatch.setattr(get_settings(), "deepseek_api_key", "k")
+    reply: dict[str, Any] = {
+        "pages": [
+            {"index": 1, "text": "second", "finish_reason": "length"},
+            {
+                "index": 0,
+                "text": "<｜ref｜>Goal<｜/ref｜><｜box｜>[[1,2,3,4]]<｜/box｜>\nFirst wins",
+                "finish_reason": "stop",
+            },
+        ]
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer k"
+        assert b"text_recognition" in request.read()
+        return httpx.Response(200, json=reply)
+
+    api = ocr.DeepSeekOcr(httpx.MockTransport(handler))
+    out = await api.read(b"%PDF", 2)
+    assert out == [ocr.OcrPage("Goal\nFirst wins", False), ocr.OcrPage("second", True)]
+    with pytest.raises(ocr.OcrError) as e:
+        await api.read(b"%PDF", 3)  # 少了一页
+    assert e.value.billable
+    reply = {"error": {"message": "x"}}
+    with pytest.raises(ocr.OcrError) as e:
+        await api.read(b"%PDF", 2)
+    assert not e.value.billable
+
+
+async def test_none_questions_answered_by_book_are_dropped():
+    """ "没写到"的题要另外核对，资料里其实写了的不能留下。"""
+
+    class Fake:
+        asked = 0
+
+        async def draft(self, system: str, user: str, key: str) -> dict[str, Any]:
+            if system == drafting.ABSENT:
+                n = user.count("题：")
+                return {"results": [{"n": i, "ok": i != 1} for i in range(1, n + 1)]}
+            self.asked += 1
+            return {
+                "tests": [
+                    {"question": f"第{self.asked}批问题{i}", "expect": "答案", "refs": ["S001"]}
+                    for i in range(30)
+                ]
+            }
+
+    got = await build._make_tests(Fake(), "示例", "资料", {"S001"})  # type: ignore[arg-type]
+    none = [t.question for t in got if t.kind == "NONE"]
+    assert len(none) == build.WANTED["NONE"] and "第3批问题0" not in none

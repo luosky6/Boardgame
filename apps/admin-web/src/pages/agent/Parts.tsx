@@ -7,6 +7,7 @@ import { dictLabel } from '@boardgame/labels'
 import { useState, type ReactNode } from 'react'
 import { N_, useT } from '../../i18n'
 import { PurchaseCard } from './PurchaseCard'
+import { RuleKbCard } from './RuleKbCard'
 import { RuleSourcesCard } from './RuleSourcesCard'
 import type { CardInput } from './run'
 import type { SourceResults } from './sources'
@@ -49,7 +50,8 @@ export const TOOL_LABEL: Record<string, string> = {
   search_rules: N_('搜规则网页'),
   read_rule_page: N_('读规则网页'),
   propose_rule_sources: N_('出卡片：规则来源'),
-  list_rule_sources: N_('查已保存的规则来源')
+  list_rule_sources: N_('查已保存的规则来源'),
+  propose_rule_kb: N_('出卡片：规则书建库')
 }
 
 export const CARD_TITLE: Record<string, string> = {
@@ -61,11 +63,12 @@ export const CARD_TITLE: Record<string, string> = {
   CLAIM_TICKET: N_('领取工单'),
   RESHELVE: N_('登记归位'),
   PURCHASE: N_('采购入库'),
-  RULE_SOURCES: N_('保存规则来源')
+  RULE_SOURCES: N_('保存规则来源'),
+  RULE_KB: N_('规则书建库')
 }
 
 /** 自己带确认按钮的卡片：内容可以改 */
-const OWN_BUTTONS = new Set(['PURCHASE', 'RULE_SOURCES'])
+const OWN_BUTTONS = new Set(['PURCHASE', 'RULE_SOURCES', 'RULE_KB'])
 
 const Svg = ({ d, size = 14 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox='0 0 24 24' className='wb-svg'>
@@ -526,6 +529,14 @@ export function CardView({
             retry={state === 'FAILED'}
             results={results}
             onConfirm={(sources) => onConfirm({ sources })}
+            onCancel={onCancel}
+          />
+        ) : c.action === 'RULE_KB' ? (
+          <RuleKbCard
+            c={c}
+            editable={(pending || state === 'FAILED') && !readOnly}
+            retry={state === 'FAILED'}
+            onConfirm={(build) => onConfirm({ build })}
             onCancel={onCancel}
           />
         ) : (

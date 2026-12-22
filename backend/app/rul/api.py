@@ -14,6 +14,13 @@ from app.rul.schemas import (
     BasicOut,
     BasicQueryIn,
     BasicSettings,
+    FeedbackHandle,
+    FeedbackHandled,
+    FeedbackRow,
+    KbDetail,
+    KbRow,
+    PatchEdit,
+    QuestionsEdit,
     RuleAskIn,
     RuleChatOut,
     RuleEntry,
@@ -24,9 +31,13 @@ from app.rul.schemas import (
     RuleSourceOut,
     RulSettings,
     RulStatus,
+    SectionEdit,
+    SynonymsEdit,
+    TestIn,
+    TestReview,
 )
 from app.rul.service import ask as service
-from app.rul.service import basic, kb, settings, sources
+from app.rul.service import basic, kb, library, settings, sources
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
 
@@ -143,6 +154,134 @@ async def source_file(source_id: uuid.UUID, session: DbSession, _: Admin) -> Fil
 async def delete_source(source_id: uuid.UUID, session: DbSession, principal: Admin) -> None:
     await session.commit()
     await sources.remove(source_id, actor=principal)
+
+
+# ---------- 规则库维护（S24c）----------
+# 改草稿的接口都返回改完后的整份内容
+
+
+@router.get("/kbs")
+async def kb_list(session: DbSession, _: Admin) -> list[KbRow]:
+    return await library.list_kbs(session)
+
+
+@router.get("/kbs/{kb_id}")
+async def kb_detail(kb_id: uuid.UUID, session: DbSession, _: Admin) -> KbDetail:
+    return await library.detail(session, kb_id)
+
+
+@router.delete("/kbs/{kb_id}", status_code=204)
+async def kb_delete(kb_id: uuid.UUID, session: DbSession, principal: Admin) -> None:
+    await library.drop(session, kb_id, actor=principal)
+
+
+@router.post("/kbs/{kb_id}/copy", response_model=KbRow)
+async def kb_copy(
+    kb_id: uuid.UUID, session: DbSession, principal: Admin, key: IdemKey
+) -> JSONResponse:
+    """复制成新草稿；已发布的要改时先复制。只返回概要，幂等记录里不留规则原文。"""
+
+    async def do() -> idempotency.Result:
+        new = await library.copy(session, kb_id, actor=principal)
+        return 200, (await library.row(session, new)).model_dump(mode="json")
+
+    return await idempotency.respond(
+        session, scope=f"rul.kb.copy:{principal.staff_id}", key=key, body=str(kb_id), fn=do
+    )
+
+
+@router.post("/kbs/{kb_id}/publish")
+async def kb_publish(kb_id: uuid.UUID, session: DbSession, principal: Admin) -> KbDetail:
+    """发布草稿，旧版退役。重复提交返回 409（已经不是草稿）。"""
+    await library.publish(session, kb_id, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/sections/{code}")
+async def kb_section(
+    kb_id: uuid.UUID, code: str, body: SectionEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.edit_section(session, kb_id, code, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.post("/kbs/{kb_id}/patches")
+async def kb_patch_add(
+    kb_id: uuid.UUID, body: PatchEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.save_patch(session, kb_id, None, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/patches/{code}")
+async def kb_patch_save(
+    kb_id: uuid.UUID, code: str, body: PatchEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    """改文字或确认；保存即店员确认。"""
+    await library.save_patch(session, kb_id, code, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.delete("/kbs/{kb_id}/patches/{code}")
+async def kb_patch_delete(
+    kb_id: uuid.UUID, code: str, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.drop_patch(session, kb_id, code, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/synonyms")
+async def kb_synonyms(
+    kb_id: uuid.UUID, body: SynonymsEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.put_synonyms(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/questions")
+async def kb_questions(
+    kb_id: uuid.UUID, body: QuestionsEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.put_questions(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.post("/kbs/{kb_id}/tests")
+async def kb_test_add(
+    kb_id: uuid.UUID, body: TestIn, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.add_test(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.delete("/kbs/{kb_id}/tests/{test_id}")
+async def kb_test_delete(
+    kb_id: uuid.UUID, test_id: uuid.UUID, session: DbSession, principal: Admin
+) -> KbDetail:
+    await library.drop_test(session, kb_id, test_id, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/tests/{test_id}/review")
+async def kb_test_review(
+    kb_id: uuid.UUID, test_id: uuid.UUID, body: TestReview, session: DbSession, principal: Admin
+) -> KbDetail:
+    """店长看过一道题；grade 为空表示同意模型的判定。"""
+    await library.review(session, kb_id, test_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.get("/feedback")
+async def feedback_list(session: DbSession, _: Admin) -> list[FeedbackRow]:
+    """还没处理的"答得不对"，不含提问人。"""
+    return await library.feedback(session)
+
+
+@router.post("/feedback/{message_id}")
+async def feedback_handle(
+    message_id: uuid.UUID, body: FeedbackHandle, session: DbSession, principal: Admin
+) -> FeedbackHandled:
+    return await library.handle(session, message_id, body.test, actor=principal)
 
 
 # ---------- 基础查询（S26，公开）----------

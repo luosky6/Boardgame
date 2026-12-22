@@ -242,6 +242,7 @@ _KEYWORD_ARGS: tuple[tuple[str, tuple[str, ...], Callable[[], dict[str, Any]]], 
             ],
         },
     ),
+    ("propose_rule_kb", ("建库",), lambda: {"name": "卡坦岛"}),
     ("start_job", ("小结",), lambda: {"kind": "MONTH_SUMMARY", "month": _last_month()}),
 )
 

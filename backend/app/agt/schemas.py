@@ -4,9 +4,9 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.rul.service import BasicOut, RuleMessageOut
+from app.rul.service import BasicOut, RuleMessageOut, SourceKind
 
 ToolName = Literal[
     "pick_games",
@@ -56,6 +56,7 @@ ToolName = Literal[
     "read_rule_page",
     "propose_rule_sources",
     "list_rule_sources",
+    "propose_rule_kb",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 
@@ -268,3 +269,53 @@ class WbUsage(BaseModel):
 
     today_micro: int
     last_turn_micro: int | None
+
+
+# ---------- 规则书建库（S24c，AGT-10）----------
+
+
+class RuleUpload(BaseModel):
+    """上传的 PDF 要补的说明；确认时登记为规则来源。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: SourceKind
+    name: str = Field(min_length=1, max_length=120)
+    publisher: str = Field(min_length=1, max_length=64)
+    language: str = Field(min_length=1, max_length=32)
+    version: str | None = Field(default=None, min_length=1, max_length=64)
+    license: str = Field(min_length=1, max_length=300)
+
+
+class RuleBuildDoc(BaseModel):
+    """source_id（已保存的来源）和 file_id + upload（本人上传的 PDF）二选一。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: uuid.UUID | None = None
+    file_id: uuid.UUID | None = None
+    upload: RuleUpload | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> RuleBuildDoc:
+        if (self.source_id is None) == (self.file_id is None):
+            raise ValueError("source_id 和 file_id 要填且只填一个")
+        if (self.file_id is None) != (self.upload is None):
+            raise ValueError("上传的文件要带说明")
+        return self
+
+
+class RuleBuildIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: uuid.UUID | None = None
+    title_id: uuid.UUID
+    edition_id: uuid.UUID
+    docs: list[RuleBuildDoc] = Field(min_length=1, max_length=8)
+    copy_ok: bool = False  # 已取得提取文字并给 AI 使用的授权
+
+
+class RuleTestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kb_id: uuid.UUID

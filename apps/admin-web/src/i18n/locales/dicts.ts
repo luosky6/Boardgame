@@ -86,6 +86,11 @@ const dict: Dict = {
   助手引用的报表: ['Reports cited by assistant', 'アシスタントが引用するレポート'],
   桌游难度: ['Game difficulty', 'ゲームの難易度'],
   审计模块: ['Audit module', '監査モジュール'],
-  '规则资料种类': ['Rules source type', 'ルール資料の種類']
+  '规则资料种类': ['Rules source type', 'ルール資料の種類'],
+  '规则库状态': ['Rules library status', 'ルールライブラリの状態'],
+  '补丁卡种类': ['Note type', '補足カードの種類'],
+  '补丁卡状态': ['Note status', '補足カードの状態'],
+  '规则测试题种类': ['Rules test question type', 'ルールテスト問題の種類'],
+  '规则测试判定': ['Rules test grade', 'ルールテストの判定'],
 }
 export default dict

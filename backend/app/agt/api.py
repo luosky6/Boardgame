@@ -12,6 +12,8 @@ from app.agt.schemas import (
     AgtSettings,
     CardDecision,
     CardReport,
+    RuleBuildIn,
+    RuleTestIn,
     Runs,
     TurnIn,
     TurnOut,
@@ -27,7 +29,7 @@ from app.agt.schemas import (
     WbTurnOut,
     WbUsage,
 )
-from app.agt.service import cards, files, jobs, loop, runs, settings, workbench
+from app.agt.service import cards, files, jobs, loop, rulekb, runs, settings, workbench
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
 from app.plt.service import idempotency
@@ -285,3 +287,49 @@ async def wb_job_cancel(jid: uuid.UUID, session: DbSession, principal: Bench) ->
 @router.post("/wb/jobs/{jid}/seen")
 async def wb_job_seen(jid: uuid.UUID, session: DbSession, principal: Bench) -> WbJobOut:
     return await jobs.seen(session, jid, principal)
+
+
+# ---------- 规则书建库（S24c）----------
+
+
+@router.post("/wb/rule-builds", response_model=WbJobOut)
+async def wb_rule_build(
+    body: RuleBuildIn, session: DbSession, principal: Bench, _: Admin, key: IdemKey
+) -> JSONResponse:
+    """确认建库卡片后调用（幂等键 = 卡片编号）：登记上传的 PDF，开始后台建库。结果是草稿。"""
+
+    async def do() -> idempotency.Result:
+        return 200, (await rulekb.start_build(session, body, principal)).model_dump(mode="json")
+
+    out = await idempotency.respond(
+        session,
+        scope=f"agt.rule_build:{principal.staff_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+    await session.commit()
+    await jobs.kick()
+    return out
+
+
+@router.post("/wb/rule-tests", response_model=WbJobOut)
+async def wb_rule_test(
+    body: RuleTestIn, session: DbSession, principal: Bench, _: Admin, key: IdemKey
+) -> JSONResponse:
+    """重新测试一份规则库草稿（后台任务）。"""
+
+    async def do() -> idempotency.Result:
+        job = await rulekb.start_test(session, body.kb_id, principal)
+        return 200, job.model_dump(mode="json")
+
+    out = await idempotency.respond(
+        session,
+        scope=f"agt.rule_test:{principal.staff_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+    await session.commit()
+    await jobs.kick()
+    return out

@@ -228,6 +228,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agt/wb/rule-builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Rule Build
+         * @description 确认建库卡片后调用（幂等键 = 卡片编号）：登记上传的 PDF，开始后台建库。结果是草稿。
+         */
+        post: operations["wb_rule_build_api_v1_agt_wb_rule_builds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/rule-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Rule Test
+         * @description 重新测试一份规则库草稿（后台任务）。
+         */
+        post: operations["wb_rule_test_api_v1_agt_wb_rule_tests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agt/wb/sessions": {
         parameters: {
             query?: never;
@@ -4699,6 +4739,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback List
+         * @description 还没处理的"答得不对"，不含提问人。
+         */
+        get: operations["feedback_list_api_v1_rul_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/feedback/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Feedback Handle */
+        post: operations["feedback_handle_api_v1_rul_feedback__message_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/games": {
         parameters: {
             query?: never;
@@ -4712,6 +4789,224 @@ export interface paths {
          */
         get: operations["games_api_v1_rul_games_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kb List */
+        get: operations["kb_list_api_v1_rul_kbs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kb Detail */
+        get: operations["kb_detail_api_v1_rul_kbs__kb_id__get"];
+        put?: never;
+        post?: never;
+        /** Kb Delete */
+        delete: operations["kb_delete_api_v1_rul_kbs__kb_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kb Copy
+         * @description 复制成新草稿；已发布的要改时先复制。只返回概要，幂等记录里不留规则原文。
+         */
+        post: operations["kb_copy_api_v1_rul_kbs__kb_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/patches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kb Patch Add */
+        post: operations["kb_patch_add_api_v1_rul_kbs__kb_id__patches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/patches/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kb Patch Save
+         * @description 改文字或确认；保存即店员确认。
+         */
+        put: operations["kb_patch_save_api_v1_rul_kbs__kb_id__patches__code__put"];
+        post?: never;
+        /** Kb Patch Delete */
+        delete: operations["kb_patch_delete_api_v1_rul_kbs__kb_id__patches__code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kb Publish
+         * @description 发布草稿，旧版退役。重复提交返回 409（已经不是草稿）。
+         */
+        post: operations["kb_publish_api_v1_rul_kbs__kb_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kb Questions */
+        put: operations["kb_questions_api_v1_rul_kbs__kb_id__questions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/sections/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kb Section */
+        put: operations["kb_section_api_v1_rul_kbs__kb_id__sections__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/synonyms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kb Synonyms */
+        put: operations["kb_synonyms_api_v1_rul_kbs__kb_id__synonyms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kb Test Add */
+        post: operations["kb_test_add_api_v1_rul_kbs__kb_id__tests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/tests/{test_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Kb Test Delete */
+        delete: operations["kb_test_delete_api_v1_rul_kbs__kb_id__tests__test_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/tests/{test_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kb Test Review
+         * @description 店长看过一道题；grade 为空表示同意模型的判定。
+         */
+        put: operations["kb_test_review_api_v1_rul_kbs__kb_id__tests__test_id__review_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6634,7 +6929,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job" | "read_file" | "propose_purchase" | "search_rules" | "read_rule_page" | "propose_rule_sources" | "list_rule_sources")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job" | "read_file" | "propose_purchase" | "search_rules" | "read_rule_page" | "propose_rule_sources" | "list_rule_sources" | "propose_rule_kb")[];
             /**
              * History Turns
              * @default 3
@@ -9221,6 +9516,62 @@ export interface components {
             key: string;
         };
         /**
+         * FeedbackHandle
+         * @description test 为空 = 没有问题；否则加进草稿的测试题。
+         */
+        FeedbackHandle: {
+            test?: components["schemas"]["TestIn"] | null;
+        };
+        /** FeedbackHandled */
+        FeedbackHandled: {
+            /** Kb Id */
+            kb_id: string | null;
+        };
+        /**
+         * FeedbackRow
+         * @description 一条"答得不对"。不含提问人。
+         */
+        FeedbackRow: {
+            /** Answer */
+            answer: string;
+            /** Cites */
+            cites: string[];
+            /** Conclusion */
+            conclusion: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Details */
+            details: components["schemas"]["RuleDetail"][];
+            /** Game */
+            game: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kb Id
+             * Format: uuid
+             */
+            kb_id: string;
+            /** Question */
+            question: string;
+            /** Reason */
+            reason: ("MISMATCH" | "OFF_POINT" | "UNCLEAR") | null;
+            /** Result */
+            result: string | null;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Version No */
+            version_no: number;
+        };
+        /**
          * FloorLevel
          * @description 地图的一层楼（S14b），按顺序排列。
          */
@@ -9975,6 +10326,207 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** KbAnswerOut */
+        KbAnswerOut: {
+            /** Answer */
+            answer: string;
+            /** Cites */
+            cites: string[];
+            /** Conclusion */
+            conclusion: string;
+            /** Details */
+            details: components["schemas"]["RuleDetail"][];
+            /** Reason */
+            reason: string;
+        };
+        /** KbDetail */
+        KbDetail: {
+            /** Blockers */
+            blockers: string[];
+            /** Counts */
+            counts: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean;
+            /** Patches */
+            patches: components["schemas"]["KbPatchOut"][];
+            /** Published At */
+            published_at: string | null;
+            /** Questions */
+            questions: components["schemas"]["QuestionFile"][];
+            /** Rulebook Version */
+            rulebook_version: string;
+            /** Sections */
+            sections: components["schemas"]["KbSectionOut"][];
+            /** Sources */
+            sources: components["schemas"]["KbSourceOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "PUBLISHED" | "RETIRED";
+            /** Synonyms */
+            synonyms: components["schemas"]["SynonymFile"][];
+            /** Tested */
+            tested: boolean;
+            /** Tests */
+            tests: components["schemas"]["KbTestOut"][];
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** To Review */
+            to_review: number;
+            /** Version No */
+            version_no: number;
+        };
+        /** KbPatchOut */
+        KbPatchOut: {
+            /** Basis */
+            basis: string;
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            /** Sections */
+            sections: string[];
+            /** Source Level */
+            source_level: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "AUTO" | "STAFF" | "UNCLEAR" | "PENDING";
+            /** Supersedes */
+            supersedes: string[];
+            /** Text */
+            text: string;
+        };
+        /** KbRow */
+        KbRow: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean;
+            /** Published At */
+            published_at: string | null;
+            /** Rulebook Version */
+            rulebook_version: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "PUBLISHED" | "RETIRED";
+            /** Tested */
+            tested: boolean;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Version No */
+            version_no: number;
+        };
+        /** KbSectionOut */
+        KbSectionOut: {
+            /** Code */
+            code: string;
+            /** Covers */
+            covers: string[];
+            /** Doc */
+            doc: string;
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** KbSourceOut */
+        KbSourceOut: {
+            /** Doc */
+            doc: string;
+            /** License Note */
+            license_note: string;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+        };
+        /** KbTestOut */
+        KbTestOut: {
+            /** Answers */
+            answers: components["schemas"]["KbAnswerOut"][];
+            /** Expect */
+            expect: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PITFALL" | "NORMAL" | "NONE";
+            /** Model Grade */
+            model_grade: string | null;
+            /** Model Note */
+            model_note: string | null;
+            /** Must Review */
+            must_review: boolean;
+            /** Position */
+            position: number;
+            /** Question */
+            question: string;
+            /** Refs */
+            refs: string[];
+            /** Reviewed */
+            reviewed: boolean;
+            /** Staff Grade */
+            staff_grade: string | null;
+        };
         /** LayoutElementIn */
         LayoutElementIn: {
             /**
@@ -10191,6 +10743,11 @@ export interface components {
              * @default 2000
              */
             price_in: number;
+            /**
+             * Price Ocr
+             * @default 1500
+             */
+            price_ocr: number;
             /**
              * Price Out
              * @default 8000
@@ -11327,6 +11884,23 @@ export interface components {
             min_length: number;
         };
         /**
+         * PatchEdit
+         * @description 保存即店员确认。
+         */
+        PatchEdit: {
+            /** Basis */
+            basis: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            /** Sections */
+            sections: string[];
+            /** Text */
+            text: string;
+        };
+        /**
          * PayCouponOption
          * @description 支付页可选的券：在这张订单上能减多少（0 = 用不了）。
          */
@@ -12406,6 +12980,24 @@ export interface components {
              * @enum {string}
              */
             status: "OPEN" | "RESOLVED" | "IGNORED";
+        };
+        /** QuestionFile */
+        QuestionFile: {
+            /**
+             * Kind
+             * @default NORMAL
+             * @enum {string}
+             */
+            kind: "PITFALL" | "NORMAL";
+            /** Refs */
+            refs: string[];
+            /** Text */
+            text: string;
+        };
+        /** QuestionsEdit */
+        QuestionsEdit: {
+            /** Questions */
+            questions: components["schemas"]["QuestionFile"][];
         };
         /**
          * Rate
@@ -13583,6 +14175,11 @@ export interface components {
              */
             assistant_name: string;
             /**
+             * Build Max Micro
+             * @default 5000000
+             */
+            build_max_micro: number;
+            /**
              * Enabled
              * @default false
              */
@@ -13645,6 +14242,39 @@ export interface components {
             question: string;
             /** Session Id */
             session_id?: string | null;
+        };
+        /**
+         * RuleBuildDoc
+         * @description source_id（已保存的来源）和 file_id + upload（本人上传的 PDF）二选一。
+         */
+        RuleBuildDoc: {
+            /** File Id */
+            file_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            upload?: components["schemas"]["RuleUpload"] | null;
+        };
+        /** RuleBuildIn */
+        RuleBuildIn: {
+            /**
+             * Copy Ok
+             * @default false
+             */
+            copy_ok: boolean;
+            /** Docs */
+            docs: components["schemas"]["RuleBuildDoc"][];
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Session Id */
+            session_id?: string | null;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
         };
         /** RuleChatOut */
         RuleChatOut: {
@@ -13862,9 +14492,38 @@ export interface components {
              */
             title_id: string;
             /** Url */
-            url: string;
+            url: string | null;
             /** Version */
             version: string | null;
+        };
+        /** RuleTestIn */
+        RuleTestIn: {
+            /**
+             * Kb Id
+             * Format: uuid
+             */
+            kb_id: string;
+        };
+        /**
+         * RuleUpload
+         * @description 上传的 PDF 要补的说明；确认时登记为规则来源。
+         */
+        RuleUpload: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "RULEBOOK" | "GLOSSARY" | "ERRATA" | "FAQ" | "REPLY";
+            /** Language */
+            language: string;
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher: string;
+            /** Version */
+            version?: string | null;
         };
         /** RunRow */
         RunRow: {
@@ -14056,6 +14715,13 @@ export interface components {
             user_code?: string | null;
             /** User Id */
             user_id: string | null;
+        };
+        /** SectionEdit */
+        SectionEdit: {
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** SegmentCount */
         SegmentCount: {
@@ -14729,6 +15395,25 @@ export interface components {
              */
             seat_b: string;
         };
+        /** SynonymEdit */
+        SynonymEdit: {
+            /** Aliases */
+            aliases: string[];
+            /** Term */
+            term: string;
+        };
+        /** SynonymFile */
+        SynonymFile: {
+            /** Aliases */
+            aliases: string[];
+            /** Term */
+            term: string;
+        };
+        /** SynonymsEdit */
+        SynonymsEdit: {
+            /** Synonyms */
+            synonyms: components["schemas"]["SynonymEdit"][];
+        };
         /** SystemOut */
         SystemOut: {
             /** Adapters */
@@ -15048,6 +15733,25 @@ export interface components {
              * @default 0
              */
             sort: number;
+        };
+        /** TestIn */
+        TestIn: {
+            /** Expect */
+            expect: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PITFALL" | "NORMAL" | "NONE";
+            /** Question */
+            question: string;
+            /** Refs */
+            refs?: string[];
+        };
+        /** TestReview */
+        TestReview: {
+            /** Grade */
+            grade?: ("RIGHT" | "WRONG" | "MISS") | null;
         };
         /** TicketOut */
         TicketOut: {
@@ -16680,6 +17384,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_rule_build_api_v1_agt_wb_rule_builds_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleBuildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_rule_test_api_v1_agt_wb_rule_tests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleTestIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -25521,6 +26295,61 @@ export interface operations {
             };
         };
     };
+    feedback_list_api_v1_rul_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackRow"][];
+                };
+            };
+        };
+    };
+    feedback_handle_api_v1_rul_feedback__message_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackHandle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackHandled"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     games_api_v1_rul_games_get: {
         parameters: {
             query?: {
@@ -25539,6 +26368,462 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleGames"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_list_api_v1_rul_kbs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbRow"][];
+                };
+            };
+        };
+    };
+    kb_detail_api_v1_rul_kbs__kb_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_delete_api_v1_rul_kbs__kb_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_copy_api_v1_rul_kbs__kb_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_patch_add_api_v1_rul_kbs__kb_id__patches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_patch_save_api_v1_rul_kbs__kb_id__patches__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_patch_delete_api_v1_rul_kbs__kb_id__patches__code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_publish_api_v1_rul_kbs__kb_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_questions_api_v1_rul_kbs__kb_id__questions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_section_api_v1_rul_kbs__kb_id__sections__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_synonyms_api_v1_rul_kbs__kb_id__synonyms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SynonymsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_test_add_api_v1_rul_kbs__kb_id__tests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_test_delete_api_v1_rul_kbs__kb_id__tests__test_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_test_review_api_v1_rul_kbs__kb_id__tests__test_id__review_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
                 };
             };
             /** @description Validation Error */

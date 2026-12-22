@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.agt.models import MANAGER
 from app.agt.schemas import AgtSettings, Card
-from app.agt.service import purchase, rulefind, tools
+from app.agt.service import purchase, rulefind, rulekb, tools
 from app.agt.service import settings as agt_settings
 from app.agt.service.subject import Subject
 from app.agt.service.tools import WORKERS, Ctx, Result, Tool, _Args, _propose
@@ -450,7 +450,7 @@ async def _list_files(ctx: Ctx, _: tools.NoArgs) -> Result:
         None,
         {
             "files": [{"name": r.name, "type": r.mime, "kb": max(1, r.size // 1024)} for r in rows],
-            "note": "xlsx 和 csv 用 read_file 读内容；图片、PDF、xls 还读不了",
+            "note": "xlsx 和 csv 用 read_file 读；图片和 xls 读不了；PDF 用 propose_rule_kb 建库",
         },
     )
 
@@ -664,6 +664,16 @@ WB_TOOLS = [
         permission="rul.manage",
         workbench=True,
     ),
+    Tool(
+        "propose_rule_kb",
+        "规则书建库：用已保存的规则来源和本会话上传的 PDF 出一张待确认卡片，确认后在后台建库",
+        rulekb.RuleKbArgs,
+        WORKERS,
+        rulekb.propose_rule_kb,
+        permission="rul.manage",
+        mutates=True,
+        workbench=True,
+    ),
 ]
 
 # 确认卡片时按哪个工具重新检查权限
@@ -675,6 +685,7 @@ TOOL_OF = {
     "DISMISS_EXCEPTION": "propose_dismiss_exception",
     "PURCHASE": "propose_purchase",
     "RULE_SOURCES": "propose_rule_sources",
+    "RULE_KB": "propose_rule_kb",
 }
 
 for _t in WB_TOOLS:

@@ -6,6 +6,7 @@ import { api, ApiError, errorText, getToken, unwrap } from '../../api'
 import { CONFIG_BASE } from '../../config-base'
 import type { Schemas } from '../../api'
 import { parseSse, type LiveEvent } from './model'
+import type { RuleBuildIn } from './rulekb'
 import type { RuleSourceIn, SourceResults } from './sources'
 
 const origin = () => window.location.origin
@@ -53,8 +54,8 @@ type PurchaseOrder = Schemas['PurchaseOrderIn']
 type PurchaseResult = Schemas['PurchaseOrderOut']
 type Params = Record<string, unknown>
 /** 店长在卡片上核对、改过的内容 */
-export type CardInput = { order?: PurchaseOrder; sources?: RuleSourceIn[] }
-type CardResult = { order?: PurchaseResult; sources?: SourceResults }
+export type CardInput = { order?: PurchaseOrder; sources?: RuleSourceIn[]; build?: RuleBuildIn }
+type CardResult = { order?: PurchaseResult; sources?: SourceResults; job?: Schemas['WbJobOut'] }
 
 /** 确认过的卡片：用卡片编号作幂等键调用原接口（原接口写审计），再上报结果 */
 export async function executeCard(cardId: string, input: CardInput = {}): Promise<CardResult> {
@@ -65,6 +66,10 @@ export async function executeCard(cardId: string, input: CardInput = {}): Promis
   let code: string | null = null
   try {
     if (d.action === 'PURCHASE') return { order: await enterOrder(input.order, headers) }
+    if (d.action === 'RULE_KB') {
+      if (!input.build) throw new ApiError(400, 'AGT_CARD_UNKNOWN', 'RULE_KB')
+      return { job: await unwrap(api.POST('/api/v1/agt/wb/rule-builds', { body: input.build, headers })) }
+    }
     if (d.action === 'RULE_SOURCES') {
       const sources = await saveSources(input.sources ?? [], cardId, headers)
       if (Object.values(sources).some((r) => !r.ok)) {

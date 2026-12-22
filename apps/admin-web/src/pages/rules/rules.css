@@ -289,3 +289,46 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* 规则库（S24c）：测试题、补丁卡、小节、反馈，一条一块 */
+.kb-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border, #eef0f3);
+  overflow-wrap: anywhere;
+}
+.kb-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kb-answer,
+.kb-text {
+  padding: 10px 12px;
+  background: #f6f7f9;
+  border-radius: 8px;
+}
+.kb-text {
+  white-space: pre-wrap;
+}
+.kb-old {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+.kb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kb-row > .t-input__wrap,
+.kb-row > .t-select__wrap {
+  flex: 1;
+}

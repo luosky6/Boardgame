@@ -1,0 +1,104 @@
+"""读 PDF（S24c）：每页文字、复制限制、挑出扫描页。用 pypdfium2，全程在本机。
+
+pdfium 不能多线程同时调用，所有操作共用一把锁；调用方放到线程里执行，不堵事件循环。
+"""
+
+import io
+import threading
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+import pypdfium2 as pdfium
+import pypdfium2.raw as raw
+
+MIN_CHARS = 20  # 少于这么多字的页按扫描页处理（占位）
+MAX_PAGES = 200
+COPY_BIT = 1 << 4  # PDF 规范的第 5 位：复制文字和图片
+
+_lock = threading.Lock()
+
+
+class PdfError(Exception):
+    """reason：PASSWORD 有打开密码 / BROKEN 打不开 / TOO_LONG 页数太多。"""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class PdfInfo:
+    pages: int
+    scanned: tuple[int, ...]  # 读不出文字的页，从 1 数
+    copy_limited: bool
+    texts: tuple[str, ...]
+
+
+def _open(path: Path) -> pdfium.PdfDocument:
+    try:
+        return pdfium.PdfDocument(path)
+    except pdfium.PdfiumError as e:
+        locked = getattr(e, "err_code", None) == raw.FPDF_ERR_PASSWORD
+        raise PdfError("PASSWORD" if locked else "BROKEN") from e
+
+
+def _clean(text: str) -> str:
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u0000", "")
+    # 换行处的软连字符：pdfium 用 U+FFFE 表示
+    text = text.replace("\ufffe\n", "").replace("\ufffe", "")
+    return unicodedata.normalize("NFC", text).strip()
+
+
+def read(path: Path) -> PdfInfo:
+    with _lock:
+        doc = _open(path)
+        try:
+            n = len(doc)
+            if not n:
+                raise PdfError("BROKEN")
+            if n > MAX_PAGES:
+                raise PdfError("TOO_LONG")
+            limited = not raw.FPDF_GetDocPermissions(doc) & COPY_BIT
+            texts = []
+            for i in range(n):
+                page = doc[i]
+                try:
+                    area = page.get_textpage()
+                    try:
+                        texts.append(_clean(area.get_text_bounded()))
+                    finally:
+                        area.close()
+                finally:
+                    page.close()
+        except pdfium.PdfiumError as e:
+            raise PdfError("BROKEN") from e
+        finally:
+            doc.close()
+    scanned = tuple(
+        i for i, t in enumerate(texts, start=1) if sum(c.isalnum() for c in t) < MIN_CHARS
+    )
+    return PdfInfo(n, scanned, limited, tuple(texts))
+
+
+def images(path: Path, pages: list[int]) -> bytes:
+    """把指定的页画成图片，合成一份新 PDF 送去识别：不带原文件的其他页和隐藏内容。"""
+    with _lock:
+        doc = _open(path)
+        shots = []
+        try:
+            for n in pages:
+                page = doc[n - 1]
+                try:
+                    # 长边约 2000 像素，小字也看得清
+                    scale = 2000 / max(page.get_size())
+                    shots.append(page.render(scale=scale).to_pil().convert("RGB"))
+                finally:
+                    page.close()
+        except pdfium.PdfiumError as e:
+            raise PdfError("BROKEN") from e
+        finally:
+            doc.close()
+    out = io.BytesIO()
+    shots[0].save(out, "PDF", save_all=True, append_images=shots[1:], quality=85)
+    return out.getvalue()

@@ -225,15 +225,19 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 | 表 | 主要字段 | 约束 / 说明 |
 |---|---|---|
-| `rule_kb` | store_id, edition_id, title_id, name, language, rulebook_version, version_no, status（DRAFT/PUBLISHED/RETIRED）, sources（jsonb，含授权说明）, embed_model, eval_result, published_at | 唯一 (store_id, edition_id, version_no)；部分唯一 (store_id, edition_id) WHERE PUBLISHED；发布后内容不改 |
+| `rule_kb` | store_id, edition_id, title_id, name, language, rulebook_version, version_no, status（DRAFT/PUBLISHED/RETIRED）, sources（jsonb，含授权说明）, embed_model, eval_result, published_at, revision、tested_revision（S24c：内容版本和测过的版本，不一致就要重新测试） | 唯一 (store_id, edition_id, version_no)；部分唯一 (store_id, edition_id) WHERE PUBLISHED；发布后内容不改 |
 | `rule_section` | kb_id, code, doc, page, title, text, covers | 唯一 (kb_id, code)；covers 不为空表示成组步骤的合并版 |
 | `rule_patch` | kb_id, code, kind, text, basis, source_level, status, sections, supersedes | 唯一 (kb_id, code)；PENDING 不用于回答 |
 | `rule_chunk` | kb_id, ref_code, text, vec（real[]，512 维） | 检索时载入内存计算，不用 pgvector（ADR 0013） |
 | `rule_question` | kb_id, position, text, kind（PITFALL/NORMAL）, refs(jsonb) | 常问问题，只存问题和答案所在编号；唯一 (kb_id, position) |
 | `rule_synonym` | kb_id, aliases, term | 顾客叫法 → 规则术语 |
-| `rule_source` | store_id, title_id, kind（字典 `rul.source_kind`）, level（A/B，由 kind 决定）, name, publisher, language, version, url, license（授权说明，必填）, basis（判断依据）, size、sha256（只登记链接时为空）, created_by, created_at | S27f 迁移 0065：店长确认过的规则来源；唯一 (store_id, title_id, url)；文件在 `AGT_FILE_DIR/<门店>/rules/<id>`；不用于规则问答 |
+| `rule_source` | store_id, title_id, kind（字典 `rul.source_kind`）, level（A/B，由 kind 决定）, name, publisher, language, version, url, license（授权说明，必填）, basis（判断依据）, size、sha256（只登记链接时为空）, created_by, created_at | S27f 迁移 0065：店长确认过的规则来源；唯一 (store_id, title_id, url)；文件在 `AGT_FILE_DIR/<门店>/rules/<id>`；S24c 起可用来建规则库，店长上传的没有 url，按 sha256 去重 |
+| `rule_page` | source_id, page, text, ocr（图片识别）, cut（识别结果被截断） | S24c 迁移 0066；主键 (source_id, page)；删除来源时一起删除 |
+| `rule_build` | store_id, kind（BUILD/TEST）, title_id, edition_id, source_ids(jsonb), kb_id, cost_micro, report(jsonb，只有数量), created_by, created_at, finished_at | S24c：一次建库或重新测试 |
+| `rule_build_call` | build_id, key, ref_id（费用账本编号）, reserved_micro, reply, created_at | S24c：每次模型调用的结果，重试时直接用，不重复付费；主键 (build_id, key)；定期清理 |
+| `rule_test` | kb_id, position, kind（PITFALL/NORMAL/NONE）, question, expect, refs, answers, model_grade, model_note, staff_grade, reviewed_at 等 | S24c：测试题、几次回答、模型初判和店长判定；唯一 (kb_id, position) |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
-| `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
+| `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, handled、handled_at（S24c：反馈的处理结果）, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
 | ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |
 
 ## 12a. AGT 门店助手（S27a 迁移 0055、0056；S27b 迁移 0057；S27d 迁移 0058）

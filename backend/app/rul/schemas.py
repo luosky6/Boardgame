@@ -32,6 +32,8 @@ class RulSettings(BaseModel):
     history_turns: int = Field(default=3, ge=0, le=5)
     retention_days: int = Field(default=90, ge=1, le=730)
     require_quote: bool = True  # 引文核对（plan §4.3）；T02 对比后决定是否保留
+    # S24c：一次建库或重新测试最多花多少（微元，占位 5 元）
+    build_max_micro: int = Field(default=5_000_000, ge=100_000, le=100_000_000)
 
 
 class RuleGame(BaseModel):
@@ -393,6 +395,20 @@ class RuleSourceIn(BaseModel):
     download: bool = False  # true = 把 PDF 存到服务器；false = 只登记链接
 
 
+class RuleUploadIn(BaseModel):
+    """店长在工作台上传的规则书 PDF（S24c）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title_id: uuid.UUID
+    kind: SourceKind
+    name: Annotated[str, _line(120)]
+    publisher: Annotated[str, _line(64)]
+    language: Annotated[str, _line(32)]
+    version: Annotated[str, _line(64)] | None = None
+    license: Annotated[str, _line(300)]
+
+
 class RuleSourceOut(BaseModel):
     id: uuid.UUID
     title_id: uuid.UUID
@@ -400,7 +416,7 @@ class RuleSourceOut(BaseModel):
     kind: str
     level: str
     name: str
-    url: str
+    url: str | None  # 店长上传的没有网址
     publisher: str
     language: str
     version: str | None
@@ -408,3 +424,162 @@ class RuleSourceOut(BaseModel):
     basis: str
     size: int | None  # 空 = 只登记了链接
     created_at: datetime
+
+
+# ---------- 规则库维护（S24c）----------
+
+PatchKind = Literal["ERRATA", "FAQ", "PITFALL", "UNCLEAR"]
+TestKind = Literal["PITFALL", "NORMAL", "NONE"]
+Grade = Literal["RIGHT", "WRONG", "MISS"]
+
+
+class KbRow(BaseModel):
+    id: uuid.UUID
+    title_id: uuid.UUID
+    edition_id: uuid.UUID
+    name: str
+    language: str
+    rulebook_version: str
+    version_no: int
+    status: Literal["DRAFT", "PUBLISHED", "RETIRED"]
+    tested: bool  # 测试结果对得上现在的内容、模型和提示词
+    passed: bool
+    created_at: datetime
+    published_at: datetime | None
+
+
+class KbSourceOut(BaseModel):
+    doc: str
+    name: str
+    origin: str
+    license_note: str
+
+
+class KbSectionOut(BaseModel):
+    code: str
+    doc: str
+    page: int
+    title: str
+    text: str
+    covers: list[str]
+
+
+class KbPatchOut(BaseModel):
+    code: str
+    kind: PatchKind
+    text: str
+    basis: str
+    source_level: str
+    status: Literal["AUTO", "STAFF", "UNCLEAR", "PENDING"]
+    sections: list[str]
+    supersedes: list[str]  # 被取代的原文
+
+
+class KbAnswerOut(BaseModel):
+    reason: str
+    conclusion: str
+    answer: str
+    details: list[RuleDetail]
+    cites: list[str]
+
+
+class KbTestOut(BaseModel):
+    id: uuid.UUID
+    position: int
+    kind: TestKind
+    question: str
+    expect: str
+    refs: list[str]
+    answers: list[KbAnswerOut]
+    model_grade: str | None  # RIGHT / WRONG / MISS / BROKEN
+    model_note: str | None
+    staff_grade: str | None
+    must_review: bool  # 发布前店长必须看过
+    reviewed: bool
+
+
+class KbDetail(KbRow):
+    sources: list[KbSourceOut]
+    sections: list[KbSectionOut]
+    patches: list[KbPatchOut]
+    synonyms: list[SynonymFile]
+    questions: list[QuestionFile]
+    tests: list[KbTestOut]
+    counts: dict[str, Any]
+    to_review: int
+    blockers: list[str]  # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED
+
+
+class SectionEdit(_Strict):
+    title: Annotated[str, _line(128)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
+
+
+class PatchEdit(_Strict):
+    """保存即店员确认。"""
+
+    kind: PatchKind
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    basis: Annotated[str, _line(128)]
+    sections: list[Code] = Field(min_length=1, max_length=5)
+
+
+class SynonymsEdit(_Strict):
+    synonyms: Annotated[list[SynonymEdit], Field(max_length=200)]
+
+
+class SynonymEdit(_Strict):
+    aliases: list[Annotated[str, _line(20)]] = Field(min_length=1, max_length=10)
+    term: Annotated[str, _line(64)]
+
+
+class QuestionsEdit(_Strict):
+    questions: list[QuestionFile] = Field(max_length=50)
+
+
+class TestIn(_Strict):
+    kind: TestKind
+    question: Annotated[str, _line(200)]
+    expect: Annotated[str, _line(500)]
+    refs: list[Code] = Field(default_factory=list, max_length=5)
+
+    @model_validator(mode="after")
+    def _refs(self) -> TestIn:
+        if self.kind != "NONE" and not self.refs:
+            raise ValueError("要写明答案所在的编号")
+        return self
+
+
+class TestReview(_Strict):
+    grade: Grade | None = None  # 空 = 同意模型的判定
+
+
+class FeedbackRow(BaseModel):
+    """一条"答得不对"。不含提问人。"""
+
+    id: uuid.UUID
+    kb_id: uuid.UUID  # 加入测试题时，依据的编号从这份里选（草稿，没有草稿时是线上版）
+    title_id: uuid.UUID
+    game: str
+    version_no: int
+    question: str
+    result: str | None
+    conclusion: str
+    answer: str
+    details: list[RuleDetail]
+    cites: list[str]
+    reason: FeedbackReason | None
+    created_at: datetime
+
+
+class FeedbackHandle(_Strict):
+    """test 为空 = 没有问题；否则加进草稿的测试题。"""
+
+    test: TestIn | None = None
+
+
+class FeedbackHandled(BaseModel):
+    kb_id: uuid.UUID | None  # 加进了哪份草稿
+
+
+SynonymsEdit.model_rebuild()

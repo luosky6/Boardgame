@@ -188,7 +188,7 @@ class KbIndex:
 
 
 _CACHE_SIZE = 8
-_cache: OrderedDict[uuid.UUID, KbIndex] = OrderedDict()
+_cache: OrderedDict[tuple[uuid.UUID, int], KbIndex] = OrderedDict()
 
 
 def clear_cache() -> None:
@@ -196,9 +196,10 @@ def clear_cache() -> None:
 
 
 async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
-    """发布后的知识库内容不再修改，所以按 ID 缓存即可。"""
-    if (hit := _cache.get(kb.id)) is not None:
-        _cache.move_to_end(kb.id)
+    """发布后的内容不再修改；草稿每改一次 revision 加 1，按两者一起缓存。"""
+    key = (kb.id, kb.revision)
+    if (hit := _cache.get(key)) is not None:
+        _cache.move_to_end(key)
         return hit
     names = {s["doc"]: s["name"] for s in kb.sources}
     docs: dict[str, Doc] = {}
@@ -249,7 +250,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
         questions=[(q.text, tuple(q.refs)) for q in questions],
         vectors=np.array([v for _, v in chunks], dtype=np.float32) if chunks else None,
     )
-    _cache[kb.id] = index
+    _cache[key] = index
     while len(_cache) > _CACHE_SIZE:
         _cache.popitem(last=False)
     return index

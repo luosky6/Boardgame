@@ -41,8 +41,15 @@ class _Recorder:
         self.inner, self.name = inner, inner.name
         self.replies: list[LlmReply] = []
 
-    async def complete(self, system: str, user: str) -> LlmReply:
-        reply = await self.inner.complete(system, user)
+    async def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = llms.MAX_OUTPUT_TOKENS,
+        timeout: int = llms.TIMEOUT_SECONDS,
+    ) -> LlmReply:
+        reply = await self.inner.complete(system, user, max_tokens=max_tokens, timeout=timeout)
         self.replies.append(reply)
         return reply
 
@@ -122,6 +129,11 @@ def summarize(data: dict[str, Any]) -> EvalResult:
         old = worst.get(r["id"])
         if old is None or order[r["grade"]] > order[old[1]]:
             worst[r["id"]] = (r["kind"], r["grade"])
+    return verdict(worst, data["engine"])
+
+
+def verdict(worst: dict[str, tuple[str, str]], engine: str) -> EvalResult:
+    """按门槛（rules-assistant §7）算是否达标。worst：题号 → (类型, 判定)。"""
     counts: dict[str, Counter[str]] = {k: Counter() for k in ("PITFALL", "NORMAL", "NONE")}
     for kind, g in worst.values():
         counts[kind][g] += 1
@@ -137,7 +149,7 @@ def summarize(data: dict[str, Any]) -> EvalResult:
     bad = {k: v for k, (_, v) in worst.items() if v != "RIGHT"}
     return EvalResult(
         passed=passed,
-        engine=data["engine"],
+        engine=engine,
         counts={k: dict(c) for k, c in counts.items()} | {"not_right": bad},
     )
 

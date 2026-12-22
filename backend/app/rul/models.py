@@ -73,6 +73,9 @@ class RuleKb(Base):
     eval_result: Mapped[dict[str, Any] | None]  # 最近一次发布前测试的汇总（不含原文）
     created_at: Mapped[datetime]
     published_at: Mapped[datetime | None]
+    # 草稿每改一次加 1；测试结果只对 tested_revision 那一版有效（S24c）
+    revision: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
+    tested_revision: Mapped[int | None]
 
 
 class RuleSection(Base):
@@ -113,7 +116,8 @@ class RulePatch(Base):
 class RuleSource(Base):
     """店长在工作台确认过的规则来源（S27f）：只登记链接，或同时把 PDF 存到服务器。
 
-    文件在 AGT_FILE_DIR/<门店>/rules/<编号>；没有下载的 size、sha256 为空。还不参与规则问答。
+    文件在 AGT_FILE_DIR/<门店>/rules/<编号>；没有下载的 size、sha256 为空。
+    店长上传的没有网址（S24c）。要建库、发布后才用于规则问答。
     """
 
     __tablename__ = "rule_source"
@@ -121,6 +125,15 @@ class RuleSource(Base):
         UniqueConstraint("store_id", "title_id", "url"),
         CheckConstraint("(size IS NULL) = (sha256 IS NULL)", name="file"),
         CheckConstraint("(kind = 'REPLY') = (level = 'B') AND level IN ('A', 'B')", name="level"),
+        CheckConstraint("url IS NOT NULL OR sha256 IS NOT NULL", name="origin"),
+        Index(
+            "uq_rule_source_upload",
+            "store_id",
+            "title_id",
+            "sha256",
+            unique=True,
+            postgresql_where=sql("url IS NULL"),
+        ),
         {"schema": SCHEMA},
     )
 
@@ -130,7 +143,7 @@ class RuleSource(Base):
     kind: Mapped[str] = mapped_column(String(12))  # 字典 rul.source_kind
     level: Mapped[str] = mapped_column(String(1))  # A / B，由 kind 决定
     name: Mapped[str] = mapped_column(String(120))
-    url: Mapped[str] = mapped_column(String(1000))
+    url: Mapped[str | None] = mapped_column(String(1000))
     publisher: Mapped[str] = mapped_column(String(64))
     language: Mapped[str] = mapped_column(String(32))
     version: Mapped[str | None] = mapped_column(String(64))
@@ -237,3 +250,93 @@ class QaMessage(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
+    # "答得不对"的处理（S24c）：TEST 加入测试题 / DISMISSED 没有问题
+    handled: Mapped[str | None] = mapped_column(String(12))
+    handled_at: Mapped[datetime | None]
+
+
+class RulePage(Base):
+    """规则来源每一页读出的文字，重新建库时不用再读、再识别。"""
+
+    __tablename__ = "rule_page"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.rule_source.id", ondelete="CASCADE"), primary_key=True
+    )
+    page: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    ocr: Mapped[bool] = mapped_column(Boolean)  # 图片识别出来的，可能有错字
+    cut: Mapped[bool] = mapped_column(Boolean)  # 识别结果太长被截断
+
+
+class RuleBuild(Base):
+    """一次建库（BUILD）或重新测试（TEST）。由 AGT 的后台任务执行。"""
+
+    __tablename__ = "rule_build"
+    __table_args__ = (
+        CheckConstraint("kind IN ('BUILD', 'TEST')", name="kind"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(8))
+    title_id: Mapped[uuid.UUID]
+    edition_id: Mapped[uuid.UUID]
+    source_ids: Mapped[list[str]] = mapped_column(JSONB)
+    kb_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="SET NULL")
+    )
+    cost_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"), default=0)
+    report: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # 只有数量
+    created_by: Mapped[uuid.UUID]
+    created_at: Mapped[datetime]
+    finished_at: Mapped[datetime | None]
+
+
+class RuleBuildCall(Base):
+    """建库时的每次模型调用。重试时直接用已有的回复，不重复付费；建完就删。
+
+    reply 为空 = 还没有结果：进程中断过的，重试前先按预留值结算。
+    """
+
+    __tablename__ = "rule_build_call"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    build_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.rule_build.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ref_id: Mapped[uuid.UUID]  # 费用账本里的编号
+    reserved_micro: Mapped[int] = mapped_column(BigInteger)
+    reply: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class RuleTest(Base):
+    """发布前测试题和最近一次结果。"""
+
+    __tablename__ = "rule_test"
+    __table_args__ = (
+        UniqueConstraint("kb_id", "position"),
+        CheckConstraint("kind IN ('PITFALL', 'NORMAL', 'NONE')", name="kind"),
+        CheckConstraint("staff_grade IS NULL OR reviewed_at IS NOT NULL", name="review"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="CASCADE"))
+    position: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(8))
+    question: Mapped[str] = mapped_column(String(200))
+    expect: Mapped[str] = mapped_column(Text)  # 标准答案
+    refs: Mapped[list[str]] = mapped_column(JSONB)
+    # [{"reason", "conclusion", "answer", "details", "cites"}]，每次提问一条
+    answers: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=sql("'[]'"), default=list
+    )
+    model_grade: Mapped[str | None] = mapped_column(String(8))  # RIGHT / WRONG / MISS / BROKEN
+    model_note: Mapped[str | None] = mapped_column(String(300))
+    staff_grade: Mapped[str | None] = mapped_column(String(8))
+    reviewed_at: Mapped[datetime | None]

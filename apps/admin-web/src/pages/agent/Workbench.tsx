@@ -267,7 +267,8 @@ function Bench({ who, role }: { who: string; role: string }) {
     const before = cardState[cardId]?.results
     setCardState((m) => ({ ...m, [cardId]: { state: 'BUSY', results: before } }))
     try {
-      const { order: done, sources } = await executeCard(cardId, input)
+      if (input?.build) input = { build: { ...input.build, session_id: active } }
+      const { order: done, sources, job } = await executeCard(cardId, input)
       if (sources) {
         const results = { ...before, ...sources }
         const failed = Object.values(results).filter((r) => !r.ok).length
@@ -284,7 +285,8 @@ function Bench({ who, role }: { who: string; role: string }) {
         MessagePlugin.success(t('已完成'))
         return
       }
-      const note = done ? t('已入库 {{n}} 盒：{{codes}}', { n: done.copies.length, codes: done.copies.join('、') }) : undefined
+      const note = done ? t('已入库 {{n}} 盒：{{codes}}', { n: done.copies.length, codes: done.copies.join('、') }) : job ? t('已在后台开始，进度在右边的"任务与文件"里看') : undefined
+      if (job) void qc.invalidateQueries({ queryKey: ['wb-jobs'] })
       setCardState((m) => ({ ...m, [cardId]: { state: 'CONFIRMED', note } }))
       MessagePlugin.success(t('已完成'))
     } catch (e) {
@@ -758,10 +760,44 @@ function JobTag({ j }: { j: Job }) {
 const JOB_ERROR: Record<string, string> = {
   TIMEOUT: N_('超过时间上限'),
   RESTARTED: N_('服务重启了 3 次都没跑完'),
-  ERROR: N_('出错了')
+  ERROR: N_('出错了'),
+  // 规则书建库（S24c）
+  BUDGET: N_('这次建库的费用到了上限；可以在"规则配置 → 桌游助手"调高后重试，做过的步骤不会重复付费'),
+  MODEL: N_('模型没有给出可用的结果，可以重试，做过的步骤不会重复付费'),
+  OCR: N_('文字识别失败，可以重试，做过的步骤不会重复付费'),
+  NO_TEXT: N_('规则书里没有读到文字'),
+  SOURCE_GONE: N_('规则书文件已经删除，请重新生成卡片'),
+  FEW_TESTS: N_('测试题没有出够，可能规则书内容太少；可以重试'),
+  KB_GONE: N_('草稿或桌游版本已经删除'),
+  CHANGED: N_('测试期间草稿改过，请重新测试'),
+  PDF_PASSWORD: N_('这份 PDF 有打开密码，不能建库'),
+  PDF_BROKEN: N_('这份 PDF 打不开'),
+  PDF_TOO_LONG: N_('页数太多，不能建库')
 }
 
 const GROUP = { today: N_('今天'), week: N_('最近 7 天'), older: N_('更早') }
+
+/** 建库、重新测试的结果（S24c）：数量和下一步，内容到规则库里核对 */
+function KbResult({ r }: { r: Record<string, unknown> }) {
+  const { t } = useT()
+  const n = (k: string) => Number(r[k] ?? 0)
+  const pages = (k: string) => (Array.isArray(r[k]) ? (r[k] as string[]) : [])
+  const c = (r.counts ?? {}) as Record<string, Record<string, number>>
+  const of = (g: string) => ['PITFALL', 'NORMAL', 'NONE'].reduce((s, k) => s + (c[k]?.[g] ?? 0), 0)
+  return (
+    <div className='wb-po'>
+      <span className='wb-sm'>{t('小节 {{a}} 个，补丁卡 {{b}} 张，其中 {{c}} 张要店长确认', { a: n('sections'), b: n('patches'), c: n('pending') })}</span>
+      <span className='wb-sm'>
+        {t('测试题 {{n}} 道：答对 {{a}}，没答对 {{b}}，答错或编造 {{c}}，出错 {{d}}', { n: n('tests'), a: of('RIGHT'), b: of('MISS'), c: of('WRONG'), d: of('BROKEN') })}
+      </span>
+      <span className={`wb-sm ${r.passed ? '' : 'down'}`}>{r.passed ? t('模型初判达到发布标准，还要店长复核') : t('模型初判没有达到发布标准')}</span>
+      {pages('ocr_pages').length > 0 && <span className='wb-xs wb-muted'>{t('做过文字识别的页，请重点核对：{{list}}', { list: pages('ocr_pages').join('、') })}</span>}
+      {pages('cut_pages').length > 0 && <span className='wb-xs down'>{t('这些页文字太多，识别不完整：{{list}}', { list: pages('cut_pages').join('、') })}</span>}
+      <span className='wb-xs wb-muted'>{t('费用约 {{yuan}} 元', { yuan: (n('cost_micro') / 1_000_000).toFixed(4) })}</span>
+      <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"核对、复核测试，再发布')}</span>
+    </div>
+  )
+}
 
 function JobCard({ j, onAction }: { j: Job; onAction: (a: 'retry' | 'cancel' | 'seen') => void }) {
   const { t } = useT()
@@ -809,6 +845,7 @@ function JobCard({ j, onAction }: { j: Job; onAction: (a: 'retry' | 'cancel' | '
           {open && (
             <div className='wb-jobres'>
               <div className='wb-xs wb-muted'>{String(r.range ?? '')}</div>
+              {'kb_id' in r && <KbResult r={r} />}
               {'overview' in r && <ResultView report='OVERVIEW' numbers={r.overview as Record<string, unknown>} />}
               {'channels' in r && <ResultView report='CHANNELS' numbers={r.channels as Record<string, unknown>} />}
               {'ops' in r && <ResultView report='OPS' numbers={r.ops as Record<string, unknown>} />}

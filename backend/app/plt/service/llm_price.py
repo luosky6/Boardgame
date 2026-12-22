@@ -25,6 +25,9 @@ class LlmPrice(BaseModel):
     # 找规则（S27f）：每次成功的网页搜索或网页读取，单位微元 / 次（5000 = 0.005 元）
     price_web: int = Field(default=5000, ge=0, le=1_000_000)
 
+    # 建规则库（S24c）：识别一页扫描件，单位微元 / 页（1500 = 每千页 1.5 元）
+    price_ocr: int = Field(default=1500, ge=0, le=1_000_000)
+
     def cost_micro(self, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
         """费用（微元），不足 1 微元按 1 算。"""
         total = (

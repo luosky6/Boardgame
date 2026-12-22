@@ -37,6 +37,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.rul import service as rul
 
 log = logging.getLogger(__name__)
 
@@ -81,8 +82,30 @@ async def _month_summary(params: dict[str, Any], progress: Progress) -> dict[str
     return {"month": params["month"], "range": f"{first} ~ {last}", **parts}
 
 
-HANDLERS: dict[str, Handler] = {"MONTH_SUMMARY": _month_summary}
-KIND_TEXT = {"MONTH_SUMMARY": "月度经营小结"}
+# ---------- 规则书建库、重新测试（S24c）----------
+
+
+async def _rule_build(params: dict[str, Any], progress: Progress) -> dict[str, Any]:
+    staff = uuid.UUID(params["staff_id"])
+    who = Principal(
+        actor_type="USER", actor_id=str(staff), staff_id=staff, role_code=params["role"]
+    )
+    try:
+        return await rul.run_build(uuid.UUID(params["build_id"]), who, progress)
+    except rul.BuildStop as e:
+        raise JobFailed(e.code) from e
+
+
+HANDLERS: dict[str, Handler] = {
+    "MONTH_SUMMARY": _month_summary,
+    "RULE_KB": _rule_build,
+    "RULE_TEST": _rule_build,
+}
+KIND_TEXT = {
+    "MONTH_SUMMARY": "月度经营小结",
+    "RULE_KB": "规则书建库",
+    "RULE_TEST": "规则库重新测试",
+}
 
 
 class JobFailed(Exception):
@@ -95,11 +118,12 @@ class JobFailed(Exception):
 
 
 def out(j: AgtJob) -> WbJobOut:
+    about = j.params.get("month") or j.params.get("title", "")
     return WbJobOut(
         id=j.id,
         session_id=j.session_id,
         kind=j.kind,
-        title=f"{KIND_TEXT.get(j.kind, j.kind)} {j.params.get('month', '')}".strip(),
+        title=f"{KIND_TEXT.get(j.kind, j.kind)} {about}".strip(),
         status=j.status,
         progress=j.progress,
         step_text=j.step_text,

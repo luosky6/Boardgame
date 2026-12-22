@@ -1,6 +1,7 @@
 """大模型适配器（ADR 0013，硬性规则 6）。
 
-- mock：不联网，测试里用 `mock.replies` 排好回答；没有排好时固定回答"没找到"。
+- mock：不联网，测试里用 `mock.replies` 排好回答；没有排好时固定回答"没找到"，
+  建库的各步返回示例内容（mock_build.py）。
 - deepseek：OpenAI 兼容接口，关闭思考。密钥只放环境变量 DEEPSEEK_API_KEY。
 
 不自动重试；日志只记状态和用量，不记提问和回答。
@@ -16,6 +17,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.core.config import get_settings
+from app.rul.adapters import mock_build
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +45,14 @@ class LlmError(Exception):
 class RulesLlm(Protocol):
     name: str
 
-    async def complete(self, system: str, user: str) -> LlmReply: ...
+    async def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+        timeout: int = TIMEOUT_SECONDS,
+    ) -> LlmReply: ...
 
 
 @dataclass
@@ -56,11 +65,21 @@ class MockLlm:
     def reset(self) -> None:
         self.replies, self.calls, self.on_call = [], [], None
 
-    async def complete(self, system: str, user: str) -> LlmReply:
+    async def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+        timeout: int = TIMEOUT_SECONDS,
+    ) -> LlmReply:
         self.calls.append((system, user))
         if self.on_call is not None:
             await self.on_call()
-        reply = self.replies.pop(0) if self.replies else {"reason": "NOT_IN_RULES"}
+        if self.replies:
+            reply = self.replies.pop(0)
+        else:
+            reply = mock_build.reply(system, user) or {"reason": "NOT_IN_RULES"}
         if callable(reply):
             reply = reply(system, user)
         if isinstance(reply, Exception):
@@ -76,7 +95,14 @@ class DeepSeekLlm:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
 
-    async def complete(self, system: str, user: str) -> LlmReply:
+    async def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+        timeout: int = TIMEOUT_SECONDS,
+    ) -> LlmReply:
         key = get_settings().deepseek_api_key
         if not key:
             raise LlmError("没有配置 DEEPSEEK_API_KEY", billable=False)
@@ -88,13 +114,13 @@ class DeepSeekLlm:
             ],
             "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
-            "max_tokens": MAX_OUTPUT_TOKENS,
+            "max_tokens": max_tokens,
             "temperature": 0,
         }
         try:
             async with (
-                asyncio.timeout(TIMEOUT_SECONDS),
-                httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as http,
+                asyncio.timeout(timeout),
+                httpx.AsyncClient(transport=self._transport, timeout=timeout) as http,
             ):
                 r = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {key}"})
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:

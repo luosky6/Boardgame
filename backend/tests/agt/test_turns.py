@@ -537,6 +537,7 @@ async def test_every_tool_hides_personal_fields(st: Setup):
             ],
         },
         "list_rule_sources": {"name": "星港商人"},
+        "propose_rule_kb": {"name": "星港商人"},
     }
     for name, tool in tools.TOOLS.items():
         who = alice if tool.allowed(alice) else clerk

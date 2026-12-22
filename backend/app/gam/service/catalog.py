@@ -415,6 +415,18 @@ async def title_names(
     return {tid: name for tid, name in (await session.execute(stmt)).all()}
 
 
+async def edition_ref(session: AsyncSession, edition_id: uuid.UUID) -> tuple[str, uuid.UUID] | None:
+    """版本 ID → (版本编号, 作品 ID)（RUL 从规则书建库，S24c）。"""
+    row = (
+        await session.execute(
+            select(GameEdition.code, GameEdition.title_id).where(
+                GameEdition.store_id == current_store_id(), GameEdition.id == edition_id
+            )
+        )
+    ).one_or_none()
+    return (row[0], row[1]) if row else None
+
+
 async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, uuid.UUID] | None:
     """版本编号（G0001-V01）→ (版本 ID, 作品 ID)（RUL 导入规则知识库，S24a）。"""
     row = (

@@ -7,6 +7,7 @@ import { N_, useT } from '../../i18n'
 import { AgentRules, AgentRuns } from './AssistantAgent'
 import { BasicRules } from './AssistantBasic'
 import { Row } from './Row'
+import { RuleLibrary } from './RuleLibrary'
 import { RuleSources } from './RuleSources'
 
 type Settings = Schemas['RulSettings']
@@ -44,6 +45,9 @@ export function AssistantRules() {
       <Tabs.TabPanel value='agent' label={t('门店助手')} destroyOnHide={false}>
         <AgentRules />
       </Tabs.TabPanel>
+      <Tabs.TabPanel value='library' label={t('规则库')}>
+        <RuleLibrary />
+      </Tabs.TabPanel>
       <Tabs.TabPanel value='sources' label={t('规则来源')}>
         <RuleSources />
       </Tabs.TabPanel>
@@ -54,7 +58,7 @@ export function AssistantRules() {
   )
 }
 
-/** 规则问答设置（S24a，配置 rul.settings）：名字、开关、次数和费用上限。知识库导入和发布用命令行。 */
+/** 规则问答设置（S24a，配置 rul.settings）：名字、开关、次数和费用上限。知识库在「规则库」页核对和发布（S24c）。 */
 function AnswerRules() {
   const { t } = useT()
   const { data } = useQuery({ queryKey: ['rul-settings'], queryFn: () => unwrap(api.GET('/api/v1/rul/settings')) })
@@ -92,6 +96,17 @@ function AnswerRules() {
       ))}
       <Row label={t('每天模型费用')} help={t('上限在「门店助手」页设置，规则问答和门店助手合计')}>
         <Typography.Text>{status ? t('今天已用 {{amount}} 元', { amount: (status.spent_micro_today / 1_000_000).toFixed(4) }) : '—'}</Typography.Text>
+      </Row>
+      <Row label={t('每次建库最多花')} help={t('含起草、核对、测试和文字识别；到了就停，可以调高后重试')}>
+        <InputNumber
+          style={{ width: 200 }}
+          min={0.1}
+          max={100}
+          decimalPlaces={2}
+          suffix={t('元')}
+          value={(form.build_max_micro ?? 0) / MICRO}
+          onChange={(v) => setForm({ ...form, build_max_micro: Math.round(Number(v) * MICRO) })}
+        />
       </Row>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         {t('保存桌游助手设置')}
@@ -139,6 +154,18 @@ function PriceRules() {
           suffix={t('元 / 次')}
           value={(form.price_web ?? 0) / MICRO}
           onChange={(v) => setForm({ ...form, price_web: Math.round(Number(v) * MICRO) })}
+        />
+      </Row>
+      <Row label={t('文字识别每页')} help={t('规则书建库时，识别没有文字的页用')}>
+        <InputNumber
+          style={{ width: 200 }}
+          theme='normal'
+          min={0}
+          max={1}
+          decimalPlaces={4}
+          suffix={t('元 / 页')}
+          value={(form.price_ocr ?? 0) / MICRO}
+          onChange={(v) => setForm({ ...form, price_ocr: Math.round(Number(v) * MICRO) })}
         />
       </Row>
       <Typography.Text theme='secondary'>{t('单价只用来估算费用，请按模型平台公布的价格填写；分时段计价的填高峰价。')}</Typography.Text>

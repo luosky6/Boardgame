@@ -322,7 +322,8 @@
                 "search_rules",
                 "read_rule_page",
                 "propose_rule_sources",
-                "list_rule_sources"
+                "list_rule_sources",
+                "propose_rule_kb"
               ],
               "type": "string"
             },
@@ -6679,6 +6680,148 @@
         "title": "FactorGroup",
         "type": "object"
       },
+      "FeedbackHandle": {
+        "additionalProperties": false,
+        "description": "test 为空 = 没有问题；否则加进草稿的测试题。",
+        "properties": {
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "FeedbackHandle",
+        "type": "object"
+      },
+      "FeedbackHandled": {
+        "properties": {
+          "kb_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kb Id"
+          }
+        },
+        "required": [
+          "kb_id"
+        ],
+        "title": "FeedbackHandled",
+        "type": "object"
+      },
+      "FeedbackRow": {
+        "description": "一条\"答得不对\"。不含提问人。",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cites",
+            "type": "array"
+          },
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDetail"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "game": {
+            "title": "Game",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kb_id": {
+            "format": "uuid",
+            "title": "Kb Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MISMATCH",
+                  "OFF_POINT",
+                  "UNCLEAR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kb_id",
+          "title_id",
+          "game",
+          "version_no",
+          "question",
+          "result",
+          "conclusion",
+          "answer",
+          "details",
+          "cites",
+          "reason",
+          "created_at"
+        ],
+        "title": "FeedbackRow",
+        "type": "object"
+      },
       "FloorLevel": {
         "description": "地图的一层楼（S14b），按顺序排列。",
         "properties": {
@@ -8702,6 +8845,518 @@
         "title": "JobOut",
         "type": "object"
       },
+      "KbAnswerOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cites",
+            "type": "array"
+          },
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDetail"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "conclusion",
+          "answer",
+          "details",
+          "cites"
+        ],
+        "title": "KbAnswerOut",
+        "type": "object"
+      },
+      "KbDetail": {
+        "properties": {
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": true,
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "patches": {
+            "items": {
+              "$ref": "#/components/schemas/KbPatchOut"
+            },
+            "title": "Patches",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionFile"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "rulebook_version": {
+            "title": "Rulebook Version",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/KbSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/KbSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "synonyms": {
+            "items": {
+              "$ref": "#/components/schemas/SynonymFile"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          },
+          "tested": {
+            "title": "Tested",
+            "type": "boolean"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/KbTestOut"
+            },
+            "title": "Tests",
+            "type": "array"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title_id",
+          "edition_id",
+          "name",
+          "language",
+          "rulebook_version",
+          "version_no",
+          "status",
+          "tested",
+          "passed",
+          "created_at",
+          "published_at",
+          "sources",
+          "sections",
+          "patches",
+          "synonyms",
+          "questions",
+          "tests",
+          "counts",
+          "to_review",
+          "blockers"
+        ],
+        "title": "KbDetail",
+        "type": "object"
+      },
+      "KbPatchOut": {
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ERRATA",
+              "FAQ",
+              "PITFALL",
+              "UNCLEAR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "source_level": {
+            "title": "Source Level",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "AUTO",
+              "STAFF",
+              "UNCLEAR",
+              "PENDING"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supersedes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supersedes",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "text",
+          "basis",
+          "source_level",
+          "status",
+          "sections",
+          "supersedes"
+        ],
+        "title": "KbPatchOut",
+        "type": "object"
+      },
+      "KbRow": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "rulebook_version": {
+            "title": "Rulebook Version",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tested": {
+            "title": "Tested",
+            "type": "boolean"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title_id",
+          "edition_id",
+          "name",
+          "language",
+          "rulebook_version",
+          "version_no",
+          "status",
+          "tested",
+          "passed",
+          "created_at",
+          "published_at"
+        ],
+        "title": "KbRow",
+        "type": "object"
+      },
+      "KbSectionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "covers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "doc",
+          "page",
+          "title",
+          "text",
+          "covers"
+        ],
+        "title": "KbSectionOut",
+        "type": "object"
+      },
+      "KbSourceOut": {
+        "properties": {
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "license_note": {
+            "title": "License Note",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc",
+          "name",
+          "origin",
+          "license_note"
+        ],
+        "title": "KbSourceOut",
+        "type": "object"
+      },
+      "KbTestOut": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/KbAnswerOut"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "expect": {
+            "title": "Expect",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "PITFALL",
+              "NORMAL",
+              "NONE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Grade"
+          },
+          "model_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Note"
+          },
+          "must_review": {
+            "title": "Must Review",
+            "type": "boolean"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "boolean"
+          },
+          "staff_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Grade"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "kind",
+          "question",
+          "expect",
+          "refs",
+          "answers",
+          "model_grade",
+          "model_note",
+          "staff_grade",
+          "must_review",
+          "reviewed"
+        ],
+        "title": "KbTestOut",
+        "type": "object"
+      },
       "LayoutElementIn": {
         "properties": {
           "floor": {
@@ -9273,6 +9928,13 @@
             "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Price In",
+            "type": "integer"
+          },
+          "price_ocr": {
+            "default": 1500,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Ocr",
             "type": "integer"
           },
           "price_out": {
@@ -12125,6 +12787,52 @@
         "title": "PasswordPolicyOut",
         "type": "object"
       },
+      "PatchEdit": {
+        "additionalProperties": false,
+        "description": "保存即店员确认。",
+        "properties": {
+          "basis": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ERRATA",
+              "FAQ",
+              "PITFALL",
+              "UNCLEAR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Sections",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "basis",
+          "sections"
+        ],
+        "title": "PatchEdit",
+        "type": "object"
+      },
       "PayCouponOption": {
         "description": "支付页可选的券：在这张订单上能减多少（0 = 用不了）。",
         "properties": {
@@ -14843,6 +15551,59 @@
           "ignore_reason"
         ],
         "title": "QualityIssueOut",
+        "type": "object"
+      },
+      "QuestionFile": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "default": "NORMAL",
+            "enum": [
+              "PITFALL",
+              "NORMAL"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "refs"
+        ],
+        "title": "QuestionFile",
+        "type": "object"
+      },
+      "QuestionsEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionFile"
+            },
+            "maxItems": 50,
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "questions"
+        ],
+        "title": "QuestionsEdit",
         "type": "object"
       },
       "Rate": {
@@ -17827,6 +18588,13 @@
             "title": "Assistant Name",
             "type": "string"
           },
+          "build_max_micro": {
+            "default": 5000000,
+            "maximum": 100000000.0,
+            "minimum": 100000.0,
+            "title": "Build Max Micro",
+            "type": "integer"
+          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -17941,6 +18709,96 @@
           "question"
         ],
         "title": "RuleAskIn",
+        "type": "object"
+      },
+      "RuleBuildDoc": {
+        "additionalProperties": false,
+        "description": "source_id（已保存的来源）和 file_id + upload（本人上传的 PDF）二选一。",
+        "properties": {
+          "file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleUpload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RuleBuildDoc",
+        "type": "object"
+      },
+      "RuleBuildIn": {
+        "additionalProperties": false,
+        "properties": {
+          "copy_ok": {
+            "default": false,
+            "title": "Copy Ok",
+            "type": "boolean"
+          },
+          "docs": {
+            "items": {
+              "$ref": "#/components/schemas/RuleBuildDoc"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Docs",
+            "type": "array"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_id",
+          "edition_id",
+          "docs"
+        ],
+        "title": "RuleBuildIn",
         "type": "object"
       },
       "RuleChatOut": {
@@ -18497,8 +19355,15 @@
             "type": "string"
           },
           "url": {
-            "title": "Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           },
           "version": {
             "anyOf": [
@@ -18529,6 +19394,84 @@
           "created_at"
         ],
         "title": "RuleSourceOut",
+        "type": "object"
+      },
+      "RuleTestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "kb_id": {
+            "format": "uuid",
+            "title": "Kb Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kb_id"
+        ],
+        "title": "RuleTestIn",
+        "type": "object"
+      },
+      "RuleUpload": {
+        "additionalProperties": false,
+        "description": "上传的 PDF 要补的说明；确认时登记为规则来源。",
+        "properties": {
+          "kind": {
+            "enum": [
+              "RULEBOOK",
+              "GLOSSARY",
+              "ERRATA",
+              "FAQ",
+              "REPLY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "license": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "publisher",
+          "language",
+          "license"
+        ],
+        "title": "RuleUpload",
         "type": "object"
       },
       "RunRow": {
@@ -18977,6 +19920,29 @@
           "close_type"
         ],
         "title": "SeatOut",
+        "type": "object"
+      },
+      "SectionEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "SectionEdit",
         "type": "object"
       },
       "SegmentCount": {
@@ -20711,6 +21677,77 @@
         "title": "SwapIn",
         "type": "object"
       },
+      "SynonymEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Aliases",
+            "type": "array"
+          },
+          "term": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aliases",
+          "term"
+        ],
+        "title": "SynonymEdit",
+        "type": "object"
+      },
+      "SynonymFile": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Aliases",
+            "type": "array"
+          },
+          "term": {
+            "minLength": 1,
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aliases",
+          "term"
+        ],
+        "title": "SynonymFile",
+        "type": "object"
+      },
+      "SynonymsEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "synonyms": {
+            "items": {
+              "$ref": "#/components/schemas/SynonymEdit"
+            },
+            "maxItems": 200,
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "synonyms"
+        ],
+        "title": "SynonymsEdit",
+        "type": "object"
+      },
       "SystemOut": {
         "properties": {
           "adapters": {
@@ -21500,6 +22537,71 @@
           "name"
         ],
         "title": "TermUpdate",
+        "type": "object"
+      },
+      "TestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expect": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Expect",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "PITFALL",
+              "NORMAL",
+              "NONE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "question",
+          "expect"
+        ],
+        "title": "TestIn",
+        "type": "object"
+      },
+      "TestReview": {
+        "additionalProperties": false,
+        "properties": {
+          "grade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RIGHT",
+                  "WRONG",
+                  "MISS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          }
+        },
+        "title": "TestReview",
         "type": "object"
       },
       "TicketOut": {
@@ -25470,6 +26572,128 @@
           }
         },
         "summary": "Wb Job Seen",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/rule-builds": {
+      "post": {
+        "description": "确认建库卡片后调用（幂等键 = 卡片编号）：登记上传的 PDF，开始后台建库。结果是草稿。",
+        "operationId": "wb_rule_build_api_v1_agt_wb_rule_builds_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleBuildIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Rule Build",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/rule-tests": {
+      "post": {
+        "description": "重新测试一份规则库草稿（后台任务）。",
+        "operationId": "wb_rule_test_api_v1_agt_wb_rule_tests_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Rule Test",
         "tags": [
           "agt"
         ]
@@ -39879,6 +41103,85 @@
         ]
       }
     },
+    "/api/v1/rul/feedback": {
+      "get": {
+        "description": "还没处理的\"答得不对\"，不含提问人。",
+        "operationId": "feedback_list_api_v1_rul_feedback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackRow"
+                  },
+                  "title": "Response Feedback List Api V1 Rul Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Feedback List",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/feedback/{message_id}": {
+      "post": {
+        "operationId": "feedback_handle_api_v1_rul_feedback__message_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackHandle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackHandled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feedback Handle",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/rul/games": {
       "get": {
         "description": "可以问的桌游；table_id 只对店员有效。enabled=false 或列表为空时前端不显示入口。",
@@ -39925,6 +41228,717 @@
           }
         },
         "summary": "Games",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs": {
+      "get": {
+        "operationId": "kb_list_api_v1_rul_kbs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KbRow"
+                  },
+                  "title": "Response Kb List Api V1 Rul Kbs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Kb List",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}": {
+      "delete": {
+        "operationId": "kb_delete_api_v1_rul_kbs__kb_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Delete",
+        "tags": [
+          "rul"
+        ]
+      },
+      "get": {
+        "operationId": "kb_detail_api_v1_rul_kbs__kb_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Detail",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/copy": {
+      "post": {
+        "description": "复制成新草稿；已发布的要改时先复制。只返回概要，幂等记录里不留规则原文。",
+        "operationId": "kb_copy_api_v1_rul_kbs__kb_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Copy",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/patches": {
+      "post": {
+        "operationId": "kb_patch_add_api_v1_rul_kbs__kb_id__patches_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Patch Add",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/patches/{code}": {
+      "delete": {
+        "operationId": "kb_patch_delete_api_v1_rul_kbs__kb_id__patches__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Patch Delete",
+        "tags": [
+          "rul"
+        ]
+      },
+      "put": {
+        "description": "改文字或确认；保存即店员确认。",
+        "operationId": "kb_patch_save_api_v1_rul_kbs__kb_id__patches__code__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Patch Save",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/publish": {
+      "post": {
+        "description": "发布草稿，旧版退役。重复提交返回 409（已经不是草稿）。",
+        "operationId": "kb_publish_api_v1_rul_kbs__kb_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Publish",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/questions": {
+      "put": {
+        "operationId": "kb_questions_api_v1_rul_kbs__kb_id__questions_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Questions",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/sections/{code}": {
+      "put": {
+        "operationId": "kb_section_api_v1_rul_kbs__kb_id__sections__code__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Section",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/synonyms": {
+      "put": {
+        "operationId": "kb_synonyms_api_v1_rul_kbs__kb_id__synonyms_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SynonymsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Synonyms",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/tests": {
+      "post": {
+        "operationId": "kb_test_add_api_v1_rul_kbs__kb_id__tests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Test Add",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/tests/{test_id}": {
+      "delete": {
+        "operationId": "kb_test_delete_api_v1_rul_kbs__kb_id__tests__test_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Test Delete",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/tests/{test_id}/review": {
+      "put": {
+        "description": "店长看过一道题；grade 为空表示同意模型的判定。",
+        "operationId": "kb_test_review_api_v1_rul_kbs__kb_id__tests__test_id__review_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Test Review",
         "tags": [
           "rul"
         ]

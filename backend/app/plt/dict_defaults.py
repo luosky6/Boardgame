@@ -770,6 +770,59 @@ TYPES: tuple[DictType, ...] = (
         ),
     ),
     _T(
+        "rul.kb_status",
+        "规则库状态",
+        EDITABLE,
+        (
+            _I("DRAFT", "草稿", "Draft", "下書き", "orange"),
+            _I("PUBLISHED", "已发布", "Published", "公開中", "green"),
+            _I("RETIRED", "已退役", "Retired", "旧版", "gray"),
+        ),
+    ),
+    _T(
+        "rul.patch_kind",
+        "补丁卡种类",
+        NONE,
+        (
+            _I("ERRATA", "勘误", "Errata", "正誤表"),
+            _I("FAQ", "官方问答", "Official Q&A", "公式 Q&A"),
+            _I("PITFALL", "易错点", "Common mistake", "間違えやすい点"),
+            _I("UNCLEAR", "规则没写清楚", "Unclear rule", "ルールが不明確"),
+        ),
+    ),
+    _T(
+        "rul.patch_status",
+        "补丁卡状态",
+        EDITABLE,
+        (
+            _I("AUTO", "自动核对通过", "Auto-checked", "自動確認済み", "brand"),
+            _I("STAFF", "店员已确认", "Confirmed by staff", "スタッフ確認済み", "green"),
+            _I("UNCLEAR", "规则没写清楚", "Unclear rule", "ルールが不明確", "gray"),
+            _I("PENDING", "待确认", "Unconfirmed", "未確認", "orange"),
+        ),
+    ),
+    _T(
+        "rul.test_kind",
+        "规则测试题种类",
+        NONE,
+        (
+            _I("PITFALL", "易错点题", "Common mistake", "間違えやすい問題"),
+            _I("NORMAL", "普通题", "Regular", "通常の問題"),
+            _I("NONE", "规则没写到的题", "Not in the rules", "ルールにない問題"),
+        ),
+    ),
+    _T(
+        "rul.test_grade",
+        "规则测试判定",
+        EDITABLE,
+        (
+            _I("RIGHT", "答对", "Right", "正解", "green"),
+            _I("WRONG", "答错或编造", "Wrong or made up", "誤答・捏造", "red"),
+            _I("MISS", "没答对", "Not answered", "未回答", "orange"),
+            _I("BROKEN", "测试出错", "Test failed", "テスト失敗", "red"),
+        ),
+    ),
+    _T(
         "plt.audit_module",
         "审计模块",
         NONE,

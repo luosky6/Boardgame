@@ -25,6 +25,7 @@ from app.rul.models import (
     RuleQuestion,
     RuleSection,
     RuleSynonym,
+    RuleTest,
 )
 from app.rul.schemas import EvalResult, KbFile, RuleGame, RuleGames
 from app.rul.service.retrieval import QUESTION_ORDER, split_chunks
@@ -107,11 +108,43 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
     return kb
 
 
+async def own_draft(session: AsyncSession, kb_id: uuid.UUID) -> RuleKb:
+    """锁住一份草稿；已发布、已退役的不能改。"""
+    kb = await session.get(RuleKb, kb_id, with_for_update=True)
+    if kb is None or kb.store_id != current_store_id():
+        raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
+    if kb.status != DRAFT:
+        raise Conflict("RUL_KB_NOT_DRAFT", "已发布的不能直接改，请先复制成新草稿")
+    return kb
+
+
+async def tests_of(session: AsyncSession, kb_id: uuid.UUID) -> list[RuleTest]:
+    return list(
+        await session.scalars(
+            select(RuleTest).where(RuleTest.kb_id == kb_id).order_by(RuleTest.position)
+        )
+    )
+
+
+async def refresh_eval(session: AsyncSession, kb: RuleKb, engine: str) -> EvalResult:
+    """按每题的判定重算是否达标；店长判过的以店长为准。不改 tested_revision。"""
+    from app.rul.service.evaluate import verdict
+
+    worst = {
+        str(t.position): (t.kind, t.staff_grade or t.model_grade or "BROKEN")
+        for t in await tests_of(session, kb.id)
+    }
+    result = verdict(worst, engine)
+    kb.eval_result = result.model_dump() | {"at": clock.now().isoformat()}
+    return result
+
+
 async def record_eval(session: AsyncSession, kb_id: uuid.UUID, result: EvalResult) -> None:
     kb = await session.get(RuleKb, kb_id)
     if kb is None:
         raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
     kb.eval_result = result.model_dump() | {"at": clock.now().isoformat()}
+    kb.tested_revision = kb.revision
 
 
 async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> RuleKb:
@@ -126,7 +159,11 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
     if kb.status != DRAFT:
         raise Conflict("RUL_KB_NOT_DRAFT", "只有草稿可以发布")
     result = kb.eval_result or {}
-    if not result.get("passed") or result.get("engine") != engine_name():
+    if (
+        not result.get("passed")
+        or result.get("engine") != engine_name()
+        or kb.tested_revision != kb.revision
+    ):
         raise Conflict("RUL_KB_NOT_TESTED", "没有用当前模型和提示词通过发布前测试")
     old = await session.scalar(
         select(RuleKb).where(

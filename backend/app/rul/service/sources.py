@@ -5,9 +5,12 @@
 
 import asyncio
 import contextlib
+import hashlib
 import ipaddress
 import logging
+import shutil
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -26,7 +29,7 @@ from app.gam import service as gam
 from app.plt.service import audit
 from app.rul.adapters import download
 from app.rul.models import RuleSource
-from app.rul.schemas import RuleSourceIn, RuleSourceOut
+from app.rul.schemas import RuleSourceIn, RuleSourceOut, RuleUploadIn
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +111,88 @@ def _root() -> Path:
 
 def _path(sid: uuid.UUID) -> Path:
     return _root() / str(sid)
+
+
+def path_of(row: RuleSource) -> Path | None:
+    """已保存的文件；只登记了链接、或文件不在了时为空。"""
+    path = _path(row.id)
+    return path if row.size is not None and path.is_file() else None
+
+
+@dataclass(frozen=True)
+class SavedFile:
+    id: uuid.UUID
+    title_id: uuid.UUID
+    kind: str
+    name: str
+    language: str
+    path: Path | None  # 只登记了链接的为空
+
+
+async def saved_files(session: AsyncSession) -> list[SavedFile]:
+    rows = await session.scalars(
+        select(RuleSource)
+        .where(RuleSource.store_id == current_store_id())
+        .order_by(RuleSource.created_at.desc(), RuleSource.id)
+    )
+    return [SavedFile(r.id, r.title_id, r.kind, r.name, r.language, path_of(r)) for r in rows]
+
+
+async def add_file(
+    session: AsyncSession, data: RuleUploadIn, file: Path, *, actor: Principal
+) -> uuid.UUID:
+    """把店长上传的 PDF 登记为规则来源（S24c）。同一作品的同一份文件只登记一次。
+
+    事务失败时会留下没有登记的文件，不影响使用。
+    """
+    assert actor.staff_id is not None
+
+    def copy(to: Path) -> tuple[int, str]:
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, to)
+        with to.open("rb") as f:
+            return to.stat().st_size, hashlib.file_digest(f, "sha256").hexdigest()
+
+    sid = new_id()
+    path = _path(sid)
+    size, digest = await asyncio.to_thread(copy, path)
+    added = await session.scalar(
+        insert(RuleSource)
+        .values(
+            id=sid,
+            store_id=current_store_id(),
+            level="B" if data.kind == "REPLY" else "A",
+            size=size,
+            sha256=digest,
+            basis="店长上传",
+            created_by=actor.staff_id,
+            created_at=clock.now(),
+            **data.model_dump(),
+        )
+        .on_conflict_do_nothing()
+        .returning(RuleSource.id)
+    )
+    if added is None:
+        path.unlink(missing_ok=True)
+        old = await session.scalar(
+            select(RuleSource.id).where(
+                RuleSource.store_id == current_store_id(),
+                RuleSource.title_id == data.title_id,
+                RuleSource.sha256 == digest,
+                RuleSource.url.is_(None),
+            )
+        )
+        assert old is not None
+        return old
+    await audit.record(
+        session,
+        actor=actor,
+        action="rul.source.save",
+        target_type="rule_source",
+        target_id=sid,
+        after={**data.model_dump(mode="json"), "url": None, "sha256": digest},
+    )
+    return sid
 
 
 async def _out(session: AsyncSession, rows: list[RuleSource]) -> list[RuleSourceOut]:

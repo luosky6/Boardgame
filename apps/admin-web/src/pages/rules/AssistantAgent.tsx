@@ -74,7 +74,8 @@ const TOOLS: [Tool, string][] = [
   ['search_rules', N_('工作台：搜规则网页')],
   ['read_rule_page', N_('工作台：读规则网页')],
   ['propose_rule_sources', N_('工作台：规则来源卡片')],
-  ['list_rule_sources', N_('工作台：查已保存的规则来源')]
+  ['list_rule_sources', N_('工作台：查已保存的规则来源')],
+  ['propose_rule_kb', N_('工作台：规则书建库卡片')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 

@@ -397,6 +397,34 @@ export const DEFAULTS = {
     ['FAQ', '官方 FAQ', 'Official FAQ', '公式 FAQ', null],
     ['REPLY', '官方回复', 'Official reply', '公式回答', null]
   ],
+  'rul.kb_status': [
+    ['DRAFT', '草稿', 'Draft', '下書き', 'orange'],
+    ['PUBLISHED', '已发布', 'Published', '公開中', 'green'],
+    ['RETIRED', '已退役', 'Retired', '旧版', 'gray']
+  ],
+  'rul.patch_kind': [
+    ['ERRATA', '勘误', 'Errata', '正誤表', null],
+    ['FAQ', '官方问答', 'Official Q&A', '公式 Q&A', null],
+    ['PITFALL', '易错点', 'Common mistake', '間違えやすい点', null],
+    ['UNCLEAR', '规则没写清楚', 'Unclear rule', 'ルールが不明確', null]
+  ],
+  'rul.patch_status': [
+    ['AUTO', '自动核对通过', 'Auto-checked', '自動確認済み', 'brand'],
+    ['STAFF', '店员已确认', 'Confirmed by staff', 'スタッフ確認済み', 'green'],
+    ['UNCLEAR', '规则没写清楚', 'Unclear rule', 'ルールが不明確', 'gray'],
+    ['PENDING', '待确认', 'Unconfirmed', '未確認', 'orange']
+  ],
+  'rul.test_kind': [
+    ['PITFALL', '易错点题', 'Common mistake', '間違えやすい問題', null],
+    ['NORMAL', '普通题', 'Regular', '通常の問題', null],
+    ['NONE', '规则没写到的题', 'Not in the rules', 'ルールにない問題', null]
+  ],
+  'rul.test_grade': [
+    ['RIGHT', '答对', 'Right', '正解', 'green'],
+    ['WRONG', '答错或编造', 'Wrong or made up', '誤答・捏造', 'red'],
+    ['MISS', '没答对', 'Not answered', '未回答', 'orange'],
+    ['BROKEN', '测试出错', 'Test failed', 'テスト失敗', 'red']
+  ],
   'plt.audit_module': [
     ['iam.', '身份与员工', 'Identity & staff', 'IDとスタッフ', null],
     ['str.', '门店', 'Store', '店舗', null],

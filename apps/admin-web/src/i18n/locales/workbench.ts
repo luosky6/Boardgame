@@ -247,7 +247,6 @@ const dict: Dict = {
   '工作台：读规则网页': ['Workbench: read rules pages', 'ワークベンチ：ルールのページを読む'],
   '工作台：规则来源卡片': ['Workbench: rules sources card', 'ワークベンチ：ルール出典カード'],
   '工作台：查已保存的规则来源': ['Workbench: look up saved rules sources', 'ワークベンチ：保存済みのルール出典を確認'],
-  '在门店助手工作台说"帮我找某款桌游的规则书"，核对确认后会出现在这里。这些资料还没有用于规则问答。': ['Ask the store assistant workbench to "find the rulebook for" a game; sources you confirm appear here. They are not used for rules answers yet.', '店舗アシスタントのワークベンチで「ルールブックを探して」と頼み、確定した資料がここに表示されます。まだルールの回答には使われません。'],
   '名称和出处': ['Name and source', '名称と出典'],
   '授权说明：{{text}}': ['Permission: {{text}}', '利用許諾：{{text}}'],
   '保存于 {{time}}': ['Saved {{time}}', '保存日時：{{time}}'],
