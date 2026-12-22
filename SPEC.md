@@ -437,7 +437,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S24c 规则助手：后台维护与自动建库 | RUL-06、RUL-07、AGT-10 | S24a、S27d | 未开始（★ 2026-12-22 起建库入口放在店长工作台） | — |
 | S25 全局强调色 | PLT-10 | S14a、S24a | 已完成，未部署（[spec](docs/slices/S25/spec.md)） | S25-AC-01~04 |
 | S26 桌游助手：首页入口与基础查询 | RUL-08 | S16、S24a | ✅ 完成，已部署 dev（[spec](docs/slices/S26/spec.md)、[tasks](docs/slices/S26/tasks.md)） | S26-AC-01~13 |
-| S27a 门店助手：agent 引擎与只读工具 | AGT-01、AGT-02、AGT-05、AGT-06 | S24a、S26 | 规格已冻结（2026-12-22，[spec](docs/slices/S27a/spec.md)），未开始实现 | S27a-AC-01~14 |
+| S27a 门店助手：agent 引擎与只读工具 | AGT-01、AGT-02、AGT-05、AGT-06 | S24a、S26 | 规格已冻结，方案已写（2026-12-22，[spec](docs/slices/S27a/spec.md) · [plan](docs/slices/S27a/plan.md) · [tasks](docs/slices/S27a/tasks.md)），未开始实现 | S27a-AC-01~14 |
 | S27b 门店助手：待确认卡片 | AGT-03 | S27a | 未开始 | — |
 | S27c 门店助手：经营分析 | AGT-04 | S27a | 未开始 | — |
 | S27d 门店助手：店长工作台 | AGT-08 | S27a、S27b、S27c | 规格已冻结（2026-12-22，[spec](docs/slices/S27d/spec.md)）；页面设计稿待审 | S27d-AC-01~12 |
