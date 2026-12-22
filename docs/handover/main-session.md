@@ -6,16 +6,16 @@
 
 ## 当前进度
 
-- 最新完成的切片是 S24b 完整教学（提交号见 `git log`；迁移 0067），之前是 S24c 规则书建库（迁移 0066，后端新增依赖 pypdfium2、pillow），之前是 S27f 找规则（迁移 0065，新环境变量 `AGENT_WEB_PROVIDER`、`RULES_DOWNLOAD_ALLOW_NETS`）、S27e 采购录入（没有迁移，后端新增依赖 openpyxl、defusedxml）。main 已含 S27a~S27d 门店助手（agent 引擎、待确认卡片、经营分析、店长工作台 `/admin/agent`，迁移 0055~0058），此前有 S24a（规则问答，线上用模拟模型且没有规则资料）、S25、S26。
+- 最新完成的是 S24c 补充：核对没读到的图表（提交号见 `git log`；迁移 0068），之前是 S24b 完整教学（迁移 0067），之前是 S24c 规则书建库（迁移 0066，后端新增依赖 pypdfium2、pillow），之前是 S27f 找规则（迁移 0065，新环境变量 `AGENT_WEB_PROVIDER`、`RULES_DOWNLOAD_ALLOW_NETS`）、S27e 采购录入（没有迁移，后端新增依赖 openpyxl、defusedxml）。main 已含 S27a~S27d 门店助手（agent 引擎、待确认卡片、经营分析、店长工作台 `/admin/agent`，迁移 0055~0058），此前有 S24a（规则问答，线上用模拟模型且没有规则资料）、S25、S26。
 - S28a（支付超时关闭、死锁修复，没有迁移）、S28b（权限点资料和后台菜单存数据库，迁移 0059）、S28c（数据字典，迁移 0060）、S28d（业务参数、单价合并、集石对照，迁移 0061、0062）、S28e（审核遗留问题：点单上限、设置并发、退款收尾、模型变量、Nginx，迁移 0063、0064）已完成，未部署。用户 2026-12-22 决定先不部署。没有已排定的下一个切片。
-- 其他候选：采购录入识别图片和 PDF（用户 2026-12-22 暂不做；DeepSeek 已有 OCR 接口，每千页 1.5 元，可用同一个密钥）；修复图片版规则书漏掉表格的问题（2026-12-23 用《并购》试建库发现，见 [S24c tasks](../slices/S24c/tasks.md)）；S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)。
+- 其他候选：采购录入识别图片和 PDF（用户 2026-12-22 暂不做；DeepSeek 已有 OCR 接口，每千页 1.5 元，可用同一个密钥）；S24a 剩余任务见 [tasks](../slices/S24a/tasks.md)。
 - 没有正在运行的子会话。IoT 子会话 [Continue 305F RFID reader experiments](#local_cab993f0-e54c-4bd0-8098-4192d2c9e4cf) 自 12-18 起空闲，未归档。
 
 ## 服务器（118.25.23.33，登录用户 `ubuntu`）
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054；S27a~S28e、S27f、S24c、S24b 未部署（迁移 0055~0067、环境变量 `PAY_TIMEOUT_MINUTES` 停用、新卷 `agt-files`、Nginx 新配置） |
+| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054；S27a~S28e、S27f、S24c、S24b 未部署（迁移 0055~0068、环境变量 `PAY_TIMEOUT_MINUTES` 停用、新卷 `agt-files`、Nginx 新配置） |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 

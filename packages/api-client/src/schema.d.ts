@@ -4871,6 +4871,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kb Figure
+         * @description 补录成新小节，或标为不用补录。
+         */
+        post: operations["kb_figure_api_v1_rul_kbs__kb_id__figures__figure_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kb Figure Image
+         * @description 没读到的图表的截图，给店长对照。
+         */
+        get: operations["kb_figure_image_api_v1_rul_kbs__kb_id__figures__figure_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/kbs/{kb_id}/lesson": {
         parameters: {
             query?: never;
@@ -9650,6 +9690,16 @@ export interface components {
             version_no: number;
         };
         /**
+         * FigureEdit
+         * @description title、text 都给时补录成新小节；都不给表示核对过，不用补录。
+         */
+        FigureEdit: {
+            /** Text */
+            text?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * FloorLevel
          * @description 地图的一层楼（S14b），按顺序排列。
          */
@@ -10435,6 +10485,8 @@ export interface components {
              * Format: uuid
              */
             edition_id: string;
+            /** Figures */
+            figures: components["schemas"]["KbFigureOut"][];
             /**
              * Id
              * Format: uuid
@@ -10484,6 +10536,27 @@ export interface components {
             to_review: number;
             /** Version No */
             version_no: number;
+        };
+        /**
+         * KbFigureOut
+         * @description 没有可靠读出的插图或表格；截图另取。
+         */
+        KbFigureOut: {
+            /** Doc */
+            doc: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Table */
+            is_table: boolean;
+            /** Page */
+            page: number;
+            /** Status */
+            status: ("ADDED" | "DONE") | null;
+            /** Text */
+            text: string;
         };
         /** KbLessonOut */
         KbLessonOut: {
@@ -26667,6 +26740,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KbRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_figure_api_v1_rul_kbs__kb_id__figures__figure_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                figure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FigureEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_figure_image_api_v1_rul_kbs__kb_id__figures__figure_id__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                figure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
                 };
             };
             /** @description Validation Error */

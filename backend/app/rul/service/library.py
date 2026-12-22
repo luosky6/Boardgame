@@ -16,25 +16,30 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import audit
+from app.rul.adapters import pdf
 from app.rul.models import (
     DRAFT,
     PITFALL,
     PUBLISHED,
     QaMessage,
     RuleChunk,
+    RuleFigure,
     RuleKb,
     RuleLessonStep,
     RulePatch,
     RuleQuestion,
     RuleSection,
+    RuleSource,
     RuleSynonym,
     RuleTest,
 )
 from app.rul.schemas import (
     FeedbackHandled,
     FeedbackRow,
+    FigureEdit,
     KbAnswerOut,
     KbDetail,
+    KbFigureOut,
     KbLessonOut,
     KbPatchOut,
     KbRow,
@@ -53,6 +58,7 @@ from app.rul.schemas import (
 )
 from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
+from app.rul.service import sources
 from app.rul.service.ask import engine_name
 from app.rul.service.retrieval import split_chunks
 
@@ -109,17 +115,26 @@ def _must_review(t: RuleTest) -> bool:
     return t.model_grade is not None and (t.kind == PITFALL or t.model_grade != "RIGHT")
 
 
-def _blockers(kb: RuleKb, tests: list[RuleTest]) -> list[str]:
+def _blockers(kb: RuleKb, tests: list[RuleTest], figures: list[RuleFigure]) -> list[str]:
+    # 图表先处理：补录会让测试作废
+    out = ["FIGURES"] if any(x.status is None for x in figures) else []
     if not _tested(kb):
-        return ["NOT_TESTED"]
+        return [*out, "NOT_TESTED"]
     if any(t.model_grade in (None, "BROKEN") for t in tests):
-        return ["BROKEN"]
-    out = []
+        return [*out, "BROKEN"]
     if any(_must_review(t) and t.reviewed_at is None for t in tests):
         out.append("REVIEW")
     if not (kb.eval_result or {}).get("passed"):
         out.append("NOT_PASSED")
     return out
+
+
+async def _figures(session: AsyncSession, kb_id: uuid.UUID) -> list[RuleFigure]:
+    return list(
+        await session.scalars(
+            select(RuleFigure).where(RuleFigure.kb_id == kb_id).order_by(RuleFigure.position)
+        )
+    )
 
 
 async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
@@ -138,6 +153,7 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
     )
     tests = await kbs.tests_of(session, kb.id)
     steps = await lessons.steps_of(session, kb.id)
+    figures = await _figures(session, kb.id)
     return KbDetail(
         **_row(kb),
         sources=[KbSourceOut(**s) for s in kb.sources],
@@ -179,7 +195,8 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
         ],
         counts=(kb.eval_result or {}).get("counts", {}),
         to_review=sum(_must_review(t) and t.reviewed_at is None for t in tests),
-        blockers=_blockers(kb, tests) if kb.status == DRAFT else [],
+        blockers=_blockers(kb, tests, figures) if kb.status == DRAFT else [],
+        figures=[KbFigureOut.model_validate(x, from_attributes=True) for x in figures],
         lesson=[
             KbLessonOut(
                 id=x.id,
@@ -278,6 +295,72 @@ async def edit_section(
             await _rechunk(session, kb, whole.code, whole.title, whole.text)
             await lessons.stale(session, kb.id, whole.code)
     await _touch(session, kb, actor, "section", code=code)
+
+
+async def _figure(session: AsyncSession, kb: RuleKb, figure_id: uuid.UUID) -> RuleFigure:
+    row = await session.get(RuleFigure, figure_id)
+    if row is None or row.kb_id != kb.id:
+        raise NotFound("RUL_FIGURE_NOT_FOUND", "没有这处图表")
+    return row
+
+
+async def figure_image(session: AsyncSession, kb_id: uuid.UUID, figure_id: uuid.UUID) -> bytes:
+    row = await _figure(session, await _get(session, kb_id), figure_id)
+    src = await session.get(RuleSource, row.source_id)
+    path = sources.path_of(src) if src else None
+    if path is None:
+        raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件")
+    try:
+        return await asyncio.to_thread(pdf.picture, path, row.page, row.box)
+    except pdf.PdfError as e:
+        raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件") from e
+
+
+async def handle_figure(
+    session: AsyncSession,
+    kb_id: uuid.UUID,
+    figure_id: uuid.UUID,
+    data: FigureEdit,
+    *,
+    actor: Principal,
+) -> None:
+    """补录成新小节（测试作废），或标为不用补录（内容没变，测试仍有效）。"""
+    kb = await kbs.own_draft(session, kb_id)
+    row = await _figure(session, kb, figure_id)
+    if row.status == "ADDED":
+        raise Conflict("RUL_FIGURE_HANDLED", "这处图表已经补录过，请到小节里修改")
+    if data.title is None or data.text is None:
+        row.status = "DONE"
+        await audit.record(
+            session,
+            actor=actor,
+            action="rul.kb.figure",
+            target_type="rule_kb",
+            target_id=str(kb.id),
+            after={"position": row.position, "status": row.status},
+        )
+        await session.flush()
+        return
+    known, _ = await _known(session, kb)
+    n = 1
+    while f"S{n:03d}" in known:
+        n += 1
+    code = f"S{n:03d}"
+    session.add(
+        RuleSection(
+            id=new_id(),
+            kb_id=kb.id,
+            code=code,
+            doc=row.doc,
+            page=row.page,
+            title=data.title,
+            text=data.text,
+            covers=[],
+        )
+    )
+    row.status = "ADDED"
+    await _rechunk(session, kb, code, data.title, data.text)
+    await _touch(session, kb, actor, "figure", position=row.position, status=row.status, code=code)
 
 
 async def _patch(session: AsyncSession, kb: RuleKb, code: str) -> RulePatch:
@@ -443,7 +526,9 @@ async def review(
 
 async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> None:
     kb = await kbs.own_draft(session, kb_id)
-    why = _blockers(kb, await kbs.tests_of(session, kb.id))
+    why = _blockers(kb, await kbs.tests_of(session, kb.id), await _figures(session, kb.id))
+    if "FIGURES" in why:
+        raise Conflict("RUL_KB_FIGURES", "还有没读到的图表没有处理")
     if "REVIEW" in why:
         raise Conflict("RUL_KB_REVIEW", "还有必须复核的测试题没有看")
     if why:
@@ -481,6 +566,7 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
         RuleChunk,
         RuleTest,
         RuleLessonStep,
+        RuleFigure,
     ):
         cols = [c.key for c in model.__table__.columns if c.key not in {"id", "kb_id", *reset}]
         rows = await session.scalars(select(model).where(model.kb_id == old.id).order_by(model.id))

@@ -6,6 +6,7 @@ import { Button, Dialog, Input, MessagePlugin, Select, Space, Textarea, Typograp
 import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { useKbWrite, type Kb } from './RuleLibrary'
+import { hasTable, spellTable } from './tableText'
 
 type Patch = Schemas['KbPatchOut']
 type TestIn = Schemas['TestIn']
@@ -51,6 +52,20 @@ const KindPicker = <K extends string>({ type, value, onChange }: { type: DictTyp
   <Select value={value} options={dictOptions(type, value).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
 )
 
+/** 竖线表格转成每格带表头的写法，由程序转，不经过模型 */
+function SpellTable({ text, onChange }: { text: string; onChange: (v: string) => void }) {
+  const { t } = useT()
+  if (!hasTable(text)) return null
+  return (
+    <Space align='center' breakLine>
+      <Button size='small' variant='outline' onClick={() => onChange(spellTable(text))}>
+        {t('每格带上表头')}
+      </Button>
+      <Typography.Text theme='secondary'>{t('竖线表格容易被看错列。数字核对好、表头合并成一行后点这里，保存前再看一遍。')}</Typography.Text>
+    </Space>
+  )
+}
+
 export function SectionDialog({ kb, section, onClose }: { kb: Kb; section: Kb['sections'][number]; onClose: () => void }) {
   const { t } = useT()
   const [title, setTitle] = useState(section.title)
@@ -67,6 +82,31 @@ export function SectionDialog({ kb, section, onClose }: { kb: Kb; section: Kb['s
       </Field>
       <Field label={t('原文（只改识别错的字，不要改写规则）')}>
         <Textarea value={text} maxlength={8000} autosize={{ minRows: 8, maxRows: 20 }} onChange={setText} />
+        <SpellTable text={text} onChange={setText} />
+      </Field>
+    </Form>
+  )
+}
+
+/** 把没读到的图表补录成小节：截图和识别草稿放在一起对照 */
+export function FigureDialog({ kb, figure, image, onClose }: { kb: Kb; figure: Kb['figures'][number]; image: ReactNode; onClose: () => void }) {
+  const { t } = useT()
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState(figure.text)
+  const save = useKbWrite(
+    kb.id,
+    () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/figures/{figure_id}', { params: { path: { kb_id: kb.id, figure_id: figure.id } }, body: { title, text } })),
+    onClose
+  )
+  return (
+    <Form title={t('补录图表')} busy={save.isPending} ok={!!title.trim() && !!text.trim()} onSave={() => save.mutate(undefined)} onClose={onClose} width={860}>
+      {image}
+      <Field label={t('标题')}>
+        <Input value={title} maxlength={128} onChange={setTitle} />
+      </Field>
+      <Field label={t('内容（下面是识别草稿，数字常会错行，请逐格对照截图）')}>
+        <Textarea value={text} maxlength={8000} autosize={{ minRows: 8, maxRows: 20 }} onChange={setText} />
+        <SpellTable text={text} onChange={setText} />
       </Field>
     </Form>
   )

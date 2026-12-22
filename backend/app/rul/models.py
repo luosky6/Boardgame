@@ -268,6 +268,8 @@ class RulePage(Base):
     text: Mapped[str] = mapped_column(Text)
     ocr: Mapped[bool] = mapped_column(Boolean)  # 图片识别出来的，可能有错字
     cut: Mapped[bool] = mapped_column(Boolean)  # 识别结果太长被截断
+    # 插图和表格的位置、单独识别出的文字，见 adapters/ocr.py
+    regions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=sql("'[]'"))
 
 
 class RuleBuild(Base):
@@ -364,3 +366,25 @@ class RuleLessonStep(Base):
     # 要店长留意的：NUMBER 数字对不上 / CHANGED 依据改过 / 其他为独立核对写的原因
     note: Mapped[str | None] = mapped_column(String(300))
     confirmed_at: Mapped[datetime | None]
+
+
+class RuleFigure(Base):
+    """规则书里没有可靠读出的插图或表格（S24c）。草稿发布前，店长要逐个补录或标为不用补录。"""
+
+    __tablename__ = "rule_figure"
+    __table_args__ = (
+        UniqueConstraint("kb_id", "position"),
+        CheckConstraint("status IN ('ADDED', 'DONE')", name="status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="CASCADE"))
+    position: Mapped[int]
+    source_id: Mapped[uuid.UUID]  # 截图用；来源可能已被删除，所以不加外键
+    doc: Mapped[str] = mapped_column(String(32))
+    page: Mapped[int]
+    box: Mapped[list[int]] = mapped_column(JSONB)  # 千分比坐标
+    is_table: Mapped[bool] = mapped_column(Boolean)  # 已读进小节的表格，只需核对
+    text: Mapped[str] = mapped_column(Text)  # 识别草稿，常有错行
+    status: Mapped[str | None] = mapped_column(String(8))

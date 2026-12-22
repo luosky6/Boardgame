@@ -6822,6 +6822,40 @@
         "title": "FeedbackRow",
         "type": "object"
       },
+      "FigureEdit": {
+        "additionalProperties": false,
+        "description": "title、text 都给时补录成新小节；都不给表示核对过，不用补录。",
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "FigureEdit",
+        "type": "object"
+      },
       "FloorLevel": {
         "description": "地图的一层楼（S14b），按顺序排列。",
         "properties": {
@@ -8908,6 +8942,13 @@
             "title": "Edition Id",
             "type": "string"
           },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/KbFigureOut"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -9058,11 +9099,63 @@
           "counts",
           "to_review",
           "blockers",
+          "figures",
           "lesson",
           "lesson_ready",
           "lesson_missing"
         ],
         "title": "KbDetail",
+        "type": "object"
+      },
+      "KbFigureOut": {
+        "description": "没有可靠读出的插图或表格；截图另取。",
+        "properties": {
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_table": {
+            "title": "Is Table",
+            "type": "boolean"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ADDED",
+                  "DONE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doc",
+          "page",
+          "is_table",
+          "text",
+          "status"
+        ],
+        "title": "KbFigureOut",
         "type": "object"
       },
       "KbLessonOut": {
@@ -41656,6 +41749,120 @@
           }
         },
         "summary": "Kb Copy",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}": {
+      "post": {
+        "description": "补录成新小节，或标为不用补录。",
+        "operationId": "kb_figure_api_v1_rul_kbs__kb_id__figures__figure_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "figure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Figure Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Figure",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/image": {
+      "get": {
+        "description": "没读到的图表的截图，给店长对照。",
+        "operationId": "kb_figure_image_api_v1_rul_kbs__kb_id__figures__figure_id__image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "figure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Figure Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Figure Image",
         "tags": [
           "rul"
         ]

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
+from PIL import Image
 
 MIN_CHARS = 20  # 少于这么多字的页按扫描页处理（占位）
 MAX_PAGES = 200
@@ -81,24 +82,49 @@ def read(path: Path) -> PdfInfo:
     return PdfInfo(n, scanned, limited, tuple(texts))
 
 
-def images(path: Path, pages: list[int]) -> bytes:
-    """把指定的页画成图片，合成一份新 PDF 送去识别：不带原文件的其他页和隐藏内容。"""
+def _shoot(path: Path, spots: list[tuple[int, list[int] | None]]) -> list[Image.Image]:
+    """把页或页里的一块画成图片；坐标是千分比，四周多留一点。"""
     with _lock:
         doc = _open(path)
         shots = []
         try:
-            for n in pages:
+            for n, box in spots:
                 page = doc[n - 1]
                 try:
                     # 长边约 2000 像素，小字也看得清
                     scale = 2000 / max(page.get_size())
-                    shots.append(page.render(scale=scale).to_pil().convert("RGB"))
+                    shot = page.render(scale=scale).to_pil().convert("RGB")
                 finally:
                     page.close()
+                if box is not None:
+                    w, h = shot.size
+                    x1, y1, x2, y2 = box
+                    shot = shot.crop(
+                        (
+                            max(x1 - 10, 0) * w // 1000,
+                            max(y1 - 10, 0) * h // 1000,
+                            min(x2 + 10, 1000) * w // 1000,
+                            min(y2 + 10, 1000) * h // 1000,
+                        )
+                    )
+                shots.append(shot)
         except pdfium.PdfiumError as e:
             raise PdfError("BROKEN") from e
         finally:
             doc.close()
+    return shots
+
+
+def images(path: Path, spots: list[tuple[int, list[int] | None]]) -> bytes:
+    """把指定的页或图块合成一份新 PDF 送去识别：不带原文件的其他页和隐藏内容。"""
+    shots = _shoot(path, spots)
     out = io.BytesIO()
     shots[0].save(out, "PDF", save_all=True, append_images=shots[1:], quality=85)
+    return out.getvalue()
+
+
+def picture(path: Path, page: int, box: list[int]) -> bytes:
+    """页里的一块，给店长对照用（JPEG）。"""
+    out = io.BytesIO()
+    _shoot(path, [(page, box)])[0].save(out, "JPEG", quality=85)
     return out.getvalue()

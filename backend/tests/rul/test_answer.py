@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from typing import Any
 
 import httpx
 import pytest
@@ -263,3 +264,29 @@ async def test_deepseek_without_key(monkeypatch: pytest.MonkeyPatch):
     with pytest.raises(llm.LlmError) as e:
         await llm.DeepSeekLlm().complete("s", "u")
     assert not e.value.billable
+
+
+def test_quote_may_skip_cells_in_one_table_row():
+    """表格一行里只摘几格可以；跨行拼、改数字、普通句子跳着引都不行。"""
+    text = (
+        "环球公司的板块数：6-10；帝国公司的板块数：5；股价：600；第1股东分红：6,000\n"
+        "环球公司的板块数：11-20；帝国公司的板块数：6-10；股价：700\n"
+        "可以买股票；但是每回合最多三张；安全的公司除外"
+    )
+    doc = Doc("S001", "规则书第 3 页", "查阅表", text)
+
+    def ask(quote: str) -> Any:
+        cites = [{"id": "S001", "quote": quote}]
+        out = {"reason": "ANSWERED", "conclusion": "600 元", "answer": "每股 600 元"}
+        return check(json.dumps(out | {"cites": cites}), [doc], "帝国公司 5 个板块多少钱")
+
+    c = ask("环球公司的板块数:6-10;股价:600")
+    assert c.reason == "ANSWERED"
+    assert c.cites[0].quotes == (text.split("\n")[0],)
+    for bad in (
+        "帝国公司的板块数：5；股价：700",
+        "帝国公司的板块数：5；股价：6000",
+        "帝国公司的板块数：5；第1股东分红：600",
+        "可以买股票；安全的公司除外",
+    ):
+        assert ask(bad).reason == "NOT_IN_RULES", bad

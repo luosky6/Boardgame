@@ -32,6 +32,7 @@ from tests.gam.helpers import CLERK, MANAGER
 from tests.plt.helpers import client
 from tests.rul import pdfs
 from tests.rul.helpers import Setup, configure, setup
+from tests.rul.test_library import call
 
 BUILDS = "/api/v1/agt/wb/rule-builds"
 
@@ -152,6 +153,68 @@ async def test_scanned_pages_go_to_ocr_once(st: Setup):
         assert page.ocr and "Harbour tax" in page.text
     job = await job_of(await post(st, [upload(fid)]))
     assert job.status == "DONE" and ocr.mock.calls == [1]
+
+
+async def test_figures_must_be_handled(st: Setup):
+    """整页识别跳过的插图单独再读一次；店长处理完才能发布，补录的内容进入规则库。"""
+    table = {"table": True, "box": [100, 500, 900, 700], "text": "1 | 2"}
+    lost = {"table": False, "box": [100, 100, 900, 400], "text": ""}
+    page = ocr.OcrPage("Harbour tax\nPay 1 coin when leaving.\n1 | 2", False, [lost, table])
+    ocr.mock.texts = [page, "船数 | 价格\n2 | 200"]
+    _, fid = await session_with(pdfs.make([*pdfs.BOOK, ""]))
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.status == "DONE", job.error
+    assert job.result["figures"] == 2 and ocr.mock.calls == [1, 1]
+    path = f"/kbs/{job.result['kb_id']}"
+    d = (await call("GET", path)).json()
+    assert d["blockers"][0] == "FIGURES"
+    a, b = d["figures"]
+    assert (a["is_table"], a["page"], a["text"]) == (False, 3, "船数 | 价格\n2 | 200")
+    assert b["is_table"] and b["status"] is None
+    r = await call("POST", f"{path}/publish")
+    assert (r.status_code, r.json()["code"]) == (409, "RUL_KB_FIGURES")
+
+    img = await call("GET", f"{path}/figures/{a['id']}/image")
+    assert img.headers["content-type"] == "image/jpeg" and img.content[:2] == b"\xff\xd8"
+    assert (await call("GET", f"{path}/figures/{a['id']}/image", by=CLERK)).status_code == 403
+
+    assert (await call("POST", f"{path}/figures/{a['id']}", {"title": "x"})).status_code == 422
+    d = (await call("POST", f"{path}/figures/{b['id']}", {})).json()  # 核对过，内容没变
+    assert d["tested"] and d["blockers"][0] == "FIGURES"
+    body = {"title": "价格表", "text": "2 艘船时 200 元"}
+    d = (await call("POST", f"{path}/figures/{a['id']}", body)).json()
+    assert [x["status"] for x in d["figures"]] == ["ADDED", "DONE"]
+    assert not d["tested"] and "FIGURES" not in d["blockers"]
+    new = d["sections"][-1]
+    assert (new["title"], new["text"], new["page"]) == ("价格表", "2 艘船时 200 元", 3)
+    r = await call("POST", f"{path}/figures/{a['id']}", body)
+    assert r.json()["code"] == "RUL_FIGURE_HANDLED"
+
+    # 复制时带上处理结果；再次建库用存下的识别结果，不重复付费
+    new_id_ = (await call("POST", f"{path}/copy")).json()["id"]
+    d = (await call("GET", f"/kbs/{new_id_}")).json()
+    assert [x["status"] for x in d["figures"]] == ["ADDED", "DONE"]
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.result["figures"] == 2 and ocr.mock.calls == [1, 1]
+
+
+def test_layout_output():
+    """版面识别的原始输出：去掉标签；大插图和表格记下位置；小图标不算；合并的格子重复写出。"""
+    raw = (
+        "<｜ref｜>title<｜/ref｜><｜box｜>[[60, 50, 200, 80]]<｜/box｜> 抛售\n"
+        "<｜ref｜>image<｜/ref｜><｜box｜>[[420, 460, 923, 754]]<｜/box｜>\n"
+        "<｜ref｜>image<｜/ref｜><｜box｜>[[10, 10, 60, 60]]<｜/box｜>\n"
+        "<｜ref｜>table<｜/ref｜><｜box｜>[[100, 800, 300, 850]]<｜/box｜> "
+        '<table><tr><td rowspan="2">船</td><td colspan="2">分红</td></tr>'
+        "<tr><td>1</td><td>2 &amp; 3</td></tr></table>\n"
+        "<｜ref｜>text<｜/ref｜><｜box｜>[[60, 90, 400, 120]]<｜/box｜> 卖 3 股。"
+    )
+    rows = "船 | 分红 | 分红\n船 | 1 | 2 & 3"
+    assert ocr.clean(raw) == f"抛售\n\n{rows}\n\n卖 3 股。"
+    assert ocr.regions(raw) == [
+        {"table": False, "box": [420, 460, 923, 754], "text": ""},
+        {"table": True, "box": [100, 800, 300, 850], "text": rows},
+    ]
 
 
 async def test_no_text_at_all(st: Setup):
@@ -455,7 +518,7 @@ async def test_deepseek_ocr(monkeypatch):
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["authorization"] == "Bearer k"
-        assert b"text_recognition" in request.read()
+        assert b"rich_layout_recognition" in request.read()
         return httpx.Response(200, json=reply)
 
     api = ocr.DeepSeekOcr(httpx.MockTransport(handler))

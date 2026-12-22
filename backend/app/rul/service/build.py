@@ -37,6 +37,7 @@ from app.rul.models import (
     ANSWERED,
     RuleBuild,
     RuleBuildCall,
+    RuleFigure,
     RuleKb,
     RulePage,
     RulePatch,
@@ -231,17 +232,20 @@ class _Meter:
                 continue
         raise BuildStop("MODEL")
 
-    async def ocr(self, source: uuid.UUID, path: Path, pages: list[int]) -> list[ocrs.OcrPage]:
-        key = hashlib.sha256(f"ocr\0{source}\0{pages}".encode()).hexdigest()
-        amount = self.price.price_ocr * len(pages)
-        blob = await asyncio.to_thread(pdf.images, path, pages)
+    async def ocr(
+        self, source: uuid.UUID, path: Path, spots: list[tuple[int, list[int] | None]]
+    ) -> list[ocrs.OcrPage]:
+        """识别整页（坐标为空）或页里的一块。"""
+        key = hashlib.sha256(f"ocr\0{source}\0{spots}".encode()).hexdigest()
+        amount = self.price.price_ocr * len(spots)
+        blob = await asyncio.to_thread(pdf.images, path, spots)
         for left in reversed(range(TRIES)):
             got = await self._hold(key, amount)
             if isinstance(got, str):
                 return [ocrs.OcrPage(**x) for x in json.loads(got)]
             cost, text = amount, None
             try:
-                out = await ocrs.ocr().read(blob, len(pages))
+                out = await ocrs.ocr().read(blob, len(spots))
                 text = json.dumps([asdict(x) for x in out], ensure_ascii=False)
                 return out
             except ocrs.OcrError as e:
@@ -459,7 +463,15 @@ async def _pages(src: RuleSource, meter: _Meter) -> list[RulePage]:
     todo = list(info.scanned)
     for i in range(0, len(todo), ocrs.BATCH):
         part = todo[i : i + ocrs.BATCH]
-        read |= dict(zip(part, await meter.ocr(src.id, path, part), strict=True))
+        got_pages = await meter.ocr(src.id, path, [(n, None) for n in part])
+        read |= dict(zip(part, got_pages, strict=True))
+    # 整页识别跳过的插图单独再读一次，给店长当草稿
+    lost = [(n, r) for n in todo for r in read[n].regions if not r["table"]]
+    for i in range(0, len(lost), ocrs.BATCH):
+        some = lost[i : i + ocrs.BATCH]
+        again = await meter.ocr(src.id, path, [(n, r["box"]) for n, r in some])
+        for (_, r), x in zip(some, again, strict=True):
+            r["text"] = x.text
     rows = [
         {
             "source_id": src.id,
@@ -467,6 +479,7 @@ async def _pages(src: RuleSource, meter: _Meter) -> list[RulePage]:
             "text": read[n].text if n in read else text,
             "ocr": n in read,
             "cut": n in read and read[n].cut,
+            "regions": read[n].regions if n in read else [],
         }
         for n, text in enumerate(info.texts, start=1)
     ]
@@ -494,6 +507,7 @@ async def _draft(
     # 读文字
     sections: list[d.Section] = []
     ocr_pages, cut_pages = [], []
+    figures: list[dict[str, Any]] = []
     texts: dict[str, list[d.Page]] = {}
     for i, (doc, src) in enumerate(docs):
         await progress(2 + 13 * i // len(docs), f"读取文字：{src.name}"[:80])
@@ -501,6 +515,18 @@ async def _draft(
         texts[doc] = [d.Page(p.page, p.text) for p in rows if p.text.strip()]
         ocr_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.ocr and p.text.strip()]
         cut_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.cut]
+        figures += [
+            {
+                "source_id": src.id,
+                "doc": doc,
+                "page": p.page,
+                "box": r["box"],
+                "is_table": r["table"],
+                "text": r["text"],
+            }
+            for p in rows
+            for r in p.regions
+        ]
     if not any(texts[doc] for doc, src in docs if src.kind == "RULEBOOK"):
         raise BuildStop("NO_TEXT")
 
@@ -627,6 +653,10 @@ async def _draft(
             RuleTest(id=new_id(), kb_id=kb.id, position=i, **asdict(t))
             for i, t in enumerate(tests, start=1)
         )
+        s.add_all(
+            RuleFigure(id=new_id(), kb_id=kb.id, position=i, **x)
+            for i, x in enumerate(figures, start=1)
+        )
         row.kb_id = kb.id
     return kb.id, {
         "sections": len(sections),
@@ -635,6 +665,7 @@ async def _draft(
         "lesson": len(steps),
         "ocr_pages": ocr_pages,
         "cut_pages": cut_pages,
+        "figures": len(figures),
     }
 
 

@@ -4,7 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
@@ -17,6 +17,7 @@ from app.rul.schemas import (
     FeedbackHandle,
     FeedbackHandled,
     FeedbackRow,
+    FigureEdit,
     KbDetail,
     KbRow,
     LessonEdit,
@@ -257,6 +258,27 @@ async def kb_questions(
     kb_id: uuid.UUID, body: QuestionsEdit, session: DbSession, principal: Admin
 ) -> KbDetail:
     await library.put_questions(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.get(
+    "/kbs/{kb_id}/figures/{figure_id}/image",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+async def kb_figure_image(
+    kb_id: uuid.UUID, figure_id: uuid.UUID, session: DbSession, _: Admin
+) -> Response:
+    """没读到的图表的截图，给店长对照。"""
+    return Response(await library.figure_image(session, kb_id, figure_id), media_type="image/jpeg")
+
+
+@router.post("/kbs/{kb_id}/figures/{figure_id}")
+async def kb_figure(
+    kb_id: uuid.UUID, figure_id: uuid.UUID, body: FigureEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    """补录成新小节，或标为不用补录。"""
+    await library.handle_figure(session, kb_id, figure_id, body, actor=principal)
     return await library.detail(session, kb_id)
 
 

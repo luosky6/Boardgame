@@ -5,6 +5,7 @@
 
 import json
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -129,6 +130,25 @@ def _details(raw: object) -> tuple[tuple[str, str], ...] | None:
     return tuple(out)
 
 
+def _cells(line: str) -> list[str]:
+    """一行"表头：值；表头：值"的表格拆成格；不是这种行时为空。"""
+    text = "".join(unicodedata.normalize("NFKC", line).split()).strip(";。.")
+    cells = text.split(";")
+    ok = len(cells) > 1 and all(all(c.partition(":")[::2]) for c in cells)
+    return cells if ok else []
+
+
+def _table_row(quote: str, text: str) -> str | None:
+    """引文只摘了表格一行里的几格：每一格都要和同一行的某格完全一样，返回整行。
+
+    普通句子不走这里：跳过中间的话可能漏掉条件。
+    """
+    want = _cells(quote)
+    if not want:
+        return None
+    return next((x for x in text.split("\n") if set(want) <= set(_cells(x))), None)
+
+
 def check(raw: str, material: list[Doc], question: str, *, require_quote: bool = True) -> Checked:
     """检查模型输出。material 是本次交给模型的全部资料。"""
     try:
@@ -167,10 +187,14 @@ def check(raw: str, material: list[Doc], question: str, *, require_quote: bool =
         quote = c.get("quote")
         quote = quote if isinstance(quote, str) else ""
         q = squash(quote)
-        if require_quote and (
-            not QUOTE_MIN <= len(q) <= QUOTE_MAX or q not in squash(f"{doc.title}\n{doc.text}")
-        ):
-            continue
+        if require_quote:
+            if not QUOTE_MIN <= len(q) <= QUOTE_MAX:
+                continue
+            if q not in squash(f"{doc.title}\n{doc.text}"):
+                row = _table_row(quote, doc.text)
+                if row is None:
+                    continue
+                quote = row  # 出处标出整行
         cited.setdefault(doc.code, []).append(quote)
     if not cited or _outdated(cited, docs):
         return _REJECT

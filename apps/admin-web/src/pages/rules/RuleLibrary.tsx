@@ -8,13 +8,14 @@ import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detai
 import { DictPill, DictTag } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { fmtTime, useWrite } from '../common'
-import { LessonDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
+import { FigureDialog, LessonDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
 
 export type Kb = Schemas['KbDetail']
 type KbListRow = Schemas['KbRow']
 type Test = Schemas['KbTestOut']
 type Patch = Schemas['KbPatchOut']
 type Feedback = Schemas['FeedbackRow']
+type Figure = Kb['figures'][number]
 type LessonStep = Schemas['KbLessonOut']
 type Grade = NonNullable<Schemas['TestReview']['grade']>
 
@@ -22,6 +23,7 @@ const LIST = ['rul-kbs']
 const GRADES: Grade[] = ['RIGHT', 'MISS', 'WRONG']
 
 const BLOCKER: Record<string, string> = {
+  FIGURES: N_('还有图表没有核对'),
   NOT_TESTED: N_('内容、模型或提示词变过，要重新测试'),
   BROKEN: N_('有测试题没有测出结果，要重新测试'),
   REVIEW: N_('还有必须复核的测试题没有看'),
@@ -132,6 +134,7 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   const { data: kb } = useQuery({ queryKey: ['rul-kb', id], queryFn: () => unwrap(api.GET('/api/v1/rul/kbs/{kb_id}', pathOf(id))) })
   const draft = kb?.status === 'DRAFT'
   const testing = useKbJob(id, draft, 'rule-tests')
+  const undone = kb?.figures.filter((x) => !x.status).length ?? 0
   const publish = useKbWrite(
     id,
     () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/publish', pathOf(id))),
@@ -197,6 +200,11 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
         <Tabs.TabPanel value='sections' label={t('小节')}>
           <Sections kb={kb} draft={draft} />
         </Tabs.TabPanel>
+        {kb.figures.length > 0 && (
+          <Tabs.TabPanel value='figures' label={undone ? t('图表（{{n}}）', { n: undone }) : t('图表')}>
+            <Figures kb={kb} draft={draft} />
+          </Tabs.TabPanel>
+        )}
         <Tabs.TabPanel value='lesson' label={t('讲稿')}>
           <Lesson kb={kb} />
         </Tabs.TabPanel>
@@ -605,6 +613,80 @@ function Sections({ kb, draft }: { kb: Kb; draft: boolean }) {
       {edit && <SectionDialog kb={kb} section={edit} onClose={() => setEdit(undefined)} />}
     </Section>
   )
+}
+
+/** 识别时跳过的插图、容易错行的表格（S24c）：全部处理完才能发布 */
+function Figures({ kb, draft }: { kb: Kb; draft: boolean }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState<Figure>()
+  return (
+    <Section title={t('要核对的图表')}>
+      <Typography.Text theme='secondary'>
+        {t('图片识别会跳过插图，表格也常常错行。有规则内容的请补录成小节，表格请逐格核对；只是装饰的标为不用补录。补录后要重新测试，建议再加几道问到表里数字的测试题。')}
+      </Typography.Text>
+      {kb.figures.map((x) => (
+        <FigureRow key={x.id} kb={kb} x={x} draft={draft} onAdd={() => setEdit(x)} />
+      ))}
+      {edit && <FigureDialog kb={kb} figure={edit} image={<FigureImage kb={kb} id={edit.id} />} onClose={() => setEdit(undefined)} />}
+    </Section>
+  )
+}
+
+function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean; onAdd: () => void }) {
+  const { t } = useT()
+  const done = useKbWrite(kb.id, () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/figures/{figure_id}', { params: { path: { kb_id: kb.id, figure_id: x.id } }, body: {} })))
+  const doc = kb.sources.find((s) => s.doc === x.doc)?.name ?? x.doc
+  return (
+    <div className='kb-item'>
+      <div className='kb-item__head'>
+        <b>{`${doc} · ${t('第 {{n}} 页', { n: x.page })}`}</b>
+        <Pill>{x.is_table ? t('表格') : t('插图')}</Pill>
+        {x.status ? <Pill tone='green'>{x.status === 'ADDED' ? t('已补录') : t('已处理')}</Pill> : <Pill tone='orange'>{t('待处理')}</Pill>}
+      </div>
+      <FigureImage kb={kb} id={x.id} />
+      {x.is_table ? (
+        <>
+          <div className='kb-text'>{x.text}</div>
+          <Typography.Text theme='secondary'>{t('这张表已经读进小节。有错请到"小节"里改，改好再点核对过。')}</Typography.Text>
+        </>
+      ) : (
+        !x.text && <Typography.Text theme='secondary'>{t('图里没有认出文字')}</Typography.Text>
+      )}
+      {draft && x.status !== 'ADDED' && (
+        <div className='kb-item__head'>
+          {!x.is_table && (
+            <Button size='small' theme='primary' variant='outline' onClick={onAdd}>
+              {t('补录成小节')}
+            </Button>
+          )}
+          {!x.status && (
+            <Button size='small' variant='outline' loading={done.isPending} onClick={() => done.mutate(undefined)}>
+              {x.is_table ? t('核对过，没有错') : t('不用补录')}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FigureImage({ kb, id }: { kb: Kb; id: string }) {
+  const { t } = useT()
+  const { data, isError } = useQuery({
+    queryKey: ['rul-figure', id],
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/image', { params: { path: { kb_id: kb.id, figure_id: id } }, parseAs: 'blob' }))) as unknown as Blob
+  })
+  const [src, setSrc] = useState<string>()
+  useEffect(() => {
+    if (!data) return
+    const url = URL.createObjectURL(data)
+    setSrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [data])
+  if (isError) return <Typography.Text theme='secondary'>{t('规则书文件已删除，请对照纸质规则书')}</Typography.Text>
+  return src ? <img className='kb-figure' src={src} alt={t('规则书截图')} /> : null
 }
 
 function Words({ kb, draft }: { kb: Kb; draft: boolean }) {

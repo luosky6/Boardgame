@@ -804,6 +804,7 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
       <span className={`wb-sm ${r.passed ? '' : 'down'}`}>{r.passed ? t('模型初判达到发布标准，还要店长复核') : t('模型初判没有达到发布标准')}</span>
       {pages('ocr_pages').length > 0 && <span className='wb-xs wb-muted'>{t('做过文字识别的页，请重点核对：{{list}}', { list: pages('ocr_pages').join('、') })}</span>}
       {pages('cut_pages').length > 0 && <span className='wb-xs down'>{t('这些页文字太多，识别不完整：{{list}}', { list: pages('cut_pages').join('、') })}</span>}
+      {n('figures') > 0 && <span className='wb-sm'>{t('有 {{n}} 处图表要在规则库里核对，没核对完不能发布', { n: n('figures') })}</span>}
       {n('lesson') > 0 && <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>}
       {cost}
       <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"核对、复核测试，再发布')}</span>

@@ -537,6 +537,17 @@ class KbLessonOut(BaseModel):
     confirmed: bool
 
 
+class KbFigureOut(BaseModel):
+    """没有可靠读出的插图或表格；截图另取。"""
+
+    id: uuid.UUID
+    doc: str
+    page: int
+    is_table: bool
+    text: str
+    status: Literal["ADDED", "DONE"] | None
+
+
 class KbDetail(KbRow):
     sources: list[KbSourceOut]
     sections: list[KbSectionOut]
@@ -546,7 +557,8 @@ class KbDetail(KbRow):
     tests: list[KbTestOut]
     counts: dict[str, Any]
     to_review: int
-    blockers: list[str]  # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED
+    blockers: list[str]  # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED / FIGURES
+    figures: list[KbFigureOut]
     lesson: list[KbLessonOut]
     lesson_ready: bool  # 顾客现在能不能用（还要这份规则库已发布）
     lesson_missing: list[LessonPart]  # 必需但还没有的种类
@@ -564,6 +576,21 @@ class PatchEdit(_Strict):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     basis: Annotated[str, _line(128)]
     sections: list[Code] = Field(min_length=1, max_length=5)
+
+
+class FigureEdit(_Strict):
+    """title、text 都给时补录成新小节；都不给表示核对过，不用补录。"""
+
+    title: Annotated[str, _line(128)] | None = None
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)
+    ] | (None) = None
+
+    @model_validator(mode="after")
+    def _both(self) -> FigureEdit:
+        if (self.title is None) != (self.text is None):
+            raise ValueError("标题和内容要一起填")
+        return self
 
 
 class LessonEdit(_Strict):
