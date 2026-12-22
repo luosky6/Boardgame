@@ -16,7 +16,7 @@ from app.agt.models import (
     AgtMessage,
     AgtTurn,
 )
-from app.agt.service import ledger
+from app.agt.service import files, hub, ledger
 from app.core import clock
 from app.core.store import current_store_id
 from app.rul import service as rul
@@ -35,6 +35,7 @@ async def sweep(session: AsyncSession) -> int:
                 AgtTurn.store_id == current_store_id(),
                 AgtTurn.status == RUNNING,
                 AgtTurn.started_at < before,
+                AgtTurn.id.not_in(hub.running() or [uuid.UUID(int=0)]),  # 工作台还在跑的轮
             )
             .with_for_update(skip_locked=True)
         )
@@ -74,6 +75,7 @@ async def purge(session: AsyncSession) -> None:
             AgtMessage.store_id == current_store_id(), AgtMessage.created_at < before
         )
     )
+    await files.purge(session)  # S27d 工作台：过了保留期的文件和会话
 
 
 async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:

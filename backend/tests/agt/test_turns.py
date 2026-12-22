@@ -27,7 +27,7 @@ from app.agt.models import (
     AgtTurn,
 )
 from app.agt.schemas import AgtSettings, TurnIn, TurnOut
-from app.agt.service import ledger, loop, tools, upkeep
+from app.agt.service import jobs, ledger, loop, tools, upkeep
 from app.agt.service import settings as agt_settings
 from app.agt.service.route import language_of, wants_agent
 from app.agt.service.subject import subject_of
@@ -510,11 +510,25 @@ async def test_every_tool_hides_personal_fields(st: Setup):
         "propose_open_game": {"name": "星港商人"},
         "propose_claim_ticket": {"table": "T001"},
         "propose_reshelve": {"copies": ["X"]},
+        # S27d 工作台
+        "read_config": {"target": "rul.basic"},
+        "propose_config": {"target": "rul.basic", "changes": {"pick_count": 4}},
+        "propose_pricing_draft": {"name": "草稿", "config": {}},
+        "propose_assign_ticket": {"table": "T001", "staff": "某人"},
+        "propose_complete_ticket": {"table": "T001"},
+        "propose_dismiss_exception": {"exception": str(new_id()), "reason": "测试原因"},
+        "open_page": {"page": "FINANCE"},
+        "start_job": {"kind": "MONTH_SUMMARY", "month": "2026-11"},
     }
     for name, tool in tools.TOOLS.items():
         who = alice if tool.allowed(alice) else clerk
         ctx = tools.Ctx(
-            who=who, network=NET, visitor="", turn_id=new_id(), edition_id=st.edition.id
+            who=who,
+            network=NET,
+            visitor="",
+            turn_id=new_id(),
+            edition_id=st.edition.id,
+            session_id=new_id() if tool.workbench else None,
         )
         got = await tools.call(ctx, name, args.get(name, {}), [])
         assert got.result is not None, name
@@ -522,6 +536,7 @@ async def test_every_tool_hides_personal_fields(st: Setup):
         assert str(st.alice.user_id) not in dumped, name
         for key in tools.PERSONAL_KEYS:
             assert f'"{key}"' not in dumped, (name, key)
+    await jobs.join_all()  # start_job 起的后台任务跑完再清库
 
 
 async def test_failed_rule_turn_is_not_replayed_as_answer(st: Setup):

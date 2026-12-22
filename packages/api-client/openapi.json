@@ -303,7 +303,20 @@
                 "analyze_channels",
                 "analyze_forecast",
                 "analyze_payback",
-                "analyze_purchase"
+                "analyze_purchase",
+                "read_config",
+                "propose_config",
+                "read_pricing",
+                "propose_pricing_draft",
+                "list_reservations",
+                "list_exceptions",
+                "audit_log",
+                "propose_assign_ticket",
+                "propose_complete_ticket",
+                "propose_dismiss_exception",
+                "open_page",
+                "list_files",
+                "start_job"
               ],
               "type": "string"
             },
@@ -391,6 +404,69 @@
             "default": false,
             "title": "Visitor Free Form",
             "type": "boolean"
+          },
+          "wb_card_minutes": {
+            "default": 30,
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Wb Card Minutes",
+            "type": "integer"
+          },
+          "wb_file_mb": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Wb File Mb",
+            "type": "integer"
+          },
+          "wb_history_turns": {
+            "default": 10,
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Wb History Turns",
+            "type": "integer"
+          },
+          "wb_job_minutes": {
+            "default": 30,
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Wb Job Minutes",
+            "type": "integer"
+          },
+          "wb_jobs_parallel": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Wb Jobs Parallel",
+            "type": "integer"
+          },
+          "wb_keep_days": {
+            "default": 180,
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Wb Keep Days",
+            "type": "integer"
+          },
+          "wb_seconds": {
+            "default": 300,
+            "maximum": 1800.0,
+            "minimum": 30.0,
+            "title": "Wb Seconds",
+            "type": "integer"
+          },
+          "wb_steps": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Wb Steps",
+            "type": "integer"
+          },
+          "wb_turn_cards": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Wb Turn Cards",
+            "type": "integer"
           }
         },
         "title": "AgtSettings",
@@ -22173,6 +22249,405 @@
         "title": "WantOut",
         "type": "object"
       },
+      "WbEntryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "turn_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Id"
+          }
+        },
+        "required": [
+          "seq",
+          "turn_id",
+          "kind",
+          "data",
+          "created_at"
+        ],
+        "title": "WbEntryOut",
+        "type": "object"
+      },
+      "WbFileOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mime",
+          "size",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "WbFileOut",
+        "type": "object"
+      },
+      "WbHoldIn": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          },
+          "window": {
+            "maxLength": 36,
+            "minLength": 8,
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window"
+        ],
+        "title": "WbHoldIn",
+        "type": "object"
+      },
+      "WbHoldOut": {
+        "properties": {
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mine"
+        ],
+        "title": "WbHoldOut",
+        "type": "object"
+      },
+      "WbJobOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "step_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Text"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "kind",
+          "title",
+          "status",
+          "progress",
+          "step_text",
+          "result",
+          "error",
+          "attempts",
+          "created_at",
+          "finished_at",
+          "seen"
+        ],
+        "title": "WbJobOut",
+        "type": "object"
+      },
+      "WbSessionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "WbSessionIn",
+        "type": "object"
+      },
+      "WbSessionOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "title": "Last Used At",
+            "type": "string"
+          },
+          "pending_cards": {
+            "title": "Pending Cards",
+            "type": "integer"
+          },
+          "running_turn_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Turn Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "created_at",
+          "last_used_at",
+          "archived",
+          "pending_cards",
+          "running_turn_id"
+        ],
+        "title": "WbSessionOut",
+        "type": "object"
+      },
+      "WbSessionPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "WbSessionPatch",
+        "type": "object"
+      },
+      "WbTurnIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "window": {
+            "maxLength": 36,
+            "minLength": 8,
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "window"
+        ],
+        "title": "WbTurnIn",
+        "type": "object"
+      },
+      "WbTurnOut": {
+        "properties": {
+          "turn_id": {
+            "format": "uuid",
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id"
+        ],
+        "title": "WbTurnOut",
+        "type": "object"
+      },
+      "WbUsage": {
+        "description": "费用（微元）：本人今天的合计、最近一轮。店长不设上限，只显示。",
+        "properties": {
+          "last_turn_micro": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Turn Micro"
+          },
+          "today_micro": {
+            "title": "Today Micro",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today_micro",
+          "last_turn_micro"
+        ],
+        "title": "WbUsage",
+        "type": "object"
+      },
       "WeatherImportIn": {
         "properties": {
           "csv": {
@@ -23167,6 +23642,861 @@
           }
         },
         "summary": "Turns",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/files/{fid}": {
+      "delete": {
+        "operationId": "wb_delete_file_api_v1_agt_wb_files__fid__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Delete File",
+        "tags": [
+          "agt"
+        ]
+      },
+      "get": {
+        "operationId": "wb_download_api_v1_agt_wb_files__fid__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Download",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/jobs": {
+      "get": {
+        "description": "本人的后台任务（最近 50 个）。页面每 10 秒取一次，完成未看的提醒。",
+        "operationId": "wb_jobs_api_v1_agt_wb_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WbJobOut"
+                  },
+                  "title": "Response Wb Jobs Api V1 Agt Wb Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wb Jobs",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/jobs/{jid}/cancel": {
+      "post": {
+        "operationId": "wb_job_cancel_api_v1_agt_wb_jobs__jid__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Jid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Job Cancel",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/jobs/{jid}/retry": {
+      "post": {
+        "operationId": "wb_job_retry_api_v1_agt_wb_jobs__jid__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Jid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Job Retry",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/jobs/{jid}/seen": {
+      "post": {
+        "operationId": "wb_job_seen_api_v1_agt_wb_jobs__jid__seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Jid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Job Seen",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions": {
+      "get": {
+        "operationId": "wb_sessions_api_v1_agt_wb_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WbSessionOut"
+                  },
+                  "title": "Response Wb Sessions Api V1 Agt Wb Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Sessions",
+        "tags": [
+          "agt"
+        ]
+      },
+      "post": {
+        "operationId": "wb_create_api_v1_agt_wb_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WbSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Create",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}": {
+      "delete": {
+        "operationId": "wb_delete_api_v1_agt_wb_sessions__sid__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Delete",
+        "tags": [
+          "agt"
+        ]
+      },
+      "patch": {
+        "operationId": "wb_patch_api_v1_agt_wb_sessions__sid__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WbSessionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Patch",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}/entries": {
+      "get": {
+        "operationId": "wb_entries_api_v1_agt_wb_sessions__sid__entries_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WbEntryOut"
+                  },
+                  "title": "Response Wb Entries Api V1 Agt Wb Sessions  Sid  Entries Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Entries",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}/files": {
+      "get": {
+        "operationId": "wb_files_api_v1_agt_wb_sessions__sid__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WbFileOut"
+                  },
+                  "title": "Response Wb Files Api V1 Agt Wb Sessions  Sid  Files Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Files",
+        "tags": [
+          "agt"
+        ]
+      },
+      "post": {
+        "description": "上传一个文件（≤ 设置里的大小上限；jpg、png、webp、pdf、xlsx、xls、csv）。",
+        "operationId": "wb_upload_api_v1_agt_wb_sessions__sid__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Upload",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}/hold": {
+      "post": {
+        "description": "占用会话（页面每 20 秒续一次）；别的窗口正在用时返回 mine=false，页面只读。",
+        "operationId": "wb_hold_api_v1_agt_wb_sessions__sid__hold_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WbHoldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbHoldOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Hold",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}/release": {
+      "post": {
+        "operationId": "wb_release_api_v1_agt_wb_sessions__sid__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WbHoldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Release",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/sessions/{sid}/turns": {
+      "post": {
+        "description": "新建一轮，立刻返回编号；过程用 /wb/turns/{id}/events 看。同一幂等键返回原来那一轮。",
+        "operationId": "wb_turn_api_v1_agt_wb_sessions__sid__turns_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WbTurnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbTurnOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Turn",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/turns/{turn_id}/events": {
+      "get": {
+        "description": "SSE：先补 seq > after 的条目，再推 delta（回答片段）、step（工具开始）、entry、done。",
+        "operationId": "wb_events_api_v1_agt_wb_turns__turn_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Turn Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Events",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/turns/{turn_id}/stop": {
+      "post": {
+        "operationId": "wb_stop_api_v1_agt_wb_turns__turn_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Stop",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/usage": {
+      "get": {
+        "operationId": "wb_usage_api_v1_agt_wb_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbUsage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wb Usage",
         "tags": [
           "agt"
         ]

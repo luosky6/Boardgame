@@ -16,7 +16,8 @@ RUN if [ -n "$PYPI_FILES_MIRROR" ]; then sed -i "s#https://files.pythonhosted.or
     uv sync --frozen --no-dev --no-install-project
 
 COPY backend/ ./
-RUN useradd --system --uid 10001 app
+RUN useradd --system --uid 10001 app && \
+    mkdir -p /data/agt-files && chown app /data/agt-files  # S27d 工作台文件卷：新卷沿用这个属主
 USER app
 
 EXPOSE 8000

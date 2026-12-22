@@ -11,15 +11,22 @@
 
 ## 任务清单
 
-- [ ] T01 迁移 0058：agt_session、agt_entry、agt_file、agt_job，agt_turn / agt_card 加 session_id；权限点 `agt.workbench`；设置项 wb_*
-- [ ] T02 循环拆出 run_loop（限制、事件回调、停止标记）；适配层流式输出（模拟、DeepSeek）
-- [ ] T03 会话接口、占用窗口、一轮的后台协程、SSE、停止；数字核对 —— AC-01、02、03、07、10、11
-- [ ] T04 工作台工具：读设置 / 改设置卡片、价格草稿、预约和异常列表、审计、指派 / 完成工单、关闭异常、页面入口；确认时的改动检查 —— AC-04、05、06、12
-- [ ] T05 文件上传、下载、删除；保留期清理
-- [ ] T06 后台任务框架和示例任务"月度经营小结"；重启恢复、失败重试 —— AC-08、09
-- [ ] T07 `make api`；后台 `/admin/agent` 页面：会话栏、对话、步骤、流式、面板、卡片、任务、文件、费用；顶栏入口
-- [ ] T08 前端单元测试；浏览器核对
-- [ ] T09 真实模型小测（硬上限 0.2 元）
-- [ ] T10 `make lint`、`make test`、`make weapp`；erd、modules、permissions、store-assistant、CHANGELOG、SPEC 路线；compose 加卷
+- [x] T01 迁移 0058：agt_session、agt_entry、agt_file、agt_job，agt_turn / agt_card 加 session_id；权限点 `agt.workbench`；设置项 wb_*
+- [x] T02 循环拆出 run_loop（限制、事件回调、停止标记）；适配层流式输出（模拟、DeepSeek）
+- [x] T03 会话接口、占用窗口、一轮的后台协程、SSE、停止；数字核对 —— AC-01、02、03、07、10、11
+- [x] T04 工作台工具：读设置 / 改设置卡片、价格草稿、预约和异常列表、审计、指派 / 完成工单、关闭异常、页面入口；确认时的改动检查 —— AC-04、05、06、12
+- [x] T05 文件上传、下载、删除；保留期清理
+- [x] T06 后台任务框架和示例任务"月度经营小结"；重启恢复、失败重试 —— AC-08、09
+- [x] T07 `make api`；后台 `/admin/agent` 页面：会话栏、对话、步骤、流式、面板、卡片、任务、文件、费用；顶栏入口
+- [x] T08 前端单元测试；浏览器核对
+- [x] T09 真实模型小测（硬上限 0.2 元）
+- [x] T10 `make lint`、`make test`、`make weapp`；erd、modules、permissions、store-assistant、CHANGELOG、SPEC 路线；compose 加卷
 
 ## 计划外改动
+
+- 上传接口用原始请求体（`?name=` 带文件名），不用 multipart，免得为此新增 `python-multipart` 依赖。
+- RESULT 条目带 `numbers`（去掉个人信息后的工具结果），页面据此画指标块和柱图；CARD 条目读取时补上当前状态、执行结果和带时区的过期时间 `expires`（卡片里的 `expires_at` 是给人看的上海时间文字，浏览器不在上海时区会算错）。
+- 模拟模型加了带参数的示例（"推荐数"出改设置卡片、"退款"给入口、"小结"开后台任务），dev / test 服务器不接真实模型也能看到这几种卡片。
+- 窗口编号存在 sessionStorage：刷新页面仍算同一个窗口，不会把自己锁成只读。
+- 数字核对跳过"2026-11"这类年月写法（真实模型小测时发现误报）。
+- 真实模型小测（DeepSeek，4 问：周对比表格、改推荐数、查异常、月度小结后台任务）全部按预期调用工具，共 0.0207 元。

@@ -68,6 +68,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     # RUL 规则助手（S24a）
     _P("rul.ask", "使用规则助手（不要求在桌）", "规则助手", True),
     _P("rul.manage", "规则助手设置：开关、次数、费用上限", "规则助手", False),
+    _P("agt.workbench", "打开门店助手工作台（电脑后台）", "规则助手", False),
     # IAM / PLT / DAT
     _P("iam.user.view", "查看顾客资料（不含手机号原文）", "系统", True),
     _P("iam.staff.manage", "员工、角色、权限", "系统", False),

@@ -3,6 +3,7 @@
 from app.rul.schemas import (
     BasicOut,
     BasicQueryIn,
+    BasicSettings,
     Level,
     RuleAskIn,
     RuleGames,
@@ -10,6 +11,7 @@ from app.rul.schemas import (
     RulSettings,
 )
 from app.rul.service.ask import ask as ask_rules
+from app.rul.service.basic import get_basic_settings
 from app.rul.service.basic import query as basic_query
 from app.rul.service.budget import BudgetExceeded, CostLedger, set_ledger
 from app.rul.service.intent import Intent, parse, topics_in
@@ -17,6 +19,8 @@ from app.rul.service.kb import list_games
 from app.rul.service.settings import get_settings as get_rul_settings
 
 __all__ = [
+    "BasicSettings",
+    "get_basic_settings",
     "BasicOut",
     "BasicQueryIn",
     "BudgetExceeded",

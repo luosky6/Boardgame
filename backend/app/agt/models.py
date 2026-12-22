@@ -32,6 +32,25 @@ REF_RUL, REF_AGT, REF_MIGRATED = "RUL", "AGT", "RUL_MIGRATED"
 # 待确认卡片（S27b，store-assistant §4）
 PROPOSED, CONFIRMED, CANCELLED = "PROPOSED", "CONFIRMED", "CANCELLED"
 
+# 店长工作台（S27d）：会话条目、后台任务
+ASK, STEP, ANSWER, RESULT, CARD, LINK, JOB, NOTE = (
+    "ASK",
+    "STEP",
+    "ANSWER",
+    "RESULT",
+    "CARD",
+    "LINK",
+    "JOB",
+    "NOTE",
+)
+QUEUED, JOB_RUNNING, JOB_DONE, JOB_FAILED, JOB_CANCELLED = (
+    "QUEUED",
+    "RUNNING",
+    "DONE",
+    "FAILED",
+    "CANCELLED",
+)
+
 
 class AgtTurn(Base):
     """一轮的运行记录。同一人同时只能有一轮在跑（部分唯一索引）。"""
@@ -67,6 +86,7 @@ class AgtTurn(Base):
     # 重复提交时原样返回；只存给界面的结构化结果，不含提问
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     cards: Mapped[int] = mapped_column(Integer, server_default=sql("0"))  # S27b 本轮出的卡片数
+    session_id: Mapped[uuid.UUID | None]  # S27d 工作台的轮次
     started_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
 
@@ -173,3 +193,100 @@ class AgtCard(Base):
     created_at: Mapped[datetime]
     decided_at: Mapped[datetime | None]
     reported_at: Mapped[datetime | None]
+    session_id: Mapped[uuid.UUID | None]  # S27d 工作台出的卡片
+
+
+class AgtSession(Base):
+    """店长工作台的会话（S27d）。只有创建者本人能看，店长也不能看别人的。
+
+    holder / held_at：正在用它的浏览器窗口；别的窗口在有效期内只读。
+    """
+
+    __tablename__ = "agt_session"
+    __table_args__ = (
+        Index("ix_agt_session_owner", "store_id", "owner_staff_id", "last_used_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    owner_staff_id: Mapped[uuid.UUID]
+    title: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime]
+    last_used_at: Mapped[datetime]
+    archived_at: Mapped[datetime | None]
+    holder: Mapped[str | None] = mapped_column(String(36))
+    held_at: Mapped[datetime | None]
+
+
+class AgtEntry(Base):
+    """会话里的一条：提问、工具步骤、回答、分析结果、卡片、页面入口、任务、提示。
+
+    工作台保存原文（店长要回看，S27d spec §5）；data 保存前已去掉个人信息字段。
+    """
+
+    __tablename__ = "agt_entry"
+    __table_args__ = (
+        UniqueConstraint("session_id", "seq"),
+        Index("ix_agt_entry_turn", "turn_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    session_id: Mapped[uuid.UUID]
+    turn_id: Mapped[uuid.UUID | None]
+    seq: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(8))
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime]
+
+
+class AgtFile(Base):
+    """工作台上传的文件。文件本身在 AGT_FILE_DIR，库里只有元数据。"""
+
+    __tablename__ = "agt_file"
+    __table_args__ = (Index("ix_agt_file_session", "session_id"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    session_id: Mapped[uuid.UUID]
+    owner_staff_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(120))
+    mime: Mapped[str] = mapped_column(String(80))
+    size: Mapped[int] = mapped_column(BigInteger)
+    path: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+
+
+class AgtJob(Base):
+    """工作台的后台任务。结果只在最后一步一次写入，重试不会留下一半的数据。"""
+
+    __tablename__ = "agt_job"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('QUEUED', 'RUNNING', 'DONE', 'FAILED', 'CANCELLED')", name="status"
+        ),
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress"),
+        Index("ix_agt_job_owner", "store_id", "owner_staff_id", "created_at"),
+        Index("ix_agt_job_status", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    session_id: Mapped[uuid.UUID | None]
+    owner_staff_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(10))
+    progress: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
+    step_text: Mapped[str | None] = mapped_column(String(80))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
+    created_at: Mapped[datetime]
+    started_at: Mapped[datetime | None]
+    heartbeat_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    seen_at: Mapped[datetime | None]

@@ -57,6 +57,7 @@ STOP_TEXT = {
     "TIME": "查询用时太长，我先停在这里，请稍后再试。",
     "BUDGET": "今天的助手额度用完了，先停在这里。需要的话请找店员。",
     "ERROR": "助手暂时出了点问题，请稍后再试，或者找店员。",
+    "USER": "已停止。",
 }
 
 SYSTEM = "\n".join(
@@ -97,13 +98,17 @@ def estimate_tokens(text: str) -> int:
 
 
 def _max_cost(
-    s: AgtSettings, system: str, msgs: list[llms.Message], specs: list[llms.ToolSpec]
+    s: AgtSettings,
+    system: str,
+    msgs: list[llms.Message],
+    specs: list[llms.ToolSpec],
+    max_tokens: int = llms.MAX_OUTPUT_TOKENS,
 ) -> int:
     raw = system + json.dumps(
         [[b.__dict__ for b in m.blocks] for m in msgs], ensure_ascii=False, default=str
     )
     raw += json.dumps([t.__dict__ for t in specs], ensure_ascii=False)
-    return cost_micro(s, estimate_tokens(raw), 0, llms.MAX_OUTPUT_TOKENS)
+    return cost_micro(s, estimate_tokens(raw), 0, max_tokens)
 
 
 # ---------- 准备 ----------
@@ -369,59 +374,151 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         card_limit=s.turn_cards,
     )
     offered = tools.available(p.who, list(s.disabled_tools))
-    specs = [llms.ToolSpec(t.name, t.description, t.schema()) for t in offered]
-    now = clock.now().astimezone(clock.DISPLAY_TZ)
-    intro = (
-        f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[p.who.kind]}"
-        f"{LANG_TEXT.get(language_of(data.text), '')}）\n"
-    )
-    msgs = [*await _history(p), llms.Message("user", (llms.Text(intro + data.text),))]
+    msgs = [
+        *await _history(p),
+        llms.Message("user", (llms.Text(intro(p.who, data.text) + data.text),)),
+    ]
     trace = Trace()
+    run = await run_loop(
+        p, ctx, msgs, offered, Limits(steps=s.turn_steps, seconds=s.turn_seconds), trace
+    )
+    texts = list(run.texts)
+    if run.stop:
+        texts.append(STOP_TEXT[run.stop])
+    out = TurnOut(
+        route="AGENT", agent=AgentOut(text="\n".join(texts), cards=run.cards, stopped=run.stop)
+    )
+    return await _finish(
+        p,
+        out,
+        route=AGENT,
+        status=run.status,
+        stop=run.stop,
+        trace=trace,
+        question=data.text if run.stop is None else None,
+    )
+
+
+def intro(who: Subject, text: str) -> str:
+    now = clock.now().astimezone(clock.DISPLAY_TZ)
+    return (
+        f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[who.kind]}"
+        f"{LANG_TEXT.get(language_of(text), '')}）\n"
+    )
+
+
+# ---------- 循环（S27a 的一轮、S27d 工作台共用） ----------
+
+
+@dataclass(frozen=True)
+class Limits:
+    steps: int
+    seconds: int
+    system: str = SYSTEM
+    max_tokens: int = llms.MAX_OUTPUT_TOKENS
+    turn_cap: int | None = None  # 为空 = 按身份的每轮上限；工作台店长不设上限时传一个很大的数
+
+
+class Events:
+    """循环过程中的事件。S27a 不需要，用这个什么都不做的默认实现；工作台另写一个推给页面。"""
+
+    on_text: llms.OnText | None = None
+
+    def stopped(self) -> bool:
+        return False
+
+    async def tool_started(self, call: llms.ToolCall) -> None:
+        return None
+
+    async def tool_finished(
+        self, call: llms.ToolCall, res: tools.Outcome, ms: int, shown: str
+    ) -> None:
+        return None
+
+    async def model_text(self, text: str) -> None:
+        return None
+
+    def model_busy(self, busy: bool) -> None:
+        """调用模型前后各一次；工作台据此决定停止时要不要直接取消。"""
+        return None
+
+
+@dataclass
+class LoopRun:
+    texts: list[str]
+    cards: list[Card]
+    stop: str | None  # STEPS / TIME / BUDGET / ERROR / USER
+
+    @property
+    def status(self) -> str:
+        if self.stop is None:
+            return DONE
+        return FAILED if self.stop == "ERROR" else STOPPED
+
+
+async def run_loop(
+    p: Prepared,
+    ctx: tools.Ctx,
+    msgs: list[llms.Message],
+    offered: list[tools.Tool],
+    limits: Limits,
+    trace: Trace,
+    events: Events | None = None,
+) -> LoopRun:
+    """调用模型 → 执行工具 → 交回结果，直到作答或到达上限。msgs 会被追加。"""
+    ev = events or Events()
+    s = p.settings
+    specs = [llms.ToolSpec(t.name, t.description, t.schema()) for t in offered]
     cards: list[Card] = []
     texts: list[str] = []
     stop: str | None = None
     llm = llms.agent_llm()
-    budget = ledger.TurnBudget(p.turn_id, ledger.turn_cap(s, p.who.kind))
+    cap = limits.turn_cap if limits.turn_cap is not None else ledger.turn_cap(s, p.who.kind)
+    budget = ledger.TurnBudget(p.turn_id, cap)
     token = ledger.current_turn.set(budget)
     try:
-        async with asyncio.timeout(s.turn_seconds):
+        async with asyncio.timeout(limits.seconds):
             while True:
-                if trace.model_steps >= s.turn_steps:
+                if ev.stopped():
+                    stop = "USER"
+                    break
+                if trace.model_steps >= limits.steps:
                     stop = "STEPS"
                     break
-                reply = await _model_step(p, llm, msgs, specs, trace)
+                reply = await _model_step(p, llm, msgs, specs, trace, limits, ev)
                 if reply is None:
                     stop = "BUDGET"
                     break
                 if reply.text:
                     texts.append(reply.text)
+                    await ev.model_text(reply.text)
                 msgs.append(llms.Message("assistant", reply.blocks))
                 if not reply.calls:
                     break
                 results: list[llms.ToolResult] = []
                 for call in reply.calls:
-                    results.append(await _tool_step(ctx, call, s, trace, cards))
+                    if ev.stopped():
+                        # 已经开始的工具做完；没开始的不再执行，但要给模型一个结果占位
+                        results.append(
+                            llms.ToolResult(call.id, json.dumps({"error": "STOPPED"}), True)
+                        )
+                        continue
+                    results.append(await _tool_step(ctx, call, s, trace, cards, ev))
                 msgs.append(llms.Message("user", tuple(results)))
     except TimeoutError:
         stop = "TIME"
     except llms.LlmError:
         stop = "ERROR"
+    except asyncio.CancelledError:
+        if not ev.stopped():
+            raise
+        stop = "USER"  # 用户点了停止，正在输出的模型调用被取消
+        if (task := asyncio.current_task()) is not None:
+            task.uncancel()
     finally:
         ledger.current_turn.reset(token)
-    if stop:
-        texts.append(STOP_TEXT[stop])
-    out = TurnOut(route="AGENT", agent=AgentOut(text="\n".join(texts), cards=cards, stopped=stop))
-    status = DONE if stop is None else (FAILED if stop == "ERROR" else STOPPED)
     trace.cards = len(ctx.cards)
-    return await _finish(
-        p,
-        out,
-        route=AGENT,
-        status=status,
-        stop=stop,
-        trace=trace,
-        question=data.text if stop is None else None,
-    )
+    return LoopRun(texts, cards, stop)
 
 
 async def _settle(step_id: uuid.UUID, amount: int) -> int:
@@ -435,11 +532,13 @@ async def _model_step(
     msgs: list[llms.Message],
     specs: list[llms.ToolSpec],
     trace: Trace,
+    limits: Limits,
+    ev: Events,
 ) -> llms.StepReply | None:
     """预留 → 调模型 → 结算。额度不够返回 None。"""
     s = p.settings
     step_id = new_id()
-    hold = _max_cost(s, SYSTEM, msgs, specs)
+    hold = _max_cost(s, limits.system, msgs, specs, limits.max_tokens)
     try:
         async with UnitOfWork() as session:
             await ledger.reserve(
@@ -450,18 +549,24 @@ async def _model_step(
         return None
     trace.model_steps += 1
     started = time.perf_counter()
+    ev.model_busy(True)
     try:
-        reply = await llm.step(SYSTEM, msgs, specs)
+        reply = await llm.step(
+            limits.system, msgs, specs, on_text=ev.on_text, max_tokens=limits.max_tokens
+        )
     except llms.LlmError as e:
+        ev.model_busy(False)
         cost = await asyncio.shield(_settle(step_id, hold if e.billable else 0))
         trace.add("MODEL", outcome="ERROR", reason="LLM", ms=_ms(started), cost=cost)
         log.warning("agt_model_error billable=%s", e.billable)
         raise
     except BaseException:
-        # 超时被取消：对方可能已经计费，按预留值结算
+        ev.model_busy(False)
+        # 超时或停止被取消：对方可能已经计费，按预留值结算
         cost = await asyncio.shield(_settle(step_id, hold))
         trace.add("MODEL", outcome="ERROR", reason="TIMEOUT", ms=_ms(started), cost=cost)
         raise
+    ev.model_busy(False)
     actual = cost_micro(s, reply.tokens_in, reply.tokens_cached, reply.tokens_out)
     await _settle(step_id, actual)
     trace.tokens[0] += reply.tokens_in
@@ -472,31 +577,39 @@ async def _model_step(
 
 
 async def _tool_step(
-    ctx: tools.Ctx, call: llms.ToolCall, s: AgtSettings, trace: Trace, cards: list[Card]
+    ctx: tools.Ctx,
+    call: llms.ToolCall,
+    s: AgtSettings,
+    trace: Trace,
+    cards: list[Card],
+    ev: Events,
 ) -> llms.ToolResult:
     started = time.perf_counter()
+    await ev.tool_started(call)
     res = await tools.call(ctx, call.name, call.args, list(s.disabled_tools))
-    trace.add(
-        "TOOL",
-        tool=call.name[:48],
-        outcome=res.outcome,
-        reason=res.reason,
-        ms=_ms(started),
-    )
+    ms = _ms(started)
+    trace.add("TOOL", tool=call.name[:48], outcome=res.outcome, reason=res.reason, ms=ms)
     if res.result is None:
         why = {"DENIED": "没有这个工具或无权使用", "INVALID": "参数不对"}.get(res.outcome, "出错了")
-        return llms.ToolResult(
-            call.id, json.dumps({"error": res.reason, "message": why}, ensure_ascii=False), True
-        )
+        shown = json.dumps({"error": res.reason, "message": why}, ensure_ascii=False)
+        await ev.tool_finished(call, res, ms, shown)
+        return llms.ToolResult(call.id, shown, True)
     if res.result.card is not None:
         cards.append(res.result.card)
     body = dict(res.result.for_model)
     if res.result.error:
         body["error"] = res.result.error
-    return llms.ToolResult(
-        call.id, json.dumps(body, ensure_ascii=False, default=str), res.result.error is not None
-    )
+    shown = json.dumps(body, ensure_ascii=False, default=str)
+    await ev.tool_finished(call, res, ms, shown)
+    return llms.ToolResult(call.id, shown, res.result.error is not None)
 
 
 def _ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
+
+
+async def finish(
+    p: Prepared, out: TurnOut, *, status: str, stop: str | None, trace: Trace
+) -> TurnOut:
+    """工作台的一轮收尾（S27d）：和 S27a 同样写运行记录，不写 agt_message。"""
+    return await _finish(p, out, route=AGENT, status=status, stop=stop, trace=trace)

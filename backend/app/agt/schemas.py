@@ -34,6 +34,20 @@ ToolName = Literal[
     "analyze_forecast",
     "analyze_payback",
     "analyze_purchase",
+    # S27d 工作台
+    "read_config",
+    "propose_config",
+    "read_pricing",
+    "propose_pricing_draft",
+    "list_reservations",
+    "list_exceptions",
+    "audit_log",
+    "propose_assign_ticket",
+    "propose_complete_ticket",
+    "propose_dismiss_exception",
+    "open_page",
+    "list_files",
+    "start_job",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 
@@ -60,6 +74,16 @@ class AgtSettings(BaseModel):
     # S27b 待确认卡片：有效分钟数、一轮最多几张（占位）
     card_minutes: int = Field(default=10, ge=1, le=60)
     turn_cards: int = Field(default=3, ge=1, le=10)
+    # S27d 店长工作台（store-assistant §6，占位）
+    wb_steps: int = Field(default=20, ge=1, le=50)
+    wb_seconds: int = Field(default=300, ge=30, le=1800)
+    wb_card_minutes: int = Field(default=30, ge=1, le=240)
+    wb_turn_cards: int = Field(default=5, ge=1, le=20)
+    wb_history_turns: int = Field(default=10, ge=0, le=30)
+    wb_keep_days: int = Field(default=180, ge=1, le=3650)
+    wb_file_mb: int = Field(default=50, ge=1, le=200)
+    wb_job_minutes: int = Field(default=30, ge=1, le=240)
+    wb_jobs_parallel: int = Field(default=2, ge=1, le=10)
     price_in: int = Field(default=2000, ge=0, le=1_000_000)
     price_cached: int = Field(default=40, ge=0, le=1_000_000)
     price_out: int = Field(default=8000, ge=0, le=1_000_000)
@@ -148,3 +172,94 @@ class Runs(BaseModel):
     day: date
     costs: list[CostRow]
     rows: list[RunRow]
+
+
+# ---------- S27d 店长工作台 ----------
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Window = Annotated[str, StringConstraints(min_length=8, max_length=36)]
+
+
+class WbSessionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title | None = None
+
+
+class WbSessionPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title | None = None
+    archived: bool | None = None
+
+
+class WbSessionOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    last_used_at: datetime
+    archived: bool
+    pending_cards: int  # 未处理、未过期的卡片
+    running_turn_id: uuid.UUID | None  # 正在跑的一轮
+
+
+class WbHoldIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    window: Window
+    force: bool = False
+
+
+class WbHoldOut(BaseModel):
+    mine: bool  # False：另一个窗口正在用，这里只读
+
+
+class WbEntryOut(BaseModel):
+    seq: int
+    turn_id: uuid.UUID | None
+    kind: str  # ASK / STEP / ANSWER / RESULT / CARD / LINK / JOB / NOTE
+    data: dict[str, Any]
+    created_at: datetime
+
+
+class WbTurnIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    window: Window
+
+
+class WbTurnOut(BaseModel):
+    turn_id: uuid.UUID
+
+
+class WbFileOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    mime: str
+    size: int
+    created_at: datetime
+    expires_at: datetime
+
+
+class WbJobOut(BaseModel):
+    id: uuid.UUID
+    session_id: uuid.UUID | None
+    kind: str
+    title: str
+    status: str  # QUEUED / RUNNING / DONE / FAILED / CANCELLED
+    progress: int
+    step_text: str | None
+    result: dict[str, Any] | None
+    error: str | None
+    attempts: int
+    created_at: datetime
+    finished_at: datetime | None
+    seen: bool
+
+
+class WbUsage(BaseModel):
+    """费用（微元）：本人今天的合计、最近一轮。店长不设上限，只显示。"""
+
+    today_micro: int
+    last_turn_micro: int | None

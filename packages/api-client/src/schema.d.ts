@@ -139,6 +139,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agt/wb/files/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wb Download */
+        get: operations["wb_download_api_v1_agt_wb_files__fid__get"];
+        put?: never;
+        post?: never;
+        /** Wb Delete File */
+        delete: operations["wb_delete_file_api_v1_agt_wb_files__fid__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wb Jobs
+         * @description 本人的后台任务（最近 50 个）。页面每 10 秒取一次，完成未看的提醒。
+         */
+        get: operations["wb_jobs_api_v1_agt_wb_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/jobs/{jid}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wb Job Cancel */
+        post: operations["wb_job_cancel_api_v1_agt_wb_jobs__jid__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/jobs/{jid}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wb Job Retry */
+        post: operations["wb_job_retry_api_v1_agt_wb_jobs__jid__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/jobs/{jid}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wb Job Seen */
+        post: operations["wb_job_seen_api_v1_agt_wb_jobs__jid__seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wb Sessions */
+        get: operations["wb_sessions_api_v1_agt_wb_sessions_get"];
+        put?: never;
+        /** Wb Create */
+        post: operations["wb_create_api_v1_agt_wb_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Wb Delete */
+        delete: operations["wb_delete_api_v1_agt_wb_sessions__sid__delete"];
+        options?: never;
+        head?: never;
+        /** Wb Patch */
+        patch: operations["wb_patch_api_v1_agt_wb_sessions__sid__patch"];
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wb Entries */
+        get: operations["wb_entries_api_v1_agt_wb_sessions__sid__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wb Files */
+        get: operations["wb_files_api_v1_agt_wb_sessions__sid__files_get"];
+        put?: never;
+        /**
+         * Wb Upload
+         * @description 上传一个文件（≤ 设置里的大小上限；jpg、png、webp、pdf、xlsx、xls、csv）。
+         */
+        post: operations["wb_upload_api_v1_agt_wb_sessions__sid__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Hold
+         * @description 占用会话（页面每 20 秒续一次）；别的窗口正在用时返回 mine=false，页面只读。
+         */
+        post: operations["wb_hold_api_v1_agt_wb_sessions__sid__hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wb Release */
+        post: operations["wb_release_api_v1_agt_wb_sessions__sid__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/sessions/{sid}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Turn
+         * @description 新建一轮，立刻返回编号；过程用 /wb/turns/{id}/events 看。同一幂等键返回原来那一轮。
+         */
+        post: operations["wb_turn_api_v1_agt_wb_sessions__sid__turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/turns/{turn_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wb Events
+         * @description SSE：先补 seq > after 的条目，再推 delta（回答片段）、step（工具开始）、entry、done。
+         */
+        get: operations["wb_events_api_v1_agt_wb_turns__turn_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/turns/{turn_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wb Stop */
+        post: operations["wb_stop_api_v1_agt_wb_turns__turn_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wb Usage */
+        get: operations["wb_usage_api_v1_agt_wb_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/analytics": {
         parameters: {
             query?: never;
@@ -5985,7 +6259,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job")[];
             /**
              * History Turns
              * @default 3
@@ -6046,6 +6320,51 @@ export interface components {
              * @default false
              */
             visitor_free_form: boolean;
+            /**
+             * Wb Card Minutes
+             * @default 30
+             */
+            wb_card_minutes: number;
+            /**
+             * Wb File Mb
+             * @default 50
+             */
+            wb_file_mb: number;
+            /**
+             * Wb History Turns
+             * @default 10
+             */
+            wb_history_turns: number;
+            /**
+             * Wb Job Minutes
+             * @default 30
+             */
+            wb_job_minutes: number;
+            /**
+             * Wb Jobs Parallel
+             * @default 2
+             */
+            wb_jobs_parallel: number;
+            /**
+             * Wb Keep Days
+             * @default 180
+             */
+            wb_keep_days: number;
+            /**
+             * Wb Seconds
+             * @default 300
+             */
+            wb_seconds: number;
+            /**
+             * Wb Steps
+             * @default 20
+             */
+            wb_steps: number;
+            /**
+             * Wb Turn Cards
+             * @default 5
+             */
+            wb_turn_cards: number;
         };
         /** AnalyticsOut */
         AnalyticsOut: {
@@ -14677,6 +14996,163 @@ export interface components {
             /** Existing */
             existing: boolean;
         };
+        /** WbEntryOut */
+        WbEntryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Kind */
+            kind: string;
+            /** Seq */
+            seq: number;
+            /** Turn Id */
+            turn_id: string | null;
+        };
+        /** WbFileOut */
+        WbFileOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mime */
+            mime: string;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /** WbHoldIn */
+        WbHoldIn: {
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+            /** Window */
+            window: string;
+        };
+        /** WbHoldOut */
+        WbHoldOut: {
+            /** Mine */
+            mine: boolean;
+        };
+        /** WbJobOut */
+        WbJobOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Progress */
+            progress: number;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Seen */
+            seen: boolean;
+            /** Session Id */
+            session_id: string | null;
+            /** Status */
+            status: string;
+            /** Step Text */
+            step_text: string | null;
+            /** Title */
+            title: string;
+        };
+        /** WbSessionIn */
+        WbSessionIn: {
+            /** Title */
+            title?: string | null;
+        };
+        /** WbSessionOut */
+        WbSessionOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /** Pending Cards */
+            pending_cards: number;
+            /** Running Turn Id */
+            running_turn_id: string | null;
+            /** Title */
+            title: string;
+        };
+        /** WbSessionPatch */
+        WbSessionPatch: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** WbTurnIn */
+        WbTurnIn: {
+            /** Text */
+            text: string;
+            /** Window */
+            window: string;
+        };
+        /** WbTurnOut */
+        WbTurnOut: {
+            /**
+             * Turn Id
+             * Format: uuid
+             */
+            turn_id: string;
+        };
+        /**
+         * WbUsage
+         * @description 费用（微元）：本人今天的合计、最近一轮。店长不设上限，只显示。
+         */
+        WbUsage: {
+            /** Last Turn Micro */
+            last_turn_micro: number | null;
+            /** Today Micro */
+            today_micro: number;
+        };
         /** WeatherImportIn */
         WeatherImportIn: {
             /** Csv */
@@ -15151,6 +15627,596 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_download_api_v1_agt_wb_files__fid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_delete_file_api_v1_agt_wb_files__fid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_jobs_api_v1_agt_wb_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"][];
+                };
+            };
+        };
+    };
+    wb_job_cancel_api_v1_agt_wb_jobs__jid__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_job_retry_api_v1_agt_wb_jobs__jid__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_job_seen_api_v1_agt_wb_jobs__jid__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_sessions_api_v1_agt_wb_sessions_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbSessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_create_api_v1_agt_wb_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WbSessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_delete_api_v1_agt_wb_sessions__sid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_patch_api_v1_agt_wb_sessions__sid__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WbSessionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_entries_api_v1_agt_wb_sessions__sid__entries_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_files_api_v1_agt_wb_sessions__sid__files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbFileOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_upload_api_v1_agt_wb_sessions__sid__files_post: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_hold_api_v1_agt_wb_sessions__sid__hold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WbHoldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbHoldOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_release_api_v1_agt_wb_sessions__sid__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WbHoldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_turn_api_v1_agt_wb_sessions__sid__turns_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WbTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_events_api_v1_agt_wb_turns__turn_id__events_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_stop_api_v1_agt_wb_turns__turn_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_usage_api_v1_agt_wb_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbUsage"];
                 };
             };
         };

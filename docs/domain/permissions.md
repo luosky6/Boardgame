@@ -79,6 +79,7 @@
 | `dat.external.manage` | 录入、导入天气，维护校历（S13d）；查看外部因素报表要 `dat.report.view` | ✗ ◐ | 店长默认有 |
 | `rul.ask` | 规则助手提问，不要求在桌（S24a）；迁移 0053 给已有的预设店员角色补上 | ✓ ◐ | |
 | `rul.manage` | 规则助手设置：开关、次数、费用上限，查看运行状态（S24a）；基础查询设置（S26）；门店助手设置和运行记录（S27a，`/agt/settings`、`/agt/runs`，审计 `agt.settings`） | ✗ ◐ | |
+| `agt.workbench` | 打开店长工作台（电脑后台 `/admin/agent`，S27d）：会话只有创建者本人能看；工作台里的工具再按各自的权限点过滤，改数据仍要确认卡片并走原接口 | ✗ ◐ | 店长默认有，可分配 |
 | `iot.view` | 后台 M-14 设备：看设备、区域、标签推断、建议与统计，忽略建议（I0）；登记建议另要 `gam.placement.manage` | ✓ ◐ | |
 | `iot.manage` | 登记设备、换密钥、配置端口和区域（I0）；改阈值要 `plt.config.manage` | ✗ ◐ | 店长默认有 |
 | `dat.export` | 数据导出 | ✗ ◐ | S9c：M-13 导出 CSV、查看备份列表；每次导出写审计 |

@@ -8,6 +8,8 @@ from app.txn.schemas import (
     HourRevenue,
     OrderBrief,
     OrderOut,
+    PricingVersionIn,
+    PricingVersionOut,
     ProductOrderOut,
     PublicOvertime,
     PublicPriceRow,
@@ -72,6 +74,8 @@ from app.txn.service.stats import (
 )
 
 __all__ = [
+    "PricingVersionIn",
+    "PricingVersionOut",
     "PublicOvertime",
     "PublicPriceRow",
     "PublicPrices",

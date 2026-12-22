@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agt.models import CANCELLED, CONFIRMED, PROPOSED, AgtCard
 from app.agt.schemas import CardDecision, CardReport
-from app.agt.service import tools
+from app.agt.service import tools, wbtools
 from app.agt.service.settings import get_settings
-from app.agt.service.subject import subject_of
+from app.agt.service.subject import Subject, subject_of
 from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import Conflict, Forbidden, NotFound
@@ -27,6 +27,7 @@ TOOL_OF = {
     "OPEN_GAME": "propose_open_game",
     "CLAIM_TICKET": "propose_claim_ticket",
     "RESHELVE": "propose_reshelve",
+    **wbtools.TOOL_OF,  # S27d 工作台
 }
 
 
@@ -55,9 +56,21 @@ async def confirm(session: AsyncSession, card_id: uuid.UUID, principal: Principa
     who = await subject_of(session, principal)
     if name in s.disabled_tools or not tools.TOOLS[name].allowed(who):
         raise Forbidden("AGT_CARD_DENIED", "现在不能执行这张卡片")
+    if card.action == "CONFIG":
+        await _check_config(card, who)
     card.status = CONFIRMED
     card.decided_at = clock.now()
     return _decision(card)
+
+
+async def _check_config(card: AgtCard, who: Subject) -> None:
+    """改设置卡片（S27d）：原接口没有版本号，这里比较当前设置和卡片里的"改前"，
+    期间被别处改过就拒绝，不覆盖别人的改动（AC-05）。"""
+    target = str(card.params["target"])
+    if not wbtools.may(who, wbtools.TARGETS[target].permission):
+        raise Forbidden("AGT_CARD_DENIED", "现在不能执行这张卡片")
+    if await wbtools.current_config(target) != card.params["before"]:
+        raise Conflict("AGT_CARD_STALE", "设置在卡片生成后被改过，请重新问一次")
 
 
 async def cancel(session: AsyncSession, card_id: uuid.UUID, principal: Principal) -> CardDecision:

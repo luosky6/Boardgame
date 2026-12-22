@@ -150,6 +150,20 @@ body {
   color: #5b6474;
 }
 
+/* S27d 顶栏"助手工作台"按钮：新标签页打开 */
+.app-bench {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .app-health {
   display: inline-flex;
   align-items: center;

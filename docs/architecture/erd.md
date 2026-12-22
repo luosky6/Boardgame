@@ -229,16 +229,20 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
 | ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |
 
-## 12a. AGT 门店助手（S27a 迁移 0055、0056；S27b 迁移 0057）
+## 12a. AGT 门店助手（S27a 迁移 0055、0056；S27b 迁移 0057；S27d 迁移 0058）
 
 | 表 | 主要字段 | 约束 / 说明 |
 |---|---|---|
-| `agt_turn` | store_id, subject_kind（VISITOR/SEATED/STAFF/MANAGER）, subject_key（哈希，不存用户编号）, business_day, idempotency_key, route（BASIC/RULE/AGENT/LIMIT）, status（RUNNING/DONE/STOPPED/FAILED）, stop_reason, steps, tokens_in/cached/out, cost_micro, result(jsonb，给界面的结果，不含提问), cards（S27b 本轮卡片数）, started_at, finished_at | 部分唯一 (store_id, subject_key) WHERE RUNNING（同一人同时一轮）；唯一 (store_id, subject_key, idempotency_key) |
+| `agt_turn` | store_id, subject_kind（VISITOR/SEATED/STAFF/MANAGER）, subject_key（哈希，不存用户编号）, business_day, idempotency_key, route（BASIC/RULE/AGENT/LIMIT）, status（RUNNING/DONE/STOPPED/FAILED）, stop_reason, steps, tokens_in/cached/out, cost_micro, result(jsonb，给界面的结果，不含提问), cards（S27b 本轮卡片数）, session_id（S27d 工作台会话，可空）, started_at, finished_at | 部分唯一 (store_id, subject_key) WHERE RUNNING（同一人同时一轮）；唯一 (store_id, subject_key, idempotency_key) |
 | `agt_step` | turn_id, seq, kind（MODEL/TOOL）, tool, outcome（OK/DENIED/INVALID/ERROR）, reason_code, duration_ms, cost_micro | 唯一 (turn_id, seq)；不存参数和结果原文 |
 | `agt_cost_ledger` | store_id, business_day, subject_kind, subject_key, entry（RESERVE/SETTLE）, amount_micro, ref_type（AGT/RUL/RUL_MIGRATED）, ref_id, turn_id, created_at | **只追加**（触发器）；唯一 (ref_type, ref_id, entry)：每次模型调用一条预留一条结算；单位微元，不是资金流水 |
 | `agt_daily_cost` | (store_id, business_day, subject_key) 主键, subject_kind, reserved_micro, settled_micro | 预留时锁行；`subject_key='*'` 是全店行（不含店长） |
 | `agt_message` | store_id, user_id, question, answer_text, created_at | 本人对话，只给模型带上下文；保留期同 `rul.settings.retention_days`，注销删除 |
-| `agt_card` | store_id, turn_id, subject_key（哈希）, action（CALL_STAFF/WISH/OPEN_RESERVE/OPEN_GAME/CLAIM_TICKET/RESHELVE）, params(jsonb，只有编号和枚举), display(jsonb，公开内容), status（PROPOSED/CONFIRMED/CANCELLED）, result（OK/原接口错误码）, expires_at, decided_at, reported_at | S27b 迁移 0057：待确认卡片；卡片编号就是原接口的幂等键；过期按时间判断，不改状态 |
+| `agt_card` | store_id, turn_id, subject_key（哈希）, action（CALL_STAFF/WISH/OPEN_RESERVE/OPEN_GAME/CLAIM_TICKET/RESHELVE）, params(jsonb，只有编号和枚举), display(jsonb，公开内容), status（PROPOSED/CONFIRMED/CANCELLED）, result（OK/原接口错误码）, expires_at, decided_at, reported_at | S27b 迁移 0057：待确认卡片；S27d 起有 session_id（工作台会话，可空），action 增加 CONFIG/PRICING_DRAFT/ASSIGN_TICKET/COMPLETE_TICKET/DISMISS_EXCEPTION；卡片编号就是原接口的幂等键；过期按时间判断，不改状态 |
+| `agt_session` | store_id, owner_staff_id, title, created_at, last_used_at, archived_at, holder（窗口编号）, held_at | S27d 迁移 0058：店长工作台会话，只有创建者能看；`holder` 45 秒内续过的窗口可写，其他窗口只读；180 天（占位）未用的会话连同条目、文件删除 |
+| `agt_entry` | session_id, turn_id, seq, kind（ASK/STEP/ANSWER/RESULT/CARD/LINK/JOB/NOTE）, data(jsonb，已去掉个人信息), created_at | 唯一 (session_id, seq)；工作台对话流，断线后按 seq 补发 |
+| `agt_file` | store_id, session_id, owner_staff_id, name, mime, size, path, created_at, expires_at | 工作台上传的文件（图片、PDF、表格，单个 ≤ 50 MB 占位），文件本身在 `AGT_FILE_DIR` 卷里 |
+| `agt_job` | store_id, session_id, owner_staff_id, kind（MONTH_SUMMARY）, status（QUEUED/RUNNING/DONE/FAILED/CANCELLED）, progress, step_text, params, result, error, attempts, created/started/heartbeat/finished/seen_at | 工作台后台任务；心跳 2 分钟不更新重新排队，3 次后标失败（RESTARTED） |
 
 ## 13. 关键约束汇总
 

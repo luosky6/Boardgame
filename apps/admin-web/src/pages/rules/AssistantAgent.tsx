@@ -53,7 +53,21 @@ const TOOLS: [Tool, string][] = [
   ['analyze_channels', N_('分析：渠道报表')],
   ['analyze_forecast', N_('分析：经营预测')],
   ['analyze_payback', N_('分析：桌游回本')],
-  ['analyze_purchase', N_('分析：采购建议')]
+  ['analyze_purchase', N_('分析：采购建议')],
+  // S27d 店长工作台：只在电脑后台的工作台里提供
+  ['read_config', N_('工作台：读设置')],
+  ['propose_config', N_('工作台：改设置卡片')],
+  ['read_pricing', N_('工作台：读价格版本')],
+  ['propose_pricing_draft', N_('工作台：价格草稿卡片')],
+  ['list_reservations', N_('工作台：查预约')],
+  ['list_exceptions', N_('工作台：查异常')],
+  ['audit_log', N_('工作台：查审计记录')],
+  ['propose_assign_ticket', N_('工作台：指派工单卡片')],
+  ['propose_complete_ticket', N_('工作台：完成工单卡片')],
+  ['propose_dismiss_exception', N_('工作台：关闭异常卡片')],
+  ['open_page', N_('工作台：后台页面入口')],
+  ['list_files', N_('工作台：查上传的文件')],
+  ['start_job', N_('工作台：后台任务')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 
@@ -64,7 +78,8 @@ const STOP: Record<string, string> = {
   TIME: N_('时间上限'),
   BUDGET: N_('费用上限'),
   ERROR: N_('模型出错'),
-  INTERRUPTED: N_('中断')
+  INTERRUPTED: N_('中断'),
+  USER: N_('用户停止')
 }
 
 /** 门店助手设置（S27a，配置 agt.settings）：费用上限、每个问题的步数和时间、工具开关 */

@@ -83,6 +83,8 @@ class Ctx:
     card_minutes: int = 10
     card_limit: int = 3
     cards: list[uuid.UUID] = field(default_factory=list)
+    # S27d 店长工作台
+    session_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +111,7 @@ class Tool:
     permission: str | None = None
     needs_login: bool = False
     mutates: bool = False
+    workbench: bool = False  # S27d：只在店长工作台提供
 
     def schema(self) -> dict[str, Any]:
         out = self.args.model_json_schema()
@@ -457,6 +460,7 @@ async def _propose(
         status=PROPOSED,
         expires_at=now + timedelta(minutes=ctx.card_minutes),
         created_at=now,
+        session_id=ctx.session_id,
     )
     async with UnitOfWork() as s:
         s.add(card)
@@ -1035,14 +1039,23 @@ class Outcome:
     meta: dict[str, Any] = field(default_factory=dict)
 
 
-def available(who: Subject, disabled: list[str]) -> list[Tool]:
-    return [t for t in TOOLS.values() if t.name not in disabled and t.allowed(who)]
+def available(who: Subject, disabled: list[str], *, workbench: bool = False) -> list[Tool]:
+    return [
+        t
+        for t in TOOLS.values()
+        if t.name not in disabled and t.allowed(who) and (workbench or not t.workbench)
+    ]
 
 
 async def call(ctx: Ctx, name: str, args: dict[str, Any], disabled: list[str]) -> Outcome:
     """执行前按声明再检查一次（不信任模型）；参数不合法就拒绝，不猜。"""
     tool = TOOLS.get(name)
-    if tool is None or name in disabled or not tool.allowed(ctx.who):
+    if (
+        tool is None
+        or name in disabled
+        or not tool.allowed(ctx.who)
+        or (tool.workbench and ctx.session_id is None)
+    ):
         return Outcome(None, "DENIED", "NO_SUCH_TOOL")
     try:
         parsed = tool.args.model_validate(args)
@@ -1054,3 +1067,7 @@ async def call(ctx: Ctx, name: str, args: dict[str, Any], disabled: list[str]) -
         return Outcome(None, "ERROR", e.code)
     res = Result(res.card, scrub(res.for_model), res.error)
     return Outcome(res, "OK" if res.error is None else "ERROR", res.error)
+
+
+# S27d 工作台的工具在单独的文件里登记（放在最后：它要用到上面的定义）
+from app.agt.service import wbtools  # noqa: E402, F401

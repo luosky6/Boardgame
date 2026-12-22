@@ -53,9 +53,12 @@ services:
       # 默认 123456 只给 dev / test；prod 不设或太短时后端拒绝启动（安全审查 H1）
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-123456}
       BACKUP_DIR: /backups
+      # S27d 店长工作台上传的文件（卷 agt-files）
+      AGT_FILE_DIR: /data/agt-files
     # 只读挂载备份目录：M-13 备份列表和过期检查（S9c）；目录属组可读（750），容器加入该组
     volumes:
       - ${BACKUP_HOST_DIR:-../backups}:/backups:ro
+      - agt-files:/data/agt-files
     group_add:
       - "${BACKUP_GID:-1000}"
     depends_on:
@@ -105,3 +108,4 @@ services:
 
 volumes:
   db-data:
+  agt-files:

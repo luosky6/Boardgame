@@ -1,7 +1,8 @@
 """OPS 对外接口（其他模块只能通过这里调用，硬性规则 1）。"""
 
-from app.ops.schemas import ChecklistItemIn, ChecklistTemplateIn, OpsSettings
+from app.ops.schemas import ChecklistItemIn, ChecklistTemplateIn, ExceptionOut, OpsSettings
 from app.ops.service.checklists import create_template, list_templates
+from app.ops.service.exceptions import list_exceptions
 from app.ops.service.settings import ensure_default_settings, get_settings
 from app.ops.service.stats import (
     ExceptionStat,
@@ -17,6 +18,8 @@ from app.ops.service.stats import (
 from app.ops.service.tickets import list_tickets
 
 __all__ = [
+    "ExceptionOut",
+    "list_exceptions",
     "list_tickets",
     "unmet_by_title",
     "ExceptionStat",

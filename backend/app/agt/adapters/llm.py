@@ -12,8 +12,9 @@
 import asyncio
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any, Literal, Protocol
 
 import httpx
@@ -24,6 +25,10 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_TOKENS = 1000
+WB_OUTPUT_TOKENS = 2000  # S27d 工作台：回答可以到 600 字、带表格
+STREAM_SECONDS = 120  # 流式输出整段的上限；两段数据之间仍按 TIMEOUT_SECONDS
+
+OnText = Callable[[str], Awaitable[None]]
 
 
 @dataclass(frozen=True)
@@ -93,8 +98,16 @@ class AgentLlm(Protocol):
     name: str
 
     async def step(
-        self, system: str, messages: list[Message], tools: list[ToolSpec]
-    ) -> StepReply: ...
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        *,
+        on_text: OnText | None = None,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+    ) -> StepReply:
+        """on_text 不为空时流式输出：回答的文字一段一段交给它（S27d）。"""
+        ...
 
 
 # ---------- 模拟 ----------
@@ -118,7 +131,15 @@ class MockAgentLlm:
     def reset(self) -> None:
         self.script, self.calls, self.on_call = [], [], None
 
-    async def step(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> StepReply:
+    async def step(
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        *,
+        on_text: OnText | None = None,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+    ) -> StepReply:
         self.calls.append((system, list(messages), list(tools)))
         if self.on_call is not None:
             await self.on_call()
@@ -132,6 +153,13 @@ class MockAgentLlm:
         blocks: tuple[Text | ToolCall, ...] = (
             tuple(item) if isinstance(item, list) else (Text(str(item)),)
         )
+        if on_text is not None:
+            for b in blocks:
+                if isinstance(b, Text):
+                    third = max(1, len(b.text) // 3)
+                    for i in range(0, len(b.text), third):
+                        await on_text(b.text[i : i + third])
+                        await asyncio.sleep(0)
         return StepReply(blocks, tokens_in=1000, tokens_cached=0, tokens_out=100)
 
 
@@ -154,6 +182,22 @@ _KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+def _last_month() -> str:
+    from app.core import clock  # noqa: PLC0415
+
+    first = clock.now().astimezone(clock.DISPLAY_TZ).date().replace(day=1)
+    prev = first - timedelta(days=1)
+    return f"{prev:%Y-%m}"
+
+
+# S27d 工作台：带固定参数的示例，dev / test 服务器上也能看到改设置卡片、页面入口、后台任务
+_KEYWORD_ARGS: tuple[tuple[str, tuple[str, ...], Callable[[], dict[str, Any]]], ...] = (
+    ("propose_config", ("推荐数",), lambda: {"target": "rul.basic", "changes": {"pick_count": 5}}),
+    ("open_page", ("退款",), lambda: {"page": "FINANCE", "why": "退款"}),
+    ("start_job", ("小结",), lambda: {"kind": "MONTH_SUMMARY", "month": _last_month()}),
+)
+
+
 def _guess(messages: list[Message], tools: list[ToolSpec]) -> Any:
     if any(isinstance(b, ToolResult) for b in messages[-1].blocks):
         return "以上是查询结果（模拟模型）。"
@@ -162,6 +206,11 @@ def _guess(messages: list[Message], tools: list[ToolSpec]) -> Any:
     calls = [
         ToolCall(f"mock{i}", name, {})
         for i, (name, words) in enumerate(_KEYWORDS)
+        if name in offered and any(w in text for w in words)
+    ]
+    calls += [
+        ToolCall(f"mockw{i}", name, args())
+        for i, (name, words, args) in enumerate(_KEYWORD_ARGS)
         if name in offered and any(w in text for w in words)
     ]
     return calls or "好的"
@@ -238,7 +287,15 @@ class DeepSeekAgentLlm:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
 
-    async def step(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> StepReply:
+    async def step(
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        *,
+        on_text: OnText | None = None,
+        max_tokens: int = MAX_OUTPUT_TOKENS,
+    ) -> StepReply:
         key = get_settings().deepseek_api_key
         if not key:
             raise LlmError("没有配置 DEEPSEEK_API_KEY", billable=False)
@@ -246,11 +303,13 @@ class DeepSeekAgentLlm:
             "model": self.name,
             "messages": to_openai(system, messages),
             "thinking": {"type": "disabled"},
-            "max_tokens": MAX_OUTPUT_TOKENS,
+            "max_tokens": max_tokens,
             "temperature": 0,
         }
         if tools:
             body["tools"] = tools_openai(tools)
+        if on_text is not None:
+            return await self._stream(body, key, on_text)
         try:
             async with (
                 asyncio.timeout(TIMEOUT_SECONDS),
@@ -267,6 +326,64 @@ class DeepSeekAgentLlm:
         try:
             return from_openai(r.json())
         except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise LlmError("模型服务返回的格式不对", billable=True) from e
+
+    async def _stream(self, body: dict[str, Any], key: str, on_text: OnText) -> StepReply:
+        """流式输出（S27d）：文字片段边到边交出去；工具调用的片段按序号拼起来。"""
+        body = {**body, "stream": True, "stream_options": {"include_usage": True}}
+        texts: list[str] = []
+        calls: dict[int, dict[str, str]] = {}
+        usage: dict[str, Any] | None = None
+        try:
+            async with (
+                asyncio.timeout(STREAM_SECONDS),
+                httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as http,
+                http.stream(
+                    "POST", self.url, json=body, headers={"Authorization": f"Bearer {key}"}
+                ) as r,
+            ):
+                if r.status_code != 200:
+                    log.warning("agent_llm status=%s", r.status_code)
+                    raise LlmError(f"模型服务返回 {r.status_code}", billable=False)
+                async for line in r.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    raw = line[5:].strip()
+                    if raw == "[DONE]":
+                        break
+                    chunk = json.loads(raw)
+                    usage = chunk.get("usage") or usage
+                    for choice in chunk.get("choices") or []:
+                        delta = choice.get("delta") or {}
+                        if delta.get("content"):
+                            texts.append(delta["content"])
+                            await on_text(delta["content"])
+                        for c in delta.get("tool_calls") or []:
+                            got = calls.setdefault(
+                                int(c.get("index", 0)), {"id": "", "name": "", "args": ""}
+                            )
+                            got["id"] = c.get("id") or got["id"]
+                            fn = c.get("function") or {}
+                            got["name"] += fn.get("name") or ""
+                            got["args"] += fn.get("arguments") or ""
+        except LlmError:
+            raise
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            raise LlmError("连不上模型服务", billable=False) from e
+        except (TimeoutError, httpx.HTTPError, ValueError) as e:
+            raise LlmError("模型服务超时或中断", billable=True) from e
+        if usage is None:
+            raise LlmError("模型服务没有返回用量", billable=True)
+        message: dict[str, Any] = {
+            "content": "".join(texts),
+            "tool_calls": [
+                {"id": c["id"], "function": {"name": c["name"], "arguments": c["args"]}}
+                for _, c in sorted(calls.items())
+            ],
+        }
+        try:
+            return from_openai({"choices": [{"message": message}], "usage": usage})
+        except (ValueError, KeyError, TypeError) as e:
             raise LlmError("模型服务返回的格式不对", billable=True) from e
 
 

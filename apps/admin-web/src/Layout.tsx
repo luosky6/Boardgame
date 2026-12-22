@@ -71,6 +71,11 @@ export function Layout() {
             )}
           </div>
           <div className='app-header__right'>
+            {can('agt.workbench') && (
+              <a className='app-bench' href='/admin/agent' target='_blank' rel='noreferrer'>
+                {t('助手工作台')}
+              </a>
+            )}
             <HealthTag />
             <LangSwitch />
             <Dropdown options={[{ content: t('退出登录'), value: 'logout' }]} onClick={logout} trigger='click'>

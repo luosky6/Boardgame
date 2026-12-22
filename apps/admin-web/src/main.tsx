@@ -19,6 +19,7 @@ import { LangProvider } from './i18n'
 import { restoreAccent } from './accent'
 import { Layout } from './Layout'
 import { MENU } from './menu'
+import { Workbench } from './pages/agent/Workbench'
 import { Audit } from './pages/Audit'
 import { DevicesPage } from './pages/devices'
 import { FinancePage } from './pages/finance'
@@ -56,6 +57,8 @@ const PAGES: Record<string, ReactNode> = {
 const router = createBrowserRouter(
   [
     { path: '/login', element: <Login /> },
+    // S27d 店长工作台：整页，不套后台框架
+    { path: '/agent', element: <Workbench /> },
     {
       path: '/',
       element: <Layout />,
