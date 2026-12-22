@@ -100,6 +100,10 @@ _ADMITS_MISSING = re.compile(r"(规则|资料)(书)?(里|中|上)?(并)?(没有?
 _REJECT = Checked(NOT_IN_RULES)
 
 
+def admits_missing(text: str) -> bool:
+    return _ADMITS_MISSING.search(text) is not None
+
+
 def _outdated(cited: dict[str, list[str]], docs: dict[str, Doc]) -> bool:
     """引用了已被补丁取代的那句原文，却没有引用对应的补丁。"""
     for d in docs.values():
@@ -138,7 +142,7 @@ def _cells(line: str) -> list[str]:
     return cells if ok else []
 
 
-def _table_row(quote: str, text: str) -> str | None:
+def table_row(quote: str, text: str) -> str | None:
     """引文只摘了表格一行里的几格：每一格都要和同一行的某格完全一样，返回整行。
 
     普通句子不走这里：跳过中间的话可能漏掉条件。
@@ -176,7 +180,7 @@ def check(raw: str, material: list[Doc], question: str, *, require_quote: bool =
     if not 1 <= len(conclusion) <= CONCLUSION_MAX or not 1 <= len(answer) <= ANSWER_MAX:
         return _REJECT
     whole = "\n".join([conclusion, answer, *(text for _, text in details)])
-    if _ADMITS_MISSING.search(whole):
+    if admits_missing(whole):
         return _REJECT
 
     cited: dict[str, list[str]] = {}
@@ -191,7 +195,7 @@ def check(raw: str, material: list[Doc], question: str, *, require_quote: bool =
             if not QUOTE_MIN <= len(q) <= QUOTE_MAX:
                 continue
             if q not in squash(f"{doc.title}\n{doc.text}"):
-                row = _table_row(quote, doc.text)
+                row = table_row(quote, doc.text)
                 if row is None:
                     continue
                 quote = row  # 出处标出整行

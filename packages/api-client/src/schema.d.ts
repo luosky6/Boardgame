@@ -14615,7 +14615,7 @@ export interface components {
             /** Related */
             related: string[];
             /** Result */
-            result: ("ANSWERED" | "NOT_IN_RULES" | "UNCLEAR" | "OFF_TOPIC" | "TEACH" | "ERROR") | null;
+            result: ("ANSWERED" | "NOT_IN_RULES" | "UNCLEAR" | "OFF_TOPIC" | "TEACH" | "UNSURE" | "ERROR") | null;
             /**
              * Session Id
              * Format: uuid

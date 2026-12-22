@@ -75,7 +75,7 @@ class Bad(AppError):
 
 def _tested(kb: RuleKb) -> bool:
     r = kb.eval_result or {}
-    return kb.tested_revision == kb.revision and r.get("engine") == engine_name()
+    return kb.tested_revision == kb.revision and r.get("engine") == engine_name(kb.format)
 
 
 def _row(kb: RuleKb) -> dict[str, Any]:
@@ -509,7 +509,7 @@ async def review(
     before = t.staff_grade
     t.staff_grade, t.reviewed_at = data.grade, clock.now()
     await session.flush()
-    result = await kbs.refresh_eval(session, kb, engine_name())
+    result = await kbs.refresh_eval(session, kb, engine_name(kb.format))
     await audit.record(
         session,
         actor=actor,
@@ -545,7 +545,7 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
             RuleKb.store_id == old.store_id, RuleKb.edition_id == old.edition_id
         )
     )
-    keep = ("store_id", "edition_id", "title_id", "name", "language", "rulebook_version")
+    keep = ("store_id", "edition_id", "title_id", "name", "language", "rulebook_version", "format")
     kb = RuleKb(
         id=new_id(),
         version_no=(last or 0) + 1,

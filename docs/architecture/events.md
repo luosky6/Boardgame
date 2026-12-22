@@ -149,7 +149,7 @@ PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内
 
 | 事件 | payload | 订阅 |
 |---|---|---|
-| `RULES_ASKED` | message_id, kb_id, result, fallback, reused, inferred, duration_ms；不带问答原文和提问人 | — |
+| `RULES_ASKED` | message_id, kb_id, result, fallback, reused, inferred, duration_ms, review（S29：二次核对结果 SAME / DIFF / FAILED，空 = 不需要）；不带问答原文和提问人 | — |
 | `RULES_FEEDBACK` | message_id, kb_id, helpful, reason（可空） | — |
 
 RUL 订阅：`rul.privacy`（`USER_DELETED` → 删除本人的问答记录）。

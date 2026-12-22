@@ -22,6 +22,7 @@ from app.rul.adapters.llm import LlmReply
 from app.rul.models import RuleKb
 from app.rul.schemas import EvalResult, RulSettings
 from app.rul.service import kb as kbs
+from app.rul.service import whole
 from app.rul.service.answer import check
 from app.rul.service.ask import answer_once, engine_name
 from app.rul.service.retrieval import load_index
@@ -47,9 +48,12 @@ class _Recorder:
         user: str,
         *,
         max_tokens: int = llms.MAX_OUTPUT_TOKENS,
-        timeout: int = llms.TIMEOUT_SECONDS,
+        timeout: float = llms.TIMEOUT_SECONDS,
+        effort: llms.Effort | None = None,
     ) -> LlmReply:
-        reply = await self.inner.complete(system, user, max_tokens=max_tokens, timeout=timeout)
+        reply = await self.inner.complete(
+            system, user, max_tokens=max_tokens, timeout=timeout, effort=effort
+        )
         self.replies.append(reply)
         return reply
 
@@ -65,12 +69,13 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
             raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
         index = await load_index(s, kb)
     conf, price = RulSettings(), LlmPrice()  # 单价用默认的高峰价，费用只会偏高
+    worst = whole.max_cost(price, whole.system_prompt(index), "") if index.whole else WORST_MICRO
     spent = 0
     rows: list[dict[str, Any]] = []
     # 同一题连着问几次，后几次能用上平台缓存，便宜得多
     asked = [(q, n) for q in _load(questions) for n in range(1, runs + 1)]
     for q, n in asked:
-        if spent + WORST_MICRO > max_yuan * MICRO:
+        if spent + worst > max_yuan * MICRO:
             print(f"接近 {max_yuan} 元上限，停在第 {len(rows)} 题")
             break
         rec = _Recorder(llms.rules_llm())
@@ -81,7 +86,7 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
         material = list(index.docs.values()) if fallback or not found else found
         loose = (
             check(rec.replies[-1].text, material, q["question"], require_quote=False)
-            if rec.replies
+            if rec.replies and not index.whole
             else got
         )
         rows.append(
@@ -103,7 +108,7 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
                 "grade": "BROKEN" if failed else "",
             }
         )
-        data = {"engine": engine_name(), "spent_micro": spent, "rows": rows}
+        data = {"engine": engine_name(kb.format), "spent_micro": spent, "rows": rows}
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(
         f"{len(rows)} 次提问，兜底 {sum(r['fallback'] for r in rows)}，"

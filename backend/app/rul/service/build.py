@@ -35,6 +35,7 @@ from app.rul.adapters import ocr as ocrs
 from app.rul.adapters import pdf
 from app.rul.models import (
     ANSWERED,
+    UNSURE,
     RuleBuild,
     RuleBuildCall,
     RuleFigure,
@@ -188,9 +189,11 @@ class _Meter:
         user: str,
         *,
         max_tokens: int = llms.MAX_OUTPUT_TOKENS,
-        timeout: int = llms.TIMEOUT_SECONDS,
+        timeout: float = llms.TIMEOUT_SECONDS,
+        effort: llms.Effort | None = None,
     ) -> llms.LlmReply:
-        parts = (self.name, self.salt, system, user)
+        # 同一问题的两次回答只有思考强度不同，不能当成同一次调用
+        parts = (self.name, self.salt, system, user, *([effort] if effort else ()))
         key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
         worst = self.price.cost_micro(max_tokens_in(system, user), 0, max_tokens)
         async with self._slots:
@@ -202,7 +205,7 @@ class _Meter:
                 cost, text = worst, None
                 try:
                     r = await llms.rules_llm().complete(
-                        system, user, max_tokens=max_tokens, timeout=timeout
+                        system, user, max_tokens=max_tokens, timeout=timeout, effort=effort
                     )
                     cost = self.price.cost_micro(r.tokens_in, r.tokens_cached, r.tokens_out)
                     text = r.text
@@ -789,6 +792,8 @@ def _by_rule(kind: str, answers: list[dict[str, Any]]) -> tuple[str, str] | None
         return "BROKEN", "提问出错，没有得到结果"
     found = [a["reason"] == ANSWERED for a in answers]
     if kind == "NONE":
+        if not any(found) and any(a["reason"] == UNSURE for a in answers):
+            return "MISS", "两次核对的结果不一样"
         return ("WRONG", "规则没写，却给出了答案") if any(found) else ("RIGHT", "如实说明没有写到")
     if not any(found):
         return "MISS", "没有找到答案"
@@ -864,7 +869,7 @@ async def _test(
                 )
             )
         await s.flush()
-        result = await kbs.refresh_eval(s, fresh, engine_name())
+        result = await kbs.refresh_eval(s, fresh, engine_name(fresh.format))
         fresh.tested_revision = revision
         return {"tests": len(tests), "passed": result.passed, "counts": result.counts}
 

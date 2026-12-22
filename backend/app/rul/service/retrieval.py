@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.rul.adapters.embedder import TextEmbedder
 from app.rul.models import (
     PITFALL,
+    WHOLE,
     RuleChunk,
     RuleKb,
     RulePatch,
@@ -79,6 +80,7 @@ class KbIndex:
     synonyms: list[tuple[tuple[str, ...], str]]
     owners: list[str]
     vectors: np.ndarray | None
+    whole: bool = False  # 新格式：整份规则包交给模型（S29）
     questions: list[tuple[str, tuple[str, ...]]] = field(
         default_factory=list
     )  # (问题, 答案所在编号)
@@ -236,7 +238,9 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
             .order_by(RuleChunk.id)
         )
     ).all()
-    synonyms = await session.scalars(select(RuleSynonym).where(RuleSynonym.kb_id == kb.id))
+    synonyms = await session.scalars(
+        select(RuleSynonym).where(RuleSynonym.kb_id == kb.id).order_by(RuleSynonym.id)
+    )
     questions = await session.scalars(
         select(RuleQuestion).where(RuleQuestion.kb_id == kb.id).order_by(*QUESTION_ORDER)
     )
@@ -244,6 +248,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
         kb_id=kb.id,
         name=kb.name,
         embed_model=kb.embed_model,
+        whole=kb.format == WHOLE,
         docs=docs,
         synonyms=[(tuple(x.aliases), x.term) for x in synonyms],
         owners=[c for c, _ in chunks],

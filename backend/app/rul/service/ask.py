@@ -1,7 +1,8 @@
 """提问（S24a spec §4，plan §4）。
 
 三步：短事务里检查并预留费用 → 不占数据库连接地检索和调用模型 → 短事务里保存并结算。
-模型最多调用两次：先用检索到的小节，没有得到答案再用整本规则。
+旧格式的规则库最多调用两次模型：先用检索到的小节，没有得到答案再用整本规则。
+新格式（S29）整本规则直接回答，见 whole.py。
 """
 
 import asyncio
@@ -26,6 +27,7 @@ from app.rul.adapters import embedder as embedders
 from app.rul.adapters import llm as llms
 from app.rul.models import (
     ANSWERED,
+    CHUNK,
     DONE,
     ERROR,
     FAILED,
@@ -35,6 +37,8 @@ from app.rul.models import (
     PUBLISHED,
     TEACH,
     UNCLEAR,
+    UNSURE,
+    WHOLE,
     QaMessage,
     QaSession,
     RuleKb,
@@ -52,6 +56,7 @@ from app.rul.schemas import (
     RulStatus,
 )
 from app.rul.service import kb as kbs
+from app.rul.service import whole
 from app.rul.service.answer import (
     PROMPT_VERSION,
     SYSTEM,
@@ -78,12 +83,14 @@ FIXED = {
     UNCLEAR: "规则书对此没有明确规定，可由店员协助约定。",
     OFF_TOPIC: "这里只解答当前桌游的规则，其他事宜可联系店员。",
     TEACH: "可由店员为全桌讲解。",
+    UNSURE: "这个问题两次核对的结果不一样，请店员一起确认。",
     ERROR: "暂时无法回答，请稍后再试，或联系店员。",
 }
 
 
-def engine_name() -> str:
-    return f"{llms.rules_llm().name}/{PROMPT_VERSION}"
+def engine_name(format: str = CHUNK) -> str:
+    version = whole.PROMPT_VERSION if format == WHOLE else PROMPT_VERSION
+    return f"{llms.rules_llm().name}/{version}"
 
 
 # ---------- 费用 ----------
@@ -165,7 +172,7 @@ async def _reusable(session: AsyncSession, kb: RuleKb, digest: str) -> QaMessage
         select(QaMessage)
         .where(
             *same,
-            QaMessage.engine == engine_name(),
+            QaMessage.engine == engine_name(kb.format),
             QaMessage.status == DONE,
             QaMessage.result == ANSWERED,
             QaMessage.follow_up.is_(False),
@@ -280,7 +287,7 @@ async def _prepare(
         status=PENDING,
         question=question,
         question_hash=digest,
-        engine=engine_name(),
+        engine=engine_name(kb.format),
         follow_up=bool(history),
         details=[],
         related=[],
@@ -309,11 +316,15 @@ async def _prepare(
         return message_out(msg)
 
     index = await load_index(session, kb)
-    talk = len(user_prompt(question, history)) + len(SYSTEM)
-    # 检索一次加整本一次；每条资料另有编号和出处，多留一些
     price = await get_price(session)
-    reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
-    reserve += _max_cost(price, talk + max_tokens_in(index.full_text))
+    if index.whole:
+        user = whole.user_prompt(question, history)
+        reserve = whole.max_cost(price, whole.system_prompt(index), user)
+    else:
+        talk = len(user_prompt(question, history)) + len(SYSTEM)
+        # 检索一次加整本一次；每条资料另有编号和出处，多留一些
+        reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
+        reserve += _max_cost(price, talk + max_tokens_in(index.full_text))
     try:
         await ledger().reserve(session, principal, ref_id=msg.id, amount=reserve, day=day)
     except BudgetExceeded as e:
@@ -333,9 +344,36 @@ class _Outcome:
     fallback: bool = False
     failed: bool = False
     related: list[str] = field(default_factory=list)
+    review: str | None = None  # 以下只有新格式才有（S29）
+    tokens_in: int | None = None
+    tokens_cached: int | None = None
 
 
-async def _run(job: _Job, model: llms.RulesLlm | None = None) -> _Outcome:
+async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) -> _Outcome:
+    r = await whole.answer(model, job.price, job.index, job.question, job.history, seconds=seconds)
+    out = _Outcome(
+        r.checked,
+        cost=r.cost,
+        failed=r.failed,
+        review=r.review,
+        tokens_in=r.tokens_in,
+        tokens_cached=r.tokens_cached,
+    )
+    if not r.failed and r.checked.reason != OFF_TOPIC:
+        out.related = job.index.related(
+            [c.code for c in r.checked.cites],
+            [],
+            [*(t.question for t in job.history), job.question],
+            [c for t in job.history for c in t.cites],
+        )
+    return out
+
+
+async def _run(
+    job: _Job, model: llms.RulesLlm | None = None, *, seconds: float | None = whole.TOTAL_SECONDS
+) -> _Outcome:
+    if job.index.whole:
+        return await _run_whole(job, model or llms.rules_llm(), seconds=seconds)
     s, index, out = job.settings, job.index, _Outcome(Checked(NOT_IN_RULES))
     model = model or llms.rules_llm()
     user = user_prompt(job.question, job.history)
@@ -372,7 +410,8 @@ async def answer_once(
     settings: RulSettings, price: LlmPrice, index: KbIndex, question: str, model: llms.RulesLlm
 ) -> tuple[Checked, int, bool, bool]:
     """发布前测试用：与线上走同一套流程，但不写库。返回 (结果, 费用, 是否兜底, 是否出错)。"""
-    out = await _run(_Job(new_id(), settings, price, index, redact(question), ()), model)
+    job = _Job(new_id(), settings, price, index, redact(question), ())
+    out = await _run(job, model, seconds=None)
     return out.checked, out.cost, out.fallback, out.failed
 
 
@@ -409,6 +448,7 @@ async def _complete(
             "reused": msg.reused,
             "inferred": msg.inferred,
             "duration_ms": msg.duration_ms,
+            "review": msg.review,
         },
     )
 
@@ -427,6 +467,8 @@ async def _finish(job: _Job, out: _Outcome, duration_ms: int) -> RuleMessageOut:
         if msg.status == PENDING:  # 否则已被定时任务按超时处理
             msg.fallback = out.fallback
             msg.duration_ms = duration_ms
+            msg.review = out.review
+            msg.tokens_in, msg.tokens_cached = out.tokens_in, out.tokens_cached
             await _settle(session, msg, out.cost)
             await _complete(session, msg, out.checked, failed=out.failed, related=out.related)
         return message_out(msg)

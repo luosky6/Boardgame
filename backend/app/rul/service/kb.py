@@ -164,7 +164,7 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
     result = kb.eval_result or {}
     if (
         not result.get("passed")
-        or result.get("engine") != engine_name()
+        or result.get("engine") != engine_name(kb.format)
         or kb.tested_revision != kb.revision
     ):
         raise Conflict("RUL_KB_NOT_TESTED", "没有用当前模型和提示词通过发布前测试")

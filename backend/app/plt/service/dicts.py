@@ -171,6 +171,11 @@ async def snapshot(session: AsyncSession) -> Snapshot:
     return snap
 
 
+def default_labels(type_code: str) -> dict[str, str]:
+    """代码里的默认中文名，不受店里改名影响。给模型的提示词用：内容要固定。"""
+    return {x.value: x.label for x in BY_CODE[type_code].items}
+
+
 async def labels(session: AsyncSession, type_code: str) -> dict[str, str]:
     """键值 → 中文名（后端通知、助手工具等用）；含停用的值。"""
     return (await snapshot(session)).labels[type_code]

@@ -62,7 +62,7 @@ class RuleAskIn(BaseModel):
     session_id: uuid.UUID | None = None
 
 
-ResultCode = Literal["ANSWERED", "NOT_IN_RULES", "UNCLEAR", "OFF_TOPIC", "TEACH", "ERROR"]
+ResultCode = Literal["ANSWERED", "NOT_IN_RULES", "UNCLEAR", "OFF_TOPIC", "TEACH", "UNSURE", "ERROR"]
 
 
 class RuleDetail(BaseModel):

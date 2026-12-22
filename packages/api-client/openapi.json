@@ -19401,6 +19401,7 @@
                   "UNCLEAR",
                   "OFF_TOPIC",
                   "TEACH",
+                  "UNSURE",
                   "ERROR"
                 ],
                 "type": "string"

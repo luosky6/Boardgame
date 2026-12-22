@@ -81,6 +81,10 @@ def _numbered(key: str, user: str, row: dict[str, Any]) -> dict[str, Any]:
     return {key: [{"n": int(n), **row} for n in numbers]}
 
 
+# 旧流程看 reason，整本规则（S29）看 verdict
+NOTHING = {"reason": "NOT_IN_RULES", "verdict": "NOT_IN_RULES", "check": False}
+
+
 def _answer(system: str, user: str) -> dict[str, Any]:
     m = re.search(r"示例题[:：][^「\n]*「([^」\n]+)」", user)
     if m:
@@ -89,12 +93,14 @@ def _answer(system: str, user: str) -> dict[str, Any]:
                 if m[1] in x:
                     return {
                         "reason": "ANSWERED",
+                        "verdict": "ANSWERED",
+                        "check": False,
                         "cites": [{"id": code, "quote": x[:60]}],
                         "conclusion": "示例结论",
                         "answer": x[:100],
                         "details": [],
                     }
-    return {"reason": "NOT_IN_RULES"}
+    return NOTHING
 
 
 def reply(system: str, user: str) -> dict[str, Any] | None:

@@ -244,6 +244,10 @@ async def test_deepseek_request_and_usage(api_key: None):
     got = await deepseek(ok).complete("s", "u")
     assert (got.tokens_in, got.tokens_cached, got.tokens_out) == (40, 60, 7)
     assert seen["thinking"] == {"type": "disabled"} and seen["temperature"] == 0
+    seen.clear()
+    await deepseek(ok).complete("s", "u", effort="high")
+    assert seen["thinking"] == {"type": "enabled"} and seen["reasoning_effort"] == "high"
+    assert "temperature" not in seen
 
 
 async def test_deepseek_errors(api_key: None):
@@ -257,7 +261,11 @@ async def test_deepseek_errors(api_key: None):
     ):
         with pytest.raises(llm.LlmError) as e:
             await deepseek(handler).complete("s", "u")
-        assert e.value.billable is billable
+        assert e.value.billable is billable and not e.value.busy
+    for code in (429, 503):
+        with pytest.raises(llm.LlmError) as e:
+            await deepseek(lambda r, code=code: httpx.Response(code)).complete("s", "u")
+        assert e.value.busy and not e.value.billable
 
 
 async def test_deepseek_without_key(monkeypatch: pytest.MonkeyPatch):

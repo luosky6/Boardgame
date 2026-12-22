@@ -39,6 +39,9 @@ UNCLEAR = "UNCLEAR"
 OFF_TOPIC = "OFF_TOPIC"
 TEACH = "TEACH"
 ERROR = "ERROR"
+UNSURE = "UNSURE"  # 两次核对不一致，不给结论（S29）
+
+CHUNK, WHOLE = "CHUNK", "WHOLE"
 
 PITFALL = "PITFALL"
 
@@ -56,6 +59,7 @@ class RuleKb(Base):
             unique=True,
             postgresql_where=sql("status = 'PUBLISHED'"),
         ),
+        CheckConstraint("format IN ('CHUNK', 'WHOLE')", name="format"),
         {"schema": SCHEMA},
     )
 
@@ -76,6 +80,8 @@ class RuleKb(Base):
     # 草稿每改一次加 1；测试结果只对 tested_revision 那一版有效（S24c）
     revision: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
     tested_revision: Mapped[int | None]
+    # CHUNK 检索小节后回答 / WHOLE 读完整的规则包回答（S29），决定走哪套流程
+    format: Mapped[str] = mapped_column(String(8), server_default=sql("'CHUNK'"), default=CHUNK)
 
 
 class RuleSection(Base):
@@ -248,6 +254,11 @@ class QaMessage(Base):
     reserved_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))
     cost_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    # S29：二次核对的结果，空 = 不需要核对；SAME 一致 / DIFF 不一致 / FAILED 没核对成
+    review: Mapped[str | None] = mapped_column(String(8))
+    # S29：输入用量，用来算缓存命中率
+    tokens_in: Mapped[int | None] = mapped_column(Integer)
+    tokens_cached: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
     # "答得不对"的处理（S24c）：TEST 加入测试题 / DISMISSED 没有问题
