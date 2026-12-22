@@ -521,6 +521,22 @@ async def test_every_tool_hides_personal_fields(st: Setup):
         "start_job": {"kind": "MONTH_SUMMARY", "month": "2026-11"},
         "read_file": {"name": "x.csv"},
         "propose_purchase": {"items": [{"name": "测试采购"}]},
+        "search_rules": {"query": "星港商人 规则书"},
+        "read_rule_page": {"url": "https://publisher.example.com/catan/faq"},
+        "propose_rule_sources": {
+            "name": "星港商人",
+            "sources": [
+                {
+                    "url": "https://publisher.example.com/catan/rulebook-zh.pdf",
+                    "kind": "RULEBOOK",
+                    "name": "规则书",
+                    "publisher": "示例出版社",
+                    "language": "中文",
+                    "basis": "官网",
+                }
+            ],
+        },
+        "list_rule_sources": {"name": "星港商人"},
     }
     for name, tool in tools.TOOLS.items():
         who = alice if tool.allowed(alice) else clerk

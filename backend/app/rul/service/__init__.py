@@ -9,6 +9,7 @@ from app.rul.schemas import (
     RuleGames,
     RuleMessageOut,
     RulSettings,
+    SourceKind,
 )
 from app.rul.service.ask import ask as ask_rules
 from app.rul.service.basic import get_basic_settings
@@ -17,6 +18,7 @@ from app.rul.service.budget import BudgetExceeded, CostLedger, set_ledger
 from app.rul.service.intent import Intent, parse, topics_in
 from app.rul.service.kb import list_games
 from app.rul.service.settings import get_settings as get_rul_settings
+from app.rul.service.sources import blocked_site, clean_url, gone_links, list_sources, site_of
 
 __all__ = [
     "BasicSettings",
@@ -31,10 +33,16 @@ __all__ = [
     "RuleGames",
     "RuleMessageOut",
     "RulSettings",
+    "SourceKind",
     "ask_rules",
     "basic_query",
     "get_rul_settings",
+    "blocked_site",
+    "clean_url",
+    "gone_links",
     "list_games",
+    "list_sources",
+    "site_of",
     "parse",
     "set_ledger",
     "topics_in",

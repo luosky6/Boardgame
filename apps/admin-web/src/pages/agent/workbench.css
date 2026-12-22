@@ -407,6 +407,8 @@
   color: var(--color-danger, #c2410c);
 }
 .wb-tool {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: ui-monospace, 'JetBrains Mono', monospace;
   font-size: 12px;
   color: var(--color-text-secondary);
@@ -561,6 +563,7 @@
 
 /* 卡片和条目 */
 .wb-card {
+  flex-shrink: 0;
   border: 1px solid var(--wb-line);
   border-radius: 10px;
   background: #fff;
@@ -980,4 +983,18 @@
 .wb-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* 找规则卡片（S27f） */
+.wb-surl {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.wb-pck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb-prow > .wb-tag {
+  align-self: center;
 }

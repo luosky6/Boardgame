@@ -12,6 +12,7 @@ from sqlalchemy import (
     REAL,
     BigInteger,
     Boolean,
+    CheckConstraint,
     ForeignKey,
     Index,
     Integer,
@@ -107,6 +108,38 @@ class RulePatch(Base):
     sections: Mapped[list[str]] = mapped_column(JSONB)  # 挂靠的小节编号
     # 被取代的原文：[{"section": 编号, "text": 原句}]
     supersedes: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=sql("'[]'"))
+
+
+class RuleSource(Base):
+    """店长在工作台确认过的规则来源（S27f）：只登记链接，或同时把 PDF 存到服务器。
+
+    文件在 AGT_FILE_DIR/<门店>/rules/<编号>；没有下载的 size、sha256 为空。还不参与规则问答。
+    """
+
+    __tablename__ = "rule_source"
+    __table_args__ = (
+        UniqueConstraint("store_id", "title_id", "url"),
+        CheckConstraint("(size IS NULL) = (sha256 IS NULL)", name="file"),
+        CheckConstraint("(kind = 'REPLY') = (level = 'B') AND level IN ('A', 'B')", name="level"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    title_id: Mapped[uuid.UUID]  # GAM 的作品，不建外键
+    kind: Mapped[str] = mapped_column(String(12))  # 字典 rul.source_kind
+    level: Mapped[str] = mapped_column(String(1))  # A / B，由 kind 决定
+    name: Mapped[str] = mapped_column(String(120))
+    url: Mapped[str] = mapped_column(String(1000))
+    publisher: Mapped[str] = mapped_column(String(64))
+    language: Mapped[str] = mapped_column(String(32))
+    version: Mapped[str | None] = mapped_column(String(64))
+    license: Mapped[str] = mapped_column(String(300))  # 授权说明，店长确认过
+    basis: Mapped[str] = mapped_column(String(300))  # 为什么算官方来源
+    size: Mapped[int | None] = mapped_column(BigInteger)
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    created_by: Mapped[uuid.UUID]
+    created_at: Mapped[datetime]
 
 
 class RuleChunk(Base):

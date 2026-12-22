@@ -7,6 +7,7 @@ import { N_, useT } from '../../i18n'
 import { AgentRules, AgentRuns } from './AssistantAgent'
 import { BasicRules } from './AssistantBasic'
 import { Row } from './Row'
+import { RuleSources } from './RuleSources'
 
 type Settings = Schemas['RulSettings']
 type NumKey = 'per_user_10min' | 'per_table_day' | 'question_max_chars' | 'retention_days'
@@ -15,6 +16,7 @@ type PriceKey = 'price_in' | 'price_cached' | 'price_out'
 const NAME_MAX = 12
 /** 单价存「微元 / 千 token」，页面按平台公布的「元 / 百万 token」显示，差 1000 倍 */
 const PRICE_SCALE = 1000
+const MICRO = 1_000_000
 
 const FIELDS: { key: NumKey; label: string; suffix: string; min: number; max: number; help?: string }[] = [
   { key: 'per_user_10min', label: N_('每人每 10 分钟最多问'), suffix: N_('次'), min: 1, max: 200, help: N_('顾客和店员都按这个数限制') },
@@ -41,6 +43,9 @@ export function AssistantRules() {
       </Tabs.TabPanel>
       <Tabs.TabPanel value='agent' label={t('门店助手')} destroyOnHide={false}>
         <AgentRules />
+      </Tabs.TabPanel>
+      <Tabs.TabPanel value='sources' label={t('规则来源')}>
+        <RuleSources />
       </Tabs.TabPanel>
       <Tabs.TabPanel value='runs' label={t('运行记录')}>
         <AgentRuns />
@@ -124,6 +129,18 @@ function PriceRules() {
           />
         </Row>
       ))}
+      <Row label={t('每次网页搜索或读取')} help={t('门店助手找规则时用')}>
+        <InputNumber
+          style={{ width: 200 }}
+          theme='normal'
+          min={0}
+          max={1}
+          decimalPlaces={4}
+          suffix={t('元 / 次')}
+          value={(form.price_web ?? 0) / MICRO}
+          onChange={(v) => setForm({ ...form, price_web: Math.round(Number(v) * MICRO) })}
+        />
+      </Row>
       <Typography.Text theme='secondary'>{t('单价只用来估算费用，请按模型平台公布的价格填写；分时段计价的填高峰价。')}</Typography.Text>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         {t('保存模型单价')}

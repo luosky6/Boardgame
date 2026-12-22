@@ -70,7 +70,11 @@ const TOOLS: [Tool, string][] = [
   ['list_files', N_('工作台：查上传的文件')],
   ['start_job', N_('工作台：后台任务')],
   ['read_file', N_('工作台：读表格')],
-  ['propose_purchase', N_('工作台：采购入库卡片')]
+  ['propose_purchase', N_('工作台：采购入库卡片')],
+  ['search_rules', N_('工作台：搜规则网页')],
+  ['read_rule_page', N_('工作台：读规则网页')],
+  ['propose_rule_sources', N_('工作台：规则来源卡片')],
+  ['list_rule_sources', N_('工作台：查已保存的规则来源')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 

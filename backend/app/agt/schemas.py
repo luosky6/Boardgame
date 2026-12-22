@@ -51,6 +51,11 @@ ToolName = Literal[
     # S27e 采购录入
     "read_file",
     "propose_purchase",
+    # S27f 找规则
+    "search_rules",
+    "read_rule_page",
+    "propose_rule_sources",
+    "list_rule_sources",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 

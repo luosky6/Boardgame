@@ -85,6 +85,7 @@ const dict: Dict = {
   提问的人: ['Asked by', '質問者'],
   助手引用的报表: ['Reports cited by assistant', 'アシスタントが引用するレポート'],
   桌游难度: ['Game difficulty', 'ゲームの難易度'],
-  审计模块: ['Audit module', '監査モジュール']
+  审计模块: ['Audit module', '監査モジュール'],
+  '规则资料种类': ['Rules source type', 'ルール資料の種類']
 }
 export default dict

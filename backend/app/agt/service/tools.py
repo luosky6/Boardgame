@@ -86,6 +86,11 @@ class Ctx:
     cards: list[uuid.UUID] = field(default_factory=list)
     # S27d 店长工作台
     session_id: uuid.UUID | None = None
+    # S27f 找规则：这一轮查了几次、见过的网址（None = 还没读会话记录）、读过的文字、工具花的费用
+    web_calls: int = 0
+    web_seen: set[str] | None = None
+    web_texts: list[str] = field(default_factory=list)
+    spent: int = 0
 
 
 @dataclass(frozen=True)

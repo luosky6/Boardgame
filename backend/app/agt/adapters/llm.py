@@ -208,6 +208,40 @@ _KEYWORD_ARGS: tuple[tuple[str, tuple[str, ...], Callable[[], dict[str, Any]]], 
             "total": "450",
         },
     ),
+    # S27f：同一步里先搜再出卡片（工具按顺序执行），网址和模拟网页一致
+    ("search_rules", ("规则书",), lambda: {"query": "卡坦岛 规则书 官方 PDF"}),
+    (
+        "read_rule_page",
+        ("规则书",),
+        lambda: {"url": "https://publisher.example.com/catan/faq"},
+    ),
+    (
+        "propose_rule_sources",
+        ("规则书",),
+        lambda: {
+            "name": "卡坦岛",
+            "sources": [
+                {
+                    "url": "https://publisher.example.com/catan/rulebook-zh.pdf",
+                    "kind": "RULEBOOK",
+                    "name": "卡坦岛 规则书",
+                    "publisher": "示例出版社",
+                    "language": "简体中文",
+                    "version": "2025-03",
+                    "license": "规则书可供个人和门店免费下载使用",
+                    "basis": "出版社官网的下载链接",
+                },
+                {
+                    "url": "https://publisher.example.com/catan/faq",
+                    "kind": "FAQ",
+                    "name": "卡坦岛 常见问题",
+                    "publisher": "示例出版社",
+                    "language": "简体中文",
+                    "basis": "出版社官网的常见问题页",
+                },
+            ],
+        },
+    ),
     ("start_job", ("小结",), lambda: {"kind": "MONTH_SUMMARY", "month": _last_month()}),
 )
 

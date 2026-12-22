@@ -4,7 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
@@ -20,11 +20,13 @@ from app.rul.schemas import (
     RuleFeedbackIn,
     RuleGames,
     RuleMessageOut,
+    RuleSourceIn,
+    RuleSourceOut,
     RulSettings,
     RulStatus,
 )
 from app.rul.service import ask as service
-from app.rul.service import basic, kb, settings
+from app.rul.service import basic, kb, settings, sources
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
 
@@ -105,6 +107,42 @@ async def put_settings(
 @router.get("/status")
 async def status(session: DbSession, _: Admin) -> RulStatus:
     return await service.status(session)
+
+
+# ---------- 规则来源（S27f）----------
+
+
+@router.get("/sources")
+async def list_sources(session: DbSession, _: Admin) -> list[RuleSourceOut]:
+    return await sources.list_sources(session)
+
+
+@router.post("/sources")
+async def save_source(
+    body: RuleSourceIn, session: DbSession, principal: Admin, _: IdemKey
+) -> RuleSourceOut:
+    """保存一个来源，可能要下载几十秒，所以先归还连接；save 自己管理事务。
+
+    同一作品的同一网址只有一份，重复提交返回已有的那份，不另写幂等记录。
+    """
+    await session.commit()
+    return await sources.save(body, actor=principal)
+
+
+@router.get(
+    "/sources/{source_id}/file",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+async def source_file(source_id: uuid.UUID, session: DbSession, _: Admin) -> FileResponse:
+    path, name = await sources.file_of(session, source_id)
+    return FileResponse(path, media_type="application/pdf", filename=name)
+
+
+@router.delete("/sources/{source_id}", status_code=204)
+async def delete_source(source_id: uuid.UUID, session: DbSession, principal: Admin) -> None:
+    await session.commit()
+    await sources.remove(source_id, actor=principal)
 
 
 # ---------- 基础查询（S26，公开）----------

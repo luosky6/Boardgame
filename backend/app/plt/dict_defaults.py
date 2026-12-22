@@ -758,6 +758,18 @@ TYPES: tuple[DictType, ...] = (
         ),
     ),
     _T(
+        "rul.source_kind",
+        "规则资料种类",
+        NONE,
+        (
+            _I("RULEBOOK", "规则书", "Rulebook", "ルールブック"),
+            _I("GLOSSARY", "术语表", "Glossary", "用語集"),
+            _I("ERRATA", "勘误", "Errata", "正誤表"),
+            _I("FAQ", "官方 FAQ", "Official FAQ", "公式 FAQ"),
+            _I("REPLY", "官方回复", "Official reply", "公式回答"),
+        ),
+    ),
+    _T(
         "plt.audit_module",
         "审计模块",
         NONE,

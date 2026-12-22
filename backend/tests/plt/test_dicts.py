@@ -157,6 +157,7 @@ CODE_VALUES: dict[str, set[str]] = {
     "agt.subject_kind": {agt.VISITOR, agt.SEATED, agt.STAFF, agt.MANAGER},
     "agt.report_kind": {"OVERVIEW", "OPS", "CHANNELS", "FORECAST", "PAYBACK", "PURCHASE"},
     "rul.level": set(get_args(rul_s.Level)),
+    "rul.source_kind": set(get_args(rul_s.SourceKind)),
 }
 
 

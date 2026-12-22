@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # 门店助手（S27a，ADR 0014）：mock 不联网；deepseek 与规则助手共用密钥
     agent_llm_provider: str = "mock"
     deepseek_api_key: str = ""
+    # 找规则（S27f）：网页搜索、读取和规则书下载。mock 不联网；deepseek 用上面的密钥
+    agent_web_provider: str = "mock"
+    # 下载规则书时额外放行的网段（逗号分隔）；本机代理把域名解析成假地址时才填，如 198.18.0.0/15
+    rules_download_allow_nets: str = ""
     # 店长工作台上传的文件目录（S27d）；容器里挂卷 agt-files
     agt_file_dir: str = "var/agt-files"
     # 向量模型目录（model.onnx、tokenizer.json）；留空则只用关键词检索

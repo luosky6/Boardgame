@@ -4795,6 +4795,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["list_sources_api_v1_rul_sources_get"];
+        put?: never;
+        /**
+         * Save Source
+         * @description 保存一个来源，可能要下载几十秒，所以先归还连接；save 自己管理事务。
+         *
+         *     同一作品的同一网址只有一份，重复提交返回已有的那份，不另写幂等记录。
+         */
+        post: operations["save_source_api_v1_rul_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Source */
+        delete: operations["delete_source_api_v1_rul_sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sources/{source_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source File */
+        get: operations["source_file_api_v1_rul_sources__source_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/status": {
         parameters: {
             query?: never;
@@ -6577,7 +6634,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job" | "read_file" | "propose_purchase")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job" | "read_file" | "propose_purchase" | "search_rules" | "read_rule_page" | "propose_rule_sources" | "list_rule_sources")[];
             /**
              * History Turns
              * @default 3
@@ -10139,6 +10196,11 @@ export interface components {
              * @default 8000
              */
             price_out: number;
+            /**
+             * Price Web
+             * @default 5000
+             */
+            price_web: number;
         };
         /** LocationOut */
         LocationOut: {
@@ -13728,6 +13790,81 @@ export interface components {
             marked: boolean;
             /** Text */
             text: string;
+        };
+        /**
+         * RuleSourceIn
+         * @description 等级由种类决定：官方回复是 B 级，其余是 A 级。授权说明必填（rules-assistant §2）。
+         */
+        RuleSourceIn: {
+            /** Basis */
+            basis: string;
+            /**
+             * Download
+             * @default false
+             */
+            download: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "RULEBOOK" | "GLOSSARY" | "ERRATA" | "FAQ" | "REPLY";
+            /** Language */
+            language: string;
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Url */
+            url: string;
+            /** Version */
+            version?: string | null;
+        };
+        /** RuleSourceOut */
+        RuleSourceOut: {
+            /** Basis */
+            basis: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Language */
+            language: string;
+            /** Level */
+            level: string;
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher: string;
+            /** Size */
+            size: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
+            /** Url */
+            url: string;
+            /** Version */
+            version: string | null;
         };
         /** RunRow */
         RunRow: {
@@ -25556,6 +25693,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_rul_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSourceOut"][];
+                };
+            };
+        };
+    };
+    save_source_api_v1_rul_sources_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleSourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_api_v1_rul_sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_file_api_v1_rul_sources__source_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

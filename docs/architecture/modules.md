@@ -174,6 +174,7 @@ OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` 
 | `list_games(session, principal, table_id)` / `get_rul_settings()` | 可问的桌游；开关、保留期 |
 | `parse`、`topics_in`、`Intent`、`Level` | 意图识别；`topics_in` 给分流判断"一句话问了几类" |
 | `CostLedger` / `set_ledger(ledger)` / `BudgetExceeded` | S27a：规则问答的费用账本协议，由 AGT 注册实现；RUL 不再有自己的每日费用表 |
+| `list_sources`、`gone_links`、`clean_url`、`blocked_site`、`site_of` | S27f：已保存的规则来源、探链接是否失效、网址检查，门店助手找规则用；保存由店长的浏览器调用 `/rul/sources` |
 
 ### AGT 门店助手（S27a）
 

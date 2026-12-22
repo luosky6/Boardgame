@@ -365,3 +365,46 @@ class BasicOut(BaseModel):
     hours: BasicHours | None = None
     prices: BasicPrices | None = None
     title: BasicGame | None = None
+
+
+# ---------- 规则来源（S27f）----------
+
+SourceKind = Literal["RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY"]
+
+
+def _line(limit: int) -> Any:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)
+
+
+class RuleSourceIn(BaseModel):
+    """等级由种类决定：官方回复是 B 级，其余是 A 级。授权说明必填（rules-assistant §2）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title_id: uuid.UUID
+    kind: SourceKind
+    name: Annotated[str, _line(120)]
+    url: Annotated[str, _line(1000)]
+    publisher: Annotated[str, _line(64)]
+    language: Annotated[str, _line(32)]
+    version: Annotated[str, _line(64)] | None = None
+    license: Annotated[str, _line(300)]
+    basis: Annotated[str, _line(300)]
+    download: bool = False  # true = 把 PDF 存到服务器；false = 只登记链接
+
+
+class RuleSourceOut(BaseModel):
+    id: uuid.UUID
+    title_id: uuid.UUID
+    title: str
+    kind: str
+    level: str
+    name: str
+    url: str
+    publisher: str
+    language: str
+    version: str | None
+    license: str
+    basis: str
+    size: int | None  # 空 = 只登记了链接
+    created_at: datetime

@@ -22,6 +22,8 @@ class LlmPrice(BaseModel):
     price_in: int = Field(default=2000, ge=0, le=1_000_000)
     price_cached: int = Field(default=40, ge=0, le=1_000_000)
     price_out: int = Field(default=8000, ge=0, le=1_000_000)
+    # 找规则（S27f）：每次成功的网页搜索或网页读取，单位微元 / 次（5000 = 0.005 元）
+    price_web: int = Field(default=5000, ge=0, le=1_000_000)
 
     def cost_micro(self, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
         """费用（微元），不足 1 微元按 1 算。"""

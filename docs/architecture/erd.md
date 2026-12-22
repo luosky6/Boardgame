@@ -231,6 +231,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `rule_chunk` | kb_id, ref_code, text, vec（real[]，512 维） | 检索时载入内存计算，不用 pgvector（ADR 0013） |
 | `rule_question` | kb_id, position, text, kind（PITFALL/NORMAL）, refs(jsonb) | 常问问题，只存问题和答案所在编号；唯一 (kb_id, position) |
 | `rule_synonym` | kb_id, aliases, term | 顾客叫法 → 规则术语 |
+| `rule_source` | store_id, title_id, kind（字典 `rul.source_kind`）, level（A/B，由 kind 决定）, name, publisher, language, version, url, license（授权说明，必填）, basis（判断依据）, size、sha256（只登记链接时为空）, created_by, created_at | S27f 迁移 0065：店长确认过的规则来源；唯一 (store_id, title_id, url)；文件在 `AGT_FILE_DIR/<门店>/rules/<id>`；不用于规则问答 |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
 | `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
 | ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |

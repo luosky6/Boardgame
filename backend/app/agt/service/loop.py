@@ -582,9 +582,21 @@ async def _tool_step(
 ) -> llms.ToolResult:
     started = time.perf_counter()
     await ev.tool_started(call)
-    res = await tools.call(ctx, call.name, call.args, list(s.disabled_tools))
+    before = ctx.spent
+    try:
+        res = await tools.call(ctx, call.name, call.args, list(s.disabled_tools))
+    except BaseException:
+        trace.cost += ctx.spent - before  # 被停止或超时：已经花掉的搜索费用也要计入这一轮
+        raise
     ms = _ms(started)
-    trace.add("TOOL", tool=call.name[:48], outcome=res.outcome, reason=res.reason, ms=ms)
+    trace.add(
+        "TOOL",
+        tool=call.name[:48],
+        outcome=res.outcome,
+        reason=res.reason,
+        ms=ms,
+        cost=ctx.spent - before,
+    )
     if res.result is None:
         why = {"DENIED": "没有这个工具或无权使用", "INVALID": "参数不对"}.get(res.outcome, "出错了")
         shown = json.dumps({"error": res.reason, "message": why}, ensure_ascii=False)

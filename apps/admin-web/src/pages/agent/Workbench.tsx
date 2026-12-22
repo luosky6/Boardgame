@@ -14,7 +14,8 @@ import { N_, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { cardOf, groupTurns, mergeEntries, microYuan, sessionGroup, type Entry, type LiveEvent } from './model'
 import { Answer, CARD_TITLE, CardView, Chip, Icon, LinkView, ResultView, Steps, type CardState } from './Parts'
-import type { PurchaseOrder } from './purchase'
+import type { CardInput } from './run'
+import type { SourceResults } from './sources'
 import { executeCard, followTurn, openFile, uploadFile } from './run'
 import './workbench.css'
 
@@ -70,7 +71,7 @@ function Bench({ who, role }: { who: string; role: string }) {
   const [panel, setPanel] = useState(() => localStorage.getItem(PANEL_KEY) === '1')
   const [tab, setTab] = useState<Tab>('results')
   const [picked, setPicked] = useState<number | null>(null)
-  const [cardState, setCardState] = useState<Record<string, { state: CardState; error?: string; line?: number; note?: string }>>({})
+  const [cardState, setCardState] = useState<Record<string, { state: CardState; error?: string; line?: number; note?: string; results?: SourceResults }>>({})
   const [text, setText] = useState('')
   const [tick, setTick] = useState(0)
   const abort = useRef<AbortController | null>(null)
@@ -262,10 +263,27 @@ function Bench({ who, role }: { who: string; role: string }) {
     }
   }
 
-  async function confirmCard(cardId: string, order?: PurchaseOrder) {
-    setCardState((m) => ({ ...m, [cardId]: { state: 'BUSY' } }))
+  async function confirmCard(cardId: string, input?: CardInput) {
+    const before = cardState[cardId]?.results
+    setCardState((m) => ({ ...m, [cardId]: { state: 'BUSY', results: before } }))
     try {
-      const done = await executeCard(cardId, order)
+      const { order: done, sources } = await executeCard(cardId, input)
+      if (sources) {
+        const results = { ...before, ...sources }
+        const failed = Object.values(results).filter((r) => !r.ok).length
+        const saved = Object.values(results).length - failed
+        void qc.invalidateQueries({ queryKey: ['rul-sources'] })
+        void qc.invalidateQueries({ queryKey: ['wb-sessions'] })
+        if (failed) {
+          const error = t('已保存 {{n}} 个，{{m}} 个没有保存；可以再试，或改成只登记链接', { n: saved, m: failed })
+          setCardState((m) => ({ ...m, [cardId]: { state: 'FAILED', results, error } }))
+          return
+        }
+        const note = t('已保存 {{n}} 个来源，可在"规则配置 → 桌游助手 → 规则来源"查看', { n: saved })
+        setCardState((m) => ({ ...m, [cardId]: { state: 'CONFIRMED', results, note } }))
+        MessagePlugin.success(t('已完成'))
+        return
+      }
       const note = done ? t('已入库 {{n}} 盒：{{codes}}', { n: done.copies.length, codes: done.copies.join('、') }) : undefined
       setCardState((m) => ({ ...m, [cardId]: { state: 'CONFIRMED', note } }))
       MessagePlugin.success(t('已完成'))
@@ -273,7 +291,7 @@ function Bench({ who, role }: { who: string; role: string }) {
       const code = e instanceof ApiError ? e.code : ''
       const line = e instanceof ApiError && typeof e.details.line === 'number' ? e.details.line : undefined
       const state: CardState = code === 'AGT_CARD_STALE' ? 'STALE' : code === 'AGT_CARD_EXPIRED' ? 'EXPIRED' : 'FAILED'
-      setCardState((m) => ({ ...m, [cardId]: { state, error: state === 'FAILED' ? errorText(e) : undefined, line } }))
+      setCardState((m) => ({ ...m, [cardId]: { state, error: state === 'FAILED' ? errorText(e) : undefined, line, results: before } }))
     }
     void qc.invalidateQueries({ queryKey: ['wb-sessions'] })
   }
@@ -434,7 +452,8 @@ function Bench({ who, role }: { who: string; role: string }) {
             readOnly={!mine}
             errorLine={cardState[id]?.line}
             note={cardState[id]?.note}
-            onConfirm={(order) => void confirmCard(id, order)}
+            results={cardState[id]?.results}
+            onConfirm={(input) => void confirmCard(id, input)}
             onCancel={() => void cancelCard(id)}
           />
         )
@@ -675,7 +694,8 @@ function Bench({ who, role }: { who: string; role: string }) {
                         readOnly={!mine}
                         errorLine={cardState[id]?.line}
             note={cardState[id]?.note}
-            onConfirm={(order) => void confirmCard(id, order)}
+            results={cardState[id]?.results}
+            onConfirm={(input) => void confirmCard(id, input)}
                         onCancel={() => void cancelCard(id)}
                       />
                     )

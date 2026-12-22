@@ -7,7 +7,9 @@ import { dictLabel } from '@boardgame/labels'
 import { useState, type ReactNode } from 'react'
 import { N_, useT } from '../../i18n'
 import { PurchaseCard } from './PurchaseCard'
-import type { PurchaseOrder } from './purchase'
+import { RuleSourcesCard } from './RuleSourcesCard'
+import type { CardInput } from './run'
+import type { SourceResults } from './sources'
 import { cardOf, fenYuan, parseMd, type Block, type CardData, type Entry, type Inline } from './model'
 
 export const TOOL_LABEL: Record<string, string> = {
@@ -43,7 +45,11 @@ export const TOOL_LABEL: Record<string, string> = {
   list_files: N_('查上传的文件'),
   start_job: N_('开始后台任务'),
   read_file: N_('读表格'),
-  propose_purchase: N_('出卡片：采购入库')
+  propose_purchase: N_('出卡片：采购入库'),
+  search_rules: N_('搜规则网页'),
+  read_rule_page: N_('读规则网页'),
+  propose_rule_sources: N_('出卡片：规则来源'),
+  list_rule_sources: N_('查已保存的规则来源')
 }
 
 export const CARD_TITLE: Record<string, string> = {
@@ -54,8 +60,12 @@ export const CARD_TITLE: Record<string, string> = {
   DISMISS_EXCEPTION: N_('关闭异常'),
   CLAIM_TICKET: N_('领取工单'),
   RESHELVE: N_('登记归位'),
-  PURCHASE: N_('采购入库')
+  PURCHASE: N_('采购入库'),
+  RULE_SOURCES: N_('保存规则来源')
 }
+
+/** 自己带确认按钮的卡片：内容可以改 */
+const OWN_BUTTONS = new Set(['PURCHASE', 'RULE_SOURCES'])
 
 const Svg = ({ d, size = 14 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox='0 0 24 24' className='wb-svg'>
@@ -467,6 +477,7 @@ export function CardView({
   state,
   error,
   errorLine,
+  results,
   note,
   onConfirm,
   onCancel,
@@ -476,8 +487,9 @@ export function CardView({
   state: CardState
   error?: string
   errorLine?: number
+  results?: SourceResults
   note?: string
-  onConfirm: (order?: PurchaseOrder) => void
+  onConfirm: (input?: CardInput) => void
   onCancel: () => void
   readOnly?: boolean
 }) {
@@ -504,7 +516,16 @@ export function CardView({
             retry={state === 'FAILED'}
             done={state === 'CONFIRMED'}
             errorLine={errorLine}
-            onConfirm={onConfirm}
+            onConfirm={(order) => onConfirm({ order })}
+            onCancel={onCancel}
+          />
+        ) : c.action === 'RULE_SOURCES' ? (
+          <RuleSourcesCard
+            c={c}
+            editable={(pending || state === 'FAILED') && !readOnly}
+            retry={state === 'FAILED'}
+            results={results}
+            onConfirm={(sources) => onConfirm({ sources })}
             onCancel={onCancel}
           />
         ) : (
@@ -514,7 +535,7 @@ export function CardView({
         {error && <span className='wb-sm down'>{error}</span>}
         {state === 'STALE' && <span className='wb-sm down'>{t('设置在卡片生成后被改过，请重新问一次生成新卡片')}</span>}
       </div>
-      {pending && !readOnly && c.action !== 'PURCHASE' && (
+      {pending && !readOnly && !OWN_BUTTONS.has(c.action) && (
         <div className='wb-cft'>
           <span className='wb-sp' />
           <button className='wb-btn' onClick={onCancel}>

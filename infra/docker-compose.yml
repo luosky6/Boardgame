@@ -52,6 +52,8 @@ services:
       # 桌游助手、门店助手的模型：mock 不联网；deepseek 需要密钥（只写在环境文件里）
       RULES_LLM_PROVIDER: ${RULES_LLM_PROVIDER:-mock}
       AGENT_LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-mock}
+      AGENT_WEB_PROVIDER: ${AGENT_WEB_PROVIDER:-mock}
+      RULES_DOWNLOAD_ALLOW_NETS: ${RULES_DOWNLOAD_ALLOW_NETS:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       # 默认 123456 只给 dev / test；prod 不设或太短时后端拒绝启动（安全审查 H1）
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-123456}

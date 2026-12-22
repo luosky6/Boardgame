@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.agt.models import MANAGER
 from app.agt.schemas import AgtSettings, Card
-from app.agt.service import purchase, tools
+from app.agt.service import purchase, rulefind, tools
 from app.agt.service import settings as agt_settings
 from app.agt.service.subject import Subject
 from app.agt.service.tools import WORKERS, Ctx, Result, Tool, _Args, _propose
@@ -627,6 +627,43 @@ WB_TOOLS = [
         mutates=True,
         workbench=True,
     ),
+    Tool(
+        "search_rules",
+        "在公开网页上搜桌游的官方规则书、勘误、FAQ（每次计费，先想好搜索词）",
+        rulefind.SearchArgs,
+        WORKERS,
+        rulefind.search_rules,
+        permission="rul.manage",
+        workbench=True,
+    ),
+    Tool(
+        "read_rule_page",
+        "读一个网页的文字和链接，用来确认是不是官方来源、找 PDF 链接和授权说明（每次计费）",
+        rulefind.ReadPageArgs,
+        WORKERS,
+        rulefind.read_rule_page,
+        permission="rul.manage",
+        workbench=True,
+    ),
+    Tool(
+        "propose_rule_sources",
+        "找规则：把找到的官方来源整理成一张待确认卡片；店长确认后才下载和登记",
+        rulefind.SourcesArgs,
+        WORKERS,
+        rulefind.propose_rule_sources,
+        permission="rul.manage",
+        mutates=True,
+        workbench=True,
+    ),
+    Tool(
+        "list_rule_sources",
+        "某款桌游在不在库里、已经保存过哪些规则来源；找规则前先调用",
+        rulefind.SavedArgs,
+        WORKERS,
+        rulefind.list_rule_sources,
+        permission="rul.manage",
+        workbench=True,
+    ),
 ]
 
 # 确认卡片时按哪个工具重新检查权限
@@ -637,6 +674,7 @@ TOOL_OF = {
     "COMPLETE_TICKET": "propose_complete_ticket",
     "DISMISS_EXCEPTION": "propose_dismiss_exception",
     "PURCHASE": "propose_purchase",
+    "RULE_SOURCES": "propose_rule_sources",
 }
 
 for _t in WB_TOOLS:

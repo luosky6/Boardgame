@@ -390,6 +390,13 @@ export const DEFAULTS = {
     ['MEDIUM', '中等', 'Medium', 'ふつう', null],
     ['HARD', '较难', 'Challenging', '難しめ', null]
   ],
+  'rul.source_kind': [
+    ['RULEBOOK', '规则书', 'Rulebook', 'ルールブック', null],
+    ['GLOSSARY', '术语表', 'Glossary', '用語集', null],
+    ['ERRATA', '勘误', 'Errata', '正誤表', null],
+    ['FAQ', '官方 FAQ', 'Official FAQ', '公式 FAQ', null],
+    ['REPLY', '官方回复', 'Official reply', '公式回答', null]
+  ],
   'plt.audit_module': [
     ['iam.', '身份与员工', 'Identity & staff', 'IDとスタッフ', null],
     ['str.', '门店', 'Store', '店舗', null],

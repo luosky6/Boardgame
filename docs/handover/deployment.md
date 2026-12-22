@@ -84,6 +84,8 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `GROUP_BOT_PROVIDER` / `GROUP_BOT_WEBHOOK` | `mock` / 空 | `wecom` / webhook 地址 | 店员群机器人；webhook 等同密钥 |
 | `WEATHER_PROVIDER` | `none` | `none`，或接入的天气服务 | 天气适配器（S13d）：`none` 时天气在后台手工录入或导入；接真实服务要在 `backend/app/dat/adapters/weather.py` 加实现，密钥只放环境变量；`mock` 只用于开发演示 |
 | `RULES_LLM_PROVIDER` / `AGENT_LLM_PROVIDER` | `mock` | `mock` 或 `deepseek` | 桌游助手、门店助手的模型（S28e 起 Compose 会传给后端）；`mock` 不联网 |
+| `AGENT_WEB_PROVIDER` | `mock` | `mock` 或 `deepseek` | 门店助手找规则时搜索、读取网页和下载规则书（S27f）；`mock` 不联网，用示例内容。`deepseek` 与模型共用密钥 |
+| `RULES_DOWNLOAD_ALLOW_NETS` | 空 | 空 | 下载规则书时额外允许的地址段，逗号分隔。平时留空，只连公网地址；只有服务器上的代理把域名解析成假地址（如 198.18.x.x）时才填 `198.18.0.0/15` |
 | `DEEPSEEK_API_KEY` | 空 | 用 `deepseek` 时必填 | 两个助手共用；只写在环境文件里。费用上限和单价在后台「规则配置 → 桌游助手」 |
 | `APP_SESSION_DAYS` / `ADMIN_SESSION_HOURS` | 默认 | 默认 | 小程序、后台登录有效期 |
 | `PUBLIC_BASE_URL` | `https://<验收域名>` | `https://<正式域名>` | 桌位、桌游盒、订单码链接的前缀。**换域名后要重新发放标签** |

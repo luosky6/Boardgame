@@ -318,7 +318,11 @@
                 "list_files",
                 "start_job",
                 "read_file",
-                "propose_purchase"
+                "propose_purchase",
+                "search_rules",
+                "read_rule_page",
+                "propose_rule_sources",
+                "list_rule_sources"
               ],
               "type": "string"
             },
@@ -9276,6 +9280,13 @@
             "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Price Out",
+            "type": "integer"
+          },
+          "price_web": {
+            "default": 5000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Web",
             "type": "integer"
           }
         },
@@ -18335,6 +18346,189 @@
           "marked"
         ],
         "title": "RuleSegment",
+        "type": "object"
+      },
+      "RuleSourceIn": {
+        "additionalProperties": false,
+        "description": "等级由种类决定：官方回复是 B 级，其余是 A 级。授权说明必填（rules-assistant §2）。",
+        "properties": {
+          "basis": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          },
+          "download": {
+            "default": false,
+            "title": "Download",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "RULEBOOK",
+              "GLOSSARY",
+              "ERRATA",
+              "FAQ",
+              "REPLY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "license": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "title_id",
+          "kind",
+          "name",
+          "url",
+          "publisher",
+          "language",
+          "license",
+          "basis"
+        ],
+        "title": "RuleSourceIn",
+        "type": "object"
+      },
+      "RuleSourceOut": {
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "id",
+          "title_id",
+          "title",
+          "kind",
+          "level",
+          "name",
+          "url",
+          "publisher",
+          "language",
+          "version",
+          "license",
+          "basis",
+          "size",
+          "created_at"
+        ],
+        "title": "RuleSourceOut",
         "type": "object"
       },
       "RunRow": {
@@ -39972,6 +40166,165 @@
           }
         },
         "summary": "Put Settings",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sources": {
+      "get": {
+        "operationId": "list_sources_api_v1_rul_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleSourceOut"
+                  },
+                  "title": "Response List Sources Api V1 Rul Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sources",
+        "tags": [
+          "rul"
+        ]
+      },
+      "post": {
+        "description": "保存一个来源，可能要下载几十秒，所以先归还连接；save 自己管理事务。\n\n同一作品的同一网址只有一份，重复提交返回已有的那份，不另写幂等记录。",
+        "operationId": "save_source_api_v1_rul_sources_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleSourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleSourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Source",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sources/{source_id}": {
+      "delete": {
+        "operationId": "delete_source_api_v1_rul_sources__source_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Source",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sources/{source_id}/file": {
+      "get": {
+        "operationId": "source_file_api_v1_rul_sources__source_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Source File",
         "tags": [
           "rul"
         ]
