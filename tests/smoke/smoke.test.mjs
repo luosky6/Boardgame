@@ -1178,3 +1178,29 @@ test('IoT 影子模式：店长登记设备、区域、端口 → 模拟网关�
   assert.deepEqual(admin.errors, [])
   await admin.close()
 })
+
+test('门店助手（S27a）：一句话问两件事，模拟模型依次查营业时间和空桌，显示两张卡片和一段回答', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const rul = (await api('/api/v1/rul/settings', { token: mgr })).data
+  const agt = (await api('/api/v1/agt/settings', { token: mgr })).data
+  const { page, errors, close } = await newPage()
+  try {
+    assert.equal((await api('/api/v1/rul/settings', { method: 'PUT', token: mgr, body: { ...rul, enabled: true } })).status, 200)
+    assert.equal((await api('/api/v1/agt/settings', { method: 'PUT', token: mgr, body: { ...agt, visitor_free_form: true } })).status, 200)
+    await miniappLogin(page, '演示顾客')
+    await page.locator('.home__status').first().waitFor(TIMEOUT)
+    await page.goto(`${BASE}/m/#/customer/C23Rules/index`)
+    await page.locator('.rules__input textarea').fill('几点关门，有空桌吗')
+    await page.locator('.rules__send').click(TIMEOUT)
+    await page.getByText('以上是查询结果（模拟模型）').first().waitFor(TIMEOUT)
+    await page.getByText(/有 \d+ 张空桌|暂时没有空桌/).first().waitFor(TIMEOUT)
+    assert.equal(await page.locator('.agent__card').count(), 2)
+    const runs = (await api('/api/v1/agt/runs', { token: mgr })).data
+    assert.ok(runs.rows.some((r) => r.route === 'AGENT' && r.tools.includes('free_tables')), '运行记录里有这一轮')
+    assert.deepEqual(errors, [])
+  } finally {
+    await close()
+    await api('/api/v1/agt/settings', { method: 'PUT', token: mgr, body: agt })
+    await api('/api/v1/rul/settings', { method: 'PUT', token: mgr, body: rul })
+  }
+})

@@ -29,6 +29,8 @@ EXPECTED = {
     '"mbr"."points_ledger"': {"UPDATE"},
     '"txn"."order_line"': {"UPDATE", "DELETE"},
     '"txn"."payment_allocation"': {"UPDATE", "DELETE"},
+    # S27a 门店助手的费用账本（模型调用成本，不是资金流水）
+    '"agt"."agt_cost_ledger"': {"UPDATE", "DELETE"},
 }
 
 

@@ -7,6 +7,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
+from app.agt import api as agt_api
+from app.agt import hooks as _agt_hooks  # noqa: F401 — 费用账本注册给 RUL；注销删对话
+from app.agt import jobs as _agt_jobs  # noqa: F401 — 中断的轮次、过期对话
 from app.core import db
 from app.core.auth import register_token_resolver
 from app.core.config import AppEnv, Settings, get_settings
@@ -122,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dat_api.router)
     app.include_router(iot_api.router)
     app.include_router(rul_api.router)
+    app.include_router(agt_api.router)
     if settings.app_env in (AppEnv.DEV, AppEnv.TEST):
         from app.plt import dev_api
 

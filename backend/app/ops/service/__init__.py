@@ -14,8 +14,10 @@ from app.ops.service.stats import (
     unmet_by_title,
     unmet_counts,
 )
+from app.ops.service.tickets import list_tickets
 
 __all__ = [
+    "list_tickets",
     "unmet_by_title",
     "ExceptionStat",
     "TicketStat",

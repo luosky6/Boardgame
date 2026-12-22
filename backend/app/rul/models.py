@@ -12,7 +12,6 @@ from sqlalchemy import (
     REAL,
     BigInteger,
     Boolean,
-    CheckConstraint,
     ForeignKey,
     Index,
     Integer,
@@ -205,18 +204,3 @@ class QaMessage(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
-
-
-class QaDailyCost(Base):
-    """每个营业日的模型费用（微元）。预留时锁这一行，保证并发提问不超上限。"""
-
-    __tablename__ = "qa_daily_cost"
-    __table_args__ = (
-        CheckConstraint("reserved_micro >= 0 AND settled_micro >= 0", name="non_negative"),
-        {"schema": SCHEMA},
-    )
-
-    store_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    business_day: Mapped[date] = mapped_column(primary_key=True)
-    reserved_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))
-    settled_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))

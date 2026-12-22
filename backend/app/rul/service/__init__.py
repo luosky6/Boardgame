@@ -1,1 +1,37 @@
-"""RUL 不向其他模块提供接口（modules.md）。"""
+"""RUL 对外公开的接口：只给门店助手（AGT，S27a）用。其他模块只能从这里导入。"""
+
+from app.rul.schemas import (
+    BasicOut,
+    BasicQueryIn,
+    Level,
+    RuleAskIn,
+    RuleGames,
+    RuleMessageOut,
+    RulSettings,
+)
+from app.rul.service.ask import ask as ask_rules
+from app.rul.service.basic import query as basic_query
+from app.rul.service.budget import BudgetExceeded, CostLedger, set_ledger
+from app.rul.service.intent import Intent, parse, topics_in
+from app.rul.service.kb import list_games
+from app.rul.service.settings import get_settings as get_rul_settings
+
+__all__ = [
+    "BasicOut",
+    "BasicQueryIn",
+    "BudgetExceeded",
+    "CostLedger",
+    "Intent",
+    "Level",
+    "RuleAskIn",
+    "RuleGames",
+    "RuleMessageOut",
+    "RulSettings",
+    "ask_rules",
+    "basic_query",
+    "get_rul_settings",
+    "list_games",
+    "parse",
+    "set_ledger",
+    "topics_in",
+]

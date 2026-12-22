@@ -41,6 +41,9 @@ PUBLIC = {
     "POST /api/v1/iot/heartbeat",
     "GET /api/v1/rul/basic",
     "POST /api/v1/rul/basic/query",
+    # S27a 门店助手：没登录也能用基础查询；能不能自由提问由后端按身份判断
+    "POST /api/v1/agt/turns",
+    "GET /api/v1/agt/home",
 }
 # 只要登录、操作对象是本人的接口
 SELF = {

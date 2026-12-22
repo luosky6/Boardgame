@@ -156,13 +156,14 @@ export interface HttpResponse<T> {
  */
 export async function request<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; data?: unknown; header?: Record<string, string> } = {}
+  options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; data?: unknown; header?: Record<string, string>; timeout?: number } = {}
 ): Promise<HttpResponse<T>> {
   const res = await Taro.request<T>({
     url: `${process.env.TARO_APP_API_ORIGIN ?? ''}${path}`,
     method: options.method ?? 'GET',
     data: options.data as Record<string, unknown> | undefined,
     header: options.header,
+    ...(options.timeout ? { timeout: options.timeout } : {}),
     // 状态码交给调用方处理（401 回登录页、409 冲突提示等）
     dataType: 'json'
   })

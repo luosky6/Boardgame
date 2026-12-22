@@ -3,6 +3,7 @@
 import uuid
 from typing import Any
 
+import app.agt.hooks  # noqa: F401 — 规则问答的费用记在 AGT 的账本里
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
 from app.core.ids import new_id

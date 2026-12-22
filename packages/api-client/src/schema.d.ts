@@ -4,6 +4,84 @@
  */
 
 export interface paths {
+    "/api/v1/agt/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home
+         * @description 能不能自由提问、今天的额度是否用完（不给金额）。
+         */
+        get: operations["home_api_v1_agt_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_agt_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_agt_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_agt_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turns
+         * @description 一轮提问（基础查询、规则问答或门店助手）。可能要等模型几十秒，
+         *     所以先结束鉴权用的事务、归还连接；turn 自己管理事务。
+         *
+         *     重复提交：已完成返回原结果，还在处理返回 409 AGT_BUSY。不写 PLT 的幂等记录（那里会留下原文）。
+         */
+        post: operations["turns_api_v1_agt_turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dat/analytics": {
         parameters: {
             query?: never;
@@ -5810,6 +5888,98 @@ export interface components {
              */
             user_id: string;
         };
+        /** AgentOut */
+        AgentOut: {
+            /** Cards */
+            cards: components["schemas"]["Card"][];
+            /** Stopped */
+            stopped?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** AgtHome */
+        AgtHome: {
+            /** Exhausted */
+            exhausted: boolean;
+            /** Free Form */
+            free_form: boolean;
+        };
+        /**
+         * AgtSettings
+         * @description 配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。
+         *
+         *     费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token
+         *     （同 rul.settings，open-questions 167）。
+         */
+        AgtSettings: {
+            /**
+             * Customer Daily Micro
+             * @default 200000
+             */
+            customer_daily_micro: number;
+            /**
+             * Customer Turn Micro
+             * @default 20000
+             */
+            customer_turn_micro: number;
+            /** Disabled Tools */
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve")[];
+            /**
+             * History Turns
+             * @default 3
+             */
+            history_turns: number;
+            /**
+             * Manager Turn Micro
+             * @default 500000
+             */
+            manager_turn_micro: number;
+            /**
+             * Price Cached
+             * @default 40
+             */
+            price_cached: number;
+            /**
+             * Price In
+             * @default 2000
+             */
+            price_in: number;
+            /**
+             * Price Out
+             * @default 8000
+             */
+            price_out: number;
+            /**
+             * Staff Daily Micro
+             * @default 2000000
+             */
+            staff_daily_micro: number;
+            /**
+             * Staff Turn Micro
+             * @default 100000
+             */
+            staff_turn_micro: number;
+            /**
+             * Store Daily Micro
+             * @default 10000000
+             */
+            store_daily_micro: number;
+            /**
+             * Turn Seconds
+             * @default 60
+             */
+            turn_seconds: number;
+            /**
+             * Turn Steps
+             * @default 6
+             */
+            turn_steps: number;
+            /**
+             * Visitor Free Form
+             * @default false
+             */
+            visitor_free_form: boolean;
+        };
         /** AnalyticsOut */
         AnalyticsOut: {
             /**
@@ -6607,6 +6777,20 @@ export interface components {
         CancelIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * Card
+         * @description 一张工具结果卡片。kind 决定 data 的结构；规则卡片和基础查询卡片分别放 rule、basic。
+         */
+        Card: {
+            basic?: components["schemas"]["BasicOut"] | null;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /** Kind */
+            kind: string;
+            rule?: components["schemas"]["RuleMessageOut"] | null;
         };
         /** CartItem */
         CartItem: {
@@ -7414,6 +7598,15 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** CostRow */
+        CostRow: {
+            /** Reserved Micro */
+            reserved_micro: number;
+            /** Settled Micro */
+            settled_micro: number;
+            /** Subject Kind */
+            subject_kind: string;
         };
         /** CountOut */
         CountOut: {
@@ -12151,11 +12344,6 @@ export interface components {
              */
             assistant_name: string;
             /**
-             * Daily Budget Micro
-             * @default 5000000
-             */
-            daily_budget_micro: number;
-            /**
              * Enabled
              * @default false
              */
@@ -12378,6 +12566,44 @@ export interface components {
             marked: boolean;
             /** Text */
             text: string;
+        };
+        /** RunRow */
+        RunRow: {
+            /** Cost Micro */
+            cost_micro: number;
+            /** Denied */
+            denied: number;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Route */
+            route: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: number;
+            /** Stop Reason */
+            stop_reason: string | null;
+            /** Subject Kind */
+            subject_kind: string;
+            /** Tools */
+            tools: string[];
+        };
+        /** Runs */
+        Runs: {
+            /** Costs */
+            costs: components["schemas"]["CostRow"][];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Rows */
+            rows: components["schemas"]["RunRow"][];
         };
         /** SchoolPeriodIn */
         SchoolPeriodIn: {
@@ -13973,6 +14199,36 @@ export interface components {
             /** Requested Qty */
             requested_qty: number;
         };
+        /** TurnIn */
+        TurnIn: {
+            /** Edition Id */
+            edition_id?: string | null;
+            /** Rule Session Id */
+            rule_session_id?: string | null;
+            /** Table Id */
+            table_id?: string | null;
+            /** Text */
+            text: string;
+            /** Visitor */
+            visitor?: string | null;
+        };
+        /**
+         * TurnOut
+         * @description route：BASIC 基础查询；RULE 规则问答；AGENT 门店助手；
+         *     LIST 听不懂又不能自由提问，列出能查的几类（basic.kind=UNKNOWN）；LIMIT 额度用完。
+         */
+        TurnOut: {
+            agent?: components["schemas"]["AgentOut"] | null;
+            basic?: components["schemas"]["BasicOut"] | null;
+            /** Limit */
+            limit?: ("SUBJECT" | "STORE" | "TURN") | null;
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "BASIC" | "RULE" | "AGENT" | "LIST" | "LIMIT";
+            rule?: components["schemas"]["RuleMessageOut"] | null;
+        };
         /** TutorialLink */
         TutorialLink: {
             /** Title */
@@ -14544,6 +14800,158 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    home_api_v1_agt_home_get: {
+        parameters: {
+            query?: {
+                visitor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgtHome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_agt_runs_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Runs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_agt_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgtSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_agt_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgtSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgtSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turns_api_v1_agt_turns_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analytics_api_v1_dat_analytics_get: {
         parameters: {
             query: {

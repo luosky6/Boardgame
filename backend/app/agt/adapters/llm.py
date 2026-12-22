@@ -1,0 +1,272 @@
+"""门店助手的模型适配器（ADR 0014，硬性规则 6）。
+
+内部消息按 Anthropic Messages 的方式组织：每条消息由文字、工具调用、工具结果三种内容块组成；
+各家接口的格式差异只在这里转换。
+
+- mock（默认）：不联网，测试里用 `mock.script` 排好每一步返回什么。
+- deepseek：OpenAI 兼容接口的函数调用，关闭思考。密钥只放环境变量 DEEPSEEK_API_KEY。
+
+不自动重试；日志只记状态和用量，不记提问、回答和工具内容。
+"""
+
+import asyncio
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol
+
+import httpx
+
+from app.core.config import get_settings
+
+log = logging.getLogger(__name__)
+
+TIMEOUT_SECONDS = 30
+MAX_OUTPUT_TOKENS = 1000
+
+
+@dataclass(frozen=True)
+class Text:
+    text: str
+    type: Literal["text"] = "text"
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    args: dict[str, Any]
+    type: Literal["tool_call"] = "tool_call"
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    call_id: str
+    content: str  # JSON 文本，已去掉个人信息
+    is_error: bool = False
+    type: Literal["tool_result"] = "tool_result"
+
+
+Block = Text | ToolCall | ToolResult
+
+
+@dataclass(frozen=True)
+class Message:
+    role: Literal["user", "assistant"]
+    blocks: tuple[Block, ...]
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    schema: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class StepReply:
+    blocks: tuple[Text | ToolCall, ...]
+    tokens_in: int  # 不含命中缓存的
+    tokens_cached: int
+    tokens_out: int
+
+    @property
+    def calls(self) -> list[ToolCall]:
+        return [b for b in self.blocks if isinstance(b, ToolCall)]
+
+    @property
+    def text(self) -> str:
+        return "".join(b.text for b in self.blocks if isinstance(b, Text)).strip()
+
+
+class LlmError(Exception):
+    """billable=True：对方可能已经计费（超时、返回内容不完整），按预留的最大值计入。"""
+
+    def __init__(self, reason: str, *, billable: bool) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.billable = billable
+
+
+class AgentLlm(Protocol):
+    name: str
+
+    async def step(
+        self, system: str, messages: list[Message], tools: list[ToolSpec]
+    ) -> StepReply: ...
+
+
+# ---------- 模拟 ----------
+
+Scripted = str | ToolCall | list[ToolCall] | Exception | Callable[..., Any]
+
+
+@dataclass
+class MockAgentLlm:
+    """script 里每一项对应一步：字符串 = 作答；ToolCall / 列表 = 调用工具；异常 = 出错；
+    函数 = 用 (system, messages, tools) 现算。
+
+    没有排脚本时（dev、test 服务器）：第一步按关键词调用提供的工具，第二步作答，
+    便于不联网也能看到卡片；关键词都没命中就直接作答"好的"。"""
+
+    name: str = "mock"
+    script: list[Scripted] = field(default_factory=list)
+    calls: list[tuple[str, list[Message], list[ToolSpec]]] = field(default_factory=list)
+    on_call: Callable[[], Any] | None = None
+
+    def reset(self) -> None:
+        self.script, self.calls, self.on_call = [], [], None
+
+    async def step(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> StepReply:
+        self.calls.append((system, list(messages), list(tools)))
+        if self.on_call is not None:
+            await self.on_call()
+        item: Any = self.script.pop(0) if self.script else _guess(messages, tools)
+        if callable(item) and not isinstance(item, ToolCall):
+            item = item(system, messages, tools)
+        if isinstance(item, Exception):
+            raise item
+        if isinstance(item, ToolCall):
+            item = [item]
+        blocks: tuple[Text | ToolCall, ...] = (
+            tuple(item) if isinstance(item, list) else (Text(str(item)),)
+        )
+        return StepReply(blocks, tokens_in=1000, tokens_cached=0, tokens_out=100)
+
+
+_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("free_tables", ("空桌", "有位", "座位")),
+    ("opening_hours", ("几点", "营业", "关门", "开门")),
+    ("prices", ("多少钱", "价格", "收费", "怎么算钱")),
+    ("pick_games", ("推荐", "玩什么", "选桌游")),
+    ("my_play", ("计时", "玩了多久", "消费")),
+    ("my_reservations", ("预约", "拼团")),
+    ("my_points", ("积分",)),
+    ("table_board", ("桌况",)),
+    ("open_tickets", ("工单",)),
+    ("to_reshelve", ("归位",)),
+)
+
+
+def _guess(messages: list[Message], tools: list[ToolSpec]) -> Any:
+    if any(isinstance(b, ToolResult) for b in messages[-1].blocks):
+        return "以上是查询结果（模拟模型）。"
+    text = "".join(b.text for b in messages[-1].blocks if isinstance(b, Text))
+    offered = {t.name for t in tools}
+    calls = [
+        ToolCall(f"mock{i}", name, {})
+        for i, (name, words) in enumerate(_KEYWORDS)
+        if name in offered and any(w in text for w in words)
+    ]
+    return calls or "好的"
+
+
+# ---------- DeepSeek（OpenAI 兼容的函数调用）----------
+
+
+def to_openai(system: str, messages: list[Message]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [{"role": "system", "content": system}]
+    for m in messages:
+        texts = [b.text for b in m.blocks if isinstance(b, Text)]
+        calls = [b for b in m.blocks if isinstance(b, ToolCall)]
+        results = [b for b in m.blocks if isinstance(b, ToolResult)]
+        if m.role == "assistant":
+            row: dict[str, Any] = {"role": "assistant", "content": "\n".join(texts) or None}
+            if calls:
+                row["tool_calls"] = [
+                    {
+                        "id": c.id,
+                        "type": "function",
+                        "function": {
+                            "name": c.name,
+                            "arguments": json.dumps(c.args, ensure_ascii=False),
+                        },
+                    }
+                    for c in calls
+                ]
+            out.append(row)
+            continue
+        out += [{"role": "tool", "tool_call_id": r.call_id, "content": r.content} for r in results]
+        if texts:
+            out.append({"role": "user", "content": "\n".join(texts)})
+    return out
+
+
+def tools_openai(tools: list[ToolSpec]) -> list[dict[str, Any]]:
+    return [
+        {
+            "type": "function",
+            "function": {"name": t.name, "description": t.description, "parameters": t.schema},
+        }
+        for t in tools
+    ]
+
+
+def from_openai(data: dict[str, Any]) -> StepReply:
+    msg = data["choices"][0]["message"]
+    blocks: list[Text | ToolCall] = []
+    if msg.get("content"):
+        blocks.append(Text(msg["content"]))
+    for c in msg.get("tool_calls") or []:
+        try:
+            args = json.loads(c["function"]["arguments"] or "{}")
+        except ValueError:
+            args = {"__invalid__": True}
+        if not isinstance(args, dict):
+            args = {"__invalid__": True}
+        blocks.append(ToolCall(c["id"], c["function"]["name"], args))
+    usage = data["usage"]
+    cached = int(usage.get("prompt_cache_hit_tokens") or 0)
+    return StepReply(
+        tuple(blocks),
+        tokens_in=max(0, int(usage["prompt_tokens"]) - cached),
+        tokens_cached=cached,
+        tokens_out=int(usage["completion_tokens"]),
+    )
+
+
+class DeepSeekAgentLlm:
+    name = "deepseek-flash"
+    url = "https://api.deepseek.com/chat/completions"
+
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._transport = transport
+
+    async def step(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> StepReply:
+        key = get_settings().deepseek_api_key
+        if not key:
+            raise LlmError("没有配置 DEEPSEEK_API_KEY", billable=False)
+        body: dict[str, Any] = {
+            "model": self.name,
+            "messages": to_openai(system, messages),
+            "thinking": {"type": "disabled"},
+            "max_tokens": MAX_OUTPUT_TOKENS,
+            "temperature": 0,
+        }
+        if tools:
+            body["tools"] = tools_openai(tools)
+        try:
+            async with (
+                asyncio.timeout(TIMEOUT_SECONDS),
+                httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as http,
+            ):
+                r = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {key}"})
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            raise LlmError("连不上模型服务", billable=False) from e
+        except (TimeoutError, httpx.HTTPError) as e:
+            raise LlmError("模型服务超时或中断", billable=True) from e
+        if r.status_code != 200:
+            log.warning("agent_llm status=%s", r.status_code)
+            raise LlmError(f"模型服务返回 {r.status_code}", billable=False)
+        try:
+            return from_openai(r.json())
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise LlmError("模型服务返回的格式不对", billable=True) from e
+
+
+mock = MockAgentLlm()
+
+
+def agent_llm() -> AgentLlm:
+    return DeepSeekAgentLlm() if get_settings().agent_llm_provider == "deepseek" else mock

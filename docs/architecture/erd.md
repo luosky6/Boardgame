@@ -1,6 +1,6 @@
 # 数据模型（ERD）
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码；2026-12-14 只追加由数据库强制） · 更新：2026-12-14 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；S2 补充 IAM / STR 实现表；2026-12-06 §3 按 core-flow v2 改写；S5b §6 MBR 实现表；S7a §7 预约实现表；S8a §8 工单与异常、§9 通知实现表；S8b §8 清单、交接班、登记；S9a §10 指标字典与埋点；S10a §5 自动优惠与优惠券；S11 §1 后台账号密码；2026-12-14 只追加由数据库强制；S27a §12a 门店助手） · 更新：2026-12-22 · 关联：全部模块 · SPEC §7
 > 本文件只列**表、关键字段和约束**。完整字段以迁移脚本为准；迁移脚本与本文件冲突时，先改本文件再改迁移。
 > 价格、权益的具体结构在 D5 定，这里只放容器字段（`config jsonb`）。
 
@@ -227,7 +227,17 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `rule_synonym` | kb_id, aliases, term | 顾客叫法 → 规则术语 |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
 | `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, reserved_micro, cost_micro, duration_ms | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
-| `qa_daily_cost` | (store_id, business_day), reserved_micro, settled_micro | 预留时锁行，并发提问不超当日上限；单位微元，不是资金流水 |
+| ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |
+
+## 12a. AGT 门店助手（S27a，迁移 0055、0056）
+
+| 表 | 主要字段 | 约束 / 说明 |
+|---|---|---|
+| `agt_turn` | store_id, subject_kind（VISITOR/SEATED/STAFF/MANAGER）, subject_key（哈希，不存用户编号）, business_day, idempotency_key, route（BASIC/RULE/AGENT/LIMIT）, status（RUNNING/DONE/STOPPED/FAILED）, stop_reason, steps, tokens_in/cached/out, cost_micro, result(jsonb，给界面的结果，不含提问), started_at, finished_at | 部分唯一 (store_id, subject_key) WHERE RUNNING（同一人同时一轮）；唯一 (store_id, subject_key, idempotency_key) |
+| `agt_step` | turn_id, seq, kind（MODEL/TOOL）, tool, outcome（OK/DENIED/INVALID/ERROR）, reason_code, duration_ms, cost_micro | 唯一 (turn_id, seq)；不存参数和结果原文 |
+| `agt_cost_ledger` | store_id, business_day, subject_kind, subject_key, entry（RESERVE/SETTLE）, amount_micro, ref_type（AGT/RUL/RUL_MIGRATED）, ref_id, turn_id, created_at | **只追加**（触发器）；唯一 (ref_type, ref_id, entry)：每次模型调用一条预留一条结算；单位微元，不是资金流水 |
+| `agt_daily_cost` | (store_id, business_day, subject_key) 主键, subject_kind, reserved_micro, settled_micro | 预留时锁行；`subject_key='*'` 是全店行（不含店长） |
+| `agt_message` | store_id, user_id, question, answer_text, created_at | 本人对话，只给模型带上下文；保留期同 `rul.settings.retention_days`，注销删除 |
 
 ## 13. 关键约束汇总
 

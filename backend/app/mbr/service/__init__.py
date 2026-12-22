@@ -15,6 +15,7 @@ from app.mbr.service.memberships import (
     refund_membership,
 )
 from app.mbr.service.panel import member_panel
+from app.mbr.service.points import summary as points_summary
 from app.mbr.service.products import create_product, list_products
 from app.mbr.service.reports import (
     LedgerEntry,
@@ -55,6 +56,7 @@ __all__ = [
     "WalletSettings",
     "activate_from_order",
     "balance",
+    "points_summary",
     "benefits_for",
     "create_product",
     "credit_topup",

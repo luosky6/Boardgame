@@ -153,6 +153,8 @@ PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内
 
 RUL 订阅：`rul.privacy`（`USER_DELETED` → 删除本人的问答记录）。
 
+AGT 订阅：`agt.privacy`（`USER_DELETED` → 删除本人的门店助手对话 `agt_message`；运行记录和账本只有哈希，保留）（S27a）。
+
 ### IOT（独立轨道）
 
 | 事件 | payload | 订阅 |

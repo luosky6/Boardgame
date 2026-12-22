@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     game_lookup_provider: str = "gstone"
     # 规则助手（S24a，ADR 0013）：mock 不联网；deepseek 需要密钥（只放 .env）
     rules_llm_provider: str = "mock"
+    # 门店助手（S27a，ADR 0014）：mock 不联网；deepseek 与规则助手共用密钥
+    agent_llm_provider: str = "mock"
     deepseek_api_key: str = ""
     # 向量模型目录（model.onnx、tokenizer.json）；留空则只用关键词检索
     rules_embed_model_dir: str = ""

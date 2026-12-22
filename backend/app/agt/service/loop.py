@@ -1,0 +1,471 @@
+"""一轮提问（S27a plan §4）：分流 → 基础查询 / 规则问答 / agent 循环。
+
+- 不在事务里调用模型：准备、每一步的预留和结算、收尾各用自己的短事务（同 RUL）。
+- 同一人同时只能有一轮在跑（数据库部分唯一索引），重复提交按幂等键原样返回。
+- 每轮有步数、时间、费用三个上限；到了就停，已有的卡片照常返回。
+"""
+
+import asyncio
+import json
+import logging
+import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agt.adapters import llm as llms
+from app.agt.models import (
+    AGENT,
+    BASIC,
+    DONE,
+    FAILED,
+    LIMIT,
+    MANAGER,
+    REF_AGT,
+    RULE,
+    RUNNING,
+    SEATED,
+    STAFF,
+    STOPPED,
+    VISITOR,
+    AgtMessage,
+    AgtStep,
+    AgtTurn,
+)
+from app.agt.schemas import AgentOut, AgtHome, AgtSettings, Card, TurnIn, TurnOut
+from app.agt.service import ledger, tools
+from app.agt.service.route import wants_agent
+from app.agt.service.settings import get_settings
+from app.agt.service.subject import Subject, subject_of
+from app.core import clock
+from app.core.auth import Principal
+from app.core.db import UnitOfWork
+from app.core.errors import AppError, Conflict
+from app.core.ids import new_id
+from app.core.store import current_store_id
+from app.rul import service as rul
+from app.str import service as str_service
+
+log = logging.getLogger(__name__)
+
+STOP_TEXT = {
+    "STEPS": "这个问题步骤太多，我先停在这里。可以换个说法，或者分开问。",
+    "TIME": "查询用时太长，我先停在这里，请稍后再试。",
+    "BUDGET": "今天的助手额度用完了，先停在这里。需要的话请找店员。",
+    "ERROR": "助手暂时出了点问题，请稍后再试，或者找店员。",
+}
+
+SYSTEM = "\n".join(
+    [
+        "你是桌游店的门店助手，回答顾客和店员关于本店的问题。",
+        "规则：",
+        "1. 只根据工具返回的数据回答；工具没有给出的信息，直接说不知道或请对方问店员，"
+        "不要猜，不要把没有的数据当作 0。",
+        "2. 桌游规则问题必须调用 rules_answer，不能自己回答。"
+        "规则回答已经原样展示给用户，你不要复述、改写或补充。",
+        "3. 金额单位是分，回答时换算成元；桌费以前台结账为准。",
+        "4. 你只能查询，不能替用户办理任何事（入桌、点单、付款、结账、预约、改设置等）。"
+        "需要办理时，告诉用户去哪个页面或找店员。",
+        "5. 回答简短，用中文，不超过 120 字；结果已经以卡片显示的，不要逐条重复，概括一句即可。",
+    ]
+)
+
+KIND_TEXT = {VISITOR: "未入桌的顾客", SEATED: "在桌顾客", STAFF: "店员", MANAGER: "店长"}
+
+
+def cost_micro(s: AgtSettings, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
+    total = tokens_in * s.price_in + tokens_cached * s.price_cached + tokens_out * s.price_out
+    return -(-total // 1000)
+
+
+def estimate_tokens(text: str) -> int:
+    """偏高的估算：中文每字算 1 个 token，其他字符每 3 个算 1 个。"""
+    wide = sum(1 for ch in text if ord(ch) > 0x2E7F)
+    return wide + (len(text) - wide) // 3 + 1
+
+
+def _max_cost(
+    s: AgtSettings, system: str, msgs: list[llms.Message], specs: list[llms.ToolSpec]
+) -> int:
+    raw = system + json.dumps(
+        [[b.__dict__ for b in m.blocks] for m in msgs], ensure_ascii=False, default=str
+    )
+    raw += json.dumps([t.__dict__ for t in specs], ensure_ascii=False)
+    return cost_micro(s, estimate_tokens(raw), 0, llms.MAX_OUTPUT_TOKENS)
+
+
+# ---------- 准备 ----------
+
+
+@dataclass
+class Prepared:
+    turn_id: uuid.UUID
+    who: Subject
+    day: date
+    settings: AgtSettings
+    free_form: bool
+    replay: TurnOut | None = None
+
+
+async def _free_form(session: AsyncSession, who: Subject, s: AgtSettings) -> bool:
+    if not (await rul.get_rul_settings(session)).enabled:
+        return False
+    return who.kind != VISITOR or s.visitor_free_form
+
+
+async def home(principal: Principal | None, *, network: str, visitor: str) -> AgtHome:
+    async with UnitOfWork() as session:
+        who = await subject_of(session, principal, network=network, visitor=visitor)
+        s = await get_settings(session)
+        free = await _free_form(session, who, s)
+        day = await str_service.business_day(session)
+        spent = free and await ledger.exhausted(session, who, day)
+    return AgtHome(free_form=free, exhausted=bool(spent))
+
+
+async def _prepare(
+    data: TurnIn, principal: Principal | None, *, network: str, key: str, route: str
+) -> Prepared:
+    async with UnitOfWork() as session:
+        who = await subject_of(session, principal, network=network, visitor=data.visitor or "")
+        s = await get_settings(session)
+        old = await session.scalar(
+            select(AgtTurn).where(
+                AgtTurn.store_id == current_store_id(),
+                AgtTurn.subject_key == who.key,
+                AgtTurn.idempotency_key == key,
+            )
+        )
+        day = await str_service.business_day(session)
+        free = await _free_form(session, who, s)
+        if old is not None:
+            if old.result is None and old.status == RUNNING:
+                raise Conflict("AGT_BUSY", "上一个问题还在处理，请稍等")
+            if old.result is None:
+                raise Conflict("AGT_FAILED", "上次没有问成，请重新发送")
+            return Prepared(old.id, who, day, s, free, TurnOut.model_validate(old.result))
+        turn = AgtTurn(
+            id=new_id(),
+            store_id=current_store_id(),
+            subject_kind=who.kind,
+            subject_key=who.key,
+            business_day=day,
+            idempotency_key=key,
+            route=route,
+            status=RUNNING if route != BASIC else DONE,
+            started_at=clock.now(),
+        )
+        session.add(turn)
+        try:
+            await session.flush()
+        except IntegrityError as e:
+            raise Conflict("AGT_BUSY", "上一个问题还在处理，请稍等") from e
+    return Prepared(turn.id, who, day, s, free)
+
+
+# ---------- 收尾 ----------
+
+
+@dataclass
+class Trace:
+    steps: list[AgtStep] = field(default_factory=list)
+    model_steps: int = 0
+    tokens: list[int] = field(default_factory=lambda: [0, 0, 0])
+    cost: int = 0
+
+    def add(
+        self,
+        kind: str,
+        *,
+        tool: str | None = None,
+        outcome: str = "OK",
+        reason: str | None = None,
+        ms: int = 0,
+        cost: int = 0,
+    ) -> None:
+        self.steps.append(
+            AgtStep(
+                id=new_id(),
+                turn_id=uuid.UUID(int=0),
+                seq=len(self.steps) + 1,
+                kind=kind,
+                tool=tool,
+                outcome=outcome,
+                reason_code=reason,
+                duration_ms=ms,
+                cost_micro=cost,
+            )
+        )
+        self.cost += cost
+
+
+async def _finish(
+    p: Prepared,
+    out: TurnOut,
+    *,
+    route: str,
+    status: str = DONE,
+    stop: str | None = None,
+    trace: Trace | None = None,
+    question: str | None = None,
+) -> TurnOut:
+    trace = trace or Trace()
+    async with UnitOfWork() as session:
+        turn = await session.get(AgtTurn, p.turn_id, with_for_update=True)
+        assert turn is not None
+        turn.route = route
+        turn.status = status
+        turn.stop_reason = stop
+        turn.steps = trace.model_steps
+        turn.tokens_in, turn.tokens_cached, turn.tokens_out = trace.tokens
+        turn.cost_micro = trace.cost
+        turn.result = out.model_dump(mode="json")
+        turn.finished_at = clock.now()
+        for st in trace.steps:
+            st.turn_id = p.turn_id
+            session.add(st)
+        if question and out.agent and p.who.user_id is not None:
+            session.add(
+                AgtMessage(
+                    id=new_id(),
+                    store_id=current_store_id(),
+                    user_id=p.who.user_id,
+                    question=question,
+                    answer_text=out.agent.text,
+                    created_at=clock.now(),
+                )
+            )
+    return out
+
+
+# ---------- 一轮 ----------
+
+
+async def turn(data: TurnIn, principal: Principal | None, *, network: str, key: str) -> TurnOut:
+    """自己管理事务；调用方不能把它包在另一个事务里。"""
+    text = data.text
+    async with UnitOfWork() as session:
+        who = await subject_of(session, principal, network=network, visitor=data.visitor or "")
+        free = await _free_form(session, who, await get_settings(session))
+        basic: rul.BasicOut | None = None
+        if not (free and wants_agent(text)):
+            basic = await rul.basic_query(
+                session,
+                rul.BasicQueryIn(text=text, visitor=data.visitor),
+                principal=principal,
+                network=network,
+            )
+    if basic is not None and basic.kind not in ("ASK_RULES", "UNKNOWN"):
+        p = await _prepare(data, principal, network=network, key=key, route=BASIC)
+        return p.replay or await _finish(p, TurnOut(route="BASIC", basic=basic), route=BASIC)
+    if basic is not None and basic.kind == "ASK_RULES" and data.edition_id and principal:
+        p = await _prepare(data, principal, network=network, key=key, route=RULE)
+        if p.replay:
+            return p.replay
+        msg = await _ask_rules(p, data, principal)
+        if not (msg.result == "OFF_TOPIC" and p.free_form):
+            return await _finish(p, TurnOut(route="RULE", rule=msg), route=RULE)
+        return await _agent(p, data, network=network)
+    if not free:
+        listed = basic or rul.BasicOut(kind="UNKNOWN")
+        if listed.kind == "ASK_RULES":  # 能问规则但没选桌游：前端让用户先选
+            p = await _prepare(data, principal, network=network, key=key, route=BASIC)
+            return p.replay or await _finish(p, TurnOut(route="BASIC", basic=listed), route=BASIC)
+        return TurnOut(route="LIST", basic=rul.BasicOut(kind="UNKNOWN"))
+    p = await _prepare(data, principal, network=network, key=key, route=AGENT)
+    if p.replay:
+        return p.replay
+    return await _agent(p, data, network=network)
+
+
+async def _ask_rules(p: Prepared, data: TurnIn, principal: Principal) -> rul.RuleMessageOut:
+    try:
+        return await rul.ask_rules(
+            rul.RuleAskIn(
+                edition_id=data.edition_id,  # type: ignore[arg-type]
+                question=data.text,
+                session_id=data.rule_session_id,
+            ),
+            principal=principal,
+            key=f"agt:{p.turn_id}",
+        )
+    except AppError as e:
+        async with UnitOfWork() as session:
+            turn = await session.get(AgtTurn, p.turn_id, with_for_update=True)
+            assert turn is not None
+            turn.status = FAILED
+            turn.stop_reason = e.code[:32]
+            turn.finished_at = clock.now()
+        raise
+
+
+async def _history(p: Prepared) -> list[llms.Message]:
+    if p.who.user_id is None or p.settings.history_turns == 0:
+        return []
+    async with UnitOfWork() as session:
+        rows = list(
+            await session.scalars(
+                select(AgtMessage)
+                .where(
+                    AgtMessage.store_id == current_store_id(),
+                    AgtMessage.user_id == p.who.user_id,
+                )
+                .order_by(AgtMessage.created_at.desc())
+                .limit(p.settings.history_turns)
+            )
+        )
+    out: list[llms.Message] = []
+    for r in reversed(rows):
+        out.append(llms.Message("user", (llms.Text(r.question),)))
+        out.append(llms.Message("assistant", (llms.Text(r.answer_text),)))
+    return out
+
+
+async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
+    async with UnitOfWork() as session:
+        spent = await ledger.exhausted(session, p.who, p.day)
+    if spent:
+        return await _finish(p, TurnOut(route="LIMIT", limit="SUBJECT"), route=LIMIT)
+
+    s = p.settings
+    ctx = tools.Ctx(
+        who=p.who,
+        network=network,
+        visitor=data.visitor or "",
+        turn_id=p.turn_id,
+        edition_id=data.edition_id,
+        rule_session_id=data.rule_session_id,
+        table_id=data.table_id,
+    )
+    offered = tools.available(p.who, list(s.disabled_tools))
+    specs = [llms.ToolSpec(t.name, t.description, t.schema()) for t in offered]
+    now = clock.now().astimezone(clock.DISPLAY_TZ)
+    intro = f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[p.who.kind]}）\n"
+    msgs = [*await _history(p), llms.Message("user", (llms.Text(intro + data.text),))]
+    trace = Trace()
+    cards: list[Card] = []
+    texts: list[str] = []
+    stop: str | None = None
+    llm = llms.agent_llm()
+    budget = ledger.TurnBudget(p.turn_id, ledger.turn_cap(s, p.who.kind))
+    token = ledger.current_turn.set(budget)
+    try:
+        async with asyncio.timeout(s.turn_seconds):
+            while True:
+                if trace.model_steps >= s.turn_steps:
+                    stop = "STEPS"
+                    break
+                reply = await _model_step(p, llm, msgs, specs, trace)
+                if reply is None:
+                    stop = "BUDGET"
+                    break
+                if reply.text:
+                    texts.append(reply.text)
+                msgs.append(llms.Message("assistant", reply.blocks))
+                if not reply.calls:
+                    break
+                results: list[llms.ToolResult] = []
+                for call in reply.calls:
+                    results.append(await _tool_step(ctx, call, s, trace, cards))
+                msgs.append(llms.Message("user", tuple(results)))
+    except TimeoutError:
+        stop = "TIME"
+    except llms.LlmError:
+        stop = "ERROR"
+    finally:
+        ledger.current_turn.reset(token)
+    if stop:
+        texts.append(STOP_TEXT[stop])
+    out = TurnOut(route="AGENT", agent=AgentOut(text="\n".join(texts), cards=cards, stopped=stop))
+    status = DONE if stop is None else (FAILED if stop == "ERROR" else STOPPED)
+    return await _finish(
+        p,
+        out,
+        route=AGENT,
+        status=status,
+        stop=stop,
+        trace=trace,
+        question=data.text if stop is None else None,
+    )
+
+
+async def _settle(step_id: uuid.UUID, amount: int) -> int:
+    async with UnitOfWork() as session:
+        return await ledger.settle(session, ref_type=REF_AGT, ref_id=step_id, actual=amount)
+
+
+async def _model_step(
+    p: Prepared,
+    llm: llms.AgentLlm,
+    msgs: list[llms.Message],
+    specs: list[llms.ToolSpec],
+    trace: Trace,
+) -> llms.StepReply | None:
+    """预留 → 调模型 → 结算。额度不够返回 None。"""
+    s = p.settings
+    step_id = new_id()
+    hold = _max_cost(s, SYSTEM, msgs, specs)
+    try:
+        async with UnitOfWork() as session:
+            await ledger.reserve(
+                session, p.who, ref_type=REF_AGT, ref_id=step_id, amount=hold, day=p.day
+            )
+    except rul.BudgetExceeded as e:
+        trace.add("MODEL", outcome="DENIED", reason=f"BUDGET_{e.scope}")
+        return None
+    trace.model_steps += 1
+    started = time.perf_counter()
+    try:
+        reply = await llm.step(SYSTEM, msgs, specs)
+    except llms.LlmError as e:
+        cost = await asyncio.shield(_settle(step_id, hold if e.billable else 0))
+        trace.add("MODEL", outcome="ERROR", reason="LLM", ms=_ms(started), cost=cost)
+        log.warning("agt_model_error billable=%s", e.billable)
+        raise
+    except BaseException:
+        # 超时被取消：对方可能已经计费，按预留值结算
+        cost = await asyncio.shield(_settle(step_id, hold))
+        trace.add("MODEL", outcome="ERROR", reason="TIMEOUT", ms=_ms(started), cost=cost)
+        raise
+    actual = cost_micro(s, reply.tokens_in, reply.tokens_cached, reply.tokens_out)
+    await _settle(step_id, actual)
+    trace.tokens[0] += reply.tokens_in
+    trace.tokens[1] += reply.tokens_cached
+    trace.tokens[2] += reply.tokens_out
+    trace.add("MODEL", ms=_ms(started), cost=actual)
+    return reply
+
+
+async def _tool_step(
+    ctx: tools.Ctx, call: llms.ToolCall, s: AgtSettings, trace: Trace, cards: list[Card]
+) -> llms.ToolResult:
+    started = time.perf_counter()
+    res = await tools.call(ctx, call.name, call.args, list(s.disabled_tools))
+    trace.add(
+        "TOOL",
+        tool=call.name[:48],
+        outcome=res.outcome,
+        reason=res.reason,
+        ms=_ms(started),
+    )
+    if res.result is None:
+        why = {"DENIED": "没有这个工具或无权使用", "INVALID": "参数不对"}.get(res.outcome, "出错了")
+        return llms.ToolResult(
+            call.id, json.dumps({"error": res.reason, "message": why}, ensure_ascii=False), True
+        )
+    if res.result.card is not None:
+        cards.append(res.result.card)
+    body = dict(res.result.for_model)
+    if res.result.error:
+        body["error"] = res.result.error
+    return llms.ToolResult(
+        call.id, json.dumps(body, ensure_ascii=False, default=str), res.result.error is not None
+    )
+
+
+def _ms(started: float) -> int:
+    return int((time.perf_counter() - started) * 1000)

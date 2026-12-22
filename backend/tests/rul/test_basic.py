@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+from app.agt.models import AgtCostLedger
 from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
@@ -13,7 +14,7 @@ from app.gam import service as gam
 from app.gam.schemas import CopyIn, EditionIn
 from app.plt.models import AuditLog
 from app.rul.adapters.llm import mock
-from app.rul.models import QaDailyCost, QaMessage
+from app.rul.models import QaMessage
 from app.rul.schemas import BasicQueryIn, BasicSettings
 from app.rul.service import basic, limits
 from app.ses import service as ses
@@ -87,7 +88,7 @@ async def test_visitor_cannot_ask_rules():
     for text in ("推荐桌游", "4个人", "有空桌吗", "怎么收费", "几点关门"):
         await q(text)
     assert mock.calls == []
-    assert await count(QaMessage) == 0 and await count(QaDailyCost) == 0
+    assert await count(QaMessage) == 0 and await count(AgtCostLedger) == 0
 
 
 async def test_seated_rule_question_goes_to_rules():

@@ -37,6 +37,8 @@ export interface CallOptions {
   quiet401?: boolean
   /** 不需要登录的接口：本机令牌失效时清掉令牌，按没登录再取一次，不跳登录页 */
   public?: boolean
+  /** 毫秒；不填用平台默认值（60 秒） */
+  timeout?: number
 }
 
 export function newIdempotencyKey(): string {
@@ -53,7 +55,7 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
 
   let res
   try {
-    res = await request<T | ApiErrorBody>(path, { method, data: opts.body, header })
+    res = await request<T | ApiErrorBody>(path, { method, data: opts.body, header, timeout: opts.timeout })
   } catch {
     throw new ApiError(0, 'NETWORK', t('网络不可用，请稍后重试'))
   }

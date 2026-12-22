@@ -202,6 +202,174 @@
         "title": "AdminCouponOut",
         "type": "object"
       },
+      "AgentOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "cards"
+        ],
+        "title": "AgentOut",
+        "type": "object"
+      },
+      "AgtHome": {
+        "properties": {
+          "exhausted": {
+            "title": "Exhausted",
+            "type": "boolean"
+          },
+          "free_form": {
+            "title": "Free Form",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "free_form",
+          "exhausted"
+        ],
+        "title": "AgtHome",
+        "type": "object"
+      },
+      "AgtSettings": {
+        "description": "配置 agt.settings。默认值见 store-assistant.md §6（数值为占位）。\n\n费用单位是微元（1 元 = 1,000,000）；单价单位是微元 / 千 token\n（同 rul.settings，open-questions 167）。",
+        "properties": {
+          "customer_daily_micro": {
+            "default": 200000,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Customer Daily Micro",
+            "type": "integer"
+          },
+          "customer_turn_micro": {
+            "default": 20000,
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Customer Turn Micro",
+            "type": "integer"
+          },
+          "disabled_tools": {
+            "items": {
+              "enum": [
+                "pick_games",
+                "free_tables",
+                "opening_hours",
+                "prices",
+                "rules_answer",
+                "game_info",
+                "my_play",
+                "my_reservations",
+                "my_points",
+                "table_board",
+                "game_whereabouts",
+                "open_tickets",
+                "to_reshelve"
+              ],
+              "type": "string"
+            },
+            "title": "Disabled Tools",
+            "type": "array"
+          },
+          "history_turns": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "History Turns",
+            "type": "integer"
+          },
+          "manager_turn_micro": {
+            "default": 500000,
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Manager Turn Micro",
+            "type": "integer"
+          },
+          "price_cached": {
+            "default": 40,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Cached",
+            "type": "integer"
+          },
+          "price_in": {
+            "default": 2000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price In",
+            "type": "integer"
+          },
+          "price_out": {
+            "default": 8000,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price Out",
+            "type": "integer"
+          },
+          "staff_daily_micro": {
+            "default": 2000000,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Staff Daily Micro",
+            "type": "integer"
+          },
+          "staff_turn_micro": {
+            "default": 100000,
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Staff Turn Micro",
+            "type": "integer"
+          },
+          "store_daily_micro": {
+            "default": 10000000,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Store Daily Micro",
+            "type": "integer"
+          },
+          "turn_seconds": {
+            "default": 60,
+            "maximum": 80.0,
+            "minimum": 10.0,
+            "title": "Turn Seconds",
+            "type": "integer"
+          },
+          "turn_steps": {
+            "default": 6,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Turn Steps",
+            "type": "integer"
+          },
+          "visitor_free_form": {
+            "default": false,
+            "title": "Visitor Free Form",
+            "type": "boolean"
+          }
+        },
+        "title": "AgtSettings",
+        "type": "object"
+      },
       "AnalyticsOut": {
         "properties": {
           "end": {
@@ -2297,6 +2465,52 @@
         "title": "CancelIn",
         "type": "object"
       },
+      "Card": {
+        "description": "一张工具结果卡片。kind 决定 data 的结构；规则卡片和基础查询卡片分别放 rule、basic。",
+        "properties": {
+          "basic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleMessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Card",
+        "type": "object"
+      },
       "CartItem": {
         "properties": {
           "product_id": {
@@ -4385,6 +4599,29 @@
           "reason"
         ],
         "title": "CorrectStartIn",
+        "type": "object"
+      },
+      "CostRow": {
+        "properties": {
+          "reserved_micro": {
+            "title": "Reserved Micro",
+            "type": "integer"
+          },
+          "settled_micro": {
+            "title": "Settled Micro",
+            "type": "integer"
+          },
+          "subject_kind": {
+            "title": "Subject Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_kind",
+          "settled_micro",
+          "reserved_micro"
+        ],
+        "title": "CostRow",
         "type": "object"
       },
       "CountOut": {
@@ -16007,13 +16244,6 @@
             "title": "Assistant Name",
             "type": "string"
           },
-          "daily_budget_micro": {
-            "default": 5000000,
-            "maximum": 1000000000.0,
-            "minimum": 0.0,
-            "title": "Daily Budget Micro",
-            "type": "integer"
-          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -16554,6 +16784,112 @@
           "marked"
         ],
         "title": "RuleSegment",
+        "type": "object"
+      },
+      "RunRow": {
+        "properties": {
+          "cost_micro": {
+            "title": "Cost Micro",
+            "type": "integer"
+          },
+          "denied": {
+            "title": "Denied",
+            "type": "integer"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "subject_kind": {
+            "title": "Subject Kind",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "started_at",
+          "subject_kind",
+          "route",
+          "status",
+          "stop_reason",
+          "steps",
+          "tools",
+          "denied",
+          "cost_micro",
+          "duration_ms"
+        ],
+        "title": "RunRow",
+        "type": "object"
+      },
+      "Runs": {
+        "properties": {
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostRow"
+            },
+            "title": "Costs",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RunRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "costs",
+          "rows"
+        ],
+        "title": "Runs",
         "type": "object"
       },
       "SchoolPeriodIn": {
@@ -20782,6 +21118,136 @@
         "title": "TruncatedItem",
         "type": "object"
       },
+      "TurnIn": {
+        "properties": {
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
+          },
+          "rule_session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Session Id"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "visitor": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitor"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TurnIn",
+        "type": "object"
+      },
+      "TurnOut": {
+        "description": "route：BASIC 基础查询；RULE 规则问答；AGENT 门店助手；\nLIST 听不懂又不能自由提问，列出能查的几类（basic.kind=UNKNOWN）；LIMIT 额度用完。",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BasicOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SUBJECT",
+                  "STORE",
+                  "TURN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "route": {
+            "enum": [
+              "BASIC",
+              "RULE",
+              "AGENT",
+              "LIST",
+              "LIMIT"
+            ],
+            "title": "Route",
+            "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleMessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "TurnOut",
+        "type": "object"
+      },
       "TutorialLink": {
         "properties": {
           "title": {
@@ -22240,6 +22706,240 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agt/home": {
+      "get": {
+        "description": "能不能自由提问、今天的额度是否用完（不给金额）。",
+        "operationId": "home_api_v1_agt_home_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "visitor",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Visitor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgtHome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Home",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_agt_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Runs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_agt_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgtSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "agt"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_agt_settings_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgtSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgtSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/turns": {
+      "post": {
+        "description": "一轮提问（基础查询、规则问答或门店助手）。可能要等模型几十秒，\n所以先结束鉴权用的事务、归还连接；turn 自己管理事务。\n\n重复提交：已完成返回原结果，还在处理返回 409 AGT_BUSY。不写 PLT 的幂等记录（那里会留下原文）。",
+        "operationId": "turns_api_v1_agt_turns_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turns",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
     "/api/v1/dat/analytics": {
       "get": {
         "operationId": "analytics_api_v1_dat_analytics_get",

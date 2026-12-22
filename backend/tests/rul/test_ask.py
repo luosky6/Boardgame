@@ -6,6 +6,9 @@ import logging
 import pytest
 from sqlalchemy import func, select
 
+from app.agt.models import STORE_KEY, AgtDailyCost
+from app.agt.schemas import AgtSettings
+from app.agt.service import settings as agt_settings
 from app.core import db
 from app.core.config import Settings, get_settings
 from app.core.db import UnitOfWork
@@ -17,7 +20,7 @@ from app.plt.models import Outbox
 from app.rul import hooks as _hooks  # noqa: F401 — 订阅 USER_DELETED
 from app.rul.adapters import embedder
 from app.rul.adapters.llm import LlmError, mock
-from app.rul.models import QaDailyCost, QaMessage, QaSession, RuleKb
+from app.rul.models import QaMessage, QaSession, RuleKb
 from app.rul.schemas import RuleFeedbackIn
 from app.rul.service import ask as service
 from app.rul.service import kb as kbs
@@ -49,7 +52,9 @@ def _mock_embedder(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-
 
 async def cost() -> tuple[int, int]:
     async with UnitOfWork() as s:
-        row = (await s.scalars(select(QaDailyCost))).one()
+        row = (
+            await s.scalars(select(AgtDailyCost).where(AgtDailyCost.subject_key == STORE_KEY))
+        ).one()
         return row.reserved_micro, row.settled_micro
 
 
@@ -312,7 +317,10 @@ async def test_budget_allows_only_one_of_two():
     await ask(st, "风暴会怎样")
     reserve = (await rows())[0].reserved_micro
     _, spent = await cost()
-    await configure(daily_budget_micro=spent + reserve + reserve // 2)
+    async with UnitOfWork() as s:
+        await agt_settings.put_settings(
+            s, AgtSettings(store_daily_micro=spent + reserve + reserve // 2), actor=MANAGER
+        )
     gate = asyncio.Event()
 
     async def wait() -> None:

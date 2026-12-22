@@ -25,7 +25,6 @@ class RulSettings(BaseModel):
     ] = DEFAULT_NAME
     per_user_10min: int = Field(default=20, ge=1, le=200)
     per_table_day: int = Field(default=100, ge=1, le=2000)
-    daily_budget_micro: int = Field(default=5_000_000, ge=0, le=1_000_000_000)
     question_max_chars: int = Field(default=200, ge=20, le=500)
     history_turns: int = Field(default=3, ge=0, le=5)
     retention_days: int = Field(default=90, ge=1, le=730)

@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
 from sqlalchemy import delete, exists, func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -34,7 +34,6 @@ from app.rul.models import (
     PUBLISHED,
     TEACH,
     UNCLEAR,
-    QaDailyCost,
     QaMessage,
     QaSession,
     RuleKb,
@@ -63,6 +62,7 @@ from app.rul.service.answer import (
     user_prompt,
     wants_teaching,
 )
+from app.rul.service.budget import BudgetExceeded, ledger
 from app.rul.service.retrieval import CONTEXT_MAX_CHARS, KbIndex, load_index
 from app.rul.service.settings import get_settings
 from app.rul.service.texts import display, mark, question_hash, redact, squash
@@ -96,20 +96,6 @@ def cost_micro(s: RulSettings, tokens_in: int, tokens_cached: int, tokens_out: i
 def _max_cost(s: RulSettings, prompt_chars: int) -> int:
     # 中文大约每字不到 1 个 token；按每字 1 个算，偏高
     return cost_micro(s, prompt_chars, 0, llms.MAX_OUTPUT_TOKENS)
-
-
-async def _lock_day(session: AsyncSession, day: date) -> QaDailyCost:
-    """锁住当天的费用行。提问的检查和预留都在这把锁里，所以次数和费用都不会并发超限。"""
-    key = {"store_id": current_store_id(), "business_day": day}
-    await session.execute(insert(QaDailyCost).values(**key).on_conflict_do_nothing())
-    row = await session.scalar(
-        select(QaDailyCost)
-        .where(QaDailyCost.store_id == key["store_id"], QaDailyCost.business_day == day)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    assert row is not None
-    return row
 
 
 # ---------- 输出 ----------
@@ -242,7 +228,6 @@ async def _prepare(
     question = redact(data.question)
     digest = question_hash(question)
     day = await str_service.business_day(session)
-    daily = await _lock_day(session, day)
 
     # 重复提交：先于其他检查，已离桌也能拿到上次的结果
     prior = await session.scalar(
@@ -309,6 +294,13 @@ async def _prepare(
         cost_micro=0,
         created_at=now,
     )
+    # 先写提问再预留费用：锁的顺序和收尾（先锁提问、再锁费用汇总）一致，避免死锁；
+    # 同一个幂等键并发提交时，后到的在这里撞上唯一约束
+    session.add(msg)
+    try:
+        await session.flush()
+    except IntegrityError as e:
+        raise Conflict("RUL_IN_PROGRESS", "这个问题还在处理") from e
     # 不需要调用模型的两种情况：要完整教学、同样的问题刚答过
     if wants_teaching(question):
         await _complete(session, msg, Checked(TEACH))
@@ -323,11 +315,11 @@ async def _prepare(
     # 检索一次加整本一次；每条资料另有编号和出处，多留一些
     reserve = _max_cost(s, talk + CONTEXT_MAX_CHARS + 8000)
     reserve += _max_cost(s, talk + len(index.full_text))
-    if daily.reserved_micro + daily.settled_micro + reserve > s.daily_budget_micro:
-        raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429)
-    daily.reserved_micro += reserve
+    try:
+        await ledger().reserve(session, principal, ref_id=msg.id, amount=reserve, day=day)
+    except BudgetExceeded as e:
+        raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429) from e
     msg.reserved_micro = reserve
-    session.add(msg)
     await session.flush()
     return _Job(msg.id, s, index, question, history)
 
@@ -423,9 +415,8 @@ async def _complete(
 
 
 async def _settle(session: AsyncSession, msg: QaMessage, cost: int) -> None:
-    daily = await _lock_day(session, msg.business_day)
-    daily.reserved_micro -= msg.reserved_micro
-    daily.settled_micro += cost
+    if msg.reserved_micro:
+        await ledger().settle(session, ref_id=msg.id, actual=cost)
     msg.cost_micro = cost
 
 
@@ -599,7 +590,7 @@ async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 async def status(session: AsyncSession) -> RulStatus:
     day = await str_service.business_day(session)
-    daily = await session.get(QaDailyCost, (current_store_id(), day))
+    reserved, settled = await ledger().totals(session, day)
     count = await session.scalar(
         select(func.count()).where(
             RuleKb.store_id == current_store_id(), RuleKb.status == PUBLISHED
@@ -609,6 +600,6 @@ async def status(session: AsyncSession) -> RulStatus:
         llm=llms.rules_llm().name,
         vector_ready=await asyncio.to_thread(embedders.text_embedder) is not None,
         published=count or 0,
-        spent_micro_today=daily.settled_micro if daily else 0,
-        reserved_micro_today=daily.reserved_micro if daily else 0,
+        spent_micro_today=settled,
+        reserved_micro_today=reserved,
     )

@@ -2,12 +2,14 @@ import { Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { layout, toast } from '@/adapters'
+import AgentAnswer from '@/components/AgentAnswer'
 import BasicAnswer from '@/components/BasicAnswer'
 import Cover from '@/components/Cover'
 import Icon from '@/components/Icon'
 import Sheet from '@/components/Sheet'
 import { usePageView } from '@/hooks/usePageView'
 import { N_, useT } from '@/i18n'
+import { agt, type AgentOut } from '@/services/agt'
 import { ApiError, errorText } from '@/services/api'
 import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
 import { ops } from '@/services/ops'
@@ -28,8 +30,13 @@ interface Props {
   focus?: boolean
 }
 
-/** 一问一答：规则回答，或基础查询的结果（只留在本页，不保存） */
-type Turn = { id: string; rule: RuleMessage } | { id: string; q: string; out?: BasicOut }
+/**
+ * 一问一答：规则回答、基础查询的结果，或门店助手的回答（S27a；agent 为 null 表示今天的额度用完了）。
+ * 基础查询和门店助手的回答只留在本页，不保存。
+ */
+type BasicTurn = { id: string; q: string; out?: BasicOut }
+type AgentTurn = { id: string; q: string; agent: AgentOut | null }
+type Turn = { id: string; rule: RuleMessage } | BasicTurn | AgentTurn
 const ruleTurn = (rule: RuleMessage): Turn => ({ id: rule.id, rule })
 
 /** 助手关闭规则问答、没登录或没入桌：只剩基础查询 */
@@ -75,7 +82,11 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   const [edition, setEdition] = useState<string>()
   const [home, setHome] = useState<BasicHome | undefined>(() => (staff ? undefined : lastHome()))
   const [items, setItems] = useState<Turn[]>([])
+  /** 能不能自由提问（门店助手，S27a）：以服务端为准 */
+  const [free, setFree] = useState(false)
   const [asking, setAsking] = useState('')
+  /** 等了好几秒还没回答：提示门店助手可能要几十秒 */
+  const [slow, setSlow] = useState(false)
   const [text, setText] = useState('')
   const [panel, setPanel] = useState<Panel>()
   const [opened, setOpened] = useState<Record<string, boolean>>({})
@@ -132,6 +143,10 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
 
   /** 能不能问规则以服务端为准；没登录时不去取规则列表 */
   const fetchInfo = async (): Promise<RuleGames> => {
+    agt
+      .home()
+      .then((h) => setFree(h.free_form))
+      .catch(() => setFree(false))
     if (staff) return rules.games(tableId)
     const h = await basic.home()
     setHome(h)
@@ -166,6 +181,12 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   useDidShow(() => {
     load()
   })
+  useEffect(() => {
+    setSlow(false)
+    if (!asking) return
+    const timer = setTimeout(() => setSlow(true), 6000)
+    return () => clearTimeout(timer)
+  }, [asking])
   // 等输入框滑到底部再放光标，免得键盘弹出打断动画
   useEffect(() => {
     if (!focus) return
@@ -212,6 +233,15 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
       setAsking('')
     }
   }
+  /** 门店助手卡片里改条件、换一批：作为新的一问显示，不改原来的回答 */
+  const refineAgent = async (_id: string, query: BasicQuery) => {
+    try {
+      const out = await basic.query(query)
+      setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q: t(TOPICS.GAMES.ask), out }])
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
   const refine = async (id: string, query: BasicQuery) => {
     try {
       const out = await basic.query(query)
@@ -221,43 +251,48 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     }
   }
 
+  /** 一句话交给后端分流（S27a）：基础查询、规则问答或门店助手，按返回的 route 显示 */
   const send = async (raw: string) => {
     const question = raw.trim()
     if (!question || asking) return
-    if (!game) {
-      if (staff || rulesOn) return
-      setText('')
-      setAsking(question)
-      try {
-        // 刚入桌、页面还没更新：重新取一次，问题留给本人再发
-        if (!(await look({ text: question }, question))) {
-          await load()
-          setText((now) => now || question)
-        }
-      } catch (e) {
-        toast(errorText(e))
-        setText((now) => now || question)
-      } finally {
-        setAsking('')
-      }
-      return
-    }
-    const id = game.edition_id
+    // 有规则可问但还没选桌游、又不能自由提问：先选桌游
+    if (!game && !free && (staff || rulesOn)) return
+    const id = game?.edition_id
+    const mine = () => !id || current.current === id
     setText('')
     setAsking(question)
     try {
-      if (topics.length && (await look({ text: question }, question))) return
-      const m = await rules.ask(id, question, session.current)
-      keptChat.set(id, m.session_id)
-      if (current.current !== id) return
-      session.current = m.session_id
-      setItems((xs) => [...xs, ruleTurn(m)])
+      const out = await agt.turn({ text: question, edition_id: id, rule_session_id: id ? session.current : undefined, table_id: staff ? tableId : undefined })
+      if (!mine()) return
+      const key = `turn-${++seq.current}`
+      if (out.route === 'RULE' && out.rule && id) {
+        keptChat.set(id, out.rule.session_id)
+        session.current = out.rule.session_id
+        const m = out.rule
+        setItems((xs) => [...xs, ruleTurn(m)])
+      } else if (out.route === 'AGENT' && out.agent) {
+        const a = out.agent
+        setItems((xs) => [...xs, { id: key, q: question, agent: a }])
+      } else if (out.route === 'LIMIT') {
+        setItems((xs) => [...xs, { id: key, q: question, agent: null }])
+      } else if (out.basic?.kind === 'ASK_RULES') {
+        // 刚入桌、页面还没更新：重新取一次，问题留给本人再发
+        await load()
+        setText((now) => now || question)
+      } else {
+        const b = out.basic ?? undefined
+        setItems((xs) => [...xs, { id: key, q: question, out: b }])
+      }
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'RUL_BASIC_TOO_MANY') {
+        setItems((xs) => [...xs, { id: `turn-${++seq.current}`, q: question }]) // 显示"查询过于频繁"
+        return
+      }
       toast(errorText(e))
-      if (current.current === id) setText((now) => now || question) // 没问成，问题留在输入框里
+      if (mine()) setText((now) => now || question) // 没问成，问题留在输入框里
       if (e instanceof ApiError && e.code === 'RUL_NOT_SEATED') load() // 已经离桌：换成只有基础查询
     } finally {
-      if (current.current === id) setAsking('')
+      if (mine()) setAsking('')
     }
   }
   const restart = () => {
@@ -338,7 +373,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   const empty = !items.length && !asking
   const marked = panel?.kind === 'reason' ? items.flatMap((x) => ('rule' in x && x.id === panel.id ? [x.rule] : []))[0] : undefined
   const isLast = (i: number) => !asking && i > 0 && i === items.length - 1
-  const basicTurn = (x: Extract<Turn, { q: string }>, last: boolean) => (
+  const basicTurn = (x: BasicTurn, last: boolean) => (
     <View className={`rules__turn basic ${last ? 'rules__turn--last' : ''}`}>
       <View className='rules__q'>
         <Text>{x.q}</Text>
@@ -354,8 +389,24 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     </View>
   )
 
+  const agentTurn = (x: AgentTurn, last: boolean) => (
+    <View className={`rules__turn basic ${last ? 'rules__turn--last' : ''}`}>
+      <View className='rules__q'>
+        <Text>{x.q}</Text>
+      </View>
+      {x.agent ? (
+        <AgentAnswer out={x.agent} topics={topics} onAsk={(kind) => ask(kind)} onRefine={(q) => refineAgent(x.id, q)} />
+      ) : (
+        <>
+          <Text className='rules__conclusion'>{t('今天的助手额度用完了')}</Text>
+          <Text className='rules__text'>{t('空桌、价格等基础查询仍可使用；其他问题请找店员。')}</Text>
+        </>
+      )}
+    </View>
+  )
+
   const hero = !!game && empty
-  const askable = info ? !!game || !rulesOn : !staff
+  const askable = info ? !!game || !rulesOn || free : !staff
   const swappable = (info?.games.length ?? 0) > 1
   // 输入框上面的气泡：还没问过、页面上也没列出来的问题；对话开始后才推荐规则问题（开场已经列了）
   const seen = new Set(items.map((x) => ('rule' in x ? x.rule.question : x.q)))
@@ -450,11 +501,18 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
 
           {items.map((x, i) => {
             const last = isLast(i)
+            if ('agent' in x)
+              return (
+                <Fragment key={x.id}>
+                  {last && <View id='rules-last' className='rules__anchor' />}
+                  {agentTurn(x, last)}
+                </Fragment>
+              )
             if (!('rule' in x))
               return (
                 <Fragment key={x.id}>
                   {last && <View id='rules-last' className='rules__anchor' />}
-                  {basicTurn(x, last)}
+                  {basicTurn(x as BasicTurn, last)}
                 </Fragment>
               )
             const m = x.rule
@@ -528,6 +586,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                 <View className='rules__dot' />
                 <View className='rules__dot' />
                 <Text>{game ? t('正在查阅规则书') : t('正在查询')}</Text>
+                {slow && <Text className='muted'>{t('问题较复杂，可能需要几十秒')}</Text>}
               </View>
             </View>
           )}

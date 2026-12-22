@@ -23,7 +23,9 @@ GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客
 RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、PLT（通知端口）、SES（只在启动时注册预约查询与到店关联，S7a；S7b 起包括拼团）
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
 IOT ──► GAM（在桌登记接口）
-RUL ──► PLT、IAM、STR（营业日）、GAM（在桌桌游、版本编号）、SES（本人是否在桌）、TXN（公开价格，S26）；没有模块依赖它（S24a）
+RUL ──► PLT、IAM、STR（营业日）、GAM（在桌桌游、版本编号）、SES（本人是否在桌）、TXN（公开价格，S26）
+AGT ──► RUL（基础查询、规则问答、费用账本协议）、SES、GAM、RSV、MBR、OPS、STR 的只读接口；没有模块依赖它（S27a，ADR 0014）。
+      RUL 的费用记在 AGT 的账本里：RUL 只定义协议 `CostLedger`，AGT 启动时注册实现（依赖倒置，不成环）
 ```
 
 ## 3. 各模块对外接口
@@ -158,6 +160,20 @@ MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
 | — | 工单、异常只由自己的路由和事件订阅驱动，对其他模块不提供写接口 |
 
 OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` / `billing_count`（超时检查）；STR 桌位列表（取桌号）；IAM `staff_names`；GAM `copy_labels`（"编号 · 作品名"）；S8b 加 GAM `title_names`（教学作品、想玩）、`available_counts`（想玩只在没有在架库存时记），STR `business_day` / `day_bounds`（营业日区间）。
+
+### RUL 规则助手（S24a；S27a 起对 AGT 公开）
+
+| 方法 | 用途 |
+|---|---|
+| `basic_query(session, BasicQueryIn, principal, network)` → `BasicOut` | S26 基础查询，原样给门店助手分流和工具用 |
+| `ask_rules(RuleAskIn, principal, key)` → `RuleMessageOut` | S24a 规则问答，自己管理事务；门店助手的规则工具和 RULE 分流都调用它 |
+| `list_games(session, principal, table_id)` / `get_rul_settings()` | 可问的桌游；开关、保留期 |
+| `parse`、`topics_in`、`Intent`、`Level` | 意图识别；`topics_in` 给分流判断"一句话问了几类" |
+| `CostLedger` / `set_ledger(ledger)` / `BudgetExceeded` | S27a：规则问答的费用账本协议，由 AGT 注册实现；RUL 不再有自己的每日费用表 |
+
+### AGT 门店助手（S27a）
+
+对其他模块不提供接口。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。
 
 ### DAT 数据（S9a）
 

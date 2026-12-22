@@ -1,0 +1,510 @@
+"""门店助手的工具（S27a spec §4、plan §5）。本切片全部只读。
+
+每个工具声明：给模型看的名字和说明、参数（严格校验）、能用的身份类别、另需的权限点。
+run 返回给界面的卡片和给模型的精简结果；给模型的结果由工具自己挑字段，
+另外再统一过滤一遍个人信息字段（store-assistant §7，AC-14）。
+
+"我的"类工具不接受任何用户编号参数，一律用当前登录人（AC-05）。
+"""
+
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+
+from app.agt.models import MANAGER, SEATED, STAFF, VISITOR
+from app.agt.schemas import Card
+from app.agt.service.subject import Subject
+from app.core import clock
+from app.core.db import UnitOfWork
+from app.core.errors import AppError
+from app.gam import service as gam
+from app.mbr import service as mbr
+from app.ops import service as ops
+from app.rsv import service as rsv
+from app.rul import service as rul
+from app.ses import service as ses
+
+ALL = frozenset({VISITOR, SEATED, STAFF, MANAGER})
+WORKERS = frozenset({STAFF, MANAGER})
+
+# 不管哪个工具，这些字段都不交给模型
+PERSONAL_KEYS = frozenset(
+    {
+        "user_id",
+        "user_code",
+        "user_nickname",
+        "nickname",
+        "phone",
+        "phone_masked",
+        "member_no",
+        "invite_code",
+        "organizer_nickname",
+        "payer_user_id",
+        "assignee_staff_id",
+        "assignee_name",
+        "visitor",
+    }
+)
+
+
+def scrub(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: scrub(v) for k, v in value.items() if k not in PERSONAL_KEYS}
+    if isinstance(value, list):
+        return [scrub(v) for v in value]
+    return value
+
+
+@dataclass
+class Ctx:
+    who: Subject
+    network: str
+    visitor: str
+    turn_id: uuid.UUID
+    edition_id: uuid.UUID | None = None
+    rule_session_id: uuid.UUID | None = None
+    table_id: uuid.UUID | None = None
+    calls: int = 0
+
+
+@dataclass(frozen=True)
+class Result:
+    card: Card | None
+    for_model: dict[str, Any]
+    error: str | None = None  # 原因代码；不为空时告诉模型这一步失败了
+
+
+class _Args(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+Run = Callable[[Ctx, Any], Awaitable[Result]]
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    args: type[_Args]
+    audience: frozenset[str]
+    run: Run
+    permission: str | None = None
+    needs_login: bool = False
+    mutates: bool = False
+
+    def schema(self) -> dict[str, Any]:
+        out = self.args.model_json_schema()
+        out.pop("title", None)
+        for prop in out.get("properties", {}).values():
+            prop.pop("title", None)
+        return out
+
+    def allowed(self, who: Subject) -> bool:
+        if who.kind not in self.audience:
+            return False
+        if self.needs_login and who.user_id is None:
+            return False
+        if self.permission and who.kind != MANAGER:
+            return who.principal is not None and who.principal.has(self.permission)
+        return True
+
+
+def _mins(since: datetime) -> int:
+    return max(0, int((clock.now() - since).total_seconds() // 60))
+
+
+# ---------- 基础查询（S26，原样调用）----------
+
+
+class NoArgs(_Args):
+    pass
+
+
+class PickArgs(_Args):
+    players: int | None = Field(default=None, ge=1, le=20, description="人数")
+    minutes: int | None = Field(default=None, ge=1, le=1440, description="想玩多久（分钟）")
+    level: rul.Level | None = Field(
+        default=None, description="难度：BEGINNER 新手 / MEDIUM 中等 / HARD 烧脑"
+    )
+
+
+async def _basic(ctx: Ctx, **query: Any) -> rul.BasicOut:
+    async with UnitOfWork() as s:
+        return await rul.basic_query(
+            s,
+            rul.BasicQueryIn(visitor=ctx.visitor or None, **query),
+            principal=ctx.who.principal,
+            network=ctx.network,
+        )
+
+
+async def _pick(ctx: Ctx, a: PickArgs) -> Result:
+    out = await _basic(ctx, topic="GAMES", browse=True, **a.model_dump(exclude_none=True))
+    games = out.games.items if out.games else []
+    return Result(
+        Card(kind="BASIC", basic=out),
+        {
+            "games": [
+                {
+                    "name": g.name,
+                    "players": f"{g.min_players}-{g.max_players}",
+                    "minutes": g.duration_min,
+                    "on_shelf": g.available_count,
+                }
+                for g in games
+            ],
+            "relax": [r.model_dump() for r in out.games.relax] if out.games else [],
+        },
+    )
+
+
+async def _tables(ctx: Ctx, _: NoArgs) -> Result:
+    out = await _basic(ctx, topic="TABLES")
+    t = out.tables
+    data = (
+        {"free": t.free, "total": t.total, "by_size": [s.model_dump() for s in t.sizes]}
+        if t
+        else {}
+    )
+    return Result(Card(kind="BASIC", basic=out), data)
+
+
+async def _hours(ctx: Ctx, _: NoArgs) -> Result:
+    out = await _basic(ctx, topic="HOURS")
+    return Result(
+        Card(kind="BASIC", basic=out), out.hours.model_dump(mode="json") if out.hours else {}
+    )
+
+
+async def _prices(ctx: Ctx, _: NoArgs) -> Result:
+    out = await _basic(ctx, topic="PRICES")
+    data = out.prices.model_dump(mode="json") if out.prices else {"prices": "门店还没有设置价格"}
+    data["note_for_model"] = "金额单位是分；以前台结账为准"
+    return Result(Card(kind="BASIC", basic=out), data)
+
+
+# ---------- 桌游 ----------
+
+
+class NameArgs(_Args):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] = (
+        Field(description="桌游名称")
+    )
+
+
+async def _find_title(name: str) -> gam.TitleBrief | None:
+    async with UnitOfWork() as s:
+        found = await gam.search_titles(s, q=name, include_upcoming=False, limit=5)
+    exact = [t for t in found if t.name == name]
+    pick = exact or found
+    return pick[0] if pick else None
+
+
+async def _game_info(ctx: Ctx, a: NameArgs) -> Result:
+    t = await _find_title(a.name)
+    if t is None:
+        return Result(None, {"found": False}, error="NOT_FOUND")
+    data = {
+        "title_id": str(t.id),
+        "name": t.name,
+        "players": f"{t.min_players}-{t.max_players}",
+        "minutes": t.duration_min,
+        "difficulty": t.difficulty,
+        "on_shelf": t.available_count,
+        "on_table": t.on_table_count,
+        "rating": t.rating_avg,
+        "cover_url": t.cover_url,
+    }
+    return Result(Card(kind="GAME", data=data), {k: v for k, v in data.items() if k != "cover_url"})
+
+
+# ---------- 规则问答（S24a，原样调用；回答由卡片原样显示）----------
+
+
+class RulesArgs(_Args):
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ] = Field(description="要问的规则问题，用用户的原话")
+    game: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = Field(
+        default=None, description="桌游名称；不填时用用户正在问的那款"
+    )
+
+
+async def _edition(ctx: Ctx, game: str | None) -> uuid.UUID | None:
+    if ctx.edition_id and not game:
+        return ctx.edition_id
+    assert ctx.who.principal is not None
+    async with UnitOfWork() as s:
+        games = await rul.list_games(s, ctx.who.principal, ctx.table_id)
+    if game:
+        hit = [g for g in games.games if game in g.name or g.name in game]
+        return hit[0].edition_id if hit else None
+    return games.default_edition_id
+
+
+async def _rules(ctx: Ctx, a: RulesArgs) -> Result:
+    edition = await _edition(ctx, a.game)
+    if edition is None or ctx.who.principal is None:
+        return Result(None, {"answered": False}, error="NO_GAME")
+    ctx.calls += 1
+    data = rul.RuleAskIn(
+        edition_id=edition,
+        question=a.question,
+        session_id=ctx.rule_session_id if edition == ctx.edition_id else None,
+    )
+    try:
+        msg = await rul.ask_rules(
+            data, principal=ctx.who.principal, key=f"agt:{ctx.turn_id}:{ctx.calls}"
+        )
+    except AppError as e:
+        return Result(None, {"answered": False}, error=e.code)
+    return Result(
+        Card(kind="RULE", rule=msg),
+        {
+            "shown_to_user": True,
+            "result": msg.result,
+            "conclusion": msg.conclusion,
+            "instruction": "规则回答已经原样展示给用户，不要复述、改写或补充规则内容",
+        },
+    )
+
+
+# ---------- 本人 ----------
+
+
+async def _my_play(ctx: Ctx, _: NoArgs) -> Result:
+    assert ctx.who.principal is not None and ctx.who.user_id is not None
+    async with UnitOfWork() as s:
+        seat = await ses.my_current(s, principal=ctx.who.principal)
+        items = await ses.my_charges(s, ctx.who.user_id)
+    if seat is None:
+        return Result(None, {"seated": False}, error="NOT_SEATED")
+    data = {
+        "table_code": seat.table_code,
+        "started_at": seat.started_at.isoformat(),
+        "minutes": _mins(seat.started_at),
+        "items": [
+            {"name": c.name, "qty": c.qty, "unit_price_fen": c.unit_price_fen}
+            for c in items
+            if c.status != "CANCELLED"
+        ],
+    }
+    model = {**data, "note_for_model": "桌费在结账时由前台计算，这里不给出金额估算"}
+    return Result(Card(kind="MY_PLAY", data=data), model)
+
+
+async def _my_reservations(ctx: Ctx, _: NoArgs) -> Result:
+    assert ctx.who.user_id is not None
+    async with UnitOfWork() as s:
+        rows = await rsv.my_reservations(s, ctx.who.user_id)
+        parties = await rsv.my_parties(s, ctx.who.user_id)
+    now = clock.now()
+    data = {
+        "reservations": [
+            {
+                "start_at": r.start_at.isoformat(),
+                "minutes": r.minutes,
+                "party_size": r.party_size,
+                "status": r.status,
+                "table_code": r.held_table_code,
+            }
+            for r in rows
+            if r.end_at > now and r.status in ("PENDING", "CONFIRMED")
+        ],
+        "parties": [
+            {
+                "title": p.title.name if p.title else None,
+                "start_at": p.start_at.isoformat(),
+                "members": f"{p.member_count}/{p.max_size}",
+            }
+            for p in parties
+            if p.end_at > now
+        ],
+    }
+    return Result(Card(kind="MY_RESERVATIONS", data=data), data)
+
+
+async def _my_points(ctx: Ctx, _: NoArgs) -> Result:
+    assert ctx.who.user_id is not None
+    async with UnitOfWork() as s:
+        p = await mbr.points_summary(s, ctx.who.user_id)
+    data = {
+        "enabled": p.enabled,
+        "balance": p.balance,
+        "expiring_soon": p.expiring_soon,
+        "expiring_days": p.expiring_days,
+        "next_expire_at": p.next_expire_at.isoformat() if p.next_expire_at else None,
+    }
+    return Result(Card(kind="MY_POINTS", data=data), data)
+
+
+# ---------- 店员 ----------
+
+
+async def _board(ctx: Ctx, _: NoArgs) -> Result:
+    async with UnitOfWork() as s:
+        board = await ses.board(s)
+    busy = [t for t in board.tables if t.session_id is not None]
+    data = {
+        "free": len(
+            [t for t in board.tables if t.session_id is None and t.service_status == "ACTIVE"]
+        ),
+        "total": len(board.tables),
+        "busy": [
+            {
+                "table": t.code,
+                "players": len(t.seats),
+                "minutes": _mins(t.locked_at) if t.locked_at else None,
+                "checking_out": any(x.status == "QUOTED" for x in t.seats),
+            }
+            for t in busy
+        ],
+    }
+    return Result(Card(kind="BOARD", data=data), data)
+
+
+async def _whereabouts(ctx: Ctx, a: NameArgs) -> Result:
+    t = await _find_title(a.name)
+    if t is None:
+        return Result(None, {"found": False}, error="NOT_FOUND")
+    async with UnitOfWork() as s:
+        copies = await gam.list_copies(s, title_id=t.id, limit=50)
+    data = {
+        "name": t.name,
+        "copies": [
+            {"code": c.code, "status": c.status, "shelf": c.home_shelf_code, "table": c.table_code}
+            for c in copies
+        ],
+    }
+    return Result(Card(kind="WHEREABOUTS", data=data), data)
+
+
+async def _tickets(ctx: Ctx, _: NoArgs) -> Result:
+    assert ctx.who.principal is not None
+    async with UnitOfWork() as s:
+        rows = await ops.list_tickets(s, "open", viewer=ctx.who.principal)
+    data = {
+        "open": [
+            {
+                "type": r.type,
+                "table": r.table_code,
+                "copy": r.copy_label,
+                "waiting_minutes": _mins(r.created_at),
+                "priority": r.priority,
+            }
+            for r in rows
+        ]
+    }
+    return Result(Card(kind="TICKETS", data=data), data)
+
+
+async def _to_reshelve(ctx: Ctx, _: NoArgs) -> Result:
+    async with UnitOfWork() as s:
+        copies = await gam.list_copies(s, status="TO_RESHELVE", limit=100)
+    data = {
+        "copies": [
+            {
+                "code": c.code,
+                "name": c.title_name,
+                "from_table": c.table_code,
+                "shelf": c.home_shelf_code,
+            }
+            for c in copies
+        ]
+    }
+    return Result(Card(kind="RESHELVE", data=data), data)
+
+
+TOOLS: dict[str, Tool] = {
+    t.name: t
+    for t in (
+        Tool("pick_games", "按人数、时长、难度推荐店里的桌游", PickArgs, ALL, _pick),
+        Tool("free_tables", "现在有几张空桌，各人数桌型各空几张", NoArgs, ALL, _tables),
+        Tool("opening_hours", "今天的营业时间、现在是否营业", NoArgs, ALL, _hours),
+        Tool("prices", "公开的桌费单价和封顶（单位：分）", NoArgs, ALL, _prices),
+        Tool("game_info", "某款桌游的人数、时长、难度、在架盒数", NameArgs, ALL, _game_info),
+        Tool(
+            "rules_answer",
+            "回答桌游规则问题。凡是规则问题都必须用它，不能自己回答",
+            RulesArgs,
+            frozenset({SEATED, STAFF, MANAGER}),
+            _rules,
+        ),
+        Tool(
+            "my_play",
+            "当前用户本人的计时和已点的商品",
+            NoArgs,
+            frozenset({SEATED}),
+            _my_play,
+            needs_login=True,
+        ),
+        Tool(
+            "my_reservations",
+            "当前用户本人接下来的预约和拼团",
+            NoArgs,
+            frozenset({VISITOR, SEATED}),
+            _my_reservations,
+            needs_login=True,
+        ),
+        Tool(
+            "my_points",
+            "当前用户本人的积分余额和即将过期的积分",
+            NoArgs,
+            frozenset({VISITOR, SEATED}),
+            _my_points,
+            needs_login=True,
+        ),
+        Tool("table_board", "全店桌况：空桌数、在用的桌、人数和已开多久", NoArgs, WORKERS, _board),
+        Tool(
+            "game_whereabouts",
+            "某款桌游每一盒现在在哪（货架或桌号）",
+            NameArgs,
+            WORKERS,
+            _whereabouts,
+        ),
+        Tool(
+            "open_tickets",
+            "待领取的服务工单",
+            NoArgs,
+            WORKERS,
+            _tickets,
+            permission="ops.ticket.handle",
+        ),
+        Tool(
+            "to_reshelve", "待归位的桌游", NoArgs, WORKERS, _to_reshelve, permission="gam.reshelve"
+        ),
+    )
+}
+
+
+@dataclass
+class Outcome:
+    result: Result | None
+    outcome: str  # OK / DENIED / INVALID / ERROR
+    reason: str | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+def available(who: Subject, disabled: list[str]) -> list[Tool]:
+    return [t for t in TOOLS.values() if t.name not in disabled and t.allowed(who)]
+
+
+async def call(ctx: Ctx, name: str, args: dict[str, Any], disabled: list[str]) -> Outcome:
+    """执行前按声明再检查一次（不信任模型）；参数不合法就拒绝，不猜。"""
+    tool = TOOLS.get(name)
+    if tool is None or name in disabled or not tool.allowed(ctx.who):
+        return Outcome(None, "DENIED", "NO_SUCH_TOOL")
+    try:
+        parsed = tool.args.model_validate(args)
+    except ValidationError:
+        return Outcome(None, "INVALID", "BAD_ARGS")
+    try:
+        res = await tool.run(ctx, parsed)
+    except AppError as e:
+        return Outcome(None, "ERROR", e.code)
+    res = Result(res.card, scrub(res.for_model), res.error)
+    return Outcome(res, "OK" if res.error is None else "ERROR", res.error)

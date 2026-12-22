@@ -175,3 +175,15 @@ def parse(text: str, *, strict: bool) -> Intent:
             loose = "GAMES"
         return Intent(loose, players, minutes, level, rules)
     return out
+
+
+def topics_in(text: str) -> set[Topic]:
+    """一句话里提到的所有基础查询类别（明确的说法和宽松的说法都算）。
+
+    门店助手用它判断是不是一次问了好几件事（S27a plan §4）。
+    """
+    found = {t for t, p in _STRICT.items() if p.search(text)}
+    found |= {t for t, p in _LOOSE.items() if p.search(text)}
+    if _players(text) is not None or _minutes(text) is not None:
+        found.add("GAMES")
+    return found

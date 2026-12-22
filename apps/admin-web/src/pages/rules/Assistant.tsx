@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Input, InputNumber, Space, Switch, Tabs, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { fenToYuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
 import { N_, useT } from '../../i18n'
+import { AgentRules, AgentRuns } from './AssistantAgent'
 import { BasicRules } from './AssistantBasic'
 import { Row } from './Row'
 
@@ -13,8 +13,6 @@ type NumKey = 'per_user_10min' | 'per_table_day' | 'question_max_chars' | 'reten
 type PriceKey = 'price_in' | 'price_cached' | 'price_out'
 
 const NAME_MAX = 12
-/** 后端按微元记模型费用：1 分 = 10000 微元 */
-const MICRO_PER_FEN = 10_000
 /** 单价存「微元 / 千 token」，页面按平台公布的「元 / 百万 token」显示，差 1000 倍 */
 const PRICE_SCALE = 1000
 
@@ -30,7 +28,7 @@ const PRICES: { key: PriceKey; label: string }[] = [
   { key: 'price_out', label: N_('输出单价') }
 ]
 
-/** M-06 桌游助手：规则问答（S24a）和基础查询（S26）各一页 */
+/** M-06 桌游助手：规则问答（S24a）、基础查询（S26）、门店助手和运行记录（S27a）各一页 */
 export function AssistantRules() {
   const { t } = useT()
   return (
@@ -40,6 +38,12 @@ export function AssistantRules() {
       </Tabs.TabPanel>
       <Tabs.TabPanel value='basic' label={t('基础查询')} destroyOnHide={false}>
         <BasicRules />
+      </Tabs.TabPanel>
+      <Tabs.TabPanel value='agent' label={t('门店助手')} destroyOnHide={false}>
+        <AgentRules />
+      </Tabs.TabPanel>
+      <Tabs.TabPanel value='runs' label={t('运行记录')}>
+        <AgentRuns />
       </Tabs.TabPanel>
     </Tabs>
   )
@@ -51,20 +55,15 @@ function AnswerRules() {
   const { data } = useQuery({ queryKey: ['rul-settings'], queryFn: () => unwrap(api.GET('/api/v1/rul/settings')) })
   const { data: status } = useQuery({ queryKey: ['rul-status'], queryFn: () => unwrap(api.GET('/api/v1/rul/status')) })
   const [form, setForm] = useState<Settings>()
-  const [budget, setBudget] = useState('')
   useEffect(() => {
-    if (!data) return
-    setForm(data)
-    setBudget(fenToYuan(Math.floor((data.daily_budget_micro ?? 0) / MICRO_PER_FEN)))
+    if (data) setForm(data)
   }, [data])
 
   const save = useWrite(
     async () => {
-      const fen = yuanToFen(budget)
-      if (fen === null) throw new Error(t('费用上限格式不对'))
       const name = (form!.assistant_name ?? '').trim()
       if (!name) throw new Error(t('请填写助手名字'))
-      return unwrap(api.PUT('/api/v1/rul/settings', { body: { ...form!, assistant_name: name, daily_budget_micro: fen * MICRO_PER_FEN } }))
+      return unwrap(api.PUT('/api/v1/rul/settings', { body: { ...form!, assistant_name: name } }))
     },
     [['rul-settings'], ['rul-status']],
     t('已保存')
@@ -86,16 +85,8 @@ function AnswerRules() {
           <InputNumber style={{ width: 200 }} min={f.min} max={f.max} suffix={t(f.suffix)} value={form[f.key]} onChange={(v) => setForm({ ...form, [f.key]: Number(v) })} />
         </Row>
       ))}
-      <Row
-        label={t('每天模型费用上限')}
-        help={
-          <>
-            {t('用完后当天不再回答，提示找店员')}
-            {status && ` · ${t('今天已用 {{amount}} 元', { amount: (status.spent_micro_today / 1_000_000).toFixed(4) })}`}
-          </>
-        }
-      >
-        <Input style={{ width: 200 }} suffix={t('元')} value={budget} onChange={(v) => setBudget(String(v))} />
+      <Row label={t('每天模型费用')} help={t('上限在「门店助手」页设置，规则问答和门店助手合计')}>
+        <Typography.Text>{status ? t('今天已用 {{amount}} 元', { amount: (status.spent_micro_today / 1_000_000).toFixed(4) }) : '—'}</Typography.Text>
       </Row>
       {PRICES.map((p) => (
         <Row key={p.key} label={t(p.label)}>

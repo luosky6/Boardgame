@@ -3,6 +3,7 @@
 新增模块时，在这里导入它的 models 并登记 schema。
 """
 
+from app.agt import models as agt_models
 from app.core.db import Base
 from app.dat import models as dat_models
 from app.gam import models as gam_models
@@ -30,6 +31,7 @@ SCHEMAS: tuple[str, ...] = (
     dat_models.SCHEMA,
     iot_models.SCHEMA,
     rul_models.SCHEMA,
+    agt_models.SCHEMA,
 )
 
 metadata = Base.metadata
