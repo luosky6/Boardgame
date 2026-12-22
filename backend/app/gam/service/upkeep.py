@@ -23,7 +23,7 @@ from app.gam.schemas import (
     ManifestItem,
     ManifestOut,
 )
-from app.plt.service import audit
+from app.plt.service import audit, dicts
 
 
 async def _copy(session: AsyncSession, copy_id: uuid.UUID, *, lock: bool = False) -> GameCopy:
@@ -85,6 +85,7 @@ async def add_record(
     copy = await _copy(session, copy_id)
     if copy.status == RETIRED:
         raise Conflict("GAM_COPY_RETIRED", "已退役的库存不能新增维修记录")
+    await dicts.ensure_active(session, "gam.maintenance_kind", data.kind)
     rec = MaintenanceRecord(
         id=new_id(),
         copy_id=copy_id,

@@ -1,8 +1,9 @@
+import { dictLabel } from '@boardgame/labels'
 import { layoutMap, LEGEND, spinGesture, type MapElement, type Piece, type SceneTable } from '@boardgame/store-map'
 import '@boardgame/store-map/store-map.css'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useT } from '../i18n'
-import { FLOOR_STATUS, type Floor, type FloorTable } from './FloorMap'
+import { type Floor, type FloorTable } from './FloorMap'
 
 /**
  * 门店地图（S14e；S14h 起和顾客首页 C-01 用同一套 @boardgame/store-map）：立体等距视角或同一场景俯视，
@@ -138,7 +139,7 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
       {picked && (
         <div style={{ marginTop: 8, textAlign: 'center', fontSize: 13 }}>
           {picked.code}
-          {picked.name ? ` · ${picked.name}` : ''} · {t('{{n}} 人桌', { n: picked.capacity })} · {t(FLOOR_STATUS[picked.status])}
+          {picked.name ? ` · ${picked.name}` : ''} · {t('{{n}} 人桌', { n: picked.capacity })} · {dictLabel('str.floor_status', picked.status)}
           {picked.status === 'BUSY' && picked.games.length > 0 ? t(' · 在玩：{{games}}', { games: picked.games.join('、') }) : ''}
         </div>
       )}

@@ -77,13 +77,13 @@
 | `game_edition` | title_id, code(G0001-V01 / G0001-E01-V01), name, language, publisher, version | 版本（S3 去掉 is_expansion，扩展改由作品表达） |
 | `edition_relation` | from_edition_id, to_edition_id, kind(REQUIRES/COMPATIBLE_WITH/LANGUAGE_VARIANT_OF) | 版本之间的关系，不靠编号前缀推断；不允许成环。扩展属于哪个基础作品由 `game_title.base_title_id` 表达（S3） |
 | `asset` | store_id, code, asset_type(GAME_COPY/DEVICE) | 资产统称 |
-| `game_copy` | asset_id(PK), edition_id, **status**(ON_SHELF/ON_TABLE/TO_RESHELVE/INSPECTION/MAINTENANCE/RETIRED/RENTED), home_shelf_zone_id, note, version, purchase_price_fen, purchased_on, purchase_channel(ONLINE/STORE/CROWDFUND/SECONDHAND/GIFT/OTHER) | 状态见 state-machines §4；在桌、待归位只能经登记、释放产生（S6）；采购信息（S17）为空表示未知，只对有 `gam.catalog.manage` 的人可见 |
+| `game_copy` | asset_id(PK), edition_id, **status**(ON_SHELF/ON_TABLE/TO_RESHELVE/INSPECTION/MAINTENANCE/RETIRED/RENTED), home_shelf_zone_id, note, version, purchase_price_fen, purchased_on, purchase_channel（值在数据字典 `gam.purchase_channel`，S28c） | 状态见 state-machines §4；在桌、待归位只能经登记、释放产生（S6）；采购信息（S17）为空表示未知，只对有 `gam.catalog.manage` 的人可见 |
 | `import_batch` | store_id, file_name, file_sha256, row_count, created_titles, created_editions, created_copies, actor_id, created_at | 批量导入批次记录（S3） |
 | `tag_credential` | asset_id, kind(NFC/UHF/QR), value, status(ACTIVE/REVOKED), bound_at, revoked_at | value：NFC/QR 存令牌的 SHA-256，UHF 存规范化 EPC；唯一 (kind, value) WHERE ACTIVE、唯一 (asset_id, kind) WHERE ACTIVE；保留历史（S3） |
 | `table_placement` | store_id, copy_id, table_session_id, table_id, placed_at, placed_by_type(USER/STAFF/RFID), placed_by_id, ended_at, end_reason(MOVED/RESHELVED/TABLE_RELEASED/CORRECTED/MAINTENANCE) | **唯一 (copy_id) WHERE ended_at IS NULL**；索引 (table_session_id) WHERE ended_at IS NULL；桌、会话只存 ID（S6） |
 | `asset_location_history` | asset_id, location_type(SHELF/TABLE/RENTED), location_id, from_at, to_at | 位置历史；唯一 (asset_id) WHERE to_at IS NULL。在桌写 TABLE，归位写归属货架层，送修 / 送检从桌上拿走时只结束当前记录（S6） |
 | `component_manifest` | copy_id(PK), items(jsonb `[{name, qty}]`，最多 100 项), version, updated_at | 配件清单（S6） |
-| `maintenance_record` | id, copy_id, kind(REPAIR/PARTS/CLEAN/OTHER), description, cost_fen, opened_at, opened_by, closed_at, closed_by | 只追加和编辑，不删除；送修自动开、离开维修自动结束（S6） |
+| `maintenance_record` | id, copy_id, kind（值在数据字典 `gam.maintenance_kind`，S28c）, description, cost_fen, opened_at, opened_by, closed_at, closed_by | 只追加和编辑，不删除；送修自动开、离开维修自动结束（S6） |
 | `wishlist` | store_id, user_id, title_id, created_at, available_notified, notified_at | 想玩清单（S10b，GAM-12）。唯一 (store_id, user_id, title_id)；每人最多 50 款；`available_notified` 表示这一轮"有货"已经提醒过（或加入时就有货），没货时清除；两次提醒至少间隔 24 小时。注销时删除 |
 | `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
 | `rental` | store_id, copy_id(FK game_copy), user_id, **status**(PENDING/ACTIVE/OVERDUE/RETURNED/CANCELLED/LOST), days, note, deposit_fen, deposit_order_id, rented_at, started_at, due_at, reminded_at, returned_at, condition(OK/MISSING/DAMAGED), condition_note, rent_fen, overdue_fen, damage_fen, fee_order_id, cancel_reason, created_by, returned_by, status_at, version | S12b。部分唯一 (copy_id) WHERE 未结束；索引 (user_id, status)、(store_id, status, due_at)。押金不另建账本：押金订单（TXN，来源 RENTAL_DEPOSIT）就是记录 |
@@ -184,6 +184,8 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `notification` | store_id, recipient_type(STAFF_ALL/STAFF/USER), recipient_id, channel(IN_APP/GROUP_BOT/SUBSCRIBE_MSG), template, title(≤100), payload(jsonb，不含个人资料), status, created_at | S8a 已实现（迁移 0020）。店员站内通知只看最近 7 天；平板实时靠 SSE 信号，不落表 |
 | `notification_cursor` | staff_id(PK), read_at | S8a：店员"已读到"的时间点，早于它的站内通知算已读（代替逐条已读表） |
 | `config_version` | store_id, key, version_no, value(jsonb), effective_from, status | 规则配置中心；唯一 (store_id, key, version_no)，store_id 为空表示全店通用 |
+| `sys_dict_type` | **code**, name, module, extendable, color_mode(EDITABLE/LOCKED/NONE), sort | S28c 迁移 0060：字典类型，只能通过迁移新增；`extendable` 的三个类型店长可以加值 |
+| `sys_dict_data` | **type_code, value**, label, label_en, label_ja, color, sort, active, is_system, required, version | S28c 迁移 0060：状态和类型的名称与颜色；同一类型里启用的中文名称唯一（部分唯一索引）。其他模块只通过 PLT 的 service 读 |
 | `job_state` | name, last_started_at, last_finished_at, last_error | 定时任务的运行记录（S1 新增），配合 advisory lock 防止多进程重复执行 |
 
 ## 10. DAT 数据

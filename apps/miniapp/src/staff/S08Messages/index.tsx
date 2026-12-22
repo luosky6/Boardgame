@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
@@ -11,7 +13,7 @@ import { call, errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { notices, useRealtime, type Notice } from '@/services/notices'
 import { noticeTarget, noticeText } from '@/services/noticeText'
-import { EXCEPTION_TEXT, STAFF_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type ExceptionCase, type Ticket, type TicketType } from '@/services/ops'
+import { STAFF_TYPES, ops, type ExceptionCase, type Ticket, type TicketType } from '@/services/ops'
 import { ses } from '@/services/ses'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
@@ -142,10 +144,10 @@ export default function S08Messages() {
       <View className='row'>
         <Text className='list__title'>
           {tk.table_code ? `${tk.table_code} · ` : ''}
-          {t(TICKET_TEXT[tk.type])}
+          {dictLabel('ops.ticket_type', tk.type)}
         </Text>
-        <Text className={`tag ${tk.status === 'OPEN' && tk.priority <= 1 ? 'tag--danger' : tk.status === 'IN_PROGRESS' ? 'tag--warning' : tk.status === 'OPEN' ? 'tag--brand' : ''}`}>
-          {t(TICKET_STATUS[tk.status])}
+        <Text className={tk.status === 'OPEN' && tk.priority <= 1 ? 'tag tag--danger' : dictTag('ops.ticket_status', tk.status)}>
+          {dictLabel('ops.ticket_status', tk.status)}
         </Text>
       </View>
       <View className='muted'>
@@ -240,7 +242,7 @@ export default function S08Messages() {
       <View className='row'>
         <Text className='list__title'>
           {c.table_code ? `${c.table_code} · ` : ''}
-          {t(EXCEPTION_TEXT[c.type])}
+          {dictLabel('ops.exception_type', c.type)}
         </Text>
         <Text className={c.status === 'OPEN' ? 'tag tag--danger' : 'tag'}>
           {c.status === 'OPEN' ? t('待处理') : c.status === 'RESOLVED' ? t('已自动关闭') : t('已手工关闭')}
@@ -330,7 +332,7 @@ export default function S08Messages() {
               <View className='chips'>
                 {STAFF_TYPES.map((k) => (
                   <Text key={k} className={`chip ${newType === k ? 'chip--on' : ''}`} onClick={() => setNewType(k)}>
-                    {t(TICKET_TEXT[k])}
+                    {dictLabel('ops.ticket_type', k)}
                   </Text>
                 ))}
               </View>

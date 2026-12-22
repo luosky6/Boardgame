@@ -73,7 +73,7 @@ test('库存状态不能登记在桌、桌被预约预留：中文用后端原�
   assert.equal(detailedErrorText('GAM_COPY_NOT_RENTABLE', { status: 'RENTED' }), undefined)
   assert.equal(detailedErrorText('SES_TABLE_HELD', { at: '19:00', party_size: 4 }), undefined)
   setLang('en')
-  assert.equal(detailedErrorText('GAM_COPY_NOT_PLACEABLE', { status: 'INSPECTION' }), 'This copy cannot be placed at a table (status: Inspecting).')
+  assert.equal(detailedErrorText('GAM_COPY_NOT_PLACEABLE', { status: 'INSPECTION' }), 'This copy cannot be placed at a table (status: Under inspection).')
   assert.equal(detailedErrorText('GAM_COPY_NOT_PLACEABLE', { status: 'RENTED' }), 'This copy cannot be placed at a table (status: Rented out).')
   assert.equal(detailedErrorText('GAM_COPY_NOT_RENTABLE', { status: 'RENTED' }), 'This copy cannot be rented out (status: Rented out).')
   assert.equal(detailedErrorText('SES_TABLE_HELD', { at: '19:00', party_size: 1 }), 'This table is reserved at 19:00 (1 player). Continue check-in?')

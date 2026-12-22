@@ -17,6 +17,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { LangProvider } from './i18n'
 import { restoreAccent } from './accent'
+import { startDicts } from './dicts'
 import { Layout } from './Layout'
 import { MENU_PATHS, type MenuCode } from './menu'
 import { Workbench } from './pages/agent/Workbench'
@@ -37,6 +38,7 @@ import { StorePage } from './pages/Store'
 import { SystemPage } from './pages/system'
 
 restoreAccent()
+void startDicts()
 
 /** 菜单编号 → 页面；少登记一个编译不过。工作台是整页，不套后台框架，单独登记路由 */
 const PAGES: Record<Exclude<MenuCode, 'WORKBENCH'>, ReactNode> = {

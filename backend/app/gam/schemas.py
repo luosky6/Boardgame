@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.reasons import ReasonItem
+from app.plt.service import dicts
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
@@ -21,7 +22,6 @@ CopyStatus = Literal[
 ]
 # 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6）
 ManualStatus = Literal["ON_SHELF", "INSPECTION", "MAINTENANCE", "RETIRED"]
-MaintKind = Literal["REPAIR", "PARTS", "CLEAN", "OTHER"]
 TagKind = Literal["NFC", "QR", "UHF"]
 ArrivalStatus = Literal["ARRIVED", "CROWDFUNDING", "IN_TRANSIT"]  # S16 到店状态
 ShipPrecision = Literal["MONTH", "DAY"]
@@ -412,7 +412,7 @@ class ManifestOut(BaseModel):
 
 
 class MaintenanceIn(BaseModel):
-    kind: MaintKind
+    kind: dicts.DictValue  # 字典 gam.maintenance_kind
     description: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
@@ -431,7 +431,7 @@ class MaintenanceUpdate(BaseModel):
 class MaintenanceOut(_Out):
     id: uuid.UUID
     copy_id: uuid.UUID
-    kind: MaintKind
+    kind: str
     description: str
     cost_fen: int | None
     opened_at: datetime
@@ -811,15 +811,13 @@ class InspectionOut(BaseModel):
 
 # ---------- 采购信息（S17，GAM-16） ----------
 
-PurchaseChannel = Literal["ONLINE", "STORE", "CROWDFUND", "SECONDHAND", "GIFT", "OTHER"]
-
 
 class CopyPurchaseOut(BaseModel):
     copy_id: uuid.UUID
     code: str
     purchase_price_fen: int | None = None  # 空表示未知
     purchased_on: date | None = None
-    purchase_channel: PurchaseChannel | None = None
+    purchase_channel: str | None = None
 
 
 class CopyPurchaseIn(BaseModel):
@@ -828,4 +826,4 @@ class CopyPurchaseIn(BaseModel):
     copy_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
     purchase_price_fen: int | None = Field(default=None, ge=0, le=100_000_000)
     purchased_on: date | None = None
-    purchase_channel: PurchaseChannel | None = None
+    purchase_channel: dicts.DictValue | None = None  # 字典 gam.purchase_channel

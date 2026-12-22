@@ -41,12 +41,11 @@ from app.gam.schemas import (
     ManifestItem,
 )
 from app.gam.service import copies
-from app.plt.service import audit, config
+from app.plt.service import audit, config, dicts
 
 SETTINGS_KEY = "gam.inspection"
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="gam.inspection")
 LIST_MAX = 200
-RESULT_TEXT = {"MISSING": "缺件", "DAMAGED": "损坏"}
 
 
 # ---------- 设置 ----------
@@ -249,7 +248,8 @@ async def complete(
     await session.flush()
     if data.result != "OK":
         missing = f"（缺：{'、'.join(data.missing)}）" if data.missing else ""
-        reason = f"配件检查{RESULT_TEXT[data.result]}：{note or ''}{missing}"[:200]
+        result = await dicts.label(session, "gam.condition", data.result)
+        reason = f"配件检查{result}：{note or ''}{missing}"[:200]
         await copies.change_status(
             session,
             t.copy_id,

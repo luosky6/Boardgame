@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, Textarea, View } from "@tarojs/components";
 import { useDidShow } from "@tarojs/taro";
 import { useCallback, useState } from "react";
@@ -8,14 +9,7 @@ import { useSession } from "@/hooks/useSession";
 import { errorText } from "@/services/api";
 import { yuan } from "@/services/money";
 import { useRealtime } from "@/services/notices";
-import {
-  EXCEPTION_TEXT,
-  TICKET_STATUS,
-  TICKET_TEXT,
-  ops,
-  type Handover,
-  type HandoverSummary,
-} from "@/services/ops";
+import { ops, type Handover, type HandoverSummary } from "@/services/ops";
 import { clockText, dayText } from "@/services/timer";
 import { usePageView } from "@/hooks/usePageView";
 import "./index.scss";
@@ -54,10 +48,10 @@ function Summary({
           <View key={tk.id} className='kv'>
             <Text className='kv__k'>
               {t('工单')} · {tk.table_code ? `${tk.table_code} ` : ""}
-              {t(TICKET_TEXT[tk.type])}
+              {dictLabel('ops.ticket_type', tk.type)}
             </Text>
             <Text className='kv__v'>
-              {t(TICKET_STATUS[tk.status])}
+              {dictLabel('ops.ticket_status', tk.status)}
               {tk.assignee_name ? ` · ${tk.assignee_name}` : ""}
             </Text>
           </View>
@@ -67,7 +61,7 @@ function Summary({
           <View key={e.id} className='kv'>
             <Text className='kv__k'>
               {t('异常')} · {e.table_code ? `${e.table_code} ` : ""}
-              {t(EXCEPTION_TEXT[e.type])}
+              {dictLabel('ops.exception_type', e.type)}
             </Text>
             <Text className='kv__v'>
               {e.amount_fen != null ? yuan(e.amount_fen) : ""}

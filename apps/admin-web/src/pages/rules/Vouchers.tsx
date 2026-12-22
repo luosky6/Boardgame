@@ -1,10 +1,11 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Checkbox, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
-import { N_, useT } from '../../i18n'
+import { useT } from '../../i18n'
 
 type VoucherType = Schemas['VoucherTypeOut']
 interface Form {
@@ -18,9 +19,6 @@ interface Form {
   settle: string
   active: boolean
 }
-
-export const PLATFORM: Record<string, string> = { MEITUAN: N_('美团'), DOUYIN: N_('抖音'), DIANPING: N_('大众点评') }
-const KIND: Record<string, string> = { FIXED_AMOUNT: N_('抵扣金额'), HOURS: N_('抵扣时长') }
 
 /** 团购券类型（TXN-06）：门店在第三方平台卖的券。核销后按面值或时长抵扣，结算价用于对账。 */
 export function Vouchers() {
@@ -53,7 +51,7 @@ export function Vouchers() {
             hours: v.hours ?? 1,
             settle: fenToYuan(v.settle_price_fen)
           }
-        : { platform: 'MEITUAN', name: '', kind: 'FIXED_AMOUNT', face: '', hours: 2, settle: '', active: true }
+        : { platform: dictOptions('txn.voucher_platform')[0]?.value ?? '', name: '', kind: 'FIXED_AMOUNT', face: '', hours: 2, settle: '', active: true }
     )
 
   return (
@@ -66,7 +64,7 @@ export function Vouchers() {
         size='small'
         data={data}
         columns={[
-          { colKey: 'platform', title: t('平台'), width: 100, cell: ({ row }) => (PLATFORM[row.platform] ? t(PLATFORM[row.platform]) : row.platform) },
+          { colKey: 'platform', title: t('平台'), width: 100, cell: ({ row }) => dictLabel('txn.voucher_platform', row.platform) },
           { colKey: 'name', title: t('名称') },
           {
             colKey: 'kind',
@@ -105,7 +103,7 @@ export function Vouchers() {
                 style={{ width: 140 }}
                 value={form.platform}
                 onChange={(v) => setForm({ ...form, platform: v as string })}
-                options={Object.entries(PLATFORM).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('txn.voucher_platform', data.find((v) => v.id === form.id)?.platform)}
               />
               <Input placeholder={t('名称')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
             </Space>
@@ -114,7 +112,7 @@ export function Vouchers() {
                 style={{ width: 140 }}
                 value={form.kind}
                 onChange={(v) => setForm({ ...form, kind: v as Form['kind'] })}
-                options={Object.entries(KIND).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('txn.voucher_kind')}
               />
               {form.kind === 'FIXED_AMOUNT' ? (
                 <Input style={{ width: 140 }} suffix={t('元')} placeholder={t('面值')} value={form.face} onChange={(v) => setForm({ ...form, face: String(v) })} />

@@ -24,7 +24,7 @@ PLT 不导入业务模块。PLT 只管字典本身；"值是否可用"由使用�
 | `plt.sys_dict_data` | `type_code` + `value` 联合主键；`label`、`label_en`、`label_ja`；`color`（CHECK：6 种，可空）；`sort`；`active`；`is_system`；`required`；`version`；`updated_at` |
 
 - 部分唯一索引：同一 `type_code` 下 `active` 的 `label` 唯一。
-- 去掉 `gam.asset` 采购渠道、`gam.maintenance_record.kind` 的 CHECK。其余 CHECK 全部保留。
+- 去掉 `gam.game_copy` 采购渠道、`gam.maintenance_record.kind` 的 CHECK。其余 CHECK 全部保留。
 - 初始数据写在迁移里；`voucher_type`、`voucher_redemption`、`reconciliation_batch` 里已有的其他平台代码一并补入。
 - 降级：发现自定义值就报错停止；没有则恢复 CHECK、删表。
 

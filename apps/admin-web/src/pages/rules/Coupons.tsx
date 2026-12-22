@@ -1,3 +1,5 @@
+import { DictTag } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Checkbox, Dialog, Divider, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
@@ -5,19 +7,11 @@ import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { couponSourceText } from '../../reasons'
 import { useWrite } from '../common'
-import { fmtYmdHm, N_, t, useT } from '../../i18n'
+import { fmtYmdHm, t, useT } from '../../i18n'
 
 type Template = Schemas['CouponTemplateOut']
 type Kind = 'AMOUNT_OFF' | 'PERCENT_OFF' | 'HOURS'
 type Cfg = Record<string, number | undefined>
-
-const KIND: Record<Kind, string> = { AMOUNT_OFF: N_('满减'), PERCENT_OFF: N_('折扣'), HOURS: N_('抵扣时长') }
-const STATUS: Record<string, [string, 'success' | 'warning' | 'default' | 'danger']> = {
-  AVAILABLE: [N_('可用'), 'success'],
-  LOCKED: [N_('结账中'), 'warning'],
-  USED: [N_('已使用'), 'default'],
-  REVOKED: [N_('已作废'), 'danger']
-}
 
 interface Form {
   id?: string
@@ -131,7 +125,7 @@ export function Coupons() {
         size='small'
         data={templates}
         columns={[
-          { colKey: 'kind', title: t('种类'), width: 90, cell: ({ row }) => t(KIND[row.kind as Kind] ?? row.kind) },
+          { colKey: 'kind', title: t('种类'), width: 90, cell: ({ row }) => dictLabel('txn.coupon_kind', row.kind) },
           { colKey: 'name', title: t('名称'), width: 160 },
           { colKey: 'config', title: t('优惠'), cell: ({ row }) => describeCoupon(row.kind, row.config as Cfg) },
           { colKey: 'valid_days', title: t('有效天数'), width: 90 },
@@ -174,8 +168,7 @@ export function Coupons() {
             width: 110,
             cell: ({ row }) => {
               if (row.expired) return <Tag>{t('已过期')}</Tag>
-              const [label, theme] = STATUS[row.status] ?? [row.status, 'default']
-              return <Tag theme={theme}>{t(label)}</Tag>
+              return <DictTag type='txn.coupon_status' value={row.status} />
             }
           },
           { colKey: 'issued_at', title: t('发放'), width: 150, cell: ({ row }) => fmtYmdHm(row.issued_at) },
@@ -210,7 +203,7 @@ export function Coupons() {
                 disabled={!!form.id}
                 value={form.kind}
                 onChange={(v) => set({ kind: v as Kind })}
-                options={Object.entries(KIND).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('txn.coupon_kind')}
               />
               <Input placeholder={t('名称')} maxlength={32} value={form.name} onChange={(v) => set({ name: String(v) })} />
             </Space>

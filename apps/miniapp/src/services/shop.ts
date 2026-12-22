@@ -30,8 +30,6 @@ export const shop = {
     call<Order>(`/api/v1/txn/orders/${orderId}/refunds`, { method: 'POST', body })
 }
 
-export { PAY_CHANNEL as CHANNEL_TEXT } from '@boardgame/labels'
-
 export function voucherText(v: VoucherType, yuan: (fen: number) => string): string {
   const what = v.kind === 'HOURS' ? t('抵 {{h}} 小时', { h: v.hours }) : t('抵 {{amount}}', { amount: yuan(v.face_fen ?? 0) })
   return `${v.platform} · ${t('{{title}}（{{n}}）', { title: v.name, n: what })}`

@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useRef, useState } from 'react'
@@ -12,7 +13,7 @@ import { errorText } from '@/services/api'
 import { manager, type Live, type Overview } from '@/services/manager'
 import { shanghaiDay, shanghaiTime, tableCell } from '@/services/managerRule'
 import { yuan } from '@/services/money'
-import { EXCEPTION_TEXT, ops, type ExceptionCase } from '@/services/ops'
+import { ops, type ExceptionCase } from '@/services/ops'
 import { rsv } from '@/services/rsv'
 import './index.scss'
 
@@ -97,7 +98,7 @@ export default function M01Overview() {
           {cases.length === 0 && <Text className='muted'>{t('没有待处理的异常')}</Text>}
           {cases.slice(0, 3).map((c) => (
             <View key={c.id} className='m01-case' onClick={() => nav.to(`${ROUTES.staff.S08Messages}?tab=exceptions`)}>
-              <Text className='tag tag--danger'>{t(EXCEPTION_TEXT[c.type] ?? c.type)}</Text>
+              <Text className='tag tag--danger'>{dictLabel('ops.exception_type', c.type)}</Text>
               <Text className='m01-case__text'>
                 {c.table_code ? `${c.table_code} · ` : ''}
                 {c.amount_fen != null ? yuan(c.amount_fen) : t('待处理')}

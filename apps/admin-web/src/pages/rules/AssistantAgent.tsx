@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Checkbox, DatePicker, Input, InputNumber, Space, Switch, Table, Typography } from 'tdesign-react'
@@ -71,7 +72,6 @@ const TOOLS: [Tool, string][] = [
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 
-const KIND: Record<string, string> = { VISITOR: N_('未入桌顾客'), SEATED: N_('在桌顾客'), STAFF: N_('店员'), MANAGER: N_('店长') }
 const ROUTE: Record<string, string> = { BASIC: N_('基础查询'), RULE: N_('规则问答'), AGENT: N_('门店助手'), LIMIT: N_('额度用完') }
 const STOP: Record<string, string> = {
   STEPS: N_('步数上限'),
@@ -173,7 +173,7 @@ export function AgentRuns() {
         <DatePicker value={day ?? data?.day} onChange={(v) => setDay(String(v))} />
         <Typography.Text>
           {t('当天模型费用 {{amount}} 元', { amount: microText(total) })}
-          {(data?.costs ?? []).map((c) => ` · ${t(KIND[c.subject_kind] ?? c.subject_kind)} ${microText(c.settled_micro)}`)}
+          {(data?.costs ?? []).map((c) => ` · ${dictLabel('agt.subject_kind', c.subject_kind)} ${microText(c.settled_micro)}`)}
         </Typography.Text>
       </Space>
       <Table
@@ -182,7 +182,7 @@ export function AgentRuns() {
         data={data?.rows ?? []}
         columns={[
           { colKey: 'started_at', title: t('时间'), width: 180, cell: ({ row }: { row: Run }) => fmtTime(row.started_at) },
-          { colKey: 'subject_kind', title: t('提问的人'), cell: ({ row }: { row: Run }) => t(KIND[row.subject_kind] ?? row.subject_kind) },
+          { colKey: 'subject_kind', title: t('提问的人'), cell: ({ row }: { row: Run }) => dictLabel('agt.subject_kind', row.subject_kind) },
           { colKey: 'route', title: t('处理方式'), cell: ({ row }: { row: Run }) => t(ROUTE[row.route] ?? row.route) },
           { colKey: 'tools', title: t('用到的工具'), cell: ({ row }: { row: Run }) => row.tools.map((x) => t(TOOL_NAME[x] ?? x)).join(t('、')) || '—' },
           { colKey: 'steps', title: t('步数'), width: 80 },

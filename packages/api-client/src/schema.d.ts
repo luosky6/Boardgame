@@ -3987,6 +3987,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plt/dicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dict List
+         * @description 全部状态、类型的名称和颜色（公开：顾客登录前的页面也要用）。带 ETag，没变返回 304。
+         */
+        get: operations["dict_list_api_v1_plt_dicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/dicts/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dict Manage
+         * @description 维护页用：另含版本、是否内置、是否必须保留。
+         */
+        get: operations["dict_manage_api_v1_plt_dicts_manage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/dicts/{type_code}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dict Create
+         * @description 新增一个值；只限可扩展类型（团购平台、采购渠道、维护类型）。
+         */
+        post: operations["dict_create_api_v1_plt_dicts__type_code__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/dicts/{type_code}/items/{value}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Dict Update
+         * @description 改名称、颜色、排序、启用；键值不能改。
+         */
+        put: operations["dict_update_api_v1_plt_dicts__type_code__items__value__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plt/dicts/{type_code}/items/{value}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dict Reset
+         * @description 恢复内置默认值。
+         */
+        post: operations["dict_reset_api_v1_plt_dicts__type_code__items__value__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plt/notifications": {
         parameters: {
             query?: never;
@@ -8033,7 +8133,7 @@ export interface components {
             /** Copy Ids */
             copy_ids: string[];
             /** Purchase Channel */
-            purchase_channel?: ("ONLINE" | "STORE" | "CROWDFUND" | "SECONDHAND" | "GIFT" | "OTHER") | null;
+            purchase_channel?: string | null;
             /** Purchase Price Fen */
             purchase_price_fen?: number | null;
             /** Purchased On */
@@ -8049,7 +8149,7 @@ export interface components {
              */
             copy_id: string;
             /** Purchase Channel */
-            purchase_channel?: ("ONLINE" | "STORE" | "CROWDFUND" | "SECONDHAND" | "GIFT" | "OTHER") | null;
+            purchase_channel?: string | null;
             /** Purchase Price Fen */
             purchase_price_fen?: number | null;
             /** Purchased On */
@@ -8599,6 +8699,119 @@ export interface components {
             name: string;
             /** Version */
             version: number;
+        };
+        /** DictItemIn */
+        DictItemIn: {
+            /** Color */
+            color?: ("gray" | "brand" | "green" | "orange" | "red" | "violet") | null;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en?: string | null;
+            /** Label Ja */
+            label_ja?: string | null;
+            /**
+             * Sort
+             * @default 500
+             */
+            sort: number;
+            /** Value */
+            value: string;
+        };
+        /** DictItemManage */
+        DictItemManage: {
+            /** Active */
+            active: boolean;
+            /** Color */
+            color: string | null;
+            /** Is System */
+            is_system: boolean;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en: string | null;
+            /** Label Ja */
+            label_ja: string | null;
+            /** Required */
+            required: boolean;
+            /** Sort */
+            sort: number;
+            /** Type Code */
+            type_code: string;
+            /** Value */
+            value: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * DictItemOut
+         * @description 显示用：不含版本等维护字段。停用的值也返回，旧记录要显示名称。
+         */
+        DictItemOut: {
+            /** Active */
+            active: boolean;
+            /** Color */
+            color: string | null;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en: string | null;
+            /** Label Ja */
+            label_ja: string | null;
+            /** Value */
+            value: string;
+        };
+        /** DictItemReset */
+        DictItemReset: {
+            /** Version */
+            version: number;
+        };
+        /** DictItemUpdate */
+        DictItemUpdate: {
+            /** Active */
+            active: boolean;
+            /** Color */
+            color?: ("gray" | "brand" | "green" | "orange" | "red" | "violet") | null;
+            /** Label */
+            label: string;
+            /** Label En */
+            label_en?: string | null;
+            /** Label Ja */
+            label_ja?: string | null;
+            /** Sort */
+            sort: number;
+            /** Version */
+            version: number;
+        };
+        /** DictTypeManage */
+        DictTypeManage: {
+            /** Code */
+            code: string;
+            /**
+             * Color Mode
+             * @enum {string}
+             */
+            color_mode: "EDITABLE" | "LOCKED" | "NONE";
+            /** Extendable */
+            extendable: boolean;
+            /** Items */
+            items: components["schemas"]["DictItemManage"][];
+            /** Module */
+            module: string;
+            /** Name */
+            name: string;
+        };
+        /** DictTypeOut */
+        DictTypeOut: {
+            /** Code */
+            code: string;
+            /** Items */
+            items: components["schemas"]["DictItemOut"][];
+        };
+        /** DictsOut */
+        DictsOut: {
+            /** Types */
+            types: components["schemas"]["DictTypeOut"][];
         };
         /** DismissIn */
         DismissIn: {
@@ -9721,11 +9934,8 @@ export interface components {
             cost_fen?: number | null;
             /** Description */
             description: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "REPAIR" | "PARTS" | "CLEAN" | "OTHER";
+            /** Kind */
+            kind: string;
         };
         /** MaintenanceOut */
         MaintenanceOut: {
@@ -9745,11 +9955,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "REPAIR" | "PARTS" | "CLEAN" | "OTHER";
+            /** Kind */
+            kind: string;
             /**
              * Opened At
              * Format: date-time
@@ -23550,6 +23757,166 @@ export interface operations {
                 content: {
                     "text/csv": unknown;
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dict_list_api_v1_plt_dicts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictsOut"];
+                };
+            };
+            /** @description 内容没有变化 */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dict_manage_api_v1_plt_dicts_manage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictTypeManage"][];
+                };
+            };
+        };
+    };
+    dict_create_api_v1_plt_dicts__type_code__items_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                type_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictItemManage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dict_update_api_v1_plt_dicts__type_code__items__value__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                type_code: string;
+                value: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictItemManage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dict_reset_api_v1_plt_dicts__type_code__items__value__reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                type_code: string;
+                value: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictItemReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictItemManage"];
                 };
             };
             /** @description Validation Error */

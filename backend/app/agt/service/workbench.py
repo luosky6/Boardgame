@@ -446,7 +446,7 @@ async def _run(p: loop.Prepared, sid: uuid.UUID, text: str) -> None:
             session_id=sid,
         )
         offered = tools.available(p.who, list(s.disabled_tools), workbench=True)
-        msgs = [*history, llms.Message("user", (llms.Text(loop.intro(p.who, text) + text),))]
+        msgs = [*history, llms.Message("user", (llms.Text(await loop.intro(p.who, text) + text),))]
         ev = _Events(p, sid)
         run = await loop.run_loop(p, ctx, msgs, offered, limits_for(s, p.who), trace, ev)
         status, stop = run.status, run.stop

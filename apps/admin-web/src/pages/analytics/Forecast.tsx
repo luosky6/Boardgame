@@ -1,24 +1,17 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Card, InputNumber, Radio, Space, Switch, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { fmtDateWeek, N_, useT } from '../../i18n'
+import { fmtDateWeek, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
 import { useDatRangeMaxDays } from '../../limits'
-import { SCHOOL, WEATHER } from './External'
 
 type Settings = Schemas['DatSettings']
 type Day = Schemas['ForecastDay']
 
-const DAY_TYPE: Record<string, string> = { WORKDAY: N_('工作日'), WEEKEND: N_('周末'), HOLIDAY: N_('节假日') }
-const BASIS: Record<string, string> = {
-  SAME_WEEKDAY: N_('同类型同星期'),
-  SAME_TYPE: N_('同类型'),
-  TYPE_ONLY: N_('同类型（不分校历）'),
-  INSUFFICIENT: N_('数据不足')
-}
 const factor = (f: number | null | undefined) => (f == null ? '—' : `×${f.toFixed(2)}`)
 
 /** 横向条：长度按本表最大值归一，只做相对比较 */
@@ -132,7 +125,7 @@ export function ForecastPage() {
             title: t('日子'),
             width: 150,
             cell: ({ row }: { row: Day }) =>
-              [t(DAY_TYPE[row.day_type]), row.school_kind ? t(SCHOOL[row.school_kind]) : '', row.weather_kind ? t(WEATHER[row.weather_kind]) : '']
+              [dictLabel('dat.calendar_day_type', row.day_type), row.school_kind ? dictLabel('dat.school_kind', row.school_kind) : '', row.weather_kind ? dictLabel('dat.weather', row.weather_kind) : '']
                 .filter(Boolean)
                 .join(' · ')
           },
@@ -168,7 +161,7 @@ export function ForecastPage() {
             colKey: 'basis',
             title: t('依据'),
             width: 170,
-            cell: ({ row }: { row: Day }) => (row.basis ? `${t(BASIS[row.basis])}${row.samples ? ` · ${t('{{count}} 天', { count: row.samples })}` : ''}` : '—')
+            cell: ({ row }: { row: Day }) => (row.basis ? `${dictLabel('dat.forecast_basis', row.basis)}${row.samples ? ` · ${t('{{count}} 天', { count: row.samples })}` : ''}` : '—')
           },
           {
             colKey: 'weather_factor_visits',

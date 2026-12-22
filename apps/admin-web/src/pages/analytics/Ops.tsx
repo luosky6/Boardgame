@@ -6,12 +6,9 @@ import { t, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useReportMaxDays } from '../../limits'
-import { TICKET_TYPE } from '../ops/Work'
-import { EXCEPTION_TYPE, UNMET_KIND } from '@boardgame/labels'
+import { dictLabel } from '@boardgame/labels'
 
 type Ratio = Schemas['Ratio']
-
-const UNMET = UNMET_KIND
 
 /** 比率：分母为 0 时显示"—"，并给出分子 / 分母 */
 const pct = (r: Ratio) => (r.value == null ? '—' : `${(r.value * 100).toFixed(1)}%（${r.numerator}/${r.denominator}）`)
@@ -41,7 +38,7 @@ export function OpsReport() {
               data={data.tickets}
               empty={t('区间内没有工单')}
               columns={[
-                { colKey: 'type', title: t('类型'), width: 110, cell: ({ row }) => t(TICKET_TYPE[row.type] ?? row.type) },
+                { colKey: 'type', title: t('类型'), width: 110, cell: ({ row }) => dictLabel('ops.ticket_type', row.type) },
                 { colKey: 'created', title: t('创建'), width: 80 },
                 { colKey: 'done', title: t('完成'), width: 80 },
                 { colKey: 'cancelled', title: t('取消'), width: 80 },
@@ -57,7 +54,7 @@ export function OpsReport() {
               data={data.exceptions}
               empty={t('区间内没有新异常')}
               columns={[
-                { colKey: 'type', title: t('类型'), width: 140, cell: ({ row }) => t(EXCEPTION_TYPE[row.type] ?? row.type) },
+                { colKey: 'type', title: t('类型'), width: 140, cell: ({ row }) => dictLabel('ops.exception_type', row.type) },
                 { colKey: 'opened', title: t('新增'), width: 90 },
                 { colKey: 'resolved', title: t('自动关闭'), width: 90 },
                 { colKey: 'dismissed', title: t('手工关闭'), width: 90 },
@@ -95,7 +92,7 @@ export function OpsReport() {
               <Descriptions
                 column={1}
                 items={[
-                  ...Object.entries(data.unmet.by_kind).map(([k, n]) => ({ label: t(UNMET[k] ?? k), content: n })),
+                  ...Object.entries(data.unmet.by_kind).map(([k, n]) => ({ label: dictLabel('ops.unmet_kind', k), content: n })),
                   { label: t('登记合计'), content: data.unmet.total },
                   { label: t('到店人次'), content: data.unmet.visits },
                   { label: t('未满足需求率'), content: pct(data.unmet.rate) }

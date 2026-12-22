@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { useState } from 'react'
@@ -6,30 +8,11 @@ import { useT } from '@/i18n'
 import QrCode from '@/components/QrCode'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { N_, t } from '@boardgame/i18n'
+import { t } from '@boardgame/i18n'
 import { mbr, type PointsLedger, type PointsSummary, type Redemption, type Reward } from '@/services/mbr'
 import { clockText, dayText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
-
-const KIND: Record<string, string> = {
-  EARN_SPEND: N_('消费'),
-  EARN_VISIT: N_('到店'),
-  EARN_RATING: N_('评分'),
-  EARN_REFERRAL: N_('邀请好友'),
-  REDEEM: N_('兑换'),
-  REDEEM_RETURN: N_('兑换退回'),
-  REVERSE: N_('退款扣回'),
-  EXPIRE: N_('过期'),
-  ADJUST: N_('门店调整')
-}
-const STATUS: Record<string, { text: string; tag: string }> = {
-  ISSUED: { text: N_('已发券'), tag: 'tag--success' },
-  PENDING: { text: N_('待领取'), tag: 'tag--brand' },
-  USED: { text: N_('已领取'), tag: 'tag--success' },
-  CANCELLED: { text: N_('已取消'), tag: '' },
-  EXPIRED: { text: N_('已过期'), tag: '' }
-}
 
 /** 获得规则（只列开着的） */
 function ruleLines(r: PointsSummary['rules']): string[] {
@@ -137,7 +120,7 @@ export default function C21Points() {
           {ledger.map((e) => (
             <View key={e.id} className='row'>
               <Text className='muted'>
-                {dayText(e.created_at)} {clockText(e.created_at)} {t(KIND[e.kind] ?? e.kind)}
+                {dayText(e.created_at)} {clockText(e.created_at)} {dictLabel('mbr.points_kind', e.kind)}
               </Text>
               <Text className={e.delta > 0 ? 'c21__plus' : ''}>{e.delta > 0 ? `+${e.delta}` : e.delta}</Text>
             </View>
@@ -205,7 +188,7 @@ export default function C21Points() {
                 <Text className='muted'>
                   {dayText(o.created_at)} {o.name} · {t('{{n}} 分', { n: o.cost })}
                 </Text>
-                <Text className={`tag ${STATUS[o.status]?.tag ?? ''}`}>{t(STATUS[o.status]?.text ?? o.status)}</Text>
+                <Text className={dictTag('mbr.redemption_status', o.status)}>{dictLabel('mbr.redemption_status', o.status)}</Text>
               </View>
             ))}
         </View>

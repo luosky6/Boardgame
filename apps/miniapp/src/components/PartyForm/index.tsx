@@ -1,3 +1,4 @@
+import { dictOptions } from '@boardgame/labels'
 import { Image, Input, Picker, Switch, Text, View } from '@tarojs/components'
 import { useMemo, useState } from 'react'
 import { notify, toast } from '@/adapters'
@@ -6,7 +7,7 @@ import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
 import { players, query, type TitleBrief } from '@/services/games'
 import { dayChip, dayOf, localToIso, minutesText, slotsOf } from '@/services/reserveTime'
-import { EXPERIENCE, type Party, type PartyIn, type RsvSettings } from '@/services/rsv'
+import { type Party, type PartyIn, type RsvSettings } from '@/services/rsv'
 import './index.scss'
 
 interface Props {
@@ -14,8 +15,6 @@ interface Props {
   busy?: boolean
   onSubmit: (v: PartyIn) => void
 }
-
-const EXP_KEYS = Object.keys(EXPERIENCE) as Party['experience'][]
 
 /** 发起拼团表单（S7b；S14c 定稿，整页）：玩什么、日期条、时段、时长、人数范围、经验要求、新手友好、一句话介绍；底部固定提交。 */
 export default function PartyForm({ settings, busy, onSubmit }: Props) {
@@ -180,9 +179,9 @@ export default function PartyForm({ settings, busy, onSubmit }: Props) {
         <View className='form-row party-form__exp'>
           <Text>{t('经验要求')}</Text>
           <View className='chips'>
-            {EXP_KEYS.map((k) => (
+            {dictOptions<Party['experience']>('rsv.experience').map(({ value: k, label }) => (
               <Text key={k} className={`chip ${exp === k ? 'chip--on' : ''}`} onClick={() => setExp(k)}>
-                {t(EXPERIENCE[k])}
+                {label}
               </Text>
             ))}
           </View>

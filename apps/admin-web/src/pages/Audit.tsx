@@ -1,9 +1,10 @@
+import { dictOptions } from '@boardgame/labels'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, DateRangePicker, Input, MessagePlugin, Select, Space, Table } from 'tdesign-react'
 import { api, errorText, unwrap, ApiError, type Schemas } from '../api'
-import { N_, tt, useT } from '../i18n'
+import { tt, useT } from '../i18n'
 import { fmtTime } from './common'
 
 type Entry = Schemas['AuditEntry']
@@ -16,18 +17,6 @@ interface Filters {
 }
 const EMPTY: Filters = { actor_id: '', target_type: '', target_id: '', action_prefix: '', range: [] }
 const PAGE = 50
-const MODULES: [string, string][] = [
-  ['iam.', N_('身份与员工')],
-  ['str.', N_('门店')],
-  ['ses.', N_('桌位会话')],
-  ['gam.', N_('桌游')],
-  ['txn.', N_('交易')],
-  ['mbr.', N_('会员')],
-  ['rsv.', N_('预约拼团')],
-  ['ops.', N_('运营')],
-  ['dat.', N_('数据')],
-  ['plt.', N_('平台')]
-]
 
 /** 门店本地日期 → UTC 时间（日期按 Asia/Shanghai 理解） */
 const shanghai = (d: string, endOfDay = false) => new Date(`${d}T00:00:00+08:00`).getTime() + (endOfDay ? 86_400_000 : 0)
@@ -47,6 +36,7 @@ const query = (f: Filters) => ({
  */
 export function Audit() {
   const { t } = useT()
+  const modules = dictOptions('plt.audit_module')
   const [draft, setDraft] = useState<Filters>(EMPTY)
   const [f, setF] = useState<Filters>(EMPTY)
   const q = useInfiniteQuery({
@@ -110,8 +100,8 @@ export function Audit() {
             style={{ width: 200 }}
             label={t('模块：')}
             clearable
-            value={MODULES.some(([p]) => p === draft.action_prefix) ? draft.action_prefix : undefined}
-            options={MODULES.map(([value, label]) => ({ label: t(label), value }))}
+            value={modules.some((m) => m.value === draft.action_prefix) ? draft.action_prefix : undefined}
+            options={modules}
             onChange={(v) => set({ action_prefix: v ? String(v) : '' })}
           />
           <Input label={t('对象类型：')} placeholder={t('如 table、staff')} value={draft.target_type} onChange={(v) => set({ target_type: String(v) })} />

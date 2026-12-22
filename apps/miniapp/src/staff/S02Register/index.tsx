@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
@@ -94,7 +95,7 @@ export default function S02Register() {
       <View className='head'>
         <Text className='head__sub'>{capacity > 0 ? `${t('{{count}} 人桌', { count: capacity })} · ` : ''}
           {t('登记即锁桌')}</Text>
-        <Text className='tag tag--success'>{t('空闲')}</Text>
+        <Text className='tag tag--success'>{dictLabel('str.floor_status', 'FREE')}</Text>
       </View>
       <View className='list'>
         <View className='list__row'>

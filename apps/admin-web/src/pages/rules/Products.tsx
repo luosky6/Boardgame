@@ -1,10 +1,11 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Checkbox, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
-import { N_, useT } from '../../i18n'
+import { useT } from '../../i18n'
 
 type Category = Schemas['CategoryOut']
 type Product = Schemas['CatalogProductOut']
@@ -21,7 +22,6 @@ interface ProductForm {
   description: string
 }
 
-const TIMING: Record<string, string> = { AT_CHECKOUT: N_('挂到结账'), IMMEDIATE: N_('下单即付') }
 const NEW_CATEGORY: CategoryForm = {
   name: '',
   sort: 0,
@@ -86,7 +86,7 @@ export function Products() {
         data={categories}
         columns={[
           { colKey: 'name', title: t('名称') },
-          { colKey: 'pay_timing', title: t('付款时机'), width: 110, cell: ({ row }) => t(TIMING[row.pay_timing] ?? row.pay_timing) },
+          { colKey: 'pay_timing', title: t('付款时机'), width: 110, cell: ({ row }) => dictLabel('txn.pay_timing', row.pay_timing) },
           { colKey: 'wallet_allowed', title: t('可用储值'), width: 90, cell: ({ row }) => (row.wallet_allowed ? t('是') : t('否')) },
           { colKey: 'member_discount_allowed', title: t('会员折扣'), width: 90, cell: ({ row }) => (row.member_discount_allowed ? t('是') : t('否')) },
           { colKey: 'wallet_discount_allowed', title: t('储值折扣'), width: 90, cell: ({ row }) => (row.wallet_discount_allowed ? t('是') : t('否')) },
@@ -156,7 +156,7 @@ export function Products() {
                 style={{ width: 160 }}
                 value={cat.pay_timing}
                 onChange={(v) => setCat({ ...cat, pay_timing: v as CategoryForm['pay_timing'] })}
-                options={Object.entries(TIMING).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('txn.pay_timing')}
               />
               <span>{t('排序')}</span>
               <InputNumber min={0} max={9999} value={cat.sort} onChange={(v) => setCat({ ...cat, sort: Number(v) || 0 })} />

@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useEffect, useRef, useState } from 'react'
@@ -14,7 +16,7 @@ import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { askLift, basic, lastHome, shortcutsOf, type BasicHome } from '@/services/basic'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
-import { FLOOR_STATUS, gam, type Floor, type FloorTable } from '@/services/games'
+import { gam, type Floor, type FloorTable } from '@/services/games'
 import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { assistantName } from '@/services/rules'
 import { hasToken } from '@/services/session'
@@ -28,7 +30,6 @@ const VIEW_KEY = 'c01.mapView'
 const LEGEND_H = 40
 const ENTRY_H = 32
 
-const STATUS_TAG: Record<FloorTable['status'], string> = { FREE: 'tag--success', BUSY: 'tag--brand', HELD: 'tag--warning', OFF: '' }
 const STATUS_HINT: Record<FloorTable['status'], string> = {
   FREE: N_('到店后由店员开台；开台后用手机碰桌上的 NFC 或扫桌码，确认入桌才开始计时。'),
   BUSY: N_('这张桌正在使用。想一起玩可以找店员，或者看看别的空桌。'),
@@ -182,7 +183,7 @@ export default function C01Home() {
                 {x.name ? ` ${x.name}` : ''} · {t('{{count}} 人', { count: x.capacity })}
               </Text>
               <Text className={x.status === 'FREE' ? '' : 'muted'}>
-                {t(FLOOR_STATUS[x.status])}
+                {dictLabel('str.floor_status', x.status)}
                 {x.status === 'BUSY' && x.games[0] ? ` · ${x.games[0]}` : ''}
               </Text>
             </View>
@@ -258,7 +259,7 @@ export default function C01Home() {
                   </Text>
                 )}
               </View>
-              <Text className={`tag ${STATUS_TAG[picked.status]}`}>{t(FLOOR_STATUS[picked.status])}</Text>
+              <Text className={dictTag('str.floor_status', picked.status)}>{dictLabel('str.floor_status', picked.status)}</Text>
             </View>
             {picked.status === 'BUSY' && picked.games.length > 0 && <Text>{t('在玩：{{games}}', { games: picked.games.join(t('、')) })}</Text>}
             <View className='note'>

@@ -30,10 +30,10 @@ from app.ops.schemas import (
     WantOut,
 )
 from app.ops.service.settings import get_settings
+from app.plt.service import dicts
 from app.str import service as str_service
 
 MAX_RANGE_DAYS = 92
-UNMET_LABEL = {"TABLE_FULL": "满桌被拒", "GAME_UNAVAILABLE": "想玩的桌游没有", "OTHER": "其他"}
 
 
 async def _outs(
@@ -238,9 +238,10 @@ async def summary(
     unmet, churn = await _load_range(session, start, end)
     rows = await _outs(session, unmet, churn, None)
     games = [r for r in rows if r.kind == "UNMET" and r.title_id]
+    kinds = await dicts.labels(session, "ops.unmet_kind")
     return RegistrationSummary(
         rows=rows,
-        unmet_by_kind=_count([(u.kind, UNMET_LABEL[u.kind]) for u in unmet]),
+        unmet_by_kind=_count([(u.kind, kinds.get(u.kind, u.kind)) for u in unmet]),
         unmet_by_title=_count([(str(r.title_id), r.title_name or "（已删除）") for r in games])[
             :20
         ],

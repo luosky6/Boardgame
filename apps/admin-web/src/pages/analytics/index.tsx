@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -13,7 +14,6 @@ import { OpsReport } from './Ops'
 import { PaybackPage } from './Payback'
 
 const APP: Record<string, string> = { 'miniapp-customer': N_('顾客端'), 'miniapp-staff': N_('店员端'), 'admin-web': N_('后台') }
-const CATEGORY: Record<string, string> = { REVENUE: N_('营收'), TRAFFIC: N_('客流与桌位'), GAMES: N_('桌游'), LIVE: N_('实时'), QUALITY: N_('质量'), OPS: N_('运营'), MARKETING: N_('获客') }
 const UNIT: Record<string, string> = { FEN: N_('金额'), COUNT: N_('数量'), RATIO: N_('比率'), MINUTES: N_('分钟'), HOURS: N_('小时') }
 
 /** 埋点按事件、页面的次数（S9a spec §5.2）：只反映前端行为，不用来统计营收、人次。 */
@@ -60,7 +60,7 @@ function Metrics() {
       size='small'
       data={(data ?? []).map((d) => ({ ...d, key: `${d.code}@${d.version}` }))}
       columns={[
-        { colKey: 'category', title: t('分类'), width: 100, cell: ({ row }) => t(CATEGORY[row.category] ?? row.category) },
+        { colKey: 'category', title: t('分类'), width: 100, cell: ({ row }) => dictLabel('dat.metric_category', row.category) },
         { colKey: 'name', title: t('指标'), width: 140, cell: ({ row }) => tt(row.name) },
         { colKey: 'code', title: t('编号'), width: 170 },
         {

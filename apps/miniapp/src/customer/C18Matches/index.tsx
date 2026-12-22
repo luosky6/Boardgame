@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { usePageView } from '@/hooks/usePageView'
 import { tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
-import { matches, RESULT, type Match, type MatchOptions, type MatchResult, type MyMatches } from '@/services/matches'
+import { matches, type Match, type MatchOptions, type MatchResult, type MyMatches } from '@/services/matches'
 
 const RESULTS: MatchResult[] = ['WIN', 'LOSE', 'DRAW', 'NONE']
 const int = (s: string) => (s.trim() === '' ? null : Number.parseInt(s, 10))
@@ -161,7 +162,7 @@ export default function C18Matches() {
           <View className='chips'>
             {RESULTS.map((r) => (
               <Text key={r} className={result === r ? 'chip chip--on' : 'chip'} onClick={() => setResult(r)}>
-                {t(RESULT[r])}
+                {dictLabel('gam.match_result', r)}
               </Text>
             ))}
           </View>
@@ -210,7 +211,7 @@ export default function C18Matches() {
           </View>
           <View className='row'>
             <Text>
-              {t('我：{{result}}', { result: t(RESULT[m.my_result]) })}
+              {t('我：{{result}}', { result: dictLabel('gam.match_result', m.my_result) })}
               {m.my_score != null ? ` · ${t('{{n}} 分', { n: m.my_score })}` : ''}
             </Text>
             <Text className='muted'>{m.recorded_by_me ? t('我记的') : t('由同桌顾客记录')}</Text>
@@ -222,7 +223,7 @@ export default function C18Matches() {
               <View className='chips'>
                 {RESULTS.map((r) => (
                   <Text key={r} className={edit.result === r ? 'chip chip--on' : 'chip'} onClick={() => setEdit({ ...edit, result: r })}>
-                    {t(RESULT[r])}
+                    {dictLabel('gam.match_result', r)}
                   </Text>
                 ))}
               </View>

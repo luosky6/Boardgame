@@ -1,27 +1,22 @@
-import { UNMET_KIND } from '@boardgame/labels'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { nav, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
-import { N_, tt, useT } from '@/i18n'
+import { tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { UNMET_TEXT, ops, type Registration, type RegistrationIn } from '@/services/ops'
+import { ops, type Registration, type RegistrationIn } from '@/services/ops'
 import { clockText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 type Kind = 'TABLE_FULL' | 'GAME_UNAVAILABLE' | 'CHURN' | 'OTHER'
-// 流失原因是本页自己的分类；其余是未满足需求的类型，中文名统一取 @boardgame/labels
-const KIND_TEXT: Record<Kind, string> = {
-  TABLE_FULL: UNMET_KIND.TABLE_FULL,
-  GAME_UNAVAILABLE: UNMET_KIND.GAME_UNAVAILABLE,
-  CHURN: N_('流失原因'),
-  OTHER: UNMET_KIND.OTHER
-}
+// 流失原因是本页自己的分类；其余是未满足需求的类型
+const KINDS: Kind[] = ['TABLE_FULL', 'GAME_UNAVAILABLE', 'CHURN', 'OTHER']
 const SIZES = Array.from({ length: 12 }, (_, i) => i + 1)
 
 /**
@@ -95,9 +90,9 @@ export default function S13Register() {
     <View className='page s13'>
       {/* 定稿 S-13：四种登记是 2×2 的大按钮，选中深色 */}
       <View className='kind-grid'>
-        {(Object.keys(KIND_TEXT) as Kind[]).map((k) => (
+        {KINDS.map((k) => (
           <Text key={k} className={`kind-grid__item ${kind === k ? 'kind-grid__item--on' : ''}`} onClick={() => setKind(k)}>
-            {t(KIND_TEXT[k])}
+            {k === 'CHURN' ? t('流失原因') : dictLabel('ops.unmet_kind', k)}
           </Text>
         ))}
       </View>
@@ -164,7 +159,7 @@ export default function S13Register() {
           <View key={r.id} className='list__row'>
             <View className='list__main'>
               <Text className='list__title'>
-                {r.kind === 'CHURN' ? `${t('流失原因')} · ${r.sub_kind}` : t(UNMET_TEXT[r.sub_kind as keyof typeof UNMET_TEXT])}
+                {r.kind === 'CHURN' ? `${t('流失原因')} · ${r.sub_kind}` : dictLabel('ops.unmet_kind', r.sub_kind)}
                 {r.party_size ? ` · ${t('{{count}} 位', { count: r.party_size })}` : ''}
                 {r.title_name ? ` · ${r.title_name}` : ''}
               </Text>

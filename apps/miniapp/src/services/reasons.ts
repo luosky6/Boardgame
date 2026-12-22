@@ -4,7 +4,8 @@
  * 错误则用 details）。这里按码取模板翻译，中文显示与后端原文逐字一致；没有码（旧后端、没编码的检查）回退 tt(原文)。
  * 参数里的作品名等是业务数据，原样显示不翻译。
  */
-import { getLang, N_, t, tt } from '@boardgame/i18n'
+import { dictLabel } from '@boardgame/labels'
+import { getLang, t, tt } from '@boardgame/i18n'
 
 export interface ReasonItem {
   code?: string | null
@@ -14,12 +15,7 @@ export interface ReasonItem {
 const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v))
 
 /** 库存不能登记在桌 / 租出的状态（后端 STATUS_TEXT）；不引用 services/games，避免和 api.ts 互相引用 */
-const BLOCKED_STATUS: Record<string, string> = {
-  INSPECTION: N_('检查中'),
-  MAINTENANCE: N_('维修中'),
-  RETIRED: N_('已退役'),
-  RENTED: N_('已租出')
-}
+const BLOCKED = ['INSPECTION', 'MAINTENANCE', 'RETIRED', 'RENTED']
 
 function byCode(item: ReasonItem): string | undefined {
   const p = item.params ?? {}
@@ -64,12 +60,12 @@ export function placeWarnings(out: { warnings: readonly string[]; warning_items?
 export function detailedErrorText(code: string | undefined, details: Record<string, unknown> | undefined): string | undefined {
   if (getLang() === 'zh') return undefined
   if (code === 'GAM_COPY_NOT_PLACEABLE') {
-    const label = BLOCKED_STATUS[str(details?.status)]
-    return label ? t('这盒{{status}}，不能登记在桌', { status: t(label) }) : undefined
+    const status = str(details?.status)
+    return BLOCKED.includes(status) ? t('这盒{{status}}，不能登记在桌', { status: dictLabel('gam.copy_status', status) }) : undefined
   }
   if (code === 'GAM_COPY_NOT_RENTABLE') {
-    const label = BLOCKED_STATUS[str(details?.status)]
-    return label ? t('这盒{{status}}，不能租出', { status: t(label) }) : undefined
+    const status = str(details?.status)
+    return BLOCKED.includes(status) ? t('这盒{{status}}，不能租出', { status: dictLabel('gam.copy_status', status) }) : undefined
   }
   if (code === 'SES_TABLE_HELD') {
     const at = details?.at

@@ -1,10 +1,11 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Checkbox, DateRangePicker, Dialog, Input, InputNumber, Radio, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
-import { fmtWeekday, N_, t, useT } from '../../i18n'
+import { fmtWeekday, t, useT } from '../../i18n'
 
 type Promotion = Schemas['PromotionOut']
 type Kind = 'TIME_DISCOUNT' | 'PACKAGE' | 'NEW_CUSTOMER'
@@ -29,10 +30,8 @@ interface Form {
   hours: number
 }
 
-export const PROMO_KIND: Record<Kind, string> = { TIME_DISCOUNT: N_('限时折扣'), PACKAGE: N_('时长套餐'), NEW_CUSTOMER: N_('新客首单') }
 /** 星期一~日 = 1~7（后端约定），显示按语言取星期名 */
 const weekdayName = (d: number) => fmtWeekday(d % 7)
-const DAY_TYPES: Record<string, string> = { WORKDAY: N_('工作日'), HOLIDAY: N_('节假日') }
 
 type Cfg = Record<string, unknown>
 
@@ -45,7 +44,7 @@ export function describePromotion(kind: string, c: Cfg, typeName: (id: string) =
   const types = (c.table_type_ids as string[] | undefined) ?? []
   if (dates.length) parts.push(dates.join(t('、')))
   else if (weekdays.length) parts.push(weekdays.map(weekdayName).join(t('、')))
-  if (dayTypes.length) parts.push(dayTypes.map((d) => t(DAY_TYPES[d])).join(t('、')))
+  if (dayTypes.length) parts.push(dayTypes.map((d) => dictLabel('txn.day_type', d)).join(t('、')))
   if (types.length) parts.push(types.map(typeName).join(t('、')))
   let effect = ''
   if (kind === 'TIME_DISCOUNT')
@@ -139,7 +138,7 @@ export function Promotions() {
         size='small'
         data={data}
         columns={[
-          { colKey: 'kind', title: t('种类'), width: 100, cell: ({ row }) => t(PROMO_KIND[row.kind as Kind] ?? row.kind) },
+          { colKey: 'kind', title: t('种类'), width: 100, cell: ({ row }) => dictLabel('txn.promotion_kind', row.kind) },
           { colKey: 'name', title: t('名称'), width: 160 },
           { colKey: 'config', title: t('条件 → 优惠'), cell: ({ row }) => describePromotion(row.kind, row.config as Cfg, typeName) },
           {
@@ -182,7 +181,7 @@ export function Promotions() {
                 disabled={!!form.id}
                 value={form.kind}
                 onChange={(v) => set({ kind: v as Kind, mode: 'PERCENT' })}
-                options={Object.entries(PROMO_KIND).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('txn.promotion_kind')}
               />
               <Input placeholder={t('名称（顾客账单上显示）')} maxlength={32} value={form.name} onChange={(v) => set({ name: String(v) })} />
             </Space>
@@ -208,7 +207,7 @@ export function Promotions() {
                   <Checkbox.Group
                     value={form.day_types}
                     onChange={(v) => set({ day_types: v as string[] })}
-                    options={Object.entries(DAY_TYPES).map(([value, label]) => ({ value, label: t(label) }))}
+                    options={dictOptions('txn.day_type')}
                   />
                 </Space>
                 <Select

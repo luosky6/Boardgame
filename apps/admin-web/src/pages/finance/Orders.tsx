@@ -1,11 +1,12 @@
+import { DictTag } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, DatePicker, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, DatePicker, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
 import { useT } from '../../i18n'
 import { yuan } from '../../money'
 import { fmtTime } from '../common'
-import { SOURCE, STATUS } from './labels'
 import { OrderDrawer } from './OrderDrawer'
 
 /** M-08 · 订单：列表与详情（明细、支付、团购券、退款）。退款按支付逐笔退（S5c）。 */
@@ -31,7 +32,7 @@ export function Orders() {
             placeholder={t('状态')}
             value={status}
             onChange={(v) => setStatus((v as string) || undefined)}
-            options={Object.entries(STATUS).map(([value, label]) => ({ value, label: t(label) }))}
+            options={dictOptions('txn.order_status')}
           />
           <Button variant='outline' loading={isFetching} onClick={() => refetch()}>
             {t('刷新')}
@@ -45,15 +46,13 @@ export function Orders() {
           columns={[
             { colKey: 'code', title: t('订单号'), width: 160 },
             { colKey: 'business_day', title: t('营业日'), width: 120 },
-            { colKey: 'source_type', title: t('来源'), width: 120, cell: ({ row }) => t(SOURCE[row.source_type] ?? row.source_type) },
+            { colKey: 'source_type', title: t('来源'), width: 120, cell: ({ row }) => dictLabel('txn.order_source', row.source_type) },
             {
               colKey: 'status',
               title: t('状态'),
               width: 110,
               cell: ({ row }) => (
-                <Tag theme={row.status === 'PAID' ? 'success' : row.status === 'OUTSTANDING' ? 'warning' : 'default'}>
-                  {t(STATUS[row.status] ?? row.status)}
-                </Tag>
+                <DictTag type='txn.order_status' value={row.status} />
               )
             },
             { colKey: 'total_fen', title: t('应收'), width: 110, cell: ({ row }) => yuan(row.total_fen) },

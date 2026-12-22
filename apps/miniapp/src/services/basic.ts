@@ -71,7 +71,5 @@ export const shortcutsOf = (home: BasicHome): { topic: Topic; text: string }[] =
     .filter((x) => !(home.seated && x === 'TABLES'))
     .map((topic) => ({ topic, text: home.seated && topic === 'GAMES' ? N_('换一款玩') : TOPICS[topic].ask }))
 
-export const LEVELS: Record<Level, string> = { BEGINNER: N_('适合新手'), MEDIUM: N_('中等'), HARD: N_('较难') }
-
 export const minutesText = (n: number) =>
   n === 30 ? t('半小时左右') : n >= 60 && n % 30 === 0 ? t('{{count}} 小时左右', { count: n / 60 }) : t('{{n}} 分钟左右', { n })

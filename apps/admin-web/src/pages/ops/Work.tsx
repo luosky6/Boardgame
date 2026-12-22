@@ -6,10 +6,9 @@ import { tt, useT } from '../../i18n'
 import { shift, today } from './dates'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useWorkMaxDays } from '../../limits'
-import { TICKET_TYPE } from '@boardgame/labels'
+import { dictLabel } from '@boardgame/labels'
 
 type Row = Schemas['WorkRow']
-export { TICKET_TYPE } from '@boardgame/labels'
 
 /** M-09 员工 · 工作量（S8b spec §6，`iam.staff.manage`）：来自工单、检查清单、交接班，不做手工工时；最长天数读 ops.settings.work_report_max_days。 */
 export function WorkPanel() {
@@ -38,7 +37,7 @@ export function WorkPanel() {
             title: t('按类型'),
             cell: ({ row }: { row: Row }) =>
               Object.entries(row.done_by_type)
-                .map(([k, n]) => `${t(TICKET_TYPE[k] ?? k)} ${n}`)
+                .map(([k, n]) => `${dictLabel('ops.ticket_type', k)} ${n}`)
                 .join(t('、'))
           },
           { colKey: 'avg_handle_minutes', title: t('平均处理（分钟）'), width: 130, cell: ({ row }: { row: Row }) => row.avg_handle_minutes ?? '—' },

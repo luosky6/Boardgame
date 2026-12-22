@@ -5,7 +5,7 @@
  *  2. 代码里用到的键，英文或日文译文缺失 / 为空；
  *  3. 译文的插值占位与中文键不一致；
  *  4. 同一个键在不同词典文件里译法不同；
- *  5. packages/labels 的显示名缺少译文。
+ *  5. 数据字典的类型名称（后端 plt/dict_defaults.py）缺少译文。
  *
  * 用法：node scripts/check-i18n.mjs [路径前缀 ...] [--apps=目录,目录]   （给了前缀只报这些路径下的源码问题，词典检查照做）
  *      node scripts/check-i18n.mjs --stats           （按文件统计未翻译的中文处数）
@@ -204,12 +204,12 @@ for (const [compound, at] of usedKeys) {
   if (!merged[app].has(key)) missing.push(`${at}: 键 ${JSON.stringify(key)} 没有英文 / 日文译文`)
 }
 
-// packages/labels 的显示名
-const labels = await import(pathToFileURL(join(ROOT, 'packages/labels/src/index.ts')).href)
-for (const [name, map] of Object.entries(labels)) {
-  if (!map || typeof map !== 'object') continue
-  for (const v of Object.values(map)) {
-    if (typeof v === 'string' && HAN.test(v) && !sharedMap.has(v)) missing.push(`packages/labels ${name}: ${JSON.stringify(v)} 没有译文（加到 packages/i18n/src/terms.ts）`)
+// 数据字典的类型名称（后端默认值文件里的中文）；值的名称自带三语，由后端测试检查
+const DICT_DEFAULTS = 'backend/app/plt/dict_defaults.py'
+const adminDict = merged[join(ROOT, 'apps/admin-web')]
+if (adminDict) {
+  for (const m of readFileSync(join(ROOT, DICT_DEFAULTS), 'utf8').matchAll(/_T\(\s*"([a-z_.]+)",\s*"([^"]+)"/g)) {
+    if (!adminDict.has(m[2])) missing.push(`${DICT_DEFAULTS} ${m[1]}: ${JSON.stringify(m[2])} 没有译文（加到 apps/admin-web/src/i18n/locales/dicts.ts）`)
   }
 }
 
@@ -223,7 +223,7 @@ if (STATS) {
 }
 const shown = errors.filter((e) => inScope(e.file))
 for (const e of shown) console.log(`${e.file}:${e.pos} ${e.msg}`)
-const shownMissing = missing.filter((m) => !prefixes.length || prefixes.some((p) => m.startsWith(p)) || m.startsWith('packages/labels'))
+const shownMissing = missing.filter((m) => !prefixes.length || prefixes.some((p) => m.startsWith(p)) || m.startsWith(DICT_DEFAULTS))
 for (const m of shownMissing) console.log(m)
 for (const m of dictErrors) console.log(m)
 const total = shown.length + shownMissing.length + dictErrors.length

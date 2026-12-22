@@ -1,23 +1,15 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Dialog, Input, Select, Space, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { N_, useT } from '../../i18n'
+import { useT } from '../../i18n'
 import { Empty, InfoGrid, Section } from '../../components/Detail'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
 
 type Channel = NonNullable<Schemas['CopyPurchaseOut']['purchase_channel']>
 type Purchase = Schemas['CopyPurchaseOut']
-
-export const CHANNEL: Record<Channel, string> = {
-  ONLINE: N_('网店'),
-  STORE: N_('实体店'),
-  CROWDFUND: N_('众筹'),
-  SECONDHAND: N_('二手'),
-  GIFT: N_('赠送'),
-  OTHER: N_('其他')
-}
 
 /** 库存详情里的「采购」卡片（S17，GAM-16）：只在有 gam.catalog.manage 时渲染。 */
 export function PurchaseSection({ copyId }: { copyId: string }) {
@@ -43,7 +35,7 @@ export function PurchaseSection({ copyId }: { copyId: string }) {
           items={[
             [t('采购价'), known ? yuan(data.purchase_price_fen) : t('未知')],
             [t('采购日期'), data.purchased_on ?? '—'],
-            [t('渠道'), data.purchase_channel ? t(CHANNEL[data.purchase_channel]) : '—']
+            [t('渠道'), data.purchase_channel ? dictLabel('gam.purchase_channel', data.purchase_channel) : '—']
           ]}
         />
       ) : (
@@ -88,7 +80,7 @@ export function PurchaseDialog({ copyIds, initial, onClose }: { copyIds: string[
           placeholder={batch ? t('渠道（不选则不修改）') : t('渠道')}
           clearable
           value={channel}
-          options={Object.entries(CHANNEL).map(([value, label]) => ({ value, label: t(label) }))}
+          options={dictOptions('gam.purchase_channel', initial?.purchase_channel)}
           onChange={(v) => setChannel((v as Channel) ?? '')}
         />
         <Typography.Text theme='secondary'>{t('赠送的填 0 元，和“未知”区分开。采购信息只有店长能看，不会出现在顾客端和店员端。')}</Typography.Text>

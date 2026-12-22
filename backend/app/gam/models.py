@@ -67,7 +67,6 @@ END_MAINTENANCE = "MAINTENANCE"
 END_REASONS = (END_MOVED, END_RESHELVED, END_TABLE_RELEASED, END_CORRECTED, END_MAINTENANCE)
 
 # 维修记录类型（S6，GAM-08）
-MAINT_KINDS = ("REPAIR", "PARTS", "CLEAN", "OTHER")
 
 # 凭证
 NFC = "NFC"
@@ -227,7 +226,6 @@ class EditionRelation(Base):
 
 
 # 采购渠道（S17）：网店 / 实体店 / 众筹 / 二手 / 赠送 / 其他
-PURCHASE_CHANNELS = ("ONLINE", "STORE", "CROWDFUND", "SECONDHAND", "GIFT", "OTHER")
 
 
 class Asset(Base):
@@ -258,10 +256,6 @@ class GameCopy(Base):
         CheckConstraint(
             "purchase_price_fen IS NULL OR purchase_price_fen >= 0", name="purchase_price"
         ),
-        CheckConstraint(
-            f"purchase_channel IS NULL OR {_in('purchase_channel', PURCHASE_CHANNELS)}",
-            name="purchase_channel",
-        ),
         {"schema": SCHEMA},
     )
 
@@ -274,6 +268,7 @@ class GameCopy(Base):
     # 采购信息（S17，GAM-16）：空表示未知，不当作 0；只对有 gam.catalog.manage 的人可见
     purchase_price_fen: Mapped[int | None]
     purchased_on: Mapped[date | None]
+    # 字典 gam.purchase_channel，写入时校验
     purchase_channel: Mapped[str | None] = mapped_column(String(16))
 
 
@@ -392,7 +387,6 @@ class MaintenanceRecord(Base):
 
     __tablename__ = "maintenance_record"
     __table_args__ = (
-        CheckConstraint(_in("kind", MAINT_KINDS), name="kind"),
         CheckConstraint("cost_fen IS NULL OR cost_fen >= 0", name="cost"),
         Index("ix_maintenance_record_copy", "copy_id", "opened_at"),
         {"schema": SCHEMA},
@@ -400,7 +394,7 @@ class MaintenanceRecord(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     copy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.game_copy.asset_id"))
-    kind: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(16))  # 字典 gam.maintenance_kind，写入时校验
     description: Mapped[str] = mapped_column(String(500))
     cost_fen: Mapped[int | None]
     opened_at: Mapped[datetime]

@@ -1,10 +1,10 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useState } from 'react'
 import { N_, useT } from '@/i18n'
 import { agt } from '@/services/agt'
 import { confirmAndRun } from '@/services/agtCards'
 import { errorText } from '@/services/api'
-import { TICKET_TEXT } from '@/services/ops'
 
 type Row = Record<string, unknown>
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
@@ -36,7 +36,7 @@ export default function ConfirmCard({ data }: { data: Row }) {
   const lines: string[] = (() => {
     switch (action) {
       case 'CALL_STAFF':
-        return [t('{{table}} 桌 · {{type}}', { table: s(d.table), type: t(TICKET_TEXT[s(d.type)] ?? s(d.type)) })]
+        return [t('{{table}} 桌 · {{type}}', { table: s(d.table), type: dictLabel('ops.ticket_type', s(d.type)) })]
       case 'WISH':
         return [s(d.game), t('在架 {{count}} 盒', { count: Number(d.on_shelf ?? 0) })]
       case 'OPEN_RESERVE':
@@ -44,7 +44,7 @@ export default function ConfirmCard({ data }: { data: Row }) {
       case 'OPEN_GAME':
         return [s(d.game)]
       case 'CLAIM_TICKET':
-        return [t('{{table}} 桌 · {{type}} · 等了 {{n}} 分钟', { table: s(d.table), type: t(TICKET_TEXT[s(d.type)] ?? s(d.type)), n: Number(d.waiting_minutes ?? 0) })]
+        return [t('{{table}} 桌 · {{type}} · 等了 {{n}} 分钟', { table: s(d.table), type: dictLabel('ops.ticket_type', s(d.type)), n: Number(d.waiting_minutes ?? 0) })]
       case 'RESHELVE':
         return [
           ...((d.copies as Row[]) ?? []).map((c) => `${s(c.code)} ${s(c.game)} → ${s(c.shelf)}`),

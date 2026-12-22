@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Card, Dialog, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
@@ -6,7 +7,6 @@ import { useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
-import { MEMBER_FILTER, SEGMENT, STAGE } from './labels'
 
 type Settings = Schemas['SegmentSettings']
 type Stage = Schemas['ProfileRow']['stage']
@@ -113,7 +113,7 @@ export function SegmentsPanel() {
             size='small'
             data={s?.stages ?? []}
             columns={[
-              { colKey: 'stage', title: t('阶段'), cell: ({ row }) => t(STAGE[row.stage]) },
+              { colKey: 'stage', title: t('阶段'), cell: ({ row }) => dictLabel('mbr.stage', row.stage) },
               { colKey: 'users', title: t('人数'), width: 70 },
               { colKey: 'members', title: t('其中会员'), width: 90 }
             ]}
@@ -126,7 +126,7 @@ export function SegmentsPanel() {
             size='small'
             data={s?.segments ?? []}
             columns={[
-              { colKey: 'segment', title: t('分组'), cell: ({ row }) => t(SEGMENT[row.segment]) },
+              { colKey: 'segment', title: t('分组'), cell: ({ row }) => dictLabel('mbr.segment', row.segment) },
               { colKey: 'users', title: t('人数'), width: 70 }
             ]}
             onRowClick={({ row }) => (setSegment(row.segment), setStage(''))}
@@ -162,19 +162,19 @@ export function SegmentsPanel() {
           style={{ width: 140 }}
           value={stage}
           onChange={(v) => setStage((v ?? '') as Stage | '')}
-          options={[{ label: t('全部阶段'), value: '' }, ...Object.entries(STAGE).map(([value, label]) => ({ value, label: t(label) }))]}
+          options={[{ label: t('全部阶段'), value: '' }, ...dictOptions('mbr.stage')]}
         />
         <Select
           style={{ width: 140 }}
           value={segment}
           onChange={(v) => setSegment((v ?? '') as Segment | '')}
-          options={[{ label: t('全部分组'), value: '' }, ...Object.entries(SEGMENT).filter(([k]) => k !== 'NONE').map(([value, label]) => ({ value, label: t(label) }))]}
+          options={[{ label: t('全部分组'), value: '' }, ...dictOptions('mbr.segment').filter((x) => x.value !== 'NONE')]}
         />
         <Select
           style={{ width: 120 }}
           value={member}
           onChange={(v) => setMember(v as MemberFilter)}
-          options={Object.entries(MEMBER_FILTER).map(([value, label]) => ({ value, label: t(label) }))}
+          options={dictOptions('mbr.member_filter')}
         />
         <Typography.Text theme='secondary'>{t('按消费从高到低，最多显示 200 人')}</Typography.Text>
       </Space>
@@ -201,8 +201,8 @@ export function SegmentsPanel() {
             )
           },
           { colKey: 'user_code', title: t('编号', { ctx: 'customer' }), width: 100 },
-          { colKey: 'stage', title: t('阶段'), width: 90, cell: ({ row }) => t('{{stage}}（{{day}} 起）', { stage: t(STAGE[row.stage]), day: row.stage_since }) },
-          { colKey: 'segment', title: t('分组'), width: 90, cell: ({ row }) => t(SEGMENT[row.segment]) },
+          { colKey: 'stage', title: t('阶段'), width: 90, cell: ({ row }) => t('{{stage}}（{{day}} 起）', { stage: dictLabel('mbr.stage', row.stage), day: row.stage_since }) },
+          { colKey: 'segment', title: t('分组'), width: 90, cell: ({ row }) => dictLabel('mbr.segment', row.segment) },
           { colKey: 'rfm', title: 'R / F / M', width: 90, cell: ({ row }) => `${row.r} / ${row.f} / ${row.m}` },
           { colKey: 'last_visit_day', title: t('最近到店'), width: 110, cell: ({ row }) => row.last_visit_day ?? '—' },
           { colKey: 'visit_days', title: t('到店天数'), width: 90 },

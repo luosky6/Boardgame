@@ -650,6 +650,10 @@
   background: var(--color-danger-light, #fde8e1);
   color: var(--color-danger, #c2410c);
 }
+.wb-tag.violet {
+  background: #efe9fb;
+  color: #5b3fb0;
+}
 .wb-tag.gray {
   background: var(--wb-soft);
   color: var(--color-text-secondary);

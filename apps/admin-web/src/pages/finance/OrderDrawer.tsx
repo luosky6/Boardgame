@@ -1,3 +1,5 @@
+import { DictPill } from '../../dicts'
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Drawer, Table } from 'tdesign-react'
@@ -8,7 +10,6 @@ import { yuan } from '../../money'
 import { lineText } from '../../orderLine'
 import { useSession } from '../../session'
 import { fmtTime } from '../common'
-import { CHANNEL, REFUND_STATUS, SOURCE, STATUS, STATUS_TONE } from './labels'
 import { RefundDialog } from './Refund'
 
 /** 订单详情抽屉（订单、支付、退款、对账各页共用）：明细、支付、团购券、退款记录与退款入口。 */
@@ -29,8 +30,8 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
             <DetailHead
               code={order.code}
               title={yuan(order.total_fen)}
-              status={<Pill tone={STATUS_TONE[order.status] ?? 'gray'}>{t(STATUS[order.status] ?? order.status)}</Pill>}
-              sub={t('{{source}} · 营业日 {{day}} · {{time}}', { source: t(SOURCE[order.source_type] ?? order.source_type), day: order.business_day, time: fmtTime(order.created_at) })}
+              status={<DictPill type='txn.order_status' value={order.status} />}
+              sub={t('{{source}} · 营业日 {{day}} · {{time}}', { source: dictLabel('txn.order_source', order.source_type), day: order.business_day, time: fmtTime(order.created_at) })}
               actions={
                 can('txn.refund') &&
                 order.paid_fen > order.refunded_fen &&
@@ -77,7 +78,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
                   size='small'
                   data={order.payments}
                   columns={[
-                    { colKey: 'channel', title: t('渠道'), cell: ({ row }) => t(CHANNEL[row.channel] ?? row.channel) },
+                    { colKey: 'channel', title: t('渠道'), cell: ({ row }) => dictLabel('txn.pay_channel', row.channel) },
                     { colKey: 'confirmed_at', title: t('确认时间'), cell: ({ row }) => (row.confirmed_at ? fmtTime(row.confirmed_at) : <Pill tone='orange'>{t('待确认')}</Pill>) },
                     { colKey: 'amount_fen', title: t('金额'), width: 100, align: 'right', cell: ({ row }) => yuan(row.amount_fen) }
                   ]}
@@ -107,14 +108,14 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
                   size='small'
                   data={order.refunds}
                   columns={[
-                    { colKey: 'channel', title: t('退回'), width: 100, cell: ({ row }) => t(CHANNEL[row.channel] ?? row.channel) },
+                    { colKey: 'channel', title: t('退回'), width: 100, cell: ({ row }) => dictLabel('txn.pay_channel', row.channel) },
                     { colKey: 'amount_fen', title: t('金额'), width: 90, cell: ({ row }) => yuan(row.amount_fen) },
                     {
                       colKey: 'status',
                       title: t('状态'),
                       width: 80,
                       cell: ({ row }) => (
-                        <Pill tone={row.status === 'SUCCEEDED' ? 'green' : row.status === 'FAILED' ? 'red' : 'orange'}>{t(REFUND_STATUS[row.status] ?? row.status)}</Pill>
+                        <DictPill type='txn.refund_status' value={row.status} />
                       )
                     },
                     { colKey: 'reason', title: t('原因'), ellipsis: true },

@@ -1,14 +1,14 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useState } from 'react'
 import { confirm, toast } from '@/adapters'
-import { N_, useT } from '@/i18n'
+import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { mbr, type StaffRedemption } from '@/services/mbr'
 import { clockText, dayText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
-
-const STATUS: Record<string, string> = { PENDING: N_('待领取'), USED: N_('已领取'), CANCELLED: N_('已取消'), EXPIRED: N_('已过期'), ISSUED: N_('已发券') }
 
 /** S-17 积分兑换核销（S18，MBR-11）：输入顾客出示的 6 位兑换码 → 核对商品和顾客 → 确认出货。需要 mbr.points.redeem。 */
 export default function S17Redeem() {
@@ -62,7 +62,7 @@ export default function S17Redeem() {
         <View className='card'>
           <View className='row'>
             <Text className='card__title'>{found.name}</Text>
-            <Text className={`tag ${found.status === 'PENDING' ? 'tag--brand' : found.status === 'USED' ? 'tag--success' : ''}`}>{STATUS[found.status] ? t(STATUS[found.status]) : found.status}</Text>
+            <Text className={dictTag('mbr.redemption_status', found.status)}>{dictLabel('mbr.redemption_status', found.status)}</Text>
           </View>
           <View className='row'>
             <Text className='muted'>{t('顾客')}</Text>

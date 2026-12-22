@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
@@ -11,7 +12,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { call, errorText } from '@/services/api'
 import { placeWarnings } from '@/services/reasons'
-import { COPY_STATUS, placement, query, type CopyOut, type CopyStatus } from '@/services/games'
+import { placement, query, type CopyOut, type CopyStatus } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
 import './index.scss'
@@ -112,7 +113,7 @@ export default function S05Games() {
       <View className='chips chips--scroll'>
         {tabs.map((s) => (
           <Text key={s} className={`chip ${status === s ? 'chip--on' : ''}`} onClick={() => switchTo(s)}>
-            {t(COPY_STATUS[s])}
+            {dictLabel('gam.copy_status', s)}
             {s === 'TO_RESHELVE' && todo > 0 ? ` ${todo}` : ''}
           </Text>
         ))}
@@ -125,7 +126,7 @@ export default function S05Games() {
       <View className='list' style={{ marginTop: '12px' }}>
         {items.length === 0 && (
           <View className='list__row'>
-            <Text className='muted'>{t('没有{{status}}的库存', { status: t(COPY_STATUS[status]) })}</Text>
+            <Text className='muted'>{t('没有{{status}}的库存', { status: dictLabel('gam.copy_status', status) })}</Text>
           </View>
         )}
         {items.map((c) => {

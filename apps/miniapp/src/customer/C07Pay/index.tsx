@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -10,17 +12,14 @@ import { errorText } from '@/services/api'
 import { couponLineText, isCouponLine, lineText } from '@/services/orderLine'
 import { remainText, yuan } from '@/services/money'
 import { clockOffset } from '@/services/timer'
-import { ORDER_STATUS, txn, type PayOrder } from '@/services/txn'
+import { txn, type PayOrder } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 import { useScanOpen } from '@/hooks/useScanOpen'
 import './index.scss'
 
-const KIND_TITLE: Record<string, string> = {
-  SEAT_DEBT: N_('补缴欠款'),
-  MEMBERSHIP: N_('购买会员卡'),
-  TOPUP: N_('储值充值'),
-  PRODUCT: N_('点单')
-}
+/** 两种来源在支付页说成顾客要做的事；其余用字典里的来源名称 */
+const KIND_TITLE: Record<string, string> = { SEAT_DEBT: N_('补缴欠款'), MEMBERSHIP: N_('购买会员卡') }
+const NAMED = ['TOPUP', 'PRODUCT']
 
 /**
  * C-07 订单支付（S5a spec §4.3、§4.4）：扫店员出示的订单码或从"我的欠款"进入。
@@ -147,8 +146,8 @@ export default function C07Pay() {
       {order.expired && <View className='note note--warn c07__gap'>{t('报价已过期，请让店员重新报价后再扫码')}</View>}
       <View className='card c07__head'>
         <View className='row'>
-          <Text className='c07__kind'>{t(KIND_TITLE[order.kind] ?? N_('订单支付'))}</Text>
-          <Text className={`tag ${order.status === 'PAID' ? 'tag--success' : 'tag--warning'}`}>{ORDER_STATUS[order.status] ? t(ORDER_STATUS[order.status]) : order.status}</Text>
+          <Text className='c07__kind'>{NAMED.includes(order.kind) ? dictLabel('txn.order_source', order.kind) : t(KIND_TITLE[order.kind] ?? N_('订单支付'))}</Text>
+          <Text className={dictTag('txn.order_status', order.status)}>{dictLabel('txn.order_status', order.status)}</Text>
         </View>
         <Text className='muted'>{t('订单 {{code}}', { code: order.code })}</Text>
       </View>

@@ -5,7 +5,7 @@ import { api, unwrap } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { tt, useT } from '../../i18n'
 import { useWrite } from '../common'
-import { CHANNEL } from './labels'
+import { dictLabel } from '@boardgame/labels'
 
 /**
  * 退款（TXN-08）：选一笔支付，金额默认参考金额（会员卡按剩余天数、充值按当前本金），必须填原因。
@@ -62,7 +62,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
             onChange={(v) => setPaymentId(v as string)}
             options={options.map((o) => ({
               value: o.payment_id,
-              label: t('{{channel}} · 已付 {{paid}} · 可退 {{refundable}}', { channel: t(CHANNEL[o.channel] ?? o.channel), paid: yuan(o.paid_fen), refundable: yuan(o.refundable_fen) })
+              label: t('{{channel}} · 已付 {{paid}} · 可退 {{refundable}}', { channel: dictLabel('txn.pay_channel', o.channel), paid: yuan(o.paid_fen), refundable: yuan(o.refundable_fen) })
             }))}
           />
           {opt && (

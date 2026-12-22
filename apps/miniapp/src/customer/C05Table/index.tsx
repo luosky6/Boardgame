@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
@@ -88,7 +89,7 @@ export default function C05Table() {
           </View>
           <View className='row'>
             <Text>{t('状态')}</Text>
-            <Text>{maintenance ? t('暂停使用') : entry.occupied ? t('已开台') : t('空闲')}</Text>
+            <Text>{maintenance ? t('暂停使用') : entry.occupied ? t('已开台') : dictLabel('str.floor_status', 'FREE')}</Text>
           </View>
           {maintenance && <Text className='muted'>{t('这张桌暂时停用，请联系店员安排其他桌位。')}</Text>}
           {!maintenance && !entry.occupied && <Text className='muted'>{t('还没开台，请联系店员登记入桌。')}</Text>}

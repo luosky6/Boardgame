@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -22,13 +22,14 @@ from app.core.auth import (
     require_staff,
 )
 from app.core.db import DbSession
-from app.plt.service import audit, notify, realtime, system
+from app.plt.service import audit, dicts, idempotency, notify, realtime, system
 
 public_router = APIRouter(tags=["health"])
 api_router = APIRouter(prefix="/api/v1/plt", tags=["plt"])
 Staff = Annotated[Principal, require_staff()]
 AuditViewer = Annotated[Principal, require_permission("plt.audit.view")]
 ConfigManager = Annotated[Principal, require_permission("plt.config.manage")]
+IdemKey = Annotated[str, Depends(idempotency.require_key)]
 
 
 def _head_revision() -> str | None:
@@ -147,6 +148,102 @@ async def system_status(session: DbSession, _: ConfigManager) -> system.SystemOu
 async def retry_events(body: RetryIn, session: DbSession, principal: ConfigManager) -> RetryOut:
     """把已放弃（FAILED）的事件全部重新投递（天然幂等：再次执行只处理新的失败）。"""
     return RetryOut(events=await system.retry_failed(session, actor=principal, reason=body.reason))
+
+
+# ---------- 数据字典（S28c，PLT-12） ----------
+
+
+@api_router.get(
+    "/dicts",
+    response_model=dicts.DictsOut,
+    responses={304: {"description": "内容没有变化"}},
+)
+async def dict_list(request: Request, session: DbSession) -> Response:
+    """全部状态、类型的名称和颜色（公开：顾客登录前的页面也要用）。带 ETag，没变返回 304。"""
+    snap = await dicts.snapshot(session)
+    headers = {"ETag": snap.etag, "Cache-Control": "no-cache"}
+    known = request.headers.get("if-none-match", "")
+    # 反向代理压缩后会把 ETag 改成弱校验（W/ 前缀），比较时忽略
+    if snap.etag in [x.strip().removeprefix("W/") for x in known.split(",")]:
+        return Response(status_code=304, headers=headers)
+    return Response(snap.out.model_dump_json(), media_type="application/json", headers=headers)
+
+
+@api_router.get("/dicts/manage")
+async def dict_manage(session: DbSession, _: ConfigManager) -> list[dicts.DictTypeManage]:
+    """维护页用：另含版本、是否内置、是否必须保留。"""
+    return await dicts.manage_list(session)
+
+
+@api_router.post("/dicts/{type_code}/items", status_code=201, response_model=dicts.DictItemManage)
+async def dict_create(
+    type_code: str,
+    body: dicts.DictItemIn,
+    session: DbSession,
+    principal: ConfigManager,
+    key: IdemKey,
+) -> JSONResponse:
+    """新增一个值；只限可扩展类型（团购平台、采购渠道、维护类型）。"""
+
+    async def do() -> idempotency.Result:
+        out = await dicts.create_item(session, type_code, body, actor=principal)
+        return 201, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"plt.dict.create:{principal.actor_id}",
+        key=key,
+        body={"type": type_code, **body.model_dump()},
+        fn=do,
+    )
+
+
+@api_router.put("/dicts/{type_code}/items/{value}", response_model=dicts.DictItemManage)
+async def dict_update(
+    type_code: str,
+    value: str,
+    body: dicts.DictItemUpdate,
+    session: DbSession,
+    principal: ConfigManager,
+    key: IdemKey,
+) -> JSONResponse:
+    """改名称、颜色、排序、启用；键值不能改。"""
+
+    async def do() -> idempotency.Result:
+        out = await dicts.update_item(session, type_code, value, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"plt.dict.update:{principal.actor_id}",
+        key=key,
+        body={"type": type_code, "value": value, **body.model_dump()},
+        fn=do,
+    )
+
+
+@api_router.post("/dicts/{type_code}/items/{value}/reset", response_model=dicts.DictItemManage)
+async def dict_reset(
+    type_code: str,
+    value: str,
+    body: dicts.DictItemReset,
+    session: DbSession,
+    principal: ConfigManager,
+    key: IdemKey,
+) -> JSONResponse:
+    """恢复内置默认值。"""
+
+    async def do() -> idempotency.Result:
+        out = await dicts.reset_item(session, type_code, value, body, actor=principal)
+        return 200, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"plt.dict.reset:{principal.actor_id}",
+        key=key,
+        body={"type": type_code, "value": value, **body.model_dump()},
+        fn=do,
+    )
 
 
 # ---------- 通知中心（S8a spec §5） ----------

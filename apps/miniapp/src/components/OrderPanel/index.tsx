@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 import { confirm, scan, toast } from '@/adapters'
@@ -7,8 +9,8 @@ import { N_, tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
-import { CHANNEL_TEXT, shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
-import { ORDER_STATUS, txn, type AdjustKind, type Order } from '@/services/txn'
+import { shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
+import { txn, type AdjustKind, type Order } from '@/services/txn'
 
 interface Props {
   order: Order
@@ -19,10 +21,7 @@ interface Props {
   onChanged: (order: Order) => void
 }
 
-const CHANNELS = [
-  { value: 'CASH', text: N_('现金') },
-  { value: 'OTHER_OFFLINE', text: N_('店内收款码 / 其他') }
-] as const
+const CHANNELS = ['CASH', 'OTHER_OFFLINE'] as const
 
 const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
   { kind: 'DISCOUNT', text: N_('打折'), perm: 'txn.discount' },
@@ -84,7 +83,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     const fen = yuanToFen(amount || fenToYuan(order.due_fen))
     if (fen === null || fen <= 0) return toast(t('请输入正确的金额'))
     if (fen > order.due_fen) return toast(t('不能超过未付金额 {{amount}}', { amount: yuan(order.due_fen) }))
-    return run(() => txn.offline(order.id, CHANNELS[channel].value, fen), t('已登记收款'))
+    return run(() => txn.offline(order.id, CHANNELS[channel], fen), t('已登记收款'))
   }
 
   /** 扫顾客动态会员码扣储值：扫码只识别身份，确认后才扣款（硬性规则 7） */
@@ -141,7 +140,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     if (fen === null || fen <= 0) return toast(t('请输入正确的金额'))
     if (fen > opt.refundable_fen) return toast(t('不能超过 {{amount}}', { amount: yuan(opt.refundable_fen) }))
     if (!reason.trim()) return toast(t('请填写原因'))
-    if (!(await confirm(t('退款'), t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: t(CHANNEL_TEXT[opt.channel] ?? opt.channel), amount: yuan(fen) })))) return
+    if (!(await confirm(t('退款'), t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })))) return
     await run(() => shop.refund(order.id, { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() }), t('已退款'))
   }
 
@@ -167,7 +166,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
       <View className='list'>
         <View className='list__head'>
           <Text>{t('订单')} {order.code}</Text>
-          <Text className={`tag ${order.status === 'PAID' ? 'tag--success' : 'tag--warning'}`}>{t(ORDER_STATUS[order.status] ?? order.status)}</Text>
+          <Text className={dictTag('txn.order_status', order.status)}>{dictLabel('txn.order_status', order.status)}</Text>
         </View>
         {order.lines.map((l) => (
           <View key={l.id} className='kv'>
@@ -177,7 +176,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         ))}
         {order.payments.map((p) => (
           <View key={p.id} className='kv'>
-            <Text className='kv__k'>{t('已付')} · {t(CHANNEL_TEXT[p.channel] ?? p.channel)}</Text>
+            <Text className='kv__k'>{t('已付')} · {dictLabel('txn.pay_channel', p.channel)}</Text>
             <Text className='kv__v muted'>{yuan(p.amount_fen)}</Text>
           </View>
         ))}
@@ -193,7 +192,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         {order.refunds.map((r) => (
           <View key={r.id} className='kv'>
             <Text className='kv__k error'>
-              {t('退款')} · {t(CHANNEL_TEXT[r.channel] ?? r.channel)}
+              {t('退款')} · {dictLabel('txn.pay_channel', r.channel)}
               {r.status === 'SUCCEEDED' ? '' : t('（处理中）')}
             </Text>
             <Text className='kv__v error'>-{yuan(r.amount_fen)}</Text>
@@ -303,7 +302,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         <View>
           <Picker
             mode='selector'
-            range={refundOpts.options.map((o) => `${t(CHANNEL_TEXT[o.channel] ?? o.channel)} · ${t('可退 {{amount}}', { amount: yuan(o.refundable_fen) })}`)}
+            range={refundOpts.options.map((o) => `${dictLabel('txn.pay_channel', o.channel)} · ${t('可退 {{amount}}', { amount: yuan(o.refundable_fen) })}`)}
             value={refundIdx}
             onChange={(e) => {
               const i = Number(e.detail.value)
@@ -313,7 +312,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           >
             <View className='field'>
               {t('退回：{{channel}} · 可退 {{amount}}', {
-                channel: t(CHANNEL_TEXT[refundOpts.options[refundIdx].channel] ?? refundOpts.options[refundIdx].channel),
+                channel: dictLabel('txn.pay_channel', refundOpts.options[refundIdx].channel),
                 amount: yuan(refundOpts.options[refundIdx].refundable_fen)
               })}
             </View>
@@ -339,11 +338,11 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         <View>
           <Picker
             mode='selector'
-            range={CHANNELS.map((c) => t(c.text))}
+            range={CHANNELS.map((c) => dictLabel('txn.pay_channel', c))}
             value={channel}
             onChange={(e) => setChannel(Number(e.detail.value))}
           >
-            <View className='field'>{t('收款方式：{{name}}', { name: t(CHANNELS[channel].text) })}</View>
+            <View className='field'>{t('收款方式：{{name}}', { name: dictLabel('txn.pay_channel', CHANNELS[channel]) })}</View>
           </Picker>
           <Input
             className='field'

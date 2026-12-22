@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -9,7 +10,7 @@ import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { ratingText, shipText } from '@/services/arrival'
-import { COPY_STATUS, gam, library, placement, type CopyPublic, type TitleDetail } from '@/services/games'
+import { gam, library, placement, type CopyPublic, type TitleDetail } from '@/services/games'
 import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
 import { placeWarnings } from '@/services/reasons'
@@ -150,7 +151,7 @@ export default function C03Game() {
       {title && <GameHero title={title} />}
       {box && (
         <View className='c03__box'>
-          <Text>{t('你拿着的这盒 · {{status}}', { status: t(COPY_STATUS[box.status]) })}</Text>
+          <Text>{t('你拿着的这盒 · {{status}}', { status: dictLabel('gam.copy_status', box.status) })}</Text>
           {box.edition_name && <Text className='muted'>{box.edition_name}</Text>}
         </View>
       )}

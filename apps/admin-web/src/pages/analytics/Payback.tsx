@@ -8,7 +8,7 @@ import { N_, t, tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
-import { CHANNEL } from '../games/Purchase'
+import { dictLabel } from '@boardgame/labels'
 import './payback.css'
 
 type Title = Schemas['PaybackTitle']
@@ -166,7 +166,7 @@ function Items({ items }: { items: Item[] }) {
           colKey: 'purchased_on',
           title: t('采购'),
           width: 150,
-          cell: ({ row }: { row: Item }) => [row.purchased_on, row.purchase_channel && t(CHANNEL[row.purchase_channel as keyof typeof CHANNEL])].filter(Boolean).join(' · ') || '—'
+          cell: ({ row }: { row: Item }) => [row.purchased_on, row.purchase_channel && dictLabel('gam.purchase_channel', row.purchase_channel)].filter(Boolean).join(' · ') || '—'
         },
         { colKey: 'plays', title: t('游玩'), width: 70 },
         { colKey: 'table_fee_fen', title: t('桌费分摊'), width: 100, cell: ({ row }: { row: Item }) => yuan(row.table_fee_fen) },

@@ -17,16 +17,6 @@ export type MyTableGames = components['schemas']['MyTableGames']
 export type PlaceOut = components['schemas']['PlaceOut']
 export type Maintenance = components['schemas']['MaintenanceOut']
 
-export const COPY_STATUS: Record<CopyStatus, string> = {
-  ON_SHELF: N_('在架'),
-  ON_TABLE: N_('在桌'),
-  TO_RESHELVE: N_('待归位'),
-  INSPECTION: N_('检查中'),
-  MAINTENANCE: N_('维修中'),
-  RETIRED: N_('已退役'),
-  RENTED: N_('已租出')
-}
-
 /**
  * 店员端可以做的状态变更（退役只在后台做，需要 gam.catalog.manage）——与后端状态机一致，最终以后端校验为准。
  * 登记在桌、归位走单独的接口（S6）。
@@ -64,8 +54,6 @@ export function query(params: Record<string, string | number | string[] | undefi
   return parts.length ? `?${parts.join('&')}` : ''
 }
 
-export const MAINT_KIND: Record<Maintenance['kind'], string> = { REPAIR: N_('修补'), PARTS: N_('补配件'), CLEAN: N_('清洁'), OTHER: N_('其他') }
-
 /** 在桌、归位（S6）。登记、归位都要用户在页面里点按确认，扫码只打开页面（硬性规则 7）。 */
 export const placement = {
   place: (copyId: string, body: { table_id?: string; correct?: boolean }) =>
@@ -79,14 +67,6 @@ export const placement = {
 export type Floor = components['schemas']['FloorOut']
 export type FloorTable = components['schemas']['FloorTable']
 export type Wish = components['schemas']['WishOut']
-
-/** 桌位公开状态文字（S10b，C-01 / M-01） */
-export const FLOOR_STATUS: Record<FloorTable['status'], string> = {
-  FREE: N_('空闲'),
-  BUSY: N_('使用中'),
-  HELD: N_('已预留'),
-  OFF: N_('停用')
-}
 
 /** 在店状态与想玩清单（S10b，GAM-12）。在店状态不需要登录；想玩清单需要登录。 */
 export const gam = {

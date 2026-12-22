@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.auth import Reason
 from app.core.money import Fen
+from app.plt.service import dicts
 from app.txn.pricing import PricingConfig
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
@@ -412,9 +413,7 @@ class ProductOrderOut(BaseModel):
 
 
 class VoucherTypeIn(BaseModel):
-    platform: Annotated[
-        str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Z0-9_]{1,16}$")
-    ]
+    platform: dicts.DictValue  # 字典 txn.voucher_platform
     name: ShortName
     kind: Literal["FIXED_AMOUNT", "HOURS"]
     face_fen: Annotated[int, Field(strict=True, gt=0, le=10_000_000)] | None = None
@@ -513,13 +512,7 @@ class ReconRowIn(BaseModel):
 
 class ReconIn(BaseModel):
     channel: Literal["WECHAT", "VOUCHER", "CASH", "OTHER_OFFLINE"]
-    platform: (
-        Annotated[
-            str,
-            StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Z0-9_]{1,16}$"),
-        ]
-        | None
-    ) = None
+    platform: dicts.DictValue | None = None  # 字典 txn.voucher_platform
     business_day: date
     rows: Annotated[list[ReconRowIn], Field(max_length=5000)] = []
     counted_fen: Annotated[int, Field(strict=True, ge=0, le=100_000_000)] | None = None

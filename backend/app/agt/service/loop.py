@@ -24,12 +24,9 @@ from app.agt.models import (
     DONE,
     FAILED,
     LIMIT,
-    MANAGER,
     REF_AGT,
     RULE,
     RUNNING,
-    SEATED,
-    STAFF,
     STOPPED,
     VISITOR,
     AgtMessage,
@@ -47,6 +44,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.plt.service import dicts
 from app.rul import service as rul
 from app.str import service as str_service
 
@@ -81,7 +79,6 @@ SYSTEM = "\n".join(
     ]
 )
 
-KIND_TEXT = {VISITOR: "未入桌的顾客", SEATED: "在桌顾客", STAFF: "店员", MANAGER: "店长"}
 # 提示词是中文，真实模型常常忽略"用提问的语言"，所以由程序判断后写明
 LANG_TEXT = {"en": "；请用英文回答", "ja": "；请用日文回答"}
 
@@ -376,7 +373,7 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
     offered = tools.available(p.who, list(s.disabled_tools))
     msgs = [
         *await _history(p),
-        llms.Message("user", (llms.Text(intro(p.who, data.text) + data.text),)),
+        llms.Message("user", (llms.Text(await intro(p.who, data.text) + data.text),)),
     ]
     trace = Trace()
     run = await run_loop(
@@ -399,10 +396,12 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
     )
 
 
-def intro(who: Subject, text: str) -> str:
+async def intro(who: Subject, text: str) -> str:
+    async with UnitOfWork() as s:
+        kind = await dicts.label(s, "agt.subject_kind", who.kind)
     now = clock.now().astimezone(clock.DISPLAY_TZ)
     return (
-        f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[who.kind]}"
+        f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{kind}"
         f"{LANG_TEXT.get(language_of(text), '')}）\n"
     )
 

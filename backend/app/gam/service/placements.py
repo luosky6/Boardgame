@@ -57,16 +57,10 @@ from app.gam.service.copies import (
     shelf_codes,
     with_tables,
 )
-from app.plt.service import audit, events
+from app.plt.service import audit, dicts, events
 from app.ses import service as ses_service
 
 PLACEABLE = (ON_SHELF, TO_RESHELVE, ON_TABLE)
-STATUS_TEXT = {
-    "INSPECTION": "检查中",
-    "MAINTENANCE": "维修中",
-    "RETIRED": "已退役",
-    "RENTED": "已租出",
-}
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="gam.placement")
 
 
@@ -152,9 +146,10 @@ async def place(
         raise Conflict("GAM_TABLE_NOT_OPEN", "这张桌还没有开台，不能登记桌游")
     copy, asset, edition, title = await _load(session, copy_id, lock=True)
     if copy.status not in PLACEABLE:
+        status = await dicts.label(session, "gam.copy_status", copy.status)
         raise Conflict(
             "GAM_COPY_NOT_PLACEABLE",
-            f"这盒{STATUS_TEXT.get(copy.status, copy.status)}，不能登记在桌",
+            f"这盒{status}，不能登记在桌",
             details={"status": copy.status},
         )
     now = clock.now()

@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -10,7 +12,7 @@ import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import type { CopyDetail } from '@/services/games'
 import { yuan, yuanToFen } from '@/services/money'
-import { CONDITION, depositText, isOpen, RENTAL_STATUS, rentals, type Condition, type Rental, type RentalQuote, type RentalSettings } from '@/services/rentals'
+import { depositText, isOpen, rentals, type Condition, type Rental, type RentalQuote, type RentalSettings } from '@/services/rentals'
 import './index.scss'
 
 const fmt = (iso?: string | null) => (iso ? fmtDateTime(iso) : '—')
@@ -164,7 +166,7 @@ export default function S15Rentals() {
         refresh(await rentals.extend(cur.id, n, cur.version), t('已延期'))
       } else if (panel === 'return') {
         if (cond !== 'OK' && !text.trim()) return toast(t('缺件或损坏要写说明'))
-        if (!(await confirm(t('归还验收'), t('验收结果：{{result}}，确认归还？', { result: t(CONDITION[cond]) })))) return
+        if (!(await confirm(t('归还验收'), t('验收结果：{{result}}，确认归还？', { result: dictLabel('gam.condition', cond) })))) return
         const r = await rentals.giveBack(cur.id, { condition: cond, note: text.trim() || null, damage_fen: fen, version: cur.version })
         refresh(r, r.fee_order_id ? t('已归还，请收取费用') : t('已归还'))
       } else {
@@ -218,7 +220,7 @@ export default function S15Rentals() {
         <View className='card'>
           <View className='row'>
             <Text className='list__title'>
-              {t('{{title}}（{{n}}）', { title: cur.title_name, n: cur.copy_code })} · {t(RENTAL_STATUS[cur.status])}
+              {t('{{title}}（{{n}}）', { title: cur.title_name, n: cur.copy_code })} · {dictLabel('gam.rental_status', cur.status)}
             </Text>
             {overdue(cur) && <Text className='tag tag--danger'>{t('逾期')}</Text>}
           </View>
@@ -246,7 +248,7 @@ export default function S15Rentals() {
               <View className='row'>
                 <Text>{t('验收')}</Text>
                 <Text>
-                  {cur.condition ? t(CONDITION[cur.condition]) : ''} {cur.condition_note ?? ''}
+                  {cur.condition ? dictLabel('gam.condition', cur.condition) : ''} {cur.condition_note ?? ''}
                 </Text>
               </View>
               <View className='row'>
@@ -303,9 +305,9 @@ export default function S15Rentals() {
                 </View>
               ))}
               <View className='row'>
-                {(Object.keys(CONDITION) as Condition[]).map((c) => (
+                {dictOptions<Condition>('gam.condition').map(({ value: c, label }) => (
                   <Button key={c} size='mini' type={cond === c ? 'primary' : 'default'} onClick={() => setCond(c)}>
-                    {t(CONDITION[c])}
+                    {label}
                   </Button>
                 ))}
               </View>
@@ -363,8 +365,8 @@ export default function S15Rentals() {
                 {isOpen(r) ? t('到期 {{time}}', { time: r.due_at ? fmt(r.due_at) : '—' }) : fmt(r.status_at)}
               </Text>
             </View>
-            <Text className={`tag ${overdue(r) ? 'tag--danger' : r.status === 'PENDING' ? 'tag--warning' : isOpen(r) ? 'tag--brand' : ''}`}>
-              {overdue(r) && r.status !== 'OVERDUE' ? t('逾期') : t(RENTAL_STATUS[r.status])}
+            <Text className={overdue(r) ? 'tag tag--danger' : dictTag('gam.rental_status', r.status)}>
+              {overdue(r) && r.status !== 'OVERDUE' ? t('逾期') : dictLabel('gam.rental_status', r.status)}
             </Text>
           </View>
           <View className='s15-card__foot'>

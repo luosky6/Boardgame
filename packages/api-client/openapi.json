@@ -4546,14 +4546,7 @@
           "purchase_channel": {
             "anyOf": [
               {
-                "enum": [
-                  "ONLINE",
-                  "STORE",
-                  "CROWDFUND",
-                  "SECONDHAND",
-                  "GIFT",
-                  "OTHER"
-                ],
+                "pattern": "^[A-Za-z0-9_]{1,16}$",
                 "type": "string"
               },
               {
@@ -4608,14 +4601,6 @@
           "purchase_channel": {
             "anyOf": [
               {
-                "enum": [
-                  "ONLINE",
-                  "STORE",
-                  "CROWDFUND",
-                  "SECONDHAND",
-                  "GIFT",
-                  "OTHER"
-                ],
                 "type": "string"
               },
               {
@@ -5707,6 +5692,395 @@
           "version"
         ],
         "title": "DeviceUpdate",
+        "type": "object"
+      },
+      "DictItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gray",
+                  "brand",
+                  "green",
+                  "orange",
+                  "red",
+                  "violet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "label": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "sort": {
+            "default": 500,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "value": {
+            "pattern": "^[A-Za-z0-9_]{1,16}$",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "DictItemIn",
+        "type": "object"
+      },
+      "DictItemManage": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "is_system": {
+            "title": "Is System",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "sort": {
+            "title": "Sort",
+            "type": "integer"
+          },
+          "type_code": {
+            "title": "Type Code",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "label_en",
+          "label_ja",
+          "color",
+          "active",
+          "type_code",
+          "sort",
+          "is_system",
+          "required",
+          "version"
+        ],
+        "title": "DictItemManage",
+        "type": "object"
+      },
+      "DictItemOut": {
+        "description": "显示用：不含版本等维护字段。停用的值也返回，旧记录要显示名称。",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "label_en",
+          "label_ja",
+          "color",
+          "active"
+        ],
+        "title": "DictItemOut",
+        "type": "object"
+      },
+      "DictItemReset": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DictItemReset",
+        "type": "object"
+      },
+      "DictItemUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gray",
+                  "brand",
+                  "green",
+                  "orange",
+                  "red",
+                  "violet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "label": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          },
+          "label_ja": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ja"
+          },
+          "sort": {
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sort",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "sort",
+          "active",
+          "version"
+        ],
+        "title": "DictItemUpdate",
+        "type": "object"
+      },
+      "DictTypeManage": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "color_mode": {
+            "enum": [
+              "EDITABLE",
+              "LOCKED",
+              "NONE"
+            ],
+            "title": "Color Mode",
+            "type": "string"
+          },
+          "extendable": {
+            "title": "Extendable",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DictItemManage"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "module",
+          "extendable",
+          "color_mode",
+          "items"
+        ],
+        "title": "DictTypeManage",
+        "type": "object"
+      },
+      "DictTypeOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DictItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "items"
+        ],
+        "title": "DictTypeOut",
+        "type": "object"
+      },
+      "DictsOut": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/DictTypeOut"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "title": "DictsOut",
         "type": "object"
       },
       "DismissIn": {
@@ -8719,12 +9093,7 @@
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "REPAIR",
-              "PARTS",
-              "CLEAN",
-              "OTHER"
-            ],
+            "pattern": "^[A-Za-z0-9_]{1,16}$",
             "title": "Kind",
             "type": "string"
           }
@@ -8776,12 +9145,6 @@
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "REPAIR",
-              "PARTS",
-              "CLEAN",
-              "OTHER"
-            ],
             "title": "Kind",
             "type": "string"
           },
@@ -14301,7 +14664,7 @@
           "platform": {
             "anyOf": [
               {
-                "pattern": "^[A-Z0-9_]{1,16}$",
+                "pattern": "^[A-Za-z0-9_]{1,16}$",
                 "type": "string"
               },
               {
@@ -22462,7 +22825,7 @@
             "type": "string"
           },
           "platform": {
-            "pattern": "^[A-Z0-9_]{1,16}$",
+            "pattern": "^[A-Za-z0-9_]{1,16}$",
             "title": "Platform",
             "type": "string"
           },
@@ -22598,7 +22961,7 @@
             "type": "string"
           },
           "platform": {
-            "pattern": "^[A-Z0-9_]{1,16}$",
+            "pattern": "^[A-Za-z0-9_]{1,16}$",
             "title": "Platform",
             "type": "string"
           },
@@ -36770,6 +37133,285 @@
           }
         },
         "summary": "Audit Export",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/dicts": {
+      "get": {
+        "description": "全部状态、类型的名称和颜色（公开：顾客登录前的页面也要用）。带 ETag，没变返回 304。",
+        "operationId": "dict_list_api_v1_plt_dicts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "304": {
+            "description": "内容没有变化"
+          }
+        },
+        "summary": "Dict List",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/dicts/manage": {
+      "get": {
+        "description": "维护页用：另含版本、是否内置、是否必须保留。",
+        "operationId": "dict_manage_api_v1_plt_dicts_manage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DictTypeManage"
+                  },
+                  "title": "Response Dict Manage Api V1 Plt Dicts Manage Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Dict Manage",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/dicts/{type_code}/items": {
+      "post": {
+        "description": "新增一个值；只限可扩展类型（团购平台、采购渠道、维护类型）。",
+        "operationId": "dict_create_api_v1_plt_dicts__type_code__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_code",
+            "required": true,
+            "schema": {
+              "title": "Type Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictItemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictItemManage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dict Create",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/dicts/{type_code}/items/{value}": {
+      "put": {
+        "description": "改名称、颜色、排序、启用；键值不能改。",
+        "operationId": "dict_update_api_v1_plt_dicts__type_code__items__value__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_code",
+            "required": true,
+            "schema": {
+              "title": "Type Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictItemUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictItemManage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dict Update",
+        "tags": [
+          "plt"
+        ]
+      }
+    },
+    "/api/v1/plt/dicts/{type_code}/items/{value}/reset": {
+      "post": {
+        "description": "恢复内置默认值。",
+        "operationId": "dict_reset_api_v1_plt_dicts__type_code__items__value__reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_code",
+            "required": true,
+            "schema": {
+              "title": "Type Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictItemReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictItemManage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dict Reset",
         "tags": [
           "plt"
         ]

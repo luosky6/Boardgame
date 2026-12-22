@@ -73,7 +73,7 @@
 | `make lint` | ruff、import-linter（模块边界）、ESLint（平台接口）、tsc |
 | `make migration module=<模块> name=<说明>` | 生成迁移，生成后必须人工审查 |
 | `make migrate` / `make seed` / `make reset` | 迁移 / 导入种子数据 / 清空重建本地库 |
-| `make api` | 后端接口改动后重新生成 `packages/api-client`，并提交生成结果 |
+| `make api` | 后端接口改动后（或 `plt/dict_defaults.py` 改动后）重新生成 `packages/api-client` 和字典默认值，并提交生成结果 |
 | `make smoke` | 对 `make up` 的环境跑冒烟测试 |
 | `make weapp` | 编译微信小程序产物自检 |
 | `make backup` | 备份数据库到 `backups/`（`make up` 另有每天自动备份） |

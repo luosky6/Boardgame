@@ -447,7 +447,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S27f 门店助手：找规则 | AGT-11 | S27d | 未开始 | — |
 | S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
 | S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
-| S28c 数据字典 | PLT-12 | S28b | 规格已冻结，未开始（[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
+| S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | 规格已冻结，未开始（[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |

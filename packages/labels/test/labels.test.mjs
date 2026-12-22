@@ -1,67 +1,84 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
+import { setLang } from '@boardgame/i18n'
 import * as L from '../src/index.ts'
 
-// 后端导出的 OpenAPI（make api 生成）：有枚举的组，键必须和后端枚举完全一致
-const schemas = JSON.parse(readFileSync(new URL('../../api-client/openapi.json', import.meta.url))).components.schemas
+const item = (value, label, o = {}) => ({ value, label, label_en: null, label_ja: null, color: null, active: true, ...o })
+const data = (code, ...items) => ({ types: [{ code, items }] })
 
-function enumOf(schema, prop) {
-  const p = schemas[schema]?.properties?.[prop]
-  assert.ok(p, `OpenAPI 里没有 ${schema}.${prop}`)
-  const found = [p, ...(p.anyOf ?? [])].find((c) => c.enum)
-  assert.ok(found, `${schema}.${prop} 不是枚举`)
-  return found.enum
-}
-
-const BY_ENUM = [
-  ['RENTAL_STATUS', 'RentalOut', 'status'],
-  ['COMPONENT_CONDITION', 'RentalOut', 'condition'],
-  ['COMPONENT_CONDITION', 'InspectionOut', 'result'],
-  ['INSPECT_REASON', 'InspectionOut', 'reason'],
-  ['RSV_STATUS', 'ReservationOut', 'status'],
-  ['PARTY_STATUS', 'PartyOut', 'status'],
-  ['PARTY_EXPERIENCE', 'PartyOut', 'experience'],
-  ['TICKET_TYPE', 'ServiceTicketOut', 'type'],
-  ['TICKET_STATUS', 'ServiceTicketOut', 'status'],
-  ['EXCEPTION_TYPE', 'ExceptionOut', 'type'],
-  ['CHECKLIST_KIND', 'ChecklistTemplateOut', 'kind'],
-  ['UNMET_KIND', 'UnmetIn', 'kind'],
-  ['ARRIVAL', 'TitleDetail', 'arrival_status'],
-  ['MEMBER_STAGE', 'ProfileRow', 'stage'],
-  ['MEMBER_SEGMENT', 'ProfileRow', 'segment'],
-  ['MEMBER_FILTER', 'AutomationRuleOut', 'member_filter']
-]
-
-for (const [name, schema, prop] of BY_ENUM) {
-  test(`${name} 覆盖 ${schema}.${prop} 的全部取值，且没有多余的`, () => {
-    assert.deepEqual(Object.keys(L[name]).sort(), [...enumOf(schema, prop)].sort())
-  })
-}
-
-test('线下收款和对账的渠道都有中文名', () => {
-  for (const c of [...enumOf('OfflinePaymentIn', 'channel'), ...enumOf('ReconIn', 'channel')]) {
-    assert.ok(L.PAY_CHANNEL[c], c)
-  }
+beforeEach(() => {
+  setLang('zh')
+  L.setDicts({ types: [] })
 })
 
-test('订单状态、来源与后端常量一致（backend/app/txn/models.py）', () => {
-  const src = readFileSync(new URL('../../../backend/app/txn/models.py', import.meta.url), 'utf8')
-  const tuple = (name) => {
-    const body = src.match(new RegExp(`^${name} = \\(([^)]*)\\)`, 'm'))[1]
-    return body
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((ident) => src.match(new RegExp(`^${ident} = "([A-Z_]+)"`, 'm'))[1])
-  }
-  assert.deepEqual(Object.keys(L.ORDER_STATUS).sort(), tuple('ORDER_STATUSES').sort())
-  assert.deepEqual(Object.keys(L.ORDER_SOURCE).sort(), tuple('ORDER_SOURCES').sort())
-  assert.deepEqual(Object.keys(L.PAY_CHANNEL).sort(), tuple('CHANNELS').sort())
+test('没有接口数据时用内置默认值，按语言显示', () => {
+  assert.equal(L.dictLabel('txn.order_status', 'OUTSTANDING'), '欠款')
+  assert.equal(L.dictColor('txn.order_status', 'OUTSTANDING'), 'red')
+  setLang('en')
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), 'Call staff')
+  setLang('ja')
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), 'スタッフ呼び出し')
 })
 
-test('label：已登记的取中文，没登记的原样，空值为空串', () => {
-  assert.equal(L.label(L.ORDER_STATUS, 'OUTSTANDING'), '欠款')
-  assert.equal(L.label(L.ORDER_STATUS, 'NEW_STATE'), 'NEW_STATE')
-  assert.equal(L.label(L.ORDER_STATUS, null), '')
+test('S28c-AC-07：外文为空时显示中文', () => {
+  L.setDicts(data('ops.ticket_type', item('CALL', '叫店员', { label_en: '', label_ja: 'スタッフ' })))
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL', 'en'), '叫店员')
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL', 'ja'), 'スタッフ')
+})
+
+test('字典里没有的值显示键值本身，空值为空串；不认识的颜色按灰色', () => {
+  assert.equal(L.dictLabel('txn.order_status', 'NEW_STATE'), 'NEW_STATE')
+  assert.equal(L.dictLabel('txn.order_status', null), '')
+  assert.equal(L.dictLabel('txn.order_status', 'constructor'), 'constructor')
+  assert.equal(L.dictColor('txn.order_status', 'NEW_STATE'), 'gray')
+  assert.equal(L.dictColor('ops.ticket_type', 'CALL'), 'gray')
+  L.setDicts(data('txn.order_status', item('PAID', '已付清', { color: 'pink' })))
+  assert.equal(L.dictColor('txn.order_status', 'PAID'), 'gray')
+  // 接口里没有的值（前端比后端新）退回内置默认值
+  assert.equal(L.dictLabel('txn.order_status', 'VOIDED'), '已作废')
+})
+
+test('选项：按字典顺序，不含停用的；旧记录的停用值保留', () => {
+  L.setDicts(data('gam.purchase_channel', item('EXPO', '展会'), item('GIFT', '赠送', { active: false }), item('STORE', '实体店')))
+  assert.deepEqual(L.dictOptions('gam.purchase_channel'), [
+    { value: 'EXPO', label: '展会' },
+    { value: 'STORE', label: '实体店' }
+  ])
+  assert.deepEqual(L.dictOptions('gam.purchase_channel', 'GIFT').map((x) => x.value), ['EXPO', 'GIFT', 'STORE'])
+  assert.equal(L.dictLabel('gam.purchase_channel', 'GIFT'), '赠送')
+})
+
+test('S28c-AC-08：接口失败时用缓存；没有缓存用内置默认值；坏缓存不报错', async () => {
+  const fail = () => Promise.reject(new Error('网络'))
+  await L.configureDicts({ fetch: fail, read: () => data('ops.ticket_type', item('CALL', '缓存名')), write: () => assert.fail('失败时不能写缓存') })
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), '缓存名')
+  for (const bad of [null, 'x', { types: 1 }, { types: [null, { code: 'ops.ticket_type', items: [null, {}, item('CALL', '')] }] }]) {
+    L.setDicts({ types: [] })
+    await L.configureDicts({ fetch: fail, read: () => bad, write: () => {} })
+    assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), '呼叫店员')
+  }
+  L.setDicts({ types: [] })
+  const boom = () => {
+    throw new Error('存储不可用')
+  }
+  await L.configureDicts({ fetch: fail, read: boom, write: boom })
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), '呼叫店员')
+})
+
+test('取到新内容：写缓存并通知订阅者；内容不对时保留原来的', async () => {
+  let saved
+  let calls = 0
+  let next = data('ops.ticket_type', item('CALL', '新名'))
+  const off = L.subscribeDicts(() => calls++)
+  const before = L.dictVersion()
+  await L.configureDicts({ fetch: async () => next, read: () => null, write: (d) => (saved = d) })
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), '新名')
+  assert.equal(saved, next)
+  assert.equal(calls, 1)
+  assert.notEqual(L.dictVersion(), before)
+  next = { oops: 1 }
+  await L.refreshDicts()
+  assert.equal(L.dictLabel('ops.ticket_type', 'CALL'), '新名')
+  assert.equal(calls, 1)
+  off()
 })

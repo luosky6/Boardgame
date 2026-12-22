@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
@@ -6,7 +7,6 @@ import { useT } from '../../i18n'
 import { runSkipReason } from '../../reasons'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
-import { MEMBER_FILTER, STAGE } from './labels'
 
 type Rule = Schemas['AutomationRuleOut']
 type Form = Schemas['AutomationRuleIn'] & { id?: string; version?: number; active?: boolean }
@@ -89,7 +89,7 @@ export function AutomationPanel() {
             title: t('条件'),
             width: 220,
             cell: ({ row }) =>
-              `${t('进入「{{stage}}」', { stage: t(STAGE[row.stage]) })} · ${t(MEMBER_FILTER[row.member_filter])}${row.min_m ? ` · M ≥ ${row.min_m}` : ''}`
+              `${t('进入「{{stage}}」', { stage: dictLabel('mbr.stage', row.stage) })} · ${dictLabel('mbr.member_filter', row.member_filter)}${row.min_m ? ` · M ≥ ${row.min_m}` : ''}`
           },
           {
             colKey: 'action',
@@ -138,7 +138,7 @@ export function AutomationPanel() {
           { colKey: 'created_at', title: t('时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) },
           { colKey: 'rule_name', title: t('规则'), width: 140 },
           { colKey: 'user_code', title: t('顾客'), width: 100, cell: ({ row }) => row.user_code ?? '—' },
-          { colKey: 'stage', title: t('进入阶段'), width: 90, cell: ({ row }) => t(STAGE[row.stage]) },
+          { colKey: 'stage', title: t('进入阶段'), width: 90, cell: ({ row }) => dictLabel('mbr.stage', row.stage) },
           {
             colKey: 'status',
             title: t('结果'),
@@ -167,12 +167,12 @@ export function AutomationPanel() {
             <Input placeholder={t('规则名称（最多 32 字）')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
             <Space align='center' breakLine={false}>
               <span style={{ whiteSpace: 'nowrap' }}>{t('进入阶段')}</span>
-              <Select style={{ width: 110 }} value={form.stage} onChange={(v) => setForm({ ...form, stage: v as Form['stage'] })} options={Object.entries(STAGE).map(([value, label]) => ({ value, label: t(label) }))} />
+              <Select style={{ width: 110 }} value={form.stage} onChange={(v) => setForm({ ...form, stage: v as Form['stage'] })} options={dictOptions('mbr.stage')} />
               <Select
                 style={{ width: 110 }}
                 value={form.member_filter}
                 onChange={(v) => setForm({ ...form, member_filter: v as Form['member_filter'] })}
-                options={Object.entries(MEMBER_FILTER).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('mbr.member_filter')}
               />
               <span style={{ whiteSpace: 'nowrap' }}>{t('M 至少')}</span>
               <InputNumber style={{ width: 90 }} min={0} max={3} value={form.min_m} onChange={(v) => setForm({ ...form, min_m: Number(v) })} />

@@ -1,3 +1,5 @@
+import { DictPill } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Drawer, Input, InputNumber, Popconfirm, Select, Space, Table, Typography } from 'tdesign-react'
@@ -6,7 +8,7 @@ import { Detail, DetailHead, Empty, InfoGrid, Pill, Section } from '../../compon
 import { N_, useT } from '../../i18n'
 import { Qr, qrDataUrl } from '../../components/Qr'
 import { fmtTime, useWrite } from '../common'
-import { STATUS, TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
+import { TRANSITIONS, useAllTitles, useLayers, useTitle, type Copy, type CopyDetail, type CopyStatus, type ManualStatus } from './shared'
 import { MaintenanceSection, ManifestSection, PlacementHistory } from './Upkeep'
 import { PurchaseDialog, PurchaseSection } from './Purchase'
 import { useSession } from '../../session'
@@ -60,7 +62,7 @@ export function Copies() {
           clearable
           style={{ width: 200 }}
           value={status}
-          options={Object.entries(STATUS).map(([value, s]) => ({ label: t(s.label), value }))}
+          options={dictOptions('gam.copy_status')}
           onChange={(v) => setStatus((v as CopyStatus) ?? '')}
         />
         <Select
@@ -93,7 +95,7 @@ export function Copies() {
           { colKey: 'code', title: t('编号'), width: 200 },
           { colKey: 'title_name', title: t('作品') },
           { colKey: 'edition_name', title: t('版本'), cell: ({ row }: { row: Copy }) => `${row.edition_name}（${row.language}）` },
-          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }: { row: Copy }) => <Pill tone={STATUS[row.status].tone}>{t(STATUS[row.status].label)}</Pill> },
+          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }: { row: Copy }) => <DictPill type='gam.copy_status' value={row.status} /> },
           { colKey: 'home_shelf_code', title: t('归属层'), width: 110 },
           { colKey: 'note', title: t('备注'), ellipsis: true },
           {
@@ -270,7 +272,7 @@ function CopyPanel({ id }: { id: string }) {
         coverText={c.title_name.slice(0, 1)}
         code={c.code}
         title={c.title_name}
-        status={<Pill tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Pill>}
+        status={<DictPill type='gam.copy_status' value={c.status} />}
         sub={`${c.edition_code} ${c.edition_name}（${c.language}）`}
         actions={
           !retired && (
@@ -293,7 +295,7 @@ function CopyPanel({ id }: { id: string }) {
             <div className='detail-toolbar' style={{ marginTop: c.note ? 12 : 0 }}>
               {TRANSITIONS[c.status].map((s) => (
                 <Button key={s} variant='outline' theme={s === 'RETIRED' ? 'danger' : 'default'} onClick={() => setNext({ status: s, reason: '' })}>
-                  {s === 'RETIRED' ? t('退役') : t('改为{{status}}', { status: t(STATUS[s].label) })}
+                  {s === 'RETIRED' ? t('退役') : t('改为{{status}}', { status: dictLabel('gam.copy_status', s) })}
                 </Button>
               ))}
             </div>
@@ -396,7 +398,7 @@ function CopyPanel({ id }: { id: string }) {
 
       <Dialog
         visible={!!next}
-        header={next?.status === 'RETIRED' ? t('退役（不可恢复）') : t('改为{{status}}', { status: next ? t(STATUS[next.status].label) : '' })}
+        header={next?.status === 'RETIRED' ? t('退役（不可恢复）') : t('改为{{status}}', { status: next ? dictLabel('gam.copy_status', next.status) : '' })}
         onClose={() => setNext(undefined)}
         confirmLoading={change.isPending}
         onConfirm={() => change.mutate(c, { onSuccess: () => setNext(undefined) })}

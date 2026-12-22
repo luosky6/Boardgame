@@ -1,30 +1,18 @@
+import { DictTag } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Button, Card, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, Input, InputNumber, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
-import { fmtYmdHm, N_, t, useT } from '../../i18n'
+import { fmtYmdHm, t, useT } from '../../i18n'
 import { shift, today } from '../ops/dates'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useDatRangeMaxDays } from '../../limits'
 
 type Issue = Schemas['QualityIssueOut']
 type Settings = Schemas['DatSettings']
-
-export const KIND_TEXT: Record<string, string> = {
-  LONG_SEAT: N_('计时超长'),
-  OPEN_PAST_DAY: N_('前一营业日未结束'),
-  EVENT_FAILED: N_('事件投递失败'),
-  JOB_FAILING: N_('定时任务报错'),
-  TRACK_SKEW: N_('埋点时钟偏差'),
-  BACKUP_STALE: N_('备份过期')
-}
-const STATUS: Record<string, { label: string; theme: 'warning' | 'success' | 'default' }> = {
-  OPEN: { label: N_('未处理'), theme: 'warning' },
-  RESOLVED: { label: N_('已恢复'), theme: 'success' },
-  IGNORED: { label: N_('已忽略'), theme: 'default' }
-}
 
 /** 比率显示：分母为 0 时是缺失（—），不是 0（metrics §1） */
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${Math.round(v * 1000) / 10}%`)
@@ -124,13 +112,13 @@ function Issues() {
             style={{ width: 140 }}
             value={status}
             onChange={(v) => setStatus(String(v ?? ''))}
-            options={[{ label: t('全部状态'), value: '' }, ...Object.entries(STATUS).map(([value, s]) => ({ label: t(s.label), value }))]}
+            options={[{ label: t('全部状态'), value: '' }, ...dictOptions('dat.quality_status')]}
           />
           <Select
             style={{ width: 180 }}
             value={kind}
             onChange={(v) => setKind(String(v ?? ''))}
-            options={[{ label: t('全部种类'), value: '' }, ...Object.entries(KIND_TEXT).map(([value, label]) => ({ label: t(label), value }))]}
+            options={[{ label: t('全部种类'), value: '' }, ...dictOptions('dat.quality_kind')]}
           />
           {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
         </Space>
@@ -141,8 +129,8 @@ function Issues() {
           empty={t('没有问题')}
           pagination={{ defaultPageSize: 20, total: data?.length ?? 0 }}
           columns={[
-            { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <Tag theme={STATUS[row.status].theme}>{t(STATUS[row.status].label)}</Tag> },
-            { colKey: 'kind', title: t('种类'), width: 140, cell: ({ row }) => t(KIND_TEXT[row.kind] ?? row.kind) },
+            { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <DictTag type='dat.quality_status' value={row.status} /> },
+            { colKey: 'kind', title: t('种类'), width: 140, cell: ({ row }) => dictLabel('dat.quality_kind', row.kind) },
             { colKey: 'detail', title: t('说明'), cell: ({ row }) => issueText(row) },
             { colKey: 'business_day', title: t('营业日'), width: 110, cell: ({ row }) => row.business_day ?? '—' },
             { colKey: 'first_seen_at', title: t('首次发现'), width: 170, cell: ({ row }) => fmtYmdHm(row.first_seen_at) },
@@ -166,7 +154,7 @@ function Issues() {
       {ignoring && (
         <Dialog
           visible
-          header={t('忽略：{{kind}}', { kind: t(KIND_TEXT[ignoring.kind]) })}
+          header={t('忽略：{{kind}}', { kind: dictLabel('dat.quality_kind', ignoring.kind) })}
           onClose={() => setIgnoring(undefined)}
           confirmBtn={{ content: t('忽略'), disabled: !reason.trim() }}
           confirmLoading={ignore.isPending}

@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
@@ -10,22 +12,11 @@ import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { dayOf, minutesText, slotText } from '@/services/reserveTime'
-import {
-  ACTIVE,
-  RSV_STATUS,
-  party as partyApi,
-  rsv,
-  type LobbyFilter,
-  type Party,
-  type Reservation,
-  type RsvSettings
-} from '@/services/rsv'
+import { ACTIVE, party as partyApi, rsv, type LobbyFilter, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
 type Tab = 'reserve' | 'party'
-
-const RSV_TONE: Partial<Record<Reservation['status'], string>> = { CONFIRMED: 'tag--success', PENDING: 'tag--warning' }
 
 /**
  * C-10 组局：预约分页（S7a）——我的预约（修改、取消、去付押金），新建 / 修改进 ReserveNew 整页；
@@ -176,7 +167,7 @@ export default function C10Party() {
             <View key={r.id} className='card c10__rsv'>
               <View className='row'>
                 <Text className='c10__rsv-time'>{slotText(r.start_at, r.end_at)}</Text>
-                <Text className={`tag ${RSV_TONE[r.status] ?? ''}`}>{t(RSV_STATUS[r.status])}</Text>
+                <Text className={dictTag('rsv.reservation_status', r.status)}>{dictLabel('rsv.reservation_status', r.status)}</Text>
               </View>
               <Text className='muted'>
                 {t('{{count}} 人', { count: r.party_size })} · {minutesText(r.minutes)}

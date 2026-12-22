@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import BasicAnswer from '@/components/BasicAnswer'
 import { N_, useT } from '@/i18n'
@@ -19,26 +20,6 @@ type Row = Record<string, unknown>
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : [])
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const num = (v: unknown) => (typeof v === 'number' ? v : 0)
-
-const COPY_STATUS: Record<string, string> = {
-  ON_SHELF: N_('在架'),
-  ON_TABLE: N_('在桌'),
-  TO_RESHELVE: N_('待归位'),
-  INSPECTION: N_('检查中'),
-  MAINTENANCE: N_('维护中'),
-  RENTED: N_('已租出'),
-  RETIRED: N_('已退役')
-}
-/** S27c 经营分析：数据来源卡片的报表名（和后台页面名称一致） */
-const REPORT: Record<string, string> = {
-  OVERVIEW: N_('店铺状况'),
-  OPS: N_('运营报表'),
-  CHANNELS: N_('渠道报表'),
-  FORECAST: N_('经营预测'),
-  PAYBACK: N_('桌游回本'),
-  PURCHASE: N_('采购建议')
-}
-const RSV_STATUS: Record<string, string> = { PENDING: N_('待确认'), CONFIRMED: N_('已确认') }
 
 /** 到达上限时的说明。后端只给原因码，文字按界面语言显示 */
 const STOPPED: Record<string, string> = {
@@ -135,7 +116,7 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
           {list([
             ...rs.map((r): [string, string] => [
               t('{{time}} · {{count}} 人', { time: clockText(str(r.start_at)), count: num(r.party_size) }),
-              t(RSV_STATUS[str(r.status)] ?? str(r.status))
+              dictLabel('rsv.reservation_status', str(r.status))
             ]),
             ...ps.map((p): [string, string] => [t('{{time}} 拼团', { time: clockText(str(p.start_at)) }) + (p.title ? ` · ${str(p.title)}` : ''), str(p.members)])
           ])}
@@ -168,7 +149,7 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
           {list(
             rows(d.copies).map((c) => [
               str(c.code),
-              [t(COPY_STATUS[str(c.status)] ?? str(c.status)), c.table ? t('{{table}} 桌', { table: str(c.table) }) : str(c.shelf)].filter(Boolean).join(' · ')
+              [dictLabel('gam.copy_status', str(c.status)), c.table ? t('{{table}} 桌', { table: str(c.table) }) : str(c.shelf)].filter(Boolean).join(' · ')
             ])
           )}
         </View>
@@ -196,12 +177,12 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
     case 'CONFIRM':
       return <ConfirmCard data={d} />
     case 'ANALYSIS': {
-      const name = REPORT[str(d.report)]
-      if (!name) return null
+      if (!d.report) return null
+      const name = dictLabel('agt.report_kind', str(d.report))
       const range = d.start ? t('{{start}} 至 {{end}}', { start: str(d.start), end: str(d.end) }) : t('开业至今')
       return (
         <View className='agent-analysis'>
-          {head(t('数据来源：{{name}}', { name: t(name) }), range)}
+          {head(t('数据来源：{{name}}', { name: name }), range)}
           <Text className='muted'>{t('数字以后台报表为准；原因分析和建议仅供参考')}</Text>
         </View>
       )

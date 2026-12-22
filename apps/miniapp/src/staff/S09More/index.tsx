@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -11,7 +12,7 @@ import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
 import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
 import { tablet, useRealtime, useUnread } from '@/services/notices'
-import { CHECKLIST_KIND, ops } from '@/services/ops'
+import { ops } from '@/services/ops'
 import { rentals } from '@/services/rentals'
 import { assistantName, rules, type RuleGames } from '@/services/rules'
 import { scanAndOpen } from '@/services/scanOpen'
@@ -86,9 +87,9 @@ export default function S09More() {
   const checkText = (() => {
     if (!check) return undefined
     if ('done' in check) return t('今天的检查都完成了')
-    const parts = [`${t(CHECKLIST_KIND[check.cur.kind])} ${check.cur.done} / ${check.cur.total}`]
+    const parts = [`${dictLabel('ops.checklist_kind', check.cur.kind)} ${check.cur.done} / ${check.cur.total}`]
     const n = check.next
-    if (n) parts.push(n.done ? `${t(CHECKLIST_KIND[n.kind])} ${n.done} / ${n.total}` : t('{{kind}}未开始', { kind: t(CHECKLIST_KIND[n.kind]) }))
+    if (n) parts.push(n.done ? `${dictLabel('ops.checklist_kind', n.kind)} ${n.done} / ${n.total}` : t('{{kind}}未开始', { kind: dictLabel('ops.checklist_kind', n.kind) }))
     return parts.join(' · ')
   })()
   const items: { text: string; icon: IconName; url: string; sub: string; badge?: string; show: boolean }[] = [

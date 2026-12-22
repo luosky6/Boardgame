@@ -12,6 +12,8 @@
     "skipLibCheck": true,
     "jsx": "react-jsx",
     "resolveJsonModule": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "rootDir": ".",
     "baseUrl": ".",
     "typeRoots": ["node_modules/@types"],

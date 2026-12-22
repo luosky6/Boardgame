@@ -1,3 +1,5 @@
+import { DictTag } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Select, Space, Table, Typography } from 'tdesign-react'
@@ -5,7 +7,6 @@ import { api, unwrap } from '../../api'
 import { useT } from '../../i18n'
 import { yuan } from '../../money'
 import { fmtTime } from '../common'
-import { CHANNEL, REFUND_STATUS } from './labels'
 import { OrderDrawer } from './OrderDrawer'
 
 function Filters(props: { day: string; setDay: (v: string) => void; channel?: string; setChannel: (v?: string) => void; total: number; loading: boolean; refetch: () => void }) {
@@ -19,7 +20,7 @@ function Filters(props: { day: string; setDay: (v: string) => void; channel?: st
         placeholder={t('渠道')}
         value={props.channel}
         onChange={(v) => props.setChannel((v as string) || undefined)}
-        options={Object.entries(CHANNEL).map(([value, label]) => ({ value, label: t(label) }))}
+        options={dictOptions('txn.pay_channel')}
       />
       <Button variant='outline' loading={props.loading} onClick={props.refetch}>
         {t('刷新')}
@@ -48,7 +49,7 @@ export function Payments() {
         onRowClick={({ row }) => setOpen(row.order_id)}
         columns={[
           { colKey: 'order_code', title: t('订单号'), width: 160 },
-          { colKey: 'channel', title: t('渠道'), width: 140, cell: ({ row }) => t(CHANNEL[row.channel] ?? row.channel) },
+          { colKey: 'channel', title: t('渠道'), width: 140, cell: ({ row }) => dictLabel('txn.pay_channel', row.channel) },
           { colKey: 'amount_fen', title: t('金额'), width: 110, cell: ({ row }) => yuan(row.amount_fen) },
           { colKey: 'by_staff', title: t('登记', { ctx: 'payment' }), width: 90, cell: ({ row }) => (row.by_staff ? t('店员') : t('顾客')) },
           { colKey: 'confirmed_at', title: t('确认时间'), cell: ({ row }) => fmtTime(row.confirmed_at) }
@@ -78,9 +79,9 @@ export function Refunds() {
         onRowClick={({ row }) => setOpen(row.order_id)}
         columns={[
           { colKey: 'order_code', title: t('订单号'), width: 160 },
-          { colKey: 'channel', title: t('退回'), width: 140, cell: ({ row }) => t(CHANNEL[row.channel] ?? row.channel) },
+          { colKey: 'channel', title: t('退回'), width: 140, cell: ({ row }) => dictLabel('txn.pay_channel', row.channel) },
           { colKey: 'amount_fen', title: t('金额'), width: 100, cell: ({ row }) => yuan(row.amount_fen) },
-          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => t(REFUND_STATUS[row.status] ?? row.status) },
+          { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <DictTag type='txn.refund_status' value={row.status} /> },
           { colKey: 'reason', title: t('原因') },
           { colKey: 'created_at', title: t('发起时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) }
         ]}

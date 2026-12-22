@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -14,7 +15,7 @@ import { mbr, type MemberPanel } from '@/services/mbr'
 import { yuan } from '@/services/money'
 import { ses, type Checkout, type CheckoutBrief } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
-import { ORDER_STATUS, txn, type Order, type UserDebts } from '@/services/txn'
+import { txn, type Order, type UserDebts } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
 import './index.scss'
@@ -231,7 +232,7 @@ export default function S07Checkout() {
               <Text className={c.expired ? 'error' : 'muted'}>
                 {c.order_code} · {t('{{time}} 发起', { time: clockText(c.requested_at) })}
                 {c.paid_fen > 0 ? ` · ${t('已付 {{amount}}', { amount: yuan(c.paid_fen) })}` : ''}
-                {c.expired ? ` · ${t('报价已过期')}` : ` · ${t(ORDER_STATUS.QUOTED)}`}
+                {c.expired ? ` · ${t('报价已过期')}` : ` · ${dictLabel('txn.order_status', 'QUOTED')}`}
               </Text>
             </View>
             <Text className='list__title'>{yuan(c.total_fen - c.paid_fen)}</Text>

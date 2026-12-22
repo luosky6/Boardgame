@@ -15,6 +15,7 @@ import {
   type Dict,
   type Lang
 } from '@boardgame/i18n'
+import { dictVersion, subscribeDicts } from '@boardgame/labels'
 import errors from '@boardgame/i18n/errors'
 import terms from '@boardgame/i18n/terms'
 import { Fragment, useEffect, useSyncExternalStore, type ReactNode } from 'react'
@@ -44,9 +45,10 @@ export function changeLang(lang: Lang) {
 /** 当前语言（语言变化时重渲染） */
 export const useLang = (): Lang => useSyncExternalStore(subscribe, getLang)
 
-/** 组件里取 t：订阅语言，切换后立即重渲染 */
+/** 组件里取 t：订阅语言和数据字典，切换语言、改了名称或颜色后立即重渲染 */
 export function useT() {
   const lang = useLang()
+  useSyncExternalStore(subscribeDicts, dictVersion)
   return { t, lang }
 }
 

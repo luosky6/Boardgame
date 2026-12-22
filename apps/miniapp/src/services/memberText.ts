@@ -2,7 +2,8 @@
  * 会员权益与会员卡的展示文案（纯函数，test/member.test.mjs）。只做展示，不参与计费。
  */
 
-import { N_, t } from '@boardgame/i18n'
+import { dictLabel } from '@boardgame/labels'
+import { t } from '@boardgame/i18n'
 
 export interface TimeRuleLike {
   mode?: 'FREE' | 'DISCOUNT' | 'NONE'
@@ -16,8 +17,6 @@ export interface BenefitLike {
   daily_limit?: number | null
   stackable?: boolean
 }
-
-const DAY_TEXT = { WORKDAY: N_('工作日'), HOLIDAY: N_('周末节假日') } as const
 
 /** 9 折、8.5 折 */
 export function pctText(pct: number): string {
@@ -37,7 +36,7 @@ export function benefitText(b: BenefitLike): string {
     const r = b.time_rules?.[day]
     const main = ruleText(r?.default)
     const special = Object.keys(r?.by_table_type ?? {}).length > 0
-    const dayName = t(DAY_TEXT[day])
+    const dayName = dictLabel('txn.day_type', day)
     if (main) {
       const rule = t('{{day}}{{rule}}', { day: dayName, rule: main })
       parts.push(special ? t('{{rule}}（部分桌型另计）', { rule }) : rule)
@@ -50,26 +49,10 @@ export function benefitText(b: BenefitLike): string {
   return parts.join(' · ')
 }
 
-const STATE_TEXT: Record<string, string> = {
-  VALID: N_('有效'),
-  NOT_STARTED: N_('未开始'),
-  EXPIRED: N_('已到期'),
-  SUSPENDED: N_('已停用'),
-  REFUNDED: N_('已退款')
-}
-
-export const membershipStateText = (state: string) => (STATE_TEXT[state] ? t(STATE_TEXT[state]) : state)
-
-const LEDGER_TEXT: Record<string, string> = {
-  TOPUP: N_('充值'),
-  BONUS: N_('充值赠送'),
-  SPEND: N_('消费'),
-  REFUND: N_('退款'),
-  REVERSAL: N_('调整')
-}
+export const membershipStateText = (state: string) => dictLabel('mbr.membership_state', state)
 
 export const ledgerTypeText = (type: string, bucket: string) => {
-  const name = LEDGER_TEXT[type] ? t(LEDGER_TEXT[type]) : type
+  const name = dictLabel('mbr.wallet_type', type)
   if (type !== 'SPEND' && type !== 'REVERSAL') return name
   return t('{{type}}（{{bucket}}）', { type: name, bucket: bucket === 'BONUS' ? t('赠送') : t('本金') })
 }

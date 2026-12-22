@@ -20,16 +20,6 @@ export type CustomerTicketType = MyTicket['type']
 
 const API = '/api/v1/ops'
 
-export {
-  TICKET_TYPE as TICKET_TEXT,
-  TICKET_STATUS,
-  EXCEPTION_TYPE as EXCEPTION_TEXT,
-  CHECKLIST_KIND,
-  UNMET_KIND as UNMET_TEXT
-} from '@boardgame/labels'
-
-
-
 /** 顾客能发起的类型；RULES 只从桌游助手里发起，C-06 不单独放按钮 */
 export const CUSTOMER_TYPES: CustomerTicketType[] = ['CALL', 'TEACH', 'RULES', 'CLEAN']
 /** 店员新建工单可选的类型（归位由系统生成） */

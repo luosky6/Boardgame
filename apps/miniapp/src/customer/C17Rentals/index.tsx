@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
-import { CONDITION, depositText, isOpen, RENTAL_STATUS, rentals, type Rental } from '@/services/rentals'
+import { depositText, isOpen, rentals, type Rental } from '@/services/rentals'
 
 const fmt = (iso?: string | null) => (iso ? fmtDateTime(iso) : '—')
 
@@ -31,7 +32,7 @@ export default function C17Rentals() {
         <View key={r.id} className={isOpen(r) ? 'card' : 'card muted'}>
           <View className='row'>
             <Text className='card__title'>{r.title_name}</Text>
-            <Text className={r.status === 'OVERDUE' ? 'error' : ''}>{t(RENTAL_STATUS[r.status])}</Text>
+            <Text className={r.status === 'OVERDUE' ? 'error' : ''}>{dictLabel('gam.rental_status', r.status)}</Text>
           </View>
           <View className='row'>
             <Text>{t('租出')}</Text>
@@ -47,7 +48,7 @@ export default function C17Rentals() {
             <View className='row'>
               <Text>{t('归还')}</Text>
               <Text>
-                {fmt(r.returned_at)} {r.condition ? t(CONDITION[r.condition]) : ''}
+                {fmt(r.returned_at)} {r.condition ? dictLabel('gam.condition', r.condition) : ''}
               </Text>
             </View>
           )}

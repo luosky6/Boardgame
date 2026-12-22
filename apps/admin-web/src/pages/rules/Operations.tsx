@@ -1,18 +1,16 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, InputNumber, Space, TagInput, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import { useT } from '../../i18n'
-import { TICKET_TYPE } from '@boardgame/labels'
 
 type Settings = Schemas['OpsSettings']
 type TicketType = keyof NonNullable<Settings['ticket_priority']>
 
-// 顺序即设置页的排列顺序；中文名取 @boardgame/labels
-const TYPES: { key: TicketType; label: string }[] = (
-  ['CALL', 'CHECKOUT_HELP', 'ORDER', 'TEACH', 'RULES', 'CLEAN', 'RESHELVE', 'REPAIR', 'OTHER'] as TicketType[]
-).map((key) => ({ key, label: TICKET_TYPE[key] }))
+// 顺序即设置页的排列顺序
+const TYPES: TicketType[] = ['CALL', 'CHECKOUT_HELP', 'ORDER', 'TEACH', 'RULES', 'CLEAN', 'RESHELVE', 'REPAIR', 'OTHER']
 
 /** 门店运营设置（S8a spec §7，配置 ops.settings）：工单类型优先级、超时未结账异常的时长；S8b 流失原因选项。 */
 export function OperationRules() {
@@ -31,14 +29,14 @@ export function OperationRules() {
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Typography.Text theme='secondary'>{t('待领取工单先按优先级（1 最先）排，同优先级先到先得。')}</Typography.Text>
       {TYPES.map((tp) => (
-        <Space key={tp.key} align='center'>
-          <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{t(tp.label)}：</span>
+        <Space key={tp} align='center'>
+          <span style={{ display: 'inline-block', width: 260, textAlign: 'right' }}>{dictLabel('ops.ticket_type', String(tp))}：</span>
           <InputNumber
             style={{ width: 180 }}
             min={1}
             max={9}
-            value={pr[tp.key] ?? 5}
-            onChange={(v) => setForm({ ...form, ticket_priority: { ...pr, [tp.key]: Number(v) } })}
+            value={pr[tp] ?? 5}
+            onChange={(v) => setForm({ ...form, ticket_priority: { ...pr, [tp]: Number(v) } })}
           />
         </Space>
       ))}

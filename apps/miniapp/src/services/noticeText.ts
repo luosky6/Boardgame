@@ -4,7 +4,7 @@
  */
 
 import { t, tt } from '@boardgame/i18n'
-import { EXCEPTION_TYPE, TICKET_TYPE, label, type Labels } from '@boardgame/labels'
+import { dictLabel, type DictType } from '@boardgame/labels'
 
 interface NoticeLike {
   template: string
@@ -12,9 +12,11 @@ interface NoticeLike {
   payload?: Record<string, unknown> | null
 }
 
-function typeText(map: Labels, type: unknown, fallback: string): string {
+/** 字典里没有的类型（更新的后端）用通称，不把键值露给店员 */
+function typeText(dict: DictType, type: unknown, fallback: string): string {
   const v = typeof type === 'string' ? type : ''
-  return v && map[v] ? t(label(map, v)) : fallback
+  const name = dictLabel(dict, v)
+  return name && name !== v ? name : fallback
 }
 
 /** 「桌号 + 空格」，没有桌号时为空 */
@@ -27,11 +29,11 @@ export function noticeText(n: NoticeLike): string {
   const p = n.payload
   switch (n.template) {
     case 'TICKET_CREATED':
-      return `${where(p)}${typeText(TICKET_TYPE, p?.type, t('工单'))}`
+      return `${where(p)}${typeText('ops.ticket_type', p?.type, t('工单'))}`
     case 'TICKET_ASSIGNED':
-      return t('指派给你：{{text}}', { text: `${where(p)}${typeText(TICKET_TYPE, p?.type, t('工单'))}` })
+      return t('指派给你：{{text}}', { text: `${where(p)}${typeText('ops.ticket_type', p?.type, t('工单'))}` })
     case 'EXCEPTION_RAISED':
-      return t('异常：{{text}}', { text: `${where(p)}${typeText(EXCEPTION_TYPE, p?.type, t('异常'))}` })
+      return t('异常：{{text}}', { text: `${where(p)}${typeText('ops.exception_type', p?.type, t('异常'))}` })
     case 'HANDOVER_CREATED':
       return t('交班：等待接班')
     case 'HANDOVER_ACKNOWLEDGED':

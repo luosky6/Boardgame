@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useState } from 'react'
 import { nav } from '@/adapters'
@@ -5,7 +6,7 @@ import Cover from '@/components/Cover'
 import Icon from '@/components/Icon'
 import { N_, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
-import { LEVELS, minutesText, TOPICS, type BasicGame, type BasicGames, type BasicHours, type BasicOut, type BasicPrices, type BasicQuery, type Level, type Topic } from '@/services/basic'
+import { minutesText, TOPICS, type BasicGame, type BasicGames, type BasicHours, type BasicOut, type BasicPrices, type BasicQuery, type Level, type Topic } from '@/services/basic'
 import { yuan } from '@/services/money'
 import { clockText } from '@/services/timer'
 import './index.scss'
@@ -142,7 +143,7 @@ function Games({ games, onRefine }: { games: BasicGames; onRefine: Props['onRefi
   const tags = [
     picks.players && t('{{count}} 人', { count: picks.players }),
     picks.minutes && minutesText(picks.minutes),
-    picks.level && t(LEVELS[picks.level])
+    picks.level && dictLabel('rul.level', picks.level)
   ].filter(Boolean) as string[]
   return (
     <View>
@@ -208,7 +209,7 @@ function GameForm({ start, onDone }: { start: Picks; onDone: Props['onRefine'] }
       <Text className='rules__conclusion'>{t('按条件挑选')}</Text>
       {group('players', t('人数'), [...withOwn(PLAYERS, start.players).map((n): [number, string] => [n, `${n}`]), [undefined, t('不限')]], true)}
       {group('minutes', t('时长'), [...withOwn(MINUTES, start.minutes).map((n): [number, string] => [n, minutesText(n)]), [undefined, t('不限')]])}
-      {group('level', t('难度'), [...(Object.keys(LEVELS) as Level[]).map((k): [Level, string] => [k, t(LEVELS[k])]), [undefined, t('不限')]])}
+      {group('level', t('难度'), [...dictOptions<Level>('rul.level').map((x): [Level, string] => [x.value, x.label]), [undefined, t('不限')]])}
       <View className='rules__ops'>
         <View className='btn btn--primary btn--small' onClick={() => onDone({ topic: 'GAMES', browse: true, ...picks })}>
           {t('查看结果')}

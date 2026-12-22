@@ -1,35 +1,20 @@
+import { DictPill, DictTag } from '../../dicts'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, DatePicker, Dialog, Drawer, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, DatePicker, Dialog, Drawer, Input, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { parseReconCsv, TEMPLATES, type ReconRow } from '../../csv'
 import { useT } from '../../i18n'
 import { yuan, yuanToFen } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
-import { PLATFORM } from '../rules/Vouchers'
 import { OrderDrawer } from './OrderDrawer'
 import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detail'
-import { PAY_CHANNEL } from '@boardgame/labels'
-import { N_ } from '@boardgame/i18n'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 
 type Channel = Schemas['ReconIn']['channel']
-// 可对账的渠道（顺序即下拉顺序）；中文名取 @boardgame/labels
-const CHANNELS = Object.fromEntries(
-  (['WECHAT', 'VOUCHER', 'CASH', 'OTHER_OFFLINE'] as const).map((c) => [c, PAY_CHANNEL[c]])
-) as Record<Channel, string>
-const BATCH_STATUS: Record<string, [string, 'success' | 'warning' | 'default']> = {
-  BALANCED: [N_('已平'), 'success'],
-  HAS_DIFF: [N_('有差异'), 'warning'],
-  RESOLVED: [N_('已处理'), 'default']
-}
-const RESULT: Record<string, string> = {
-  MATCHED: N_('一致'),
-  AMOUNT_MISMATCH: N_('金额不一致'),
-  ONLY_EXTERNAL: N_('只在对方'),
-  ONLY_INTERNAL: N_('只在系统')
-}
-const KIND: Record<string, string> = { PAY: N_('支付'), REFUND: N_('退款'), VOUCHER: N_('券'), TOTAL: N_('合计') }
+// 可对账的渠道（顺序即下拉顺序）
+const CHANNELS: Channel[] = ['WECHAT', 'VOUCHER', 'CASH', 'OTHER_OFFLINE']
 const importing = (c: Channel) => c === 'WECHAT' || c === 'VOUCHER'
 
 function download(name: string, text: string) {
@@ -76,7 +61,7 @@ export function Reconciliations() {
             colKey: 'channel',
             title: t('渠道'),
             width: 160,
-            cell: ({ row }) => `${t(CHANNELS[row.channel as Channel] ?? row.channel)}${row.platform ? ` · ${t(PLATFORM[row.platform] ?? row.platform)}` : ''}`
+            cell: ({ row }) => `${dictLabel('txn.pay_channel', row.channel)}${row.platform ? ` · ${dictLabel('txn.voucher_platform', row.platform)}` : ''}`
           },
           { colKey: 'internal_fen', title: t('系统'), width: 110, cell: ({ row }) => yuan(row.internal_fen) },
           { colKey: 'external_fen', title: t('对方 / 清点'), width: 110, cell: ({ row }) => yuan(row.external_fen) },
@@ -86,10 +71,7 @@ export function Reconciliations() {
             colKey: 'status',
             title: t('状态'),
             width: 110,
-            cell: ({ row }) => {
-              const [label, theme] = BATCH_STATUS[row.status] ?? [row.status, 'default']
-              return <Tag theme={theme}>{t(label)}</Tag>
-            }
+            cell: ({ row }) => <DictTag type='txn.recon_status' value={row.status} />
           },
           { colKey: 'created_at', title: t('对账时间'), cell: ({ row }) => fmtTime(row.created_at) }
         ]}
@@ -103,7 +85,7 @@ export function Reconciliations() {
 function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useT()
   const [channel, setChannel] = useState<Channel>('CASH')
-  const [platform, setPlatform] = useState('MEITUAN')
+  const [platform, setPlatform] = useState(() => dictOptions('txn.voucher_platform')[0]?.value ?? '')
   const [day, setDay] = useState('')
   const [counted, setCounted] = useState('')
   const [rows, setRows] = useState<ReconRow[]>()
@@ -154,14 +136,14 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
               setRows(undefined)
               setFileNote('')
             }}
-            options={Object.entries(CHANNELS).map(([value, label]) => ({ value, label: t(label) }))}
+            options={CHANNELS.map((value) => ({ value, label: dictLabel('txn.pay_channel', value) }))}
           />
           {channel === 'VOUCHER' && (
             <Select
               style={{ width: 140 }}
               value={platform}
               onChange={(v) => setPlatform(v as string)}
-              options={Object.entries(PLATFORM).map(([value, label]) => ({ value, label: t(label) }))}
+              options={dictOptions('txn.voucher_platform')}
             />
           )}
           <DatePicker value={day} onChange={(v) => setDay(String(v ?? ''))} placeholder={t('营业日')} />
@@ -175,7 +157,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
                 variant='text'
                 onClick={() =>
                   channel === 'WECHAT' || channel === 'VOUCHER'
-                    ? download(`${t('对账模板')}-${t(CHANNELS[channel])}.csv`, TEMPLATES[channel])
+                    ? download(`${t('对账模板')}-${dictLabel('txn.pay_channel', channel)}.csv`, TEMPLATES[channel])
                     : undefined
                 }
               >
@@ -221,12 +203,12 @@ function BatchDrawer({ batchId, onClose }: { batchId?: string; onClose: () => vo
   const diffs = data?.items.filter((x) => x.result !== 'MATCHED') ?? []
   const matched = data?.items.filter((x) => x.result === 'MATCHED') ?? []
   const columns = [
-    { colKey: 'kind', title: t('类型'), width: 70, cell: ({ row }: { row: Schemas['ReconItemOut'] }) => t(KIND[row.kind] ?? row.kind) },
+    { colKey: 'kind', title: t('类型'), width: 70, cell: ({ row }: { row: Schemas['ReconItemOut'] }) => dictLabel('txn.recon_item_kind', row.kind) },
     {
       colKey: 'result',
       title: t('结果'),
       width: 110,
-      cell: ({ row }: { row: Schemas['ReconItemOut'] }) => <Pill tone={row.result === 'MATCHED' ? 'green' : 'orange'}>{t(RESULT[row.result] ?? row.result)}</Pill>
+      cell: ({ row }: { row: Schemas['ReconItemOut'] }) => <Pill tone={row.result === 'MATCHED' ? 'green' : 'orange'}>{dictLabel('txn.recon_result', row.result)}</Pill>
     },
     {
       colKey: 'order_code',
@@ -251,12 +233,8 @@ function BatchDrawer({ batchId, onClose }: { batchId?: string; onClose: () => vo
         <Detail>
           <DetailHead
             code={t('营业日 {{day}}', { day: data.business_day })}
-            title={t('{{channel}}对账', { channel: t(CHANNELS[data.channel as Channel] ?? data.channel) })}
-            status={
-              BATCH_STATUS[data.status] && (
-                <Pill tone={data.status === 'BALANCED' ? 'green' : data.status === 'HAS_DIFF' ? 'orange' : 'gray'}>{t(BATCH_STATUS[data.status][0])}</Pill>
-              )
-            }
+            title={t('{{channel}}对账', { channel: dictLabel('txn.pay_channel', data.channel) })}
+            status={<DictPill type='txn.recon_status' value={data.status} />}
             stats={[
               { label: t('系统金额'), value: yuan(data.internal_fen) },
               { label: t('对方金额'), value: yuan(data.external_fen) },

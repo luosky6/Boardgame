@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -11,7 +12,7 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { placement, type MyTableGames } from '@/services/games'
 import { yuan } from '@/services/money'
-import { CUSTOMER_TYPES, TICKET_STATUS, TICKET_TEXT, ops, type CustomerTicketType, type MyTicket } from '@/services/ops'
+import { CUSTOMER_TYPES, ops, type CustomerTicketType, type MyTicket } from '@/services/ops'
 import { assistantName, rules, type RuleGames } from '@/services/rules'
 import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
@@ -56,7 +57,7 @@ export default function C06Play() {
   const loadHelper = () => rules.games().then(setHelper).catch(() => undefined)
 
   // 顾客看到的叫法：教学写成"请店员教学"，免得和桌游助手混淆；店员端仍叫"教学"
-  const callName = (type: MyTicket['type']) => (type === 'TEACH' ? t('请店员教学') : t(TICKET_TEXT[type]))
+  const callName = (type: MyTicket['type']) => (type === 'TEACH' ? t('请店员教学') : dictLabel('ops.ticket_type', type))
   const callFor = (type: CustomerTicketType) => calls.find((x) => x.type === type)
   const doCall = async (type: CustomerTicketType) => {
     track.track('service_call_click', { type })
@@ -197,7 +198,7 @@ export default function C06Play() {
               >
                 <Icon name={CALL_ICON[type]} size={40} />
                 <Text>{callName(type)}</Text>
-                {tk && <Text className='c06__call-state'>{t(TICKET_STATUS[tk.status])}</Text>}
+                {tk && <Text className='c06__call-state'>{dictLabel('ops.ticket_status', tk.status)}</Text>}
               </View>
             )
           })}

@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -181,7 +182,7 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
         ) : data.over_capacity ? (
           <Text className='tag tag--danger'>{t('超员')}</Text>
         ) : (
-          <Text className='tag tag--brand'>{t('使用中')}</Text>
+          <Text className='tag tag--brand'>{dictLabel('str.floor_status', 'BUSY')}</Text>
         )}
       </View>
       {active.length > 0 && (
@@ -258,7 +259,7 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
           {targets.map((tb) => (
             <View key={tb.table_id} className='list__row' onClick={() => moveTo(tb)}>
               <Text className='list__main list__title'>{tb.code}</Text>
-              <Text className='muted'>{tb.session_id ? t('{{seats}}/{{cap}} 人', { seats: tb.seats.length, cap: tb.capacity }) : t('空闲')}</Text>
+              <Text className='muted'>{tb.session_id ? t('{{seats}}/{{cap}} 人', { seats: tb.seats.length, cap: tb.capacity }) : dictLabel('str.floor_status', 'FREE')}</Text>
             </View>
           ))}
         </View>

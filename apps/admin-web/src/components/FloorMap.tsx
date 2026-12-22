@@ -1,7 +1,8 @@
+import { dictLabel } from '@boardgame/labels'
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { RadioGroup } from "tdesign-react";
 import type { Schemas } from "../api";
-import { N_, useT } from "../i18n";
+import { useT } from "../i18n";
 
 export type Floor = Schemas["FloorOut"];
 export type FloorTable = Schemas["FloorTable"];
@@ -17,13 +18,6 @@ export type LayoutElement = {
   floor?: string;
   shape?: string | null;
   rotation?: number;
-};
-
-export const FLOOR_STATUS: Record<FloorTable["status"], string> = {
-  FREE: N_("空闲"),
-  BUSY: N_("使用中"),
-  HELD: N_("已预留"),
-  OFF: N_("停用"),
 };
 
 /** 绘制顺序（S14b）：区域在最底层，然后墙、窗、门，再家具，文字最上 */
@@ -247,7 +241,7 @@ export function FloorMap({
               style={elementStyle(e.kind, tb?.status)}
               title={
                 tb
-                  ? `${tb.code} ${t(FLOOR_STATUS[tb.status])}${tb.games.length ? `：${tb.games.join("、")}` : ""}`
+                  ? `${tb.code} ${dictLabel('str.floor_status', tb.status)}${tb.games.length ? `：${tb.games.join("、")}` : ""}`
                   : undefined
               }
             >
@@ -257,7 +251,7 @@ export function FloorMap({
                   <span>
                     {tb.status === "BUSY" && tb.games[0]
                       ? tb.games[0]
-                      : t(FLOOR_STATUS[tb.status])}
+                      : dictLabel('str.floor_status', tb.status)}
                   </span>
                 </>
               ) : (

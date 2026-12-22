@@ -3,6 +3,7 @@
  * 顾客 / 店员 / 店长三种模式共用。页面用 useT()；页面标题由 usePageView 按当前语言改写（pageTitles.ts）。
  */
 import { addDict, addErrorDict, getLang, normalizeLang, setLang, subscribe, t, type Dict, type Lang } from '@boardgame/i18n'
+import { dictVersion, subscribeDicts } from '@boardgame/labels'
 import errors from '@boardgame/i18n/errors'
 import terms from '@boardgame/i18n/terms'
 import { useSyncExternalStore } from 'react'
@@ -26,8 +27,9 @@ export function changeLang(lang: Lang) {
 /** 当前语言（语言变化时重渲染） */
 export const useLang = (): Lang => useSyncExternalStore(subscribe, getLang, getLang)
 
-/** 组件里取 t：订阅语言，切换后立即重渲染 */
+/** 组件里取 t：订阅语言和数据字典，切换语言、字典更新后立即重渲染 */
 export function useT() {
   const lang = useLang()
+  useSyncExternalStore(subscribeDicts, dictVersion, dictVersion)
   return { t, lang }
 }

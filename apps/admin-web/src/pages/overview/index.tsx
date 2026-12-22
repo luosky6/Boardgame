@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -11,7 +12,6 @@ import { clampRange, useReportMaxDays } from '../../limits'
 import { StoreMap3D } from '../../components/StoreMap3D'
 import './overview.css'
 import { MiniChart } from './Chart'
-import { EXCEPTION_TYPE, TICKET_TYPE } from '@boardgame/labels'
 
 type Period = Schemas['Period']
 type Def = Schemas['MetricDef']
@@ -146,8 +146,6 @@ function HourlyCard() {
   )
 }
 
-const EXCEPTION_TEXT = EXCEPTION_TYPE
-const TICKET_TEXT = TICKET_TYPE
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000))
   return m < 60 ? t('{{n}} 分钟前', { n: m }) : m < 1440 ? t('{{n}} 小时前', { n: Math.floor(m / 60) }) : t('{{n}} 天前', { n: Math.floor(m / 1440) })
@@ -228,14 +226,14 @@ function PendingCard() {
     ...(exc.data ?? []).map((e) => ({
       key: `e${e.id}`,
       kind: 'exc' as const,
-      title: `${t(EXCEPTION_TEXT[e.type] ?? e.type)}${e.table_code ? ` · ${e.table_code}` : ''}`,
+      title: `${dictLabel('ops.exception_type', e.type)}${e.table_code ? ` · ${e.table_code}` : ''}`,
       sub: `${e.amount_fen ? `${yuan(e.amount_fen)} · ` : ''}${ago(e.opened_at)}`,
       at: Date.parse(e.opened_at)
     })),
     ...(tk.data ?? []).map((k) => ({
       key: `t${k.id}`,
       kind: 'tk' as const,
-      title: `${k.table_code ? `${k.table_code} ` : ''}${t(TICKET_TEXT[k.type] ?? k.type)}${k.copy_label ? ` · ${k.copy_label}` : ''}`,
+      title: `${k.table_code ? `${k.table_code} ` : ''}${dictLabel('ops.ticket_type', k.type)}${k.copy_label ? ` · ${k.copy_label}` : ''}`,
       sub: `${ago(k.created_at)} · ${k.assignee_name ? t('{{name}} 处理中', { name: k.assignee_name }) : t('待领取')}`,
       at: Date.parse(k.created_at)
     })),

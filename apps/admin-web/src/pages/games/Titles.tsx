@@ -22,13 +22,13 @@ import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import './arrival.css'
-import { players, RELATION, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
-import { ARRIVAL } from '@boardgame/labels'
+import { players, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 
 type Kind = TitleBrief['kind']
 type Arrival = NonNullable<TitleBrief['arrival_status']>
 type ShipPrecision = 'NONE' | 'MONTH' | 'DAY'
-type RelationKind = keyof typeof RELATION
+type RelationKind = Schemas['RelationOut']['kind']
 
 interface TitleForm {
   id?: string
@@ -72,8 +72,6 @@ const EMPTY: TitleForm = {
   ship_on: '',
   arrived_on: ''
 }
-
-export { ARRIVAL } from '@boardgame/labels'
 
 const DEFAULT_LANGUAGE = '中文' // i18n-exempt 版本语言是业务数据，库里存中文语言名
 
@@ -157,7 +155,7 @@ export function Titles() {
                 {!row.listed && <Tag size='small' theme='warning'>{t('未上架')}</Tag>}
                 {row.arrival_status && row.arrival_status !== 'ARRIVED' && (
                   <Tag size='small' theme={row.arrival_status === 'CROWDFUNDING' ? 'warning' : 'primary'} variant='light'>
-                    {t(ARRIVAL[row.arrival_status])}
+                    {dictLabel('gam.arrival_status', row.arrival_status)}
                   </Tag>
                 )}
               </Space>
@@ -349,7 +347,7 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
       <div className='m05-arrival__grid'>
         <span className='m05-arrival__label'>{t('状态')}</span>
         <div role='radiogroup' aria-label={t('到店状态')} className='m05-arrival__modes'>
-          {(Object.keys(ARRIVAL) as Arrival[]).map((k) => (
+          {dictOptions<Arrival>('gam.arrival_status').map(({ value: k, label }) => (
             <button
               key={k}
               type='button'
@@ -358,7 +356,7 @@ function ArrivalFields({ f, set }: { f: TitleForm; set: (p: Partial<TitleForm>) 
               className={`m05-arrival__mode${f.arrival_status === k ? ' is-on' : ''}`}
               onClick={() => set({ arrival_status: k })}
             >
-              {t(ARRIVAL[k])}
+              {label}
             </button>
           ))}
         </div>
@@ -453,7 +451,7 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
       ? ti.arrived_on
         ? t('{{date}} 到店', { date: ti.arrived_on })
         : t('已到店')
-      : `${t(ARRIVAL[arrival])}${ti.ship_on ? ` · ${t('预计 {{date}} 发货', { date: ti.ship_precision === 'MONTH' ? ti.ship_on.slice(0, 7) : ti.ship_on })}` : ''}`
+      : `${dictLabel('gam.arrival_status', arrival)}${ti.ship_on ? ` · ${t('预计 {{date}} 发货', { date: ti.ship_precision === 'MONTH' ? ti.ship_on.slice(0, 7) : ti.ship_on })}` : ''}`
   return (
     <Detail>
       <DetailHead
@@ -461,7 +459,7 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
         coverText={ti.name.slice(0, 1)}
         code={ti.code}
         title={ti.name}
-        status={<Pill tone={arrival === 'ARRIVED' ? 'green' : arrival === 'IN_TRANSIT' ? 'blue' : 'orange'}>{t(ARRIVAL[arrival])}</Pill>}
+        status={<Pill tone={arrival === 'ARRIVED' ? 'green' : arrival === 'IN_TRANSIT' ? 'blue' : 'orange'}>{dictLabel('gam.arrival_status', arrival)}</Pill>}
         sub={arrivalText}
         actions={
           <Button variant='outline' onClick={() => onEdit(ti)}>
@@ -565,7 +563,7 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
             data={ti.relations}
             columns={[
               { colKey: 'from_code', title: t('版本') },
-              { colKey: 'kind', title: t('关系'), cell: ({ row }: { row: Schemas['RelationOut'] }) => t(RELATION[row.kind]) },
+              { colKey: 'kind', title: t('关系'), cell: ({ row }: { row: Schemas['RelationOut'] }) => dictLabel('gam.relation_kind', row.kind) },
               { colKey: 'to_code', title: t('对方版本') },
               {
                 colKey: 'op',
@@ -614,7 +612,7 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
             <Select
               label={t('关系：')}
               value={rel.kind}
-              options={Object.entries(RELATION).map(([value, label]) => ({ label: t(label), value }))}
+              options={dictOptions('gam.relation_kind')}
               onChange={(v) => setRel({ ...rel, kind: v as RelationKind })}
             />
             <Select

@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Image, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState } from 'react'
@@ -5,7 +6,7 @@ import { nav, share, toast, track } from '@/adapters'
 import { tt, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { SLOT_TEXT, WEEKDAY, dat, hoursText, periodText, type PersonalStats, type Report, type ReportBrief } from '@/services/dat'
+import { WEEKDAY, dat, hoursText, periodText, type PersonalStats, type Report, type ReportBrief } from '@/services/dat'
 import { usePageView } from '@/hooks/usePageView'
 
 /**
@@ -83,7 +84,7 @@ function StatsBlocks({ stats, trend }: { stats: PersonalStats; trend: boolean })
             <Text>
               {t(WEEKDAY[stats.top_slot.weekday])}
               {lang === 'en' ? ' ' : ''}
-              {t(SLOT_TEXT[stats.top_slot.slot])}
+              {dictLabel('dat.play_slot', stats.top_slot.slot)}
             </Text>
           </View>
         )}

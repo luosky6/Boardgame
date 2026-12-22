@@ -1,23 +1,12 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
-import { N_, tt, useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { TIER_NAMES } from '@boardgame/badge-art'
 import { fmtTime, useWrite } from '../common'
 import { TierMedal } from '../rules/Points'
-
-export const POINTS_KIND: Record<string, string> = {
-  EARN_SPEND: N_('消费'),
-  EARN_VISIT: N_('到店'),
-  EARN_RATING: N_('评分'),
-  EARN_REFERRAL: N_('邀请'),
-  REDEEM: N_('兑换'),
-  REDEEM_RETURN: N_('兑换退回'),
-  REVERSE: N_('退款扣回'),
-  EXPIRE: N_('过期'),
-  ADJUST: N_('调整')
-}
 
 /** 用户积分（S18，MBR-11/12）：余额、明细、已获得的徽章；调整积分要填原因并记审计。需要 mbr.points.adjust。 */
 export function UserPoints({ uid }: { uid: string }) {
@@ -79,7 +68,7 @@ export function UserPoints({ uid }: { uid: string }) {
         empty={t('暂无积分记录')}
         columns={[
           { colKey: 'created_at', title: t('时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) },
-          { colKey: 'kind', title: t('类型'), width: 90, cell: ({ row }) => t(POINTS_KIND[row.kind] ?? row.kind) },
+          { colKey: 'kind', title: t('类型'), width: 90, cell: ({ row }) => dictLabel('mbr.points_kind', row.kind) },
           { colKey: 'delta', title: t('积分'), width: 90, cell: ({ row }) => (row.delta > 0 ? `+${row.delta}` : row.delta) },
           { colKey: 'balance_after', title: t('余额'), width: 90 },
           { colKey: 'note', title: t('说明'), ellipsis: true, cell: ({ row }) => (/^\d{4}-\d{2}-\d{2} 到店$/.test(row.note ?? '') ? t('{{date}} 到店', { date: (row.note ?? '').slice(0, 10), ctx: 'points' }) : tt(row.note)) } // i18n-exempt 后端积分流水说明「日期 到店」，按中文原句识别

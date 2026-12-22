@@ -1,13 +1,15 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
-import { fmtMonthDay, fmtTime, fmtYmd, fmtYmdHm, N_, tt, useT } from '@/i18n'
+import { fmtMonthDay, fmtTime, fmtYmd, fmtYmdHm, tt, useT } from '@/i18n'
 import Cover from '@/components/Cover'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
-import { COPY_STATUS, MAINT_KIND, placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
+import { placement, STAFF_TRANSITIONS, type CopyDetail, type CopyPublic, type CopyStatus } from '@/services/games'
 import { yuan } from '@/services/money'
 import { placeWarnings } from '@/services/reasons'
 import { inspections } from '@/services/inspections'
@@ -15,7 +17,6 @@ import { ses, type BoardTable } from '@/services/ses'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
-const TAG_KIND = { NFC: 'NFC', QR: N_('二维码'), UHF: 'UHF' } as const
 const fmt = (iso: string) => fmtYmdHm(iso)
 /** 只显示 hh:mm；不是今天的加 MM/DD */
 const shortTime = (iso: string) => {
@@ -25,14 +26,6 @@ const shortTime = (iso: string) => {
 }
 const locAction = (t: (k: string, p?: Record<string, string>) => string, type: string, code?: string | null) =>
   type === 'TABLE' ? t('登记到 {{code}}', { code: code ?? '' }).trim() : type === 'SHELF' ? t('归位') : (code ?? type)
-
-const END_REASON: Record<string, string> = {
-  MOVED: N_('改桌'),
-  CORRECTED: N_('修正桌号'),
-  RESHELVED: N_('归位'),
-  TABLE_RELEASED: N_('桌位释放'),
-  MAINTENANCE: N_('送修')
-}
 
 /**
  * S-06 库存详情：编号、作品版本、状态、归属货架层、标签、位置历史；送检、送修、上架（可填备注）。
@@ -94,7 +87,7 @@ export default function S06Copy() {
       setCopy(out)
       setTarget(undefined)
       setNote('')
-      toast(t('已改为{{status}}', { status: t(COPY_STATUS[out.status]) }))
+      toast(t('已改为{{status}}', { status: dictLabel('gam.copy_status', out.status) }))
     } catch (e) {
       toast(errorText(e))
       if (e instanceof ApiError && e.status === 409) load()
@@ -139,7 +132,7 @@ export default function S06Copy() {
   const placeable = copy && ['ON_SHELF', 'ON_TABLE', 'TO_RESHELVE'].includes(copy.status)
   const onTable = copy && (copy.status === 'ON_TABLE' || copy.status === 'TO_RESHELVE')
 
-  const tagOk = (k: keyof typeof TAG_KIND) => (copy?.tags.some((tk) => tk.kind === k && tk.status === 'ACTIVE') ? '✓' : '—')
+  const tagOk = (k: CopyDetail['tags'][number]['kind']) => (copy?.tags.some((tk) => tk.kind === k && tk.status === 'ACTIVE') ? '✓' : '—')
   const ops: { key: string; label: string; cls: string; on: () => void }[] = []
   if (copy) {
     if (placeable && can('gam.placement.manage'))
@@ -184,8 +177,8 @@ export default function S06Copy() {
                 {copy.code} · {t('{{title}}（{{n}}）', { title: copy.edition_name, n: copy.language })}
               </Text>
               <View>
-                <Text className={`tag ${copy.status === 'ON_SHELF' ? 'tag--success' : copy.status === 'MAINTENANCE' ? 'tag--danger' : 'tag--brand'}`}>
-                  {t(COPY_STATUS[copy.status])}
+                <Text className={dictTag('gam.copy_status', copy.status)}>
+                  {dictLabel('gam.copy_status', copy.status)}
                   {copy.table_code ? ` · ${copy.status === 'ON_TABLE' ? '' : `${t('原在')} `}${copy.table_code}` : ''}
                 </Text>
               </View>
@@ -256,7 +249,7 @@ export default function S06Copy() {
             <View className='card'>
               <Input className='field' placeholder={t('备注（选填，例如缺了哪些配件）')} maxlength={200} value={note} onInput={(e) => setNote(e.detail.value)} />
               <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={submit}>
-                {t('确认改为{{status}}', { status: t(COPY_STATUS[target]) })}
+                {t('确认改为{{status}}', { status: dictLabel('gam.copy_status', target) })}
               </Button>
             </View>
           )}
@@ -297,7 +290,7 @@ export default function S06Copy() {
                     </Text>
                     <Text className='muted'>
                       {fmt(p.placed_at)}
-                      {p.end_reason ? ` · ${t(END_REASON[p.end_reason] ?? p.end_reason)}` : t('（当前）')}
+                      {p.end_reason ? ` · ${dictLabel('gam.placement_end_reason', p.end_reason)}` : t('（当前）')}
                     </Text>
                   </View>
                 </View>
@@ -331,7 +324,7 @@ export default function S06Copy() {
                 <View key={m.id} className='list__row'>
                   <View className='list__main'>
                     <Text className='list__title'>
-                      {t(MAINT_KIND[m.kind])} · {tt(m.description)}
+                      {dictLabel('gam.maintenance_kind', m.kind)} · {tt(m.description)}
                     </Text>
                     <Text className='muted'>
                       {fmt(m.opened_at)} {m.closed_at ? t('至 {{time}}', { time: fmt(m.closed_at) }) : t('（进行中）')}
@@ -355,7 +348,7 @@ export default function S06Copy() {
             {copy.tags.map((tk) => (
               <View key={tk.id} className='list__row'>
                 <Text className='list__main'>
-                  {t(TAG_KIND[tk.kind])}
+                  {dictLabel('gam.tag_kind', tk.kind)}
                   {tk.epc ? ` ${tk.epc}` : ''}
                 </Text>
                 <Text className='muted'>{tk.status === 'ACTIVE' ? t('有效 · {{time}}', { time: fmt(tk.bound_at) }) : t('已撤销 · {{time}}', { time: fmt(tk.revoked_at ?? tk.bound_at) })}</Text>

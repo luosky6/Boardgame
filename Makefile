@@ -94,9 +94,10 @@ bgg-catalog: ## 用 BGG 官方 API 重新生成种子桌游目录（需要 .env 
 gstone-catalog: ## 从集石生成本地测试桌游目录（只存本机，不进仓库）
 	$(BACKEND) python -m seeds.gstone_fetch
 
-api: ## 导出 OpenAPI 并重新生成 packages/api-client
+api: ## 重新生成 packages/api-client 和字典默认值（packages/labels）
 	$(BACKEND) python -m app.openapi_export ../packages/api-client/openapi.json
 	pnpm --filter @boardgame/api-client generate
+	$(BACKEND) python -m app.dict_export ../packages/labels/src/defaults.gen.ts
 
 test: test-backend test-frontend ## 运行全部测试
 

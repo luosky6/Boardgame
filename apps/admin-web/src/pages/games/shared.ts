@@ -1,6 +1,4 @@
-import type { Tone } from '../../components/Detail'
 import { useQuery } from '@tanstack/react-query'
-import { N_ } from '../../i18n'
 import { api, unwrap, type Schemas } from '../../api'
 
 export type TitleBrief = Schemas['TitleBrief']
@@ -12,16 +10,6 @@ export type CopyStatus = Copy['status']
 /** 状态接口能直接设的状态；在桌、待归位只能经登记、释放产生（S6） */
 export type ManualStatus = Schemas['CopyStatusIn']['status']
 
-export const STATUS: Record<CopyStatus, { label: string; theme: 'success' | 'warning' | 'danger' | 'default'; tone: Tone }> = {
-  ON_SHELF: { label: N_('在架'), theme: 'success', tone: 'green' },
-  ON_TABLE: { label: N_('在桌'), theme: 'default', tone: 'blue' },
-  TO_RESHELVE: { label: N_('待归位'), theme: 'warning', tone: 'orange' },
-  INSPECTION: { label: N_('检查中'), theme: 'warning', tone: 'orange' },
-  MAINTENANCE: { label: N_('维修中'), theme: 'danger', tone: 'red' },
-  RETIRED: { label: N_('已退役'), theme: 'default', tone: 'gray' },
-  RENTED: { label: N_('已租出'), theme: 'warning', tone: 'violet' }
-}
-
 /** 与后端状态机一致（最终以后端校验为准）；退役需要填原因 */
 export const TRANSITIONS: Record<CopyStatus, ManualStatus[]> = {
   ON_SHELF: ['INSPECTION', 'MAINTENANCE', 'RETIRED'],
@@ -32,12 +20,6 @@ export const TRANSITIONS: Record<CopyStatus, ManualStatus[]> = {
   RETIRED: [],
   RENTED: [] // 租出、归还只在店员端 S-15（S12b）
 }
-
-export const RELATION = {
-  REQUIRES: N_('需要'),
-  COMPATIBLE_WITH: N_('兼容'),
-  LANGUAGE_VARIANT_OF: N_('另一语言版本')
-} as const
 
 export const players = (t: { min_players: number; max_players: number }) =>
   t.min_players === t.max_players ? `${t.min_players}` : `${t.min_players}~${t.max_players}`

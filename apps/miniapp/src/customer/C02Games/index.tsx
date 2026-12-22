@@ -1,4 +1,4 @@
-import { ARRIVAL } from '@boardgame/labels'
+import { dictLabel } from '@boardgame/labels'
 import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -113,7 +113,7 @@ export default function C02Games() {
               <MiniCard
                 key={it.id}
                 title={it}
-                badge={t(ARRIVAL[it.arrival_status === 'IN_TRANSIT' ? 'IN_TRANSIT' : 'CROWDFUNDING'])}
+                badge={dictLabel('gam.arrival_status', it.arrival_status === 'IN_TRANSIT' ? 'IN_TRANSIT' : 'CROWDFUNDING')}
                 badgeClass={it.arrival_status === 'IN_TRANSIT' ? 'c02-badge--transit' : 'c02-badge--cf'}
                 line={shipText(it, true)}
               />

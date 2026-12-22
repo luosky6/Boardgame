@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Table } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
@@ -5,20 +6,11 @@ import { yuan, yuanToFen } from '../../money'
 import { useSession } from '../../session'
 import { fmtTime, useWrite } from '../common'
 import { Empty, Pill, Section } from '../../components/Detail'
-import { N_, tt, useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import type { CopyDetail } from './shared'
 
 type Maint = Schemas['MaintenanceOut']
 type Item = Schemas['ManifestItem']
-
-export const MAINT_KIND: Record<Maint['kind'], string> = { REPAIR: N_('修补'), PARTS: N_('补配件'), CLEAN: N_('清洁'), OTHER: N_('其他') }
-const END_REASON: Record<string, string> = {
-  MOVED: N_('改桌'),
-  CORRECTED: N_('修正桌号'),
-  RESHELVED: N_('归位'),
-  TABLE_RELEASED: N_('桌位释放'),
-  MAINTENANCE: N_('送修')
-}
 
 /** 配件清单（GAM-08）：店长编辑，带版本号防覆盖 */
 export function ManifestSection({ copy }: { copy: CopyDetail }) {
@@ -131,7 +123,7 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
         size='small'
         data={copy.maintenance ?? []}
         columns={[
-          { colKey: 'kind', title: t('类型'), width: 80, cell: ({ row }: { row: Maint }) => t(MAINT_KIND[row.kind]) },
+          { colKey: 'kind', title: t('类型'), width: 80, cell: ({ row }: { row: Maint }) => dictLabel('gam.maintenance_kind', row.kind) },
           { colKey: 'description', title: t('说明'), ellipsis: true, cell: ({ row }) => tt(row.description) },
           { colKey: 'cost_fen', title: t('费用'), width: 90, cell: ({ row }: { row: Maint }) => (row.cost_fen != null ? yuan(row.cost_fen) : '—') },
           { colKey: 'opened_at', title: t('开始'), cell: ({ row }: { row: Maint }) => fmtTime(row.opened_at) },
@@ -170,7 +162,7 @@ export function MaintenanceSection({ copy }: { copy: CopyDetail }) {
               <Select
                 label={t('类型：')}
                 value={form.kind}
-                options={Object.entries(MAINT_KIND).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('gam.maintenance_kind')}
                 onChange={(v) => setForm({ ...form, kind: v as Maint['kind'] })}
               />
             )}
@@ -201,7 +193,7 @@ export function PlacementHistory({ copy }: { copy: CopyDetail }) {
           { colKey: 'table_code', title: t('桌'), width: 80 },
           { colKey: 'placed_by_type', title: t('登记'), width: 80, cell: ({ row }: { row: P }) => ({ USER: t('顾客'), STAFF: t('店员'), RFID: 'RFID' })[row.placed_by_type] },
           { colKey: 'placed_at', title: t('开始'), cell: ({ row }: { row: P }) => fmtTime(row.placed_at) },
-          { colKey: 'ended_at', title: t('结束'), cell: ({ row }: { row: P }) => (row.ended_at ? `${fmtTime(row.ended_at)} · ${(END_REASON[row.end_reason ?? ''] ? t(END_REASON[row.end_reason ?? '']) : row.end_reason)}` : t('当前')) }
+          { colKey: 'ended_at', title: t('结束'), cell: ({ row }: { row: P }) => (row.ended_at ? `${fmtTime(row.ended_at)} · ${dictLabel('gam.placement_end_reason', row.end_reason)}` : t('当前')) }
         ]}
       />
       )}

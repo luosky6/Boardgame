@@ -6,7 +6,7 @@ import { useT } from '../../i18n'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useReportMaxDays } from '../../limits'
 import { yuan } from '../../money'
-import { CHANNEL } from './labels'
+import { dictOptions } from '@boardgame/labels'
 
 type Row = Schemas['DailyReport']
 
@@ -31,7 +31,7 @@ export function DailyReportPage() {
     queryFn: () => unwrap(api.GET('/api/v1/txn/reports/daily', { params: { query: { from: range[0], to: range[1] } } }))
   })
   const rows = data ? [...data.days, { ...data.total, business_day: t('合计') } as unknown as Row] : []
-  const channels = Object.keys(CHANNEL)
+  const channels = dictOptions('txn.pay_channel')
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
@@ -76,9 +76,9 @@ export function DailyReportPage() {
         data={rows}
         columns={[
           { colKey: 'business_day', title: t('营业日'), width: 110, fixed: 'left' },
-          ...channels.map((ch) => ({
+          ...channels.map(({ value: ch, label }) => ({
             colKey: `c_${ch}`,
-            title: t(CHANNEL[ch]),
+            title: label,
             cell: ({ row }: { row: Row }) => yuan(row.collected?.[ch] ?? 0)
           })),
           { colKey: 'membership_sales_fen', title: t('售卡收款'), cell: money('membership_sales_fen') },

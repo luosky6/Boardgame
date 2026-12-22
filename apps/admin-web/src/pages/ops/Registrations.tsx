@@ -1,13 +1,12 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Card, Col, DateRangePicker, Row, Space, Statistic, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fmtYmdHm, tt, useT } from '../../i18n'
 import { shift, today } from './dates'
-import { UNMET_KIND } from '@boardgame/labels'
 
 type Reg = Schemas['RegistrationOut']
-const UNMET = UNMET_KIND
 
 function Counts({ title, rows }: { title: string; rows: Schemas['CountRow'][] }) {
   const { t } = useT()
@@ -65,7 +64,7 @@ export function RegistrationsPage({ embedded = false }: { embedded?: boolean }) 
               colKey: 'kind',
               title: t('类型'),
               width: 140,
-              cell: ({ row }: { row: Reg }) => (row.kind === 'CHURN' ? t('流失：{{reason}}', { reason: row.sub_kind }) : t(UNMET[row.sub_kind]))
+              cell: ({ row }: { row: Reg }) => (row.kind === 'CHURN' ? t('流失：{{reason}}', { reason: row.sub_kind }) : dictLabel('ops.unmet_kind', row.sub_kind))
             },
             {
               colKey: 'detail',

@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import { toShanghai } from '@boardgame/i18n'
 import { tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
-import { TICKET_TEXT, ops, type TicketType, type WorkReport } from '@/services/ops'
+import { ops, type WorkReport } from '@/services/ops'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
@@ -81,7 +82,7 @@ export default function S14Work() {
           </View>
           {Object.entries(row.done_by_type).map(([k, n]) => (
             <View key={k} className='kv'>
-              <Text className='kv__k'>{TICKET_TEXT[k as TicketType] ? t(TICKET_TEXT[k as TicketType]) : k}</Text>
+              <Text className='kv__k'>{dictLabel('ops.ticket_type', k)}</Text>
               <Text className='kv__v'>{n}</Text>
             </View>
           ))}

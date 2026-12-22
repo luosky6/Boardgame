@@ -2,7 +2,7 @@
   "name": "@boardgame/labels",
   "version": "0.1.0",
   "private": true,
-  "description": "状态、类型等枚举值的中文名（小程序与后台共用，一处定义）。措辞以 docs/domain/glossary.md 为准。纯 TypeScript，不依赖平台接口。",
+  "description": "数据字典：状态、类型的名称和颜色（小程序与后台共用，内容来自后端，内置默认值由 make api 生成）。纯 TypeScript，不依赖平台接口。",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -11,5 +11,8 @@
   },
   "scripts": {
     "test": "node --test test/"
+  },
+  "dependencies": {
+    "@boardgame/i18n": "workspace:*"
   }
 }

@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
@@ -6,7 +7,7 @@ import '@/components/GameBlocks/index.scss'
 import { fmtMonthDay, tt, useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
-import { CHECKLIST_KIND, ops, type ChecklistToday } from '@/services/ops'
+import { ops, type ChecklistToday } from '@/services/ops'
 import { dayOf } from '@/services/reserveTime'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
@@ -71,7 +72,7 @@ export default function S11Checklist() {
                 className={`ck-tab ${cur?.template_id === c.template_id ? 'ck-tab--on' : ''}`}
                 onClick={() => setPick(c.template_id)}
               >
-                <Text className='muted'>{t(CHECKLIST_KIND[c.kind])}</Text>
+                <Text className='muted'>{dictLabel('ops.checklist_kind', c.kind)}</Text>
                 <Text className={`ck-tab__v ${full ? 'ck-tab__v--done' : ''}`}>
                   {c.done_count} / {c.items.length}
                 </Text>
@@ -89,7 +90,7 @@ export default function S11Checklist() {
       {cur && (
         <>
           <View className='group'>
-            <Text>{t(CHECKLIST_KIND[cur.kind])}</Text>
+            <Text>{dictLabel('ops.checklist_kind', cur.kind)}</Text>
           </View>
           <View className='list'>
             {cur.items.map((i) => {

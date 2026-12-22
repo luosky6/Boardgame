@@ -73,7 +73,7 @@
 
 ## 7. 前端类型
 
-- 前端 API 类型全部由 OpenAPI 生成（硬性规则 8）：后端改了接口就执行 `make api`，并提交 `packages/api-client` 下的生成结果；CI 会检查是否最新。
+- 前端 API 类型全部由 OpenAPI 生成（硬性规则 8）：后端改了接口就执行 `make api`，并提交 `packages/api-client` 和 `packages/labels/src/defaults.gen.ts`（数据字典默认值，S28c）的生成结果；CI 会检查是否最新。
 - 后台用 `createApiClient`（openapi-fetch）。小程序运行时没有浏览器 `fetch`，通过适配层的 `request` 发请求，再用生成的 `paths` 类型标注返回值。
 
 ## 8. 列表与分页

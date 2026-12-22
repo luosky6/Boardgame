@@ -37,6 +37,8 @@ PUBLIC = {
     "GET /api/v1/gam/floor",
     "POST /api/v1/dat/track",
     "GET /api/v1/dat/public-settings",
+    # S28c 数据字典：只有状态、类型的名称和颜色
+    "GET /api/v1/plt/dicts",
     "POST /api/v1/iot/ingest",
     "POST /api/v1/iot/heartbeat",
     "GET /api/v1/rul/basic",

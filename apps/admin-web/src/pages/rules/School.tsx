@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Dialog, Input, Popconfirm, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { SCHOOL } from '../analytics/External'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useWrite } from '../common'
 import { useT } from '../../i18n'
 
@@ -46,7 +46,7 @@ export function SchoolRules() {
         empty={t('还没有校历')}
         columns={[
           { colKey: 'name', title: t('名称'), width: 200 },
-          { colKey: 'kind', title: t('类型'), width: 100, cell: ({ row }) => t(SCHOOL[row.kind]) },
+          { colKey: 'kind', title: t('类型'), width: 100, cell: ({ row }) => dictLabel('dat.school_kind', row.kind) },
           { colKey: 'period', title: t('时间（含首尾）'), cell: ({ row }) => `${row.start_day} ~ ${row.end_day}` },
           {
             colKey: 'op',
@@ -77,7 +77,7 @@ export function SchoolRules() {
         {form && (
           <Space direction='vertical' style={{ width: '100%' }}>
             <Input placeholder={t('名称，例如 2026 秋季学期（最多 32 字）')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
-            <Select value={form.kind} options={Object.entries(SCHOOL).map(([value, label]) => ({ value, label: t(label) }))} onChange={(v) => setForm({ ...form, kind: v as Kind })} />
+            <Select value={form.kind} options={dictOptions('dat.school_kind')} onChange={(v) => setForm({ ...form, kind: v as Kind })} />
             <Space align='center'>
               <span>{t('开始')}</span>
               <DatePicker value={form.start_day} onChange={(v) => setForm({ ...form, start_day: String(v) })} />

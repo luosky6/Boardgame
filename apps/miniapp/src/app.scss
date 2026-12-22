@@ -135,6 +135,16 @@ body {
   color: var(--color-text-secondary);
 }
 
+.tag--gray {
+  background: var(--color-neutral-light);
+  color: var(--color-text-secondary);
+}
+
+.tag--violet {
+  background: var(--color-violet-light);
+  color: var(--color-violet);
+}
+
 .tag--brand {
   background: var(--color-brand-light);
   color: var(--color-brand);

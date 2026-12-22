@@ -14,8 +14,6 @@ interface ArrivalInfo {
   ship_precision?: 'MONTH' | 'DAY' | null
 }
 
-export { ARRIVAL as ARRIVAL_BADGE } from '@boardgame/labels'
-
 const ymd = (iso: string) => iso.split('-').map(Number) as [number, number, number]
 
 /** 预计发货：到日「预计 2027 年 3 月 15 日发货」（窄卡片「预计 2027/3/15 发货」）；到月「预计 2027 年 3 月发货」（窄卡片「预计 2027/3 发货」）；在路上「已发货，快到了」 */

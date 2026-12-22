@@ -3,6 +3,8 @@
  * 左：浅色会话栏；中：对话（步骤、流式回答、结果、卡片）；右：可开关的面板（结果 / 待办 / 任务与文件）。
  * 面板收起时内容直接显示在对话里，打开时对话里只留一行条目。一轮在后台跑，关掉页面也会继续。
  */
+import { wbTone } from '../../dicts'
+import { dictLabel } from '@boardgame/labels'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate } from 'react-router'
@@ -11,7 +13,7 @@ import { api, ApiError, errorText, unwrap, type Schemas } from '../../api'
 import { N_, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { cardOf, groupTurns, mergeEntries, microYuan, sessionGroup, type Entry, type LiveEvent } from './model'
-import { Answer, CARD_TITLE, CardView, Chip, Icon, LinkView, REPORT_LABEL, ResultView, Steps, type CardState } from './Parts'
+import { Answer, CARD_TITLE, CardView, Chip, Icon, LinkView, ResultView, Steps, type CardState } from './Parts'
 import { executeCard, followTurn, openFile, uploadFile } from './run'
 import './workbench.css'
 
@@ -373,7 +375,7 @@ function Bench({ who, role }: { who: string; role: string }) {
               tone='brand'
               title={
                 <>
-                  <span className='wb-b'>{t('结果 {{n}}', { n: no })}</span> · {t(REPORT_LABEL[rep] ?? rep)}
+                  <span className='wb-b'>{t('结果 {{n}}', { n: no })}</span> · {dictLabel('agt.report_kind', rep)}
                 </>
               }
               on={pickedResult?.seq === e.seq && tab === 'results'}
@@ -632,7 +634,7 @@ function Bench({ who, role }: { who: string; role: string }) {
                         const rep = String(((e.data.card as { data?: { report?: string } }) ?? {}).data?.report ?? '')
                         return (
                           <span key={e.seq} className={pickedResult?.seq === e.seq ? 'on' : ''} onClick={() => setPicked(e.seq)}>
-                            {t('结果 {{n}}', { n: resultNo.get(e.seq) })} · {t(REPORT_LABEL[rep] ?? rep)}
+                            {t('结果 {{n}}', { n: resultNo.get(e.seq) })} · {dictLabel('agt.report_kind', rep)}
                           </span>
                         )
                       })}
@@ -709,17 +711,8 @@ function Bench({ who, role }: { who: string; role: string }) {
 }
 
 function JobTag({ j }: { j: Job }) {
-  const { t } = useT()
-  const [cls, label] = JOB_TAG[j.status] ?? JOB_TAG.RUNNING
-  return <span className={`wb-tag ${cls}`}>{t(label)}</span>
-}
-
-const JOB_TAG: Record<string, [string, string]> = {
-  DONE: ['ok', N_('已完成')],
-  FAILED: ['bad', N_('失败')],
-  CANCELLED: ['gray', N_('已取消')],
-  QUEUED: ['gray', N_('排队中')],
-  RUNNING: ['brand', N_('进行中')]
+  useT()
+  return <span className={`wb-tag ${wbTone('agt.job_status', j.status)}`}>{dictLabel('agt.job_status', j.status)}</span>
 }
 
 const JOB_ERROR: Record<string, string> = {

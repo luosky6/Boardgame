@@ -20,7 +20,7 @@ from app.gam.models import (
     Wishlist,
 )
 from app.gam.schemas import CopyPurchaseIn, CopyPurchaseOut
-from app.plt.service import audit
+from app.plt.service import audit, dicts
 
 FIELDS = ("purchase_price_fen", "purchased_on", "purchase_channel")
 
@@ -65,6 +65,10 @@ async def set_purchase(
     ).all()
     if len(rows) != len(ids):
         raise NotFound("GAM_COPY_NOT_FOUND", "有库存不存在")
+    channel = data.purchase_channel
+    # 已经是这个值的不算新选：停用的渠道允许原样保留
+    if channel is not None and any(c.purchase_channel != channel for c, _ in rows):
+        await dicts.ensure_active(session, "gam.purchase_channel", channel)
     out = []
     for copy, code in rows:
         before = {f: _json(getattr(copy, f)) for f in fields}

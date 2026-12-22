@@ -1,8 +1,10 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import type { ReactNode } from 'react'
 import { tt, useT } from '@/i18n'
 import { minutesText, slotText } from '@/services/reserveTime'
-import { EXPERIENCE, PARTY_STATUS, partySize, type Party } from '@/services/rsv'
+import { partySize, type Party } from '@/services/rsv'
 import './index.scss'
 
 interface Props {
@@ -12,8 +14,6 @@ interface Props {
   children?: ReactNode
   active?: boolean
 }
-
-const STATUS_TONE: Partial<Record<Party['status'], string>> = { OPEN: 'tag--brand', CONFIRMED: 'tag--success' }
 
 /** 拼团卡片（大厅、我的拼团、S-02、S-10 共用；S14c 定稿）：封面、时段、标签、已加入人数点、差几人。 */
 export default function PartyCard({ party: p, onClick, children, active }: Props) {
@@ -30,13 +30,13 @@ export default function PartyCard({ party: p, onClick, children, active }: Props
               {active ? '✓ ' : ''}
               {p.title?.name ?? t('开放局')}
             </Text>
-            <Text className={`tag ${STATUS_TONE[p.status] ?? ''}`}>{t(PARTY_STATUS[p.status])}</Text>
+            <Text className={dictTag('rsv.party_status', p.status)}>{dictLabel('rsv.party_status', p.status)}</Text>
           </View>
           <Text className='party-card__time'>
             {slotText(p.start_at, p.end_at)} · {minutesText(p.minutes)}
           </Text>
           <View className='party-card__tags'>
-            <Text className='tag'>{t(EXPERIENCE[p.experience])}</Text>
+            <Text className='tag'>{dictLabel('rsv.experience', p.experience)}</Text>
             {p.beginner_friendly && <Text className='tag tag--success'>{t('新手友好')}</Text>}
           </View>
         </View>

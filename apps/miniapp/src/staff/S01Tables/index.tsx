@@ -1,8 +1,9 @@
+import { dictLabel } from '@boardgame/labels'
 import { Input, ScrollView, Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, layout, nav, storage, toast, track } from '@/adapters'
-import { N_, useT } from '@/i18n'
+import { useT } from '@/i18n'
 import BoardTableCard from '@/components/BoardTable'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
@@ -348,15 +349,15 @@ export default function S01Tables() {
       {showMap && (
         <View className='s01-legend'>
           {[
-            ['free', N_('空闲')],
-            ['busy', N_('使用中')],
-            ['held', N_('预定')],
-            ['alert', N_('超员 / 结账中')],
-            ['off', N_('停用')]
+            ['free', dictLabel('str.floor_status', 'FREE')],
+            ['busy', dictLabel('str.floor_status', 'BUSY')],
+            ['held', dictLabel('str.floor_status', 'HELD')],
+            ['alert', t('超员 / 结账中')],
+            ['off', dictLabel('str.floor_status', 'OFF')]
           ].map(([k, text]) => (
             <View key={k} className='s01-legend__item'>
               <Text className={`s01-legend__dot s01-legend__dot--${k}`} />
-              <Text>{t(text)}</Text>
+              <Text>{text}</Text>
             </View>
           ))}
           {/* 定稿外：席位按同桌入座先后分深浅，图例沿用图例行的样式 */}

@@ -53,9 +53,8 @@ from app.gam.schemas import (
 from app.gam.service import upkeep
 from app.gam.service.copies import _load as load_copy
 from app.gam.service.copies import move_location
-from app.gam.service.placements import STATUS_TEXT
 from app.iam import service as iam
-from app.plt.service import audit, config, events, notify
+from app.plt.service import audit, config, dicts, events, notify
 from app.txn import service as txn
 
 SETTINGS_KEY = "gam.rental"
@@ -64,7 +63,6 @@ DAY = timedelta(hours=24)
 ACTIVE_LIKE = (R_ACTIVE, R_OVERDUE)
 RECENT = timedelta(days=30)  # 店员列表"最近归还"
 MINE_RECENT = timedelta(days=90)
-CONDITION_TEXT = {"MISSING": "缺件", "DAMAGED": "损坏"}
 
 
 # ---------- 设置 ----------
@@ -347,9 +345,10 @@ async def create(session: AsyncSession, data: RentalIn, *, actor: Principal) -> 
         )
     copy, asset, _, title = await load_copy(session, data.copy_id, lock=True)
     if copy.status != ON_SHELF:
+        status = await dicts.label(session, "gam.copy_status", copy.status)
         raise Conflict(
             "GAM_COPY_NOT_RENTABLE",
-            f"这盒{STATUS_TEXT.get(copy.status, '不在架上')}，不能租出",
+            f"这盒{status}，不能租出",
             details={"status": copy.status},
         )
     now = clock.now()
@@ -535,7 +534,8 @@ async def return_(
     if data.condition == "OK":
         await _copy_to(session, r.copy_id, ON_SHELF, actor=actor, now=now, reason="租借归还")
     else:
-        reason = f"租借归还{CONDITION_TEXT[data.condition]}：{data.note}"
+        condition = await dicts.label(session, "gam.condition", data.condition)
+        reason = f"租借归还{condition}：{data.note}"
         await _copy_to(session, r.copy_id, MAINTENANCE, actor=actor, now=now, reason=reason)
     await session.flush()
     await audit.record(

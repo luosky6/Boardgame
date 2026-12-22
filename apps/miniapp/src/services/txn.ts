@@ -45,6 +45,3 @@ export const txn = {
     call<Order>(`${API}/topup-orders`, { method: 'POST', body: { amount_fen: amountFen, user_id: userId ?? null } })
 }
 
-/** 订单状态、来源的中文名在 @boardgame/labels 统一定义 */
-export { ORDER_STATUS, ORDER_SOURCE as SOURCE_TEXT } from '@boardgame/labels'
-

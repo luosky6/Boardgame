@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -12,7 +13,7 @@ import {
   Typography,
 } from "tdesign-react";
 import { api, errorText, unwrap, ApiError } from "../../api";
-import { N_, tt, useT } from "../../i18n";
+import { tt, useT } from "../../i18n";
 import {
   byLayer,
   Cell,
@@ -41,18 +42,6 @@ type El = LayoutElement & {
 };
 
 const CELL = 18;
-const KIND_TEXT: Record<Kind, string> = {
-  TABLE: N_("桌位"),
-  SHELF: N_("货架"),
-  WALL: N_("墙"),
-  DOOR: N_("门"),
-  LABEL: N_("文字"),
-  ROOM: N_("区域"),
-  STAIRS: N_("楼梯"),
-  PLANT: N_("绿植"),
-  DESK: N_("前台"),
-  WINDOW: N_("窗"),
-};
 const DEFAULT_SIZE: Record<Kind, [number, number]> = {
   TABLE: [4, 3],
   SHELF: [6, 1],
@@ -65,13 +54,8 @@ const DEFAULT_SIZE: Record<Kind, [number, number]> = {
   DESK: [6, 2],
   WINDOW: [8, 1],
 };
-const DEFAULT_LABEL: Partial<Record<Kind, string>> = {
-  DOOR: N_("门"),
-  LABEL: N_("文字"),
-  ROOM: N_("包厢"),
-  STAIRS: N_("楼梯"),
-  DESK: N_("前台"),
-};
+/** 放上去就带文字的元素：文字用字典里的元素名称，包厢另有叫法 */
+const TEXTED: Kind[] = ["DOOR", "LABEL", "STAIRS", "DESK"];
 /** 可以写文字的元素（桌位、货架显示自己的编号） */
 const LABELED: Kind[] = [
   "WALL",
@@ -200,7 +184,7 @@ export function LayoutEditor() {
       key: ++seq,
       kind,
       ref_id: ref_id ?? null,
-      label: DEFAULT_LABEL[kind] ? t(DEFAULT_LABEL[kind]) : null, // 默认文字存成店长可改的数据，按当前语言写入
+      label: kind === "ROOM" ? t("包厢") : TEXTED.includes(kind) ? dictLabel("str.layout_kind", kind) : null, // 默认文字存成店长可改的数据，按当前语言写入
       x: 0,
       y: 0,
       w,
@@ -456,14 +440,14 @@ export function LayoutEditor() {
           )}
           <div className="m04-panel__title">{t('结构')}</div>
           {(["ROOM", "WALL", "WINDOW", "DOOR", "STAIRS"] as Kind[]).map((k) =>
-            palette(k, t(KIND_TEXT[k]), () => add(k)),
+            palette(k, dictLabel('str.layout_kind', k), () => add(k)),
           )}
           <div className="m04-panel__title">{t('陈设')}</div>
           {freeShelves.map((sh) =>
             palette("SHELF", `${t('货架')} ${sh.name || sh.code}`, () => add("SHELF", sh.id), sh.id),
           )}
           {(["DESK", "PLANT", "LABEL"] as Kind[]).map((k) =>
-            palette(k, t(KIND_TEXT[k]), () => add(k)),
+            palette(k, dictLabel('str.layout_kind', k), () => add(k)),
           )}
         </div>
 
@@ -517,7 +501,7 @@ export function LayoutEditor() {
           <div className="m04-inspect__head">
             <span className="m04-inspect__title">
               {cur
-                ? `${cur.kind === "TABLE" ? (typeName(cur.ref_id) ?? t(KIND_TEXT.TABLE)) : t(KIND_TEXT[cur.kind])}${text(cur) ? ` · ${text(cur)}` : ""}`
+                ? `${cur.kind === "TABLE" ? (typeName(cur.ref_id) ?? dictLabel('str.layout_kind', 'TABLE')) : dictLabel('str.layout_kind', cur.kind)}${text(cur) ? ` · ${text(cur)}` : ""}`
                 : t("未选中")}
             </span>
             {cur && <span className="m04-inspect__pill">{t('已选中')}</span>}

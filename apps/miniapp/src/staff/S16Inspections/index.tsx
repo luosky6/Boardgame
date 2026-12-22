@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -8,7 +9,7 @@ import { useSession } from '@/hooks/useSession'
 import { usePageView } from '@/hooks/usePageView'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { INSPECT_REASON, INSPECT_RESULT, inspections, type Inspection, type InspectionResult } from '@/services/inspections'
+import { inspections, type Inspection, type InspectionResult } from '@/services/inspections'
 import './index.scss'
 
 const fmt = (iso?: string | null) => (iso ? fmtDateTime(iso) : '—')
@@ -102,11 +103,11 @@ export default function S16Inspections() {
               <Text className='s16__code'>{cur.copy_code.split('-').pop()}</Text>
             </Text>
             <Text className='muted'>
-              {t('{{reason}}（上次检查后用了 {{n}} 次）', { reason: t(INSPECT_REASON[cur.reason]), n: cur.uses_at_create })} · {cur.shelf ?? t('无货架')}
+              {t('{{reason}}（上次检查后用了 {{n}} 次）', { reason: dictLabel('gam.inspect_reason', cur.reason), n: cur.uses_at_create })} · {cur.shelf ?? t('无货架')}
             </Text>
             <View>
               <Text className={`tag ${cur.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
-                {cur.status === 'OPEN' ? t('待检查') : cur.status === 'DONE' ? t(INSPECT_RESULT[cur.result!]) : t('已取消')}
+                {cur.status === 'OPEN' ? t('待检查') : cur.status === 'DONE' ? dictLabel('gam.condition', cur.result) : t('已取消')}
               </Text>
               <Text className='muted' onClick={() => nav.to(`${ROUTES.staff.S06Copy}?id=${cur.copy_id}`)}>
                 {' '}
@@ -143,7 +144,7 @@ export default function S16Inspections() {
               <View className='chips' style={{ marginTop: 0 }}>
                 {RESULTS.map((r) => (
                   <Text key={r} className={result === r ? 'chip chip--on' : 'chip'} onClick={() => setResult(r)}>
-                    {t(INSPECT_RESULT[r])}
+                    {dictLabel('gam.condition', r)}
                   </Text>
                 ))}
               </View>
@@ -173,7 +174,7 @@ export default function S16Inspections() {
         {cur.status !== 'OPEN' && (
           <View className='card'>
             <Text>
-              {cur.status === 'DONE' ? t('检查结果：{{result}}', { result: t(INSPECT_RESULT[cur.result!]) }) : t('已取消')} · {fmt(cur.closed_at)}
+              {cur.status === 'DONE' ? t('检查结果：{{result}}', { result: dictLabel('gam.condition', cur.result) }) : t('已取消')} · {fmt(cur.closed_at)}
             </Text>
             {cur.missing.length > 0 && <Text className='muted'>{t('缺：{{names}}', { names: cur.missing.join(t('、')) })}</Text>}
             {cur.note && <Text className='muted'>{cur.note}</Text>}
@@ -211,11 +212,11 @@ export default function S16Inspections() {
                 {x.title_name} <Text className='muted'>{x.copy_code}</Text>
               </Text>
               <Text className='muted'>
-                {x.shelf ?? t('无货架')} · {t(INSPECT_REASON[x.reason])}
+                {x.shelf ?? t('无货架')} · {dictLabel('gam.inspect_reason', x.reason)}
               </Text>
             </View>
             <Text className={`tag ${x.result && x.result !== 'OK' ? 'tag--danger' : x.status === 'OPEN' ? 'tag--warning' : 'tag--success'}`}>
-              {x.status === 'OPEN' ? fmt(x.created_at) : x.result ? t(INSPECT_RESULT[x.result]) : t('已取消')}
+              {x.status === 'OPEN' ? fmt(x.created_at) : x.result ? dictLabel('gam.condition', x.result) : t('已取消')}
             </Text>
           </View>
         ))}

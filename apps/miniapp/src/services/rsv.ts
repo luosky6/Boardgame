@@ -13,8 +13,6 @@ export type Arrivals = components['schemas']['Arrivals']
 
 const API = '/api/v1/rsv'
 
-export { RSV_STATUS, PARTY_STATUS, PARTY_EXPERIENCE as EXPERIENCE } from '@boardgame/labels'
-
 export const ACTIVE = (r: Reservation) => r.status === 'PENDING' || r.status === 'CONFIRMED'
 
 export const rsv = {

@@ -1,3 +1,5 @@
+import { dictTag } from '@/services/dicts'
+import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
@@ -9,7 +11,7 @@ import { useSession } from '@/hooks/useSession'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { dayOf, isoToLocal, minutesText } from '@/services/reserveTime'
-import { ACTIVE, PARTY_ACTIVE, RSV_STATUS, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
+import { ACTIVE, PARTY_ACTIVE, party as partyApi, rsv, timeChange, type Party, type Reservation, type RsvSettings } from '@/services/rsv'
 import { ses } from '@/services/ses'
 import Icon from '@/components/Icon'
 import { usePageView } from '@/hooks/usePageView'
@@ -114,7 +116,7 @@ export default function S10Reservations() {
   // 定稿 S-10：列表只露姓氏 + *，完整昵称和编号在修改表单里
   const who = (r: Reservation) => (r.user_id ? `${(r.user_nickname || t('顾客')).slice(0, 1)}*` : t('未关联顾客'))
   const pill = (r: Reservation) =>
-    r.status === 'CONFIRMED' && r.deposit_status === 'PAID' ? t('已付押金') : t(RSV_STATUS[r.status])
+    r.status === 'CONFIRMED' && r.deposit_status === 'PAID' ? t('已付押金') : dictLabel('rsv.reservation_status', r.status)
 
   return (
     <View className='page s10'>
@@ -202,13 +204,7 @@ export default function S10Reservations() {
                   {who(r)} · {t('{{count}} 人', { count: r.party_size })}
                 </Text>
                 <Text
-                  className={`tag ${
-                    r.status === 'NO_SHOW' || r.status === 'CANCELLED'
-                      ? 'tag--danger'
-                      : r.status === 'PENDING'
-                        ? 'tag--warning'
-                        : 'tag--success'
-                  }`}
+                  className={dictTag('rsv.reservation_status', r.status)}
                 >
                   {pill(r)}
                 </Text>

@@ -22,7 +22,7 @@ from app.core import clock
 from app.core.db import UnitOfWork
 from app.iam import service as iam
 from app.ops import service as ops
-from app.plt.service import audit
+from app.plt.service import audit, dicts
 from app.rsv import service as rsv
 from app.rul import service as rul
 from app.str import service as str_service
@@ -246,27 +246,17 @@ async def _reservations(ctx: Ctx, a: DayArgs) -> Result:
     )
 
 
-EXCEPTION_NAME = {
-    "DEBT": "欠款",
-    "BAD_DEBT": "坏账",
-    "OVERTIME_SEAT": "超时未结账",
-    "PAYMENT_MISMATCH": "金额不符",
-    "PAID_ON_VOID": "作废后到账",
-    "RENTAL_OVERDUE": "租借逾期",
-    "DEVICE_OFFLINE": "设备离线",
-}
-
-
 async def _exceptions(ctx: Ctx, _: tools.NoArgs) -> Result:
     async with UnitOfWork() as s:
         rows = await ops.list_exceptions(s, "open")
+        types = await dicts.labels(s, "ops.exception_type")
     return Result(
         None,
         {
             "exceptions": [
                 {
                     "id": str(r.id),
-                    "type": EXCEPTION_NAME.get(r.type, r.type),
+                    "type": types.get(r.type, r.type),
                     "table": r.table_code,
                     "amount_fen": r.amount_fen,
                     "opened_at": r.opened_at,

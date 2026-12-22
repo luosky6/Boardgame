@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Checkbox, Dialog, Input, InputNumber, Radio, Select, Space, Switch, Table, Tag, Textarea, Typography } from 'tdesign-react'
@@ -23,7 +24,6 @@ const EARN: { on: keyof Settings; num: keyof Settings; label: string; suffix: st
   { on: 'referral_enabled', num: 'referral_points', label: N_('邀请新顾客（邀请人得）'), suffix: N_('分'), help: N_('被邀请人第一次付款后发给邀请人，每位新顾客只算一次') }
 ]
 const EXPIRY: Record<string, string> = { ROLLING: N_('获得后 N 个月过期'), YEAR_END: N_('每年 12 月 31 日清零'), NEVER: N_('永不过期') }
-export const BADGE_KIND: Record<string, string> = { TITLES_PLAYED: N_('玩过的作品数'), VISITS: N_('到店天数'), MECHANIC: N_('玩过某机制的作品数'), RATINGS: N_('评分次数') }
 const KIND_UNIT: Record<string, string> = { TITLES_PLAYED: N_('款'), VISITS: N_('天'), MECHANIC: N_('款'), RATINGS: N_('次') }
 
 /** 徽章奖章：外形、铜银金配色、级别装饰都由 @boardgame/badge-art 生成（与顾客端 C-22 同一套）；列表平涂，大图用光泽 */
@@ -294,7 +294,7 @@ function Badges() {
             title: t('达成条件'),
             width: 240,
             cell: ({ row }) =>
-              `${row.kind === 'MECHANIC' ? t('玩过「{{mechanic}}」的作品', { mechanic: row.mechanic ?? t('未选机制') }) : t(BADGE_KIND[row.kind])} ≥ ${thresholdsOf(row).join(' / ')} ${t(KIND_UNIT[row.kind])}`
+              `${row.kind === 'MECHANIC' ? t('玩过「{{mechanic}}」的作品', { mechanic: row.mechanic ?? t('未选机制') }) : dictLabel('mbr.badge_kind', row.kind)} ≥ ${thresholdsOf(row).join(' / ')} ${t(KIND_UNIT[row.kind])}`
           },
           { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('在用')}</Tag> : <Tag>{t('停用')}</Tag>) },
           {
@@ -339,7 +339,7 @@ function Badges() {
                 style={{ width: 180 }}
                 value={form.kind}
                 onChange={(v) => setForm({ ...form, kind: v as Badge['kind'] })}
-                options={Object.entries(BADGE_KIND).map(([value, label]) => ({ value, label: t(label) }))}
+                options={dictOptions('mbr.badge_kind')}
               />
               {form.kind === 'MECHANIC' && (
                 <Select

@@ -1,3 +1,5 @@
+import { DictPill } from '../../dicts'
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Dialog, Input, InputNumber, MessagePlugin, Select, Space, Table, Typography } from 'tdesign-react'
@@ -5,14 +7,12 @@ import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { useWrite } from '../common'
 import { InActions, InAside } from './slots'
-import { N_, useT } from '../../i18n'
+import { useT } from '../../i18n'
 
 type Version = Schemas['PricingVersionOut']
 type Config = Schemas['PricingConfig']
 type DayType = 'WORKDAY' | 'HOLIDAY'
 type T = ReturnType<typeof useT>['t']
-
-const STATUS: Record<string, string> = { DRAFT: N_('草稿'), PUBLISHED: N_('已发布'), RETIRED: N_('已停用') }
 
 /** 门店时区的 MM-DD（定稿"12-15 起"） */
 const mmdd = (iso: string) => {
@@ -21,10 +21,7 @@ const mmdd = (iso: string) => {
 }
 const effectiveText = (from: string | null | undefined, to: string | null | undefined, t: T) =>
   from ? (to ? `${mmdd(from)} ~ ${mmdd(to)}` : t('{{date}} 起', { date: mmdd(from) })) : '—'
-const DAYS: [DayType, string][] = [
-  ['WORKDAY', N_('工作日')],
-  ['HOLIDAY', N_('周末节假日')]
-]
+const DAYS: DayType[] = ['WORKDAY', 'HOLIDAY']
 
 /** 编辑用的表单：金额用"元"字符串，提交时换算成分 */
 interface RateForm {
@@ -47,7 +44,7 @@ interface Form {
 function toForm(v: Version | undefined, typeIds: string[]): Form {
   const c = v?.config
   const rates = {} as Form['rates']
-  for (const [d] of DAYS) {
+  for (const d of DAYS) {
     rates[d] = {}
     for (const tid of typeIds) {
       const r = c?.rates?.[d]?.[tid]
@@ -71,13 +68,13 @@ function toForm(v: Version | undefined, typeIds: string[]): Form {
 
 function toConfig(f: Form, t: T): Config | string {
   const rates: Config['rates'] = {}
-  for (const [d, label] of DAYS) {
+  for (const d of DAYS) {
     const out: Record<string, { hourly_fen: number; cap_fen: number | null }> = {}
     for (const [tid, r] of Object.entries(f.rates[d])) {
       if (!r.hourly.trim()) continue
       const hourly = yuanToFen(r.hourly)
       const cap = r.cap.trim() ? yuanToFen(r.cap) : null
-      if (hourly === null || (r.cap.trim() && cap === null)) return t('{{day}}的金额格式不对（最多两位小数）', { day: t(label) })
+      if (hourly === null || (r.cap.trim() && cap === null)) return t('{{day}}的金额格式不对（最多两位小数）', { day: dictLabel('txn.day_type', d) })
       out[tid] = { hourly_fen: hourly, cap_fen: cap }
     }
     rates[d] = out
@@ -156,12 +153,12 @@ export function PricingVersions() {
     form && setForm({ ...form, rates: { ...form.rates, [d]: { ...form.rates[d], [tid]: { ...form.rates[d][tid], ...patch } } } })
 
   const rateSummary = (v: Version) =>
-    DAYS.map(([d, label]) =>
+    DAYS.map((d) =>
       Object.entries(v.config.rates?.[d] ?? {})
         .map(([tid, r]) =>
           r.cap_fen != null
-            ? t('{{day}}·{{type}} {{price}}/时 封顶{{cap}}', { day: t(label), type: typeName(tid), price: yuan(r.hourly_fen), cap: yuan(r.cap_fen) })
-            : t('{{day}}·{{type}} {{price}}/时', { day: t(label), type: typeName(tid), price: yuan(r.hourly_fen) })
+            ? t('{{day}}·{{type}} {{price}}/时 封顶{{cap}}', { day: dictLabel('txn.day_type', d), type: typeName(tid), price: yuan(r.hourly_fen), cap: yuan(r.cap_fen) })
+            : t('{{day}}·{{type}} {{price}}/时', { day: dictLabel('txn.day_type', d), type: typeName(tid), price: yuan(r.hourly_fen) })
         )
         .join(t('；'))
     ).join(t('；'))
@@ -195,7 +192,7 @@ export function PricingVersions() {
             colKey: 'status',
             title: t('状态'),
             width: 110,
-            cell: ({ row }) => <span className={`m06-pill m06-pill--${row.status}`}>{STATUS[row.status] ? t(STATUS[row.status]) : row.status}</span>
+            cell: ({ row }) => <DictPill type='txn.pricing_status' value={row.status} />
           },
           {
             colKey: 'effective_from',
@@ -234,7 +231,7 @@ export function PricingVersions() {
           <div className='m06-side'>
             <div className='m06-side__head'>
               <span>{form.id ? t('编辑 v{{no}} · {{name}}', { no: data.find((v) => v.id === form.id)?.version_no ?? '', name: form.name }) : t('新建价格草稿')}</span>
-              <span className='m06-pill m06-pill--DRAFT'>{t('草稿')}</span>
+              <DictPill type='txn.pricing_status' value='DRAFT' />
             </div>
             <div className='m06-side__body'>
             <div className='m06-side__field'>
@@ -293,13 +290,13 @@ export function PricingVersions() {
                 <div key={tp.id} className='m06-side__type'>
                   <div className='m06-side__type-head'>{tp.name}</div>
                   <div className='m06-side__type-body'>
-                    {DAYS.flatMap(([d, label]) => [
+                    {DAYS.flatMap((d) => [
                       <div key={`${d}-h`} className='m06-side__field'>
-                        <span className='m06-side__label'>{t('{{day}}单价', { day: t(label) })}</span>
+                        <span className='m06-side__label'>{t('{{day}}单价', { day: dictLabel('txn.day_type', d) })}</span>
                         <Input value={form.rates[d][tp.id]?.hourly ?? ''} onChange={(v) => setRate(d, tp.id, { hourly: String(v) })} />
                       </div>,
                       <div key={`${d}-c`} className='m06-side__field'>
-                        <span className='m06-side__label'>{t('{{day}}封顶', { day: t(label) })}</span>
+                        <span className='m06-side__label'>{t('{{day}}封顶', { day: dictLabel('txn.day_type', d) })}</span>
                         <Input value={form.rates[d][tp.id]?.cap ?? ''} onChange={(v) => setRate(d, tp.id, { cap: String(v) })} />
                       </div>
                     ])}

@@ -1,8 +1,9 @@
+import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { layout } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
-import { N_, useT } from '@/i18n'
+import { useT } from '@/i18n'
 import { isNewSeat, seatName, type BoardSeat, type BoardTable as Table } from '@/services/ses'
 import { tableTone } from '@/services/staffMap'
 import { clockText, shadeLevels } from '@/services/timer'
@@ -23,8 +24,6 @@ interface Props {
   /** 列表视图里桌卡底部的附加内容（停用 / 恢复） */
   children?: React.ReactNode
 }
-
-const WORD: Record<string, string> = { free: N_('空闲'), held: N_('预定'), off: N_('停用') }
 
 /**
  * 一张桌（S14d；平面图、列表共用）：桌号、人数 / 容量、玩家标记（会员昵称 / 访客编号，越早越深，红点 = 新绑定，选中为深色）、
@@ -47,7 +46,7 @@ export default function BoardTable({ table: tbl, offset, selectedIds, box, focus
       <View className='board-table__head'>
         <Text className='board-table__code'>{tbl.short_code}</Text>
         <Text className='board-table__count'>
-          {WORD[tone] && !tbl.seats.length ? t(WORD[tone]) : `${tbl.seats.length}/${tbl.capacity}${tbl.over_capacity ? ` ${t('超')}` : ''}`}
+          {['free', 'held', 'off'].includes(tone) && !tbl.seats.length ? dictLabel('str.floor_status', tone.toUpperCase()) : `${tbl.seats.length}/${tbl.capacity}${tbl.over_capacity ? ` ${t('超')}` : ''}`}
         </Text>
       </View>
       {tbl.seats.length > 0 && (

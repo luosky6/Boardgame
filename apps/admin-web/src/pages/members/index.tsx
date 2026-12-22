@@ -1,9 +1,11 @@
+import { DictTag } from '../../dicts'
+import { dictLabel } from '@boardgame/labels'
 import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
-import { N_, tt, useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { yuan, yuanToFen } from '../../money'
 import { benefitSummary } from '../rules/Members'
@@ -13,15 +15,6 @@ import { UserPoints } from './Points'
 import { SegmentsPanel } from './Segments'
 
 type Membership = Schemas['MembershipOut']
-
-const STATE: Record<string, { text: string; theme: 'success' | 'default' | 'warning' | 'danger' }> = {
-  VALID: { text: N_('有效'), theme: 'success' },
-  NOT_STARTED: { text: N_('未开始'), theme: 'warning' },
-  EXPIRED: { text: N_('已到期'), theme: 'default' },
-  SUSPENDED: { text: N_('已停用'), theme: 'danger' },
-  REFUNDED: { text: N_('已退款'), theme: 'default' }
-}
-const LEDGER: Record<string, string> = { TOPUP: N_('充值'), BONUS: N_('赠送'), SPEND: N_('消费'), REFUND: N_('退款'), REVERSAL: N_('调整') }
 
 /** 查找（S5b spec §3、§4.4、§4.7）：按用户编号查会员卡、储值与流水、学生资格、欠款；停用 / 恢复、储值调整。 */
 function MemberLookup() {
@@ -126,7 +119,7 @@ function MemberLookup() {
                   colKey: 'state',
                   title: t('状态'),
                   width: 110,
-                  cell: ({ row }) => <Tag theme={STATE[row.state]?.theme}>{t(STATE[row.state]?.text ?? row.state, { ctx: 'card' })}</Tag>
+                  cell: ({ row }) => <DictTag type='mbr.membership_state' value={row.state} />
                 },
                 { colKey: 'range', title: t('有效期'), width: 200, cell: ({ row }) => `${row.valid_from_day} ~ ${row.valid_to_day}` },
                 { colKey: 'benefit', title: t('权益（购买时的版本）'), ellipsis: true, cell: ({ row }) => benefitSummary(row.benefit) },
@@ -155,7 +148,7 @@ function MemberLookup() {
               data={ledger}
               columns={[
                 { colKey: 'created_at', title: t('时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) },
-                { colKey: 'type', title: t('类型'), width: 80, cell: ({ row }) => t(LEDGER[row.type] ?? row.type, { ctx: 'wallet' }) },
+                { colKey: 'type', title: t('类型'), width: 80, cell: ({ row }) => dictLabel('mbr.wallet_type', row.type) },
                 { colKey: 'bucket', title: t('账户'), width: 70, cell: ({ row }) => (row.bucket === 'BONUS' ? t('赠送', { ctx: 'wallet' }) : t('本金')) },
                 { colKey: 'amount_fen', title: t('金额'), width: 100, cell: ({ row }) => yuan(row.amount_fen) },
                 { colKey: 'balance_after_fen', title: t('该账户余额'), width: 110, cell: ({ row }) => yuan(row.balance_after_fen) },

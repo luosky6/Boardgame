@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Index, String, Text, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -155,3 +155,56 @@ class NotificationCursor(Base):
 
     staff_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     read_at: Mapped[datetime]
+
+
+class SysDictType(Base):
+    """数据字典的类型（S28c，PLT-12）。只由迁移写入，店长不能增删。"""
+
+    __tablename__ = "sys_dict_type"
+    __table_args__ = (
+        CheckConstraint("color_mode IN ('EDITABLE', 'LOCKED', 'NONE')", name="color_mode"),
+        {"schema": SCHEMA},
+    )
+
+    code: Mapped[str] = mapped_column(String(48), primary_key=True)
+    name: Mapped[str] = mapped_column(String(32))
+    module: Mapped[str] = mapped_column(String(8))
+    extendable: Mapped[bool] = mapped_column(server_default=text("false"))
+    color_mode: Mapped[str] = mapped_column(String(16))
+    sort: Mapped[int] = mapped_column(server_default="0")
+
+
+class SysDictData(Base):
+    """数据字典的值：键值归程序，名称和颜色归店长（ADR 0016）。不删除，只停用。"""
+
+    __tablename__ = "sys_dict_data"
+    __table_args__ = (
+        CheckConstraint(
+            "color IS NULL OR color IN ('gray', 'brand', 'green', 'orange', 'red', 'violet')",
+            name="color",
+        ),
+        CheckConstraint("active OR NOT required", name="required"),
+        Index(
+            "uq_sys_dict_data_label",
+            "type_code",
+            "label",
+            unique=True,
+            postgresql_where=text("active"),
+        ),
+        {"schema": SCHEMA},
+    )
+
+    type_code: Mapped[str] = mapped_column(
+        String(48), ForeignKey(f"{SCHEMA}.sys_dict_type.code"), primary_key=True
+    )
+    value: Mapped[str] = mapped_column(String(32), primary_key=True)
+    label: Mapped[str] = mapped_column(String(20))
+    label_en: Mapped[str | None] = mapped_column(String(40))
+    label_ja: Mapped[str | None] = mapped_column(String(40))
+    color: Mapped[str | None] = mapped_column(String(8))
+    sort: Mapped[int] = mapped_column(server_default="0")
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    is_system: Mapped[bool] = mapped_column(server_default=text("false"))
+    required: Mapped[bool] = mapped_column(server_default=text("false"))
+    version: Mapped[int] = mapped_column(server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(server_default=text("now()"))

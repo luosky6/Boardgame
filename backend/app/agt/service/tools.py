@@ -28,6 +28,7 @@ from app.dat import service as dat
 from app.gam import service as gam
 from app.mbr import service as mbr
 from app.ops import service as ops
+from app.plt.service import dicts
 from app.rsv import service as rsv
 from app.rul import service as rul
 from app.ses import service as ses
@@ -464,6 +465,8 @@ async def _propose(
     )
     async with UnitOfWork() as s:
         s.add(card)
+        # 给模型看中文名（真实模型只看到代码时会照抄 "CALL"）；卡片界面按代码自己翻译
+        types = await dicts.labels(s, "ops.ticket_type")
     ctx.cards.append(card.id)
     data = {
         "card_id": str(card.id),
@@ -473,23 +476,11 @@ async def _propose(
     }
     model = dict(card.display)
     if "type" in model:
-        model["type"] = TICKET_NAME.get(str(model["type"]), model["type"])
+        model["type"] = types.get(str(model["type"]), model["type"])
     return Result(Card(kind="CONFIRM", data=scrub(data)), {**CARD_NOTE, "display": model})
 
 
 TicketKind = Literal["CALL", "TEACH", "RULES", "CLEAN"]
-# 给模型看的中文名（真实模型只看到代码时会照抄 "CALL"）；卡片界面按代码自己翻译
-TICKET_NAME = {
-    "CALL": "叫店员",
-    "TEACH": "教学",
-    "RULES": "讲规则",
-    "CLEAN": "清理桌面",
-    "RESHELVE": "归位",
-    "CHECKOUT_HELP": "结账协助",
-    "ORDER": "点单",
-    "REPAIR": "维修",
-    "OTHER": "其他",
-}
 
 
 class CallArgs(_Args):
@@ -610,14 +601,6 @@ class ForecastArgs(_Args):
     days: int = Field(default=7, ge=1, le=14, description="预测未来几天")
 
 
-SOURCE = {
-    "OVERVIEW": "后台·店铺状况",
-    "OPS": "后台·运营报表",
-    "CHANNELS": "后台·渠道报表",
-    "FORECAST": "后台·经营预测",
-    "PAYBACK": "后台·桌游回本",
-    "PURCHASE": "后台·采购建议",
-}
 ANALYSIS_NOTE = "数字来自后台报表；原因分析和建议请标明仅供参考"
 
 
@@ -643,11 +626,13 @@ def _ratio(r: Any) -> str | None:
     return _pct(r.value)
 
 
-def _analysis(
+async def _analysis(
     report: str, data: dict[str, Any], first: date_type | None = None, last: date_type | None = None
 ) -> Result:
     card: dict[str, Any] = {"report": report}
-    head: dict[str, Any] = {"source": SOURCE[report], "note_for_model": ANALYSIS_NOTE}
+    async with UnitOfWork() as s:
+        name = await dicts.label(s, "agt.report_kind", report)
+    head: dict[str, Any] = {"source": f"后台·{name}", "note_for_model": ANALYSIS_NOTE}
     if first is not None:
         card |= {"start": first, "end": last}
         head["range"] = f"{first} ~ {last}"
@@ -717,7 +702,7 @@ async def _an_overview(ctx: Ctx, a: RangeArgs) -> Result:
         "previous": {"range": f"{o.previous.start} ~ {o.previous.end}", **prev},
         "vs_previous": {k: _change(cur[k], prev[k]) for k in keys},
     }
-    return _analysis("OVERVIEW", data, first, last)
+    return await _analysis("OVERVIEW", data, first, last)
 
 
 async def _an_ops(ctx: Ctx, a: RangeArgs) -> Result:
@@ -725,13 +710,14 @@ async def _an_ops(ctx: Ctx, a: RangeArgs) -> Result:
     try:
         async with UnitOfWork() as s:
             r = await dat.report_ops(s, first, last)
+            types = await dicts.labels(s, "ops.ticket_type")
     except AppError as e:
         return _failed(e)
     rv, pt, un = r.reservations, r.parties, r.unmet
     data = {
         "tickets": [
             {
-                "type": TICKET_NAME.get(x.type, x.type),
+                "type": types.get(x.type, x.type),
                 "created": x.created,
                 "done": x.done,
                 "cancelled": x.cancelled,
@@ -757,7 +743,7 @@ async def _an_ops(ctx: Ctx, a: RangeArgs) -> Result:
         "unmet_needs": {"total": un.total, "by_kind": un.by_kind, "rate": _ratio(un.rate)},
         "rentals": r.rentals.model_dump(),
     }
-    return _analysis("OPS", data, first, last)
+    return await _analysis("OPS", data, first, last)
 
 
 async def _an_channels(ctx: Ctx, a: RangeArgs) -> Result:
@@ -782,7 +768,7 @@ async def _an_channels(ctx: Ctx, a: RangeArgs) -> Result:
         "total_new_users": r.total_new_users,
         "new_users_without_source": r.unattributed_new_users,
     }
-    return _analysis("CHANNELS", data, first, last)
+    return await _analysis("CHANNELS", data, first, last)
 
 
 async def _an_forecast(ctx: Ctx, a: ForecastArgs) -> Result:
@@ -801,7 +787,7 @@ async def _an_forecast(ctx: Ctx, a: ForecastArgs) -> Result:
     }
     first = f.days[0].day if f.days else None
     last = f.days[-1].day if f.days else None
-    return _analysis("FORECAST", data, first, last)
+    return await _analysis("FORECAST", data, first, last)
 
 
 def _payback_row(x: Any) -> dict[str, Any]:
@@ -828,7 +814,7 @@ async def _an_payback(ctx: Ctx, _: NoArgs) -> Result:
         "fastest": [_payback_row(x) for x in known[:TOP]],
         "slowest": [_payback_row(x) for x in known[::-1][:TOP]],
     }
-    return _analysis("PAYBACK", data)
+    return await _analysis("PAYBACK", data)
 
 
 async def _an_purchase(ctx: Ctx, _: NoArgs) -> Result:
@@ -859,7 +845,7 @@ async def _an_purchase(ctx: Ctx, _: NoArgs) -> Result:
             for x in r.idle[:TOP]
         ],
     }
-    return _analysis("PURCHASE", data, r.window_first, r.window_last)
+    return await _analysis("PURCHASE", data, r.window_first, r.window_last)
 
 
 CUSTOMERS = frozenset({VISITOR, SEATED})

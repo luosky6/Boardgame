@@ -9,9 +9,6 @@ export type Condition = components['schemas']['RentalReturnIn']['condition']
 
 const API = '/api/v1/gam'
 
-export { RENTAL_STATUS, COMPONENT_CONDITION as CONDITION } from '@boardgame/labels'
-
-
 export const isOpen = (r: Rental) => r.status === 'PENDING' || r.status === 'ACTIVE' || r.status === 'OVERDUE'
 
 /** 押金状态文字（金额 0 表示不收） */

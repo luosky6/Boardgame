@@ -2,6 +2,8 @@
  * 工作台的条目渲染（S27d，定稿 .ui-final/s27d/final.html）：步骤、回答、分析结果、卡片、入口、提示。
  * 分析结果用指标块 + 纯 SVG 柱状图 / 表格，不引图表库。
  */
+import { wbTone } from '../../dicts'
+import { dictLabel } from '@boardgame/labels'
 import { useState, type ReactNode } from 'react'
 import { N_, useT } from '../../i18n'
 import { cardOf, fenYuan, parseMd, type Block, type CardData, type Entry, type Inline } from './model'
@@ -40,15 +42,6 @@ export const TOOL_LABEL: Record<string, string> = {
   start_job: N_('开始后台任务')
 }
 
-export const REPORT_LABEL: Record<string, string> = {
-  OVERVIEW: N_('店铺状况'),
-  OPS: N_('运营报表'),
-  CHANNELS: N_('渠道报表'),
-  FORECAST: N_('经营预测'),
-  PAYBACK: N_('桌游回本'),
-  PURCHASE: N_('采购建议')
-}
-
 export const CARD_TITLE: Record<string, string> = {
   CONFIG: N_('修改设置'),
   PRICING_DRAFT: N_('新建价格草稿'),
@@ -57,18 +50,6 @@ export const CARD_TITLE: Record<string, string> = {
   DISMISS_EXCEPTION: N_('关闭异常'),
   CLAIM_TICKET: N_('领取工单'),
   RESHELVE: N_('登记归位')
-}
-
-const TICKET: Record<string, string> = {
-  CALL: N_('叫店员'),
-  TEACH: N_('教学'),
-  RULES: N_('讲规则'),
-  CLEAN: N_('清理桌面'),
-  RESHELVE: N_('归位'),
-  CHECKOUT_HELP: N_('结账协助'),
-  ORDER: N_('点单'),
-  REPAIR: N_('维修'),
-  OTHER: N_('其他')
 }
 
 const Svg = ({ d, size = 14 }: { d: string; size?: number }) => (
@@ -352,8 +333,8 @@ export function ResultView({ entry, report, numbers }: { entry?: Entry; report?:
   const n = (numbers ?? (entry?.data.numbers as Num | undefined) ?? {}) as Num
   const head = (
     <div className='wb-rhead'>
-      <span className='wb-b'>{t(REPORT_LABEL[rep] ?? rep)}</span>
-      <span className='wb-src'>{[t(String(n.source ?? REPORT_LABEL[rep] ?? '')), n.range].filter(Boolean).join(' · ')}</span>
+      <span className='wb-b'>{dictLabel('agt.report_kind', rep)}</span>
+      <span className='wb-src'>{[n.report || rep ? t('后台·{{report}}', { report: dictLabel('agt.report_kind', rep) }) : '', n.range].filter(Boolean).join(' · ')}</span>
     </div>
   )
   if (rep === 'OVERVIEW' && n.current) {
@@ -449,7 +430,7 @@ function CardBody({ c }: { c: CardData }) {
     )
   const rows: [string, unknown][] = [
     [t('桌号'), d.table],
-    [t('类型'), d.type ? t(TICKET[String(d.type)] ?? String(d.type)) : undefined],
+    [t('类型'), d.type ? dictLabel('ops.ticket_type', String(d.type)) : undefined],
     [t('店员'), d.staff],
     [t('原因'), d.reason],
     [t('金额'), typeof d.amount_fen === 'number' ? fenYuan(d.amount_fen) : undefined],
@@ -468,10 +449,8 @@ function CardBody({ c }: { c: CardData }) {
   )
 }
 
-const STATE_TAG: Record<CardState, [string, string]> = {
-  PROPOSED: ['warn', N_('待确认')],
-  CONFIRMED: ['ok', N_('已完成')],
-  CANCELLED: ['gray', N_('已取消')],
+// 卡片存下来的状态（待确认、已完成、已取消）在字典 agt.card_status；这里是页面自己判断出来的
+const LOCAL_STATE: Partial<Record<CardState, [string, string]>> = {
   EXPIRED: ['gray', N_('已过期')],
   STALE: ['bad', N_('设置已被改过')],
   FAILED: ['bad', N_('执行失败')],
@@ -496,7 +475,9 @@ export function CardView({
   const { t } = useT()
   const c = cardOf(entry)
   if (!c) return null
-  const [cls, label] = STATE_TAG[state]
+  const local = LOCAL_STATE[state]
+  const cls = local ? local[0] : wbTone('agt.card_status', state)
+  const label = local ? t(local[1]) : dictLabel('agt.card_status', state)
   const left = Math.max(0, Math.round((new Date(String(entry.data.expires ?? '')).getTime() - Date.now()) / 60_000))
   const pending = state === 'PROPOSED'
   return (
@@ -504,7 +485,7 @@ export function CardView({
       <div className='wb-chd'>
         <Icon name='gear' size={16} />
         <span className='wb-ct'>{t(CARD_TITLE[c.action] ?? c.action)}</span>
-        <span className={`wb-tag ${cls}`}>{pending ? t('待确认 · 还剩 {{n}} 分钟', { n: left }) : t(label)}</span>
+        <span className={`wb-tag ${cls}`}>{pending ? t('待确认 · 还剩 {{n}} 分钟', { n: left }) : label}</span>
       </div>
       <div className='wb-cbd'>
         <CardBody c={c} />

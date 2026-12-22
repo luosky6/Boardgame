@@ -6,30 +6,10 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.plt.service import notify
+from app.plt.service import dicts, notify
 from app.plt.service.events import Event, subscribe
 from app.plt.service.realtime import broadcast_after_commit
 
-TICKET_TEXT = {
-    "CALL": "呼叫店员",
-    "CHECKOUT_HELP": "结账协助",
-    "ORDER": "点单",
-    "TEACH": "教学",
-    "RULES": "规则讲解",
-    "CLEAN": "清理",
-    "RESHELVE": "归位",
-    "REPAIR": "维修",
-    "OTHER": "其他",
-}
-EXCEPTION_TEXT = {
-    "DEBT": "欠款",
-    "BAD_DEBT": "坏账",
-    "OVERTIME_SEAT": "超时未结账",
-    "PAYMENT_MISMATCH": "支付金额不符",
-    "PAID_ON_VOID": "作废后到账",
-    "RENTAL_OVERDUE": "租借逾期",
-    "DEVICE_OFFLINE": "设备离线",
-}
 # 发群机器人的工单类型（需要人马上过去的）
 BOT_TICKETS = {"CALL", "CHECKOUT_HELP", "TEACH", "RULES"}
 
@@ -56,7 +36,7 @@ def _where(p: dict[str, object]) -> str:
 @subscribe("plt.notify.ticket", "TICKET_CREATED", "TICKET_CLAIMED")
 async def on_ticket(session: AsyncSession, event: Event) -> None:
     p = event.payload
-    text = TICKET_TEXT.get(str(p.get("type")), "工单")
+    text = (await dicts.labels(session, "ops.ticket_type")).get(str(p.get("type")), "工单")
     data = {"ticket_id": p["ticket_id"], "type": p.get("type"), "table_code": p.get("table_code")}
     if event.event_type == "TICKET_CREATED":
         if p.get("type") == "RESHELVE":
@@ -81,7 +61,7 @@ async def on_ticket(session: AsyncSession, event: Event) -> None:
 @subscribe("plt.notify.exception", "EXCEPTION_RAISED")
 async def on_exception(session: AsyncSession, event: Event) -> None:
     p = event.payload
-    text = EXCEPTION_TEXT.get(str(p.get("type")), "异常")
+    text = (await dicts.labels(session, "ops.exception_type")).get(str(p.get("type")), "异常")
     await notify.notify_staff(
         session,
         "EXCEPTION_RAISED",

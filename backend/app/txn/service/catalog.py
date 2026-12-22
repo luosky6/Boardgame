@@ -11,7 +11,7 @@ from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
-from app.plt.service import audit
+from app.plt.service import audit, dicts
 from app.txn.models import (
     FIXED_AMOUNT,
     ON_SALE,
@@ -231,6 +231,7 @@ async def list_voucher_types(
 async def create_voucher_type(
     session: AsyncSession, data: VoucherTypeIn, *, actor: Principal
 ) -> VoucherTypeOut:
+    await dicts.ensure_active(session, "txn.voucher_platform", data.platform)
     v = VoucherType(id=new_id(), store_id=current_store_id(), **_check_voucher(data))
     session.add(v)
     await session.flush()
@@ -253,6 +254,8 @@ async def update_voucher_type(
     v = await _load(session, VoucherType, type_id, lock=True, what="VOUCHER_TYPE")
     if v.version != data.version:
         raise Conflict("TXN_STALE", "已被别人修改，请刷新")
+    if data.platform != v.platform:  # 没改平台时，停用的平台可以保留
+        await dicts.ensure_active(session, "txn.voucher_platform", data.platform)
     before = VoucherTypeOut.model_validate(v).model_dump(mode="json")
     d = _check_voucher(data)
     d.pop("version", None)

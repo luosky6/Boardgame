@@ -1,3 +1,4 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, Dialog, Input, InputNumber, Select, Space, Switch, Table, Textarea, Typography } from 'tdesign-react'
@@ -13,15 +14,11 @@ type Group = Schemas['FactorGroup']
 type Day = Schemas['ExternalDay']
 type WeatherKind = Schemas['WeatherIn']['kind']
 
-export const WEATHER: Record<string, string> = { SUNNY: N_('晴'), CLOUDY: N_('多云 / 阴'), RAIN: N_('雨'), SNOW: N_('雪'), OTHER: N_('其他') }
-export const SCHOOL: Record<string, string> = { TERM: N_('上课'), EXAM: N_('考试周'), VACATION: N_('假期') }
-const DAY_TYPE: Record<string, string> = { WORKDAY: N_('工作日'), WEEKEND: N_('周末'), HOLIDAY: N_('节假日') }
 const RAIN: Record<string, string> = { YES: N_('有降水'), NO: N_('无降水') }
-const SOURCE: Record<string, string> = { MANUAL: N_('手工'), IMPORT: N_('导入'), ADAPTER: N_('自动') }
 
 const ratio = (n: number, d: number) => (d ? t('{{pct}}%（{{n}}/{{d}} 天）', { pct: ((n / d) * 100).toFixed(0), n, d }) : '—')
 
-function GroupTable({ title, rows, names, missing }: { title: string; rows: Group[]; names: Record<string, string>; missing: string }) {
+function GroupTable({ title, rows, name, missing }: { title: string; rows: Group[]; name: (key: string) => string; missing: string }) {
   const { t } = useT()
   return (
     <Card title={title} bordered size='small' style={{ minWidth: 320 }}>
@@ -30,7 +27,7 @@ function GroupTable({ title, rows, names, missing }: { title: string; rows: Grou
         size='small'
         data={rows}
         columns={[
-          { colKey: 'key', title: t('分组'), width: 110, cell: ({ row }) => (row.key === 'NONE' ? missing : t(names[row.key] ?? row.key)) },
+          { colKey: 'key', title: t('分组'), width: 110, cell: ({ row }) => (row.key === 'NONE' ? missing : name(row.key)) },
           { colKey: 'days', title: t('天数'), width: 70 },
           { colKey: 'avg_visits', title: t('日均人次'), width: 90, cell: ({ row }) => (row.avg_visits == null ? '—' : row.avg_visits) },
           { colKey: 'avg_revenue_fen', title: t('日均收入'), width: 110, cell: ({ row }) => yuan(row.avg_revenue_fen) }
@@ -101,10 +98,10 @@ export function ExternalPage() {
             })}
           </Typography.Text>
           <Space style={{ width: '100%' }} align='start' breakLine>
-            <GroupTable title={t('日子类型')} rows={data.by_day_type} names={DAY_TYPE} missing='—' />
-            <GroupTable title={t('校历')} rows={data.by_school} names={SCHOOL} missing={t('未录入')} />
-            <GroupTable title={t('天气')} rows={data.by_weather} names={WEATHER} missing={t('缺失')} />
-            <GroupTable title={t('降水')} rows={data.by_precipitation} names={RAIN} missing={t('缺失')} />
+            <GroupTable title={t('日子类型')} rows={data.by_day_type} name={(k) => dictLabel('dat.calendar_day_type', k)} missing='—' />
+            <GroupTable title={t('校历')} rows={data.by_school} name={(k) => dictLabel('dat.school_kind', k)} missing={t('未录入')} />
+            <GroupTable title={t('天气')} rows={data.by_weather} name={(k) => dictLabel('dat.weather', k)} missing={t('缺失')} />
+            <GroupTable title={t('降水')} rows={data.by_precipitation} name={(k) => t(RAIN[k] ?? k)} missing={t('缺失')} />
           </Space>
           <Typography.Text theme='secondary'>
             {t('分组只算营业的日子；缺失的天单独成组，不当作 0。这里只是同时出现的关系，不代表因果，天数少时参考意义有限。节假日来自「规则配置中心 · 节假日」，校历在「规则配置中心 · 校历」维护。')}
@@ -117,8 +114,8 @@ export function ExternalPage() {
               pagination={{ defaultPageSize: 31, total: data.days.length }}
               columns={[
                 { colKey: 'day', title: t('营业日'), width: 110 },
-                { colKey: 'day_type', title: t('日子'), width: 80, cell: ({ row }) => (row.open ? t(DAY_TYPE[row.day_type]) : t('{{type}}（不营业）', { type: t(DAY_TYPE[row.day_type]) })) },
-                { colKey: 'school', title: t('校历'), width: 150, cell: ({ row }) => (row.school_kind ? `${t(SCHOOL[row.school_kind])} · ${row.school_name}` : t('未录入')) },
+                { colKey: 'day_type', title: t('日子'), width: 80, cell: ({ row }) => (row.open ? dictLabel('dat.calendar_day_type', row.day_type) : t('{{type}}（不营业）', { type: dictLabel('dat.calendar_day_type', row.day_type) })) },
+                { colKey: 'school', title: t('校历'), width: 150, cell: ({ row }) => (row.school_kind ? `${dictLabel('dat.school_kind', row.school_kind)} · ${row.school_name}` : t('未录入')) },
                 {
                   colKey: 'weather',
                   title: t('天气'),
@@ -126,8 +123,8 @@ export function ExternalPage() {
                   cell: ({ row }) =>
                     row.weather
                       ? t('{{desc}}（{{source}}）', {
-                          desc: `${t(WEATHER[row.weather.kind])}${row.weather.temp_high != null ? ` ${row.weather.temp_low ?? '?'}~${row.weather.temp_high}℃` : ''}${row.weather.precipitation ? ` · ${t('有降水')}` : ''}`,
-                          source: t(SOURCE[row.weather.source])
+                          desc: `${dictLabel('dat.weather', row.weather.kind)}${row.weather.temp_high != null ? ` ${row.weather.temp_low ?? '?'}~${row.weather.temp_high}℃` : ''}${row.weather.precipitation ? ` · ${t('有降水')}` : ''}`,
+                          source: dictLabel('dat.weather_source', row.weather.source)
                         })
                       : t('缺失')
                 },
@@ -164,7 +161,7 @@ export function ExternalPage() {
       >
         {form && (
           <Space direction='vertical' style={{ width: '100%' }}>
-            <Select value={form.kind} options={Object.entries(WEATHER).map(([value, label]) => ({ value, label: t(label) }))} onChange={(v) => setForm({ ...form, kind: v as WeatherKind })} />
+            <Select value={form.kind} options={dictOptions('dat.weather')} onChange={(v) => setForm({ ...form, kind: v as WeatherKind })} />
             <Space align='center'>
               <span>{t('最低')}</span>
               <InputNumber min={-50} max={60} suffix='℃' value={form.low} onChange={(v) => setForm({ ...form, low: v == null ? undefined : Number(v) })} />

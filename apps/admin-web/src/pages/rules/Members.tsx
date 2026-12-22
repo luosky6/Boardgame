@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Checkbox, Dialog, Input, InputNumber, Select, Space, Table, Tag, Textarea, Typography } from 'tdesign-react'
@@ -11,10 +12,7 @@ type Benefit = Schemas['BenefitConfig']
 type Mode = 'FREE' | 'DISCOUNT' | 'NONE'
 type DayType = 'WORKDAY' | 'HOLIDAY'
 
-const DAYS: [DayType, string][] = [
-  ['WORKDAY', N_('工作日')],
-  ['HOLIDAY', N_('周末节假日')]
-]
+const DAYS: DayType[] = ['WORKDAY', 'HOLIDAY']
 const MODES = [
   { value: 'NONE', label: N_('不适用') },
   { value: 'FREE', label: N_('免时长费') },
@@ -49,7 +47,7 @@ interface ProductForm {
 
 function toBenefitForm(b: Benefit | undefined, typeIds: string[]): BenefitForm {
   const rules = {} as BenefitForm['rules']
-  for (const [d] of DAYS) {
+  for (const d of DAYS) {
     const day = b?.time_rules?.[d]
     rules[d] = { '': { mode: (day?.default?.mode as Mode) ?? 'NONE', rate: day?.default?.rate_pct ?? 90 } }
     for (const tid of typeIds) {
@@ -72,7 +70,7 @@ function toBenefitForm(b: Benefit | undefined, typeIds: string[]): BenefitForm {
 function toBenefit(f: BenefitForm): Benefit {
   const rule = (r: RuleForm) => ({ mode: r.mode as Mode, rate_pct: r.mode === 'DISCOUNT' ? r.rate : null })
   const time_rules: Benefit['time_rules'] = {}
-  for (const [d] of DAYS) {
+  for (const d of DAYS) {
     const by: Record<string, ReturnType<typeof rule>> = {}
     for (const [tid, r] of Object.entries(f.rules[d])) if (tid && r.mode !== 'INHERIT') by[tid] = rule(r)
     time_rules[d] = { default: rule(f.rules[d]['']), by_table_type: by }
@@ -96,12 +94,12 @@ const ruleText = (r?: { mode?: string; rate_pct?: number | null }) =>
 export const benefitSummary = (b: Benefit) =>
   [
     t('{{count}} 天', { count: b.valid_days }),
-    ...DAYS.map(([d, label]) => {
+    ...DAYS.map((d) => {
       const day = b.time_rules?.[d]
       const extra = Object.keys(day?.by_table_type ?? {}).length
       return extra
-        ? t('{{day}}{{rule}}（{{n}} 个桌型另设）', { day: t(label), rule: ruleText(day?.default), n: extra })
-        : t('{{day}}{{rule}}', { day: t(label), rule: ruleText(day?.default) })
+        ? t('{{day}}{{rule}}（{{n}} 个桌型另设）', { day: dictLabel('txn.day_type', d), rule: ruleText(day?.default), n: extra })
+        : t('{{day}}{{rule}}', { day: dictLabel('txn.day_type', d), rule: ruleText(day?.default) })
     }),
     b.include_overtime ? t('含加班') : '',
     b.daily_limit ? t('每天限 {{n}}', { n: b.daily_limit }) : '',
@@ -148,9 +146,9 @@ function BenefitEditor({
         data={rows}
         columns={[
           { colKey: 'name', title: t('桌型'), width: 140 },
-          ...DAYS.map(([d, label]) => ({
+          ...DAYS.map((d) => ({
             colKey: d,
-            title: t('{{day}}时长费', { day: t(label) }),
+            title: t('{{day}}时长费', { day: dictLabel('txn.day_type', d) }),
             cell: ({ row }: { row: { id: string } }) => {
               const r = value.rules[d][row.id]
               const modes = MODES.map((m) => ({ ...m, label: t(m.label) }))

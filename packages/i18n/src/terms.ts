@@ -1,5 +1,5 @@
 /**
- * 两端共用的词条（ADR 0012）：术语表里的叫法、通用按钮与状态、packages/labels 的显示名。
+ * 两端共用的词条（ADR 0012）：术语表里的叫法、通用按钮；状态和类型的名称在数据字典里（ADR 0016），不放这里。
  * 页面词典里不要重复定义这里已有的键（译法不同会被 lint-i18n 报冲突）。
  * 桌游术语的固定译法见 docs/slices/S22/spec.md §4。
  */
@@ -38,7 +38,6 @@ const terms: Dict = {
   // ---------- 营业流程 ----------
   锁桌: ['Open table', 'テーブル開始'],
   开台: ['Open table', '開卓'],
-  桌位会话: ['Table session', 'テーブルセッション'],
   玩家: ['Player', 'プレイヤー'],
   入桌登记: ['Check-in', '着席登録'],
   绑定: ['Link', '紐付け'],
@@ -170,25 +169,20 @@ const terms: Dict = {
 
   // ---------- packages/labels 的显示名 ----------
   // 订单状态 / 来源 / 支付渠道 / 退款状态
-  待支付: ['Awaiting payment', '支払い待ち'],
   欠款: ['Outstanding', '未払い'],
   已付清: ['Paid', '支払い済み'],
   已作废: ['Voided', '無効'],
-  坏账: ['Written off', '貸倒れ'],
-  代结账欠款: ['Unpaid on-behalf checkout', '代理会計の未払い'],
   登记坏账: ['Write-off', '貸倒れ登録'],
   会员卡: ['Membership card', '会員カード'],
   储值充值: ['Stored-value top-up', 'チャージ'],
   点单: ['Order', '注文'],
   预约押金: ['Reservation deposit', '予約デポジット'],
   租借押金: ['Rental deposit', 'レンタルデポジット'],
-  租借费用: ['Rental fee', 'レンタル料金'],
   微信支付: ['WeChat Pay', 'WeChat Pay'],
   现金: ['Cash', '現金'],
   '店内收款码 / 其他': ['In-store QR / other', '店内QR決済 / その他'],
   储值: ['Stored value', 'チャージ残高'],
   团购券: ['Group-buy voucher', '共同購入券'],
-  处理中: ['Processing', '処理中'],
   成功: ['Succeeded', '成功'],
   失败: ['Failed', '失敗'],
   // 工单 / 异常 / 待办 / 未满足需求
@@ -208,47 +202,21 @@ const terms: Dict = {
   作废后到账: ['Paid after void', '無効後の入金'],
   租借逾期: ['Rental overdue', 'レンタル延滞'],
   设备离线: ['Device offline', 'デバイスオフライン'],
-  开店: ['Opening', '開店'],
-  日常: ['Daily', '日常'],
-  闭店: ['Closing', '閉店'],
-  满桌被拒: ['Turned away (full)', '満席でお断り'],
   想玩的桌游没有: ['Wanted game unavailable', '遊びたいゲームがない'],
   // 桌游资产
   已到店: ['Arrived', '入荷済み'],
-  众筹中: ['Crowdfunding', 'クラファン中'],
-  在路上: ['In transit', '輸送中'],
-  待付押金: ['Awaiting deposit', 'デポジット待ち'],
-  租借中: ['Rented out', 'レンタル中'],
-  已逾期: ['Overdue', '延滞中'],
   已归还: ['Returned', '返却済み'],
-  已丢失: ['Lost', '紛失'],
   完好: ['Intact', '良好'],
   缺件: ['Missing parts', '欠品'],
   损坏: ['Damaged', '破損'],
-  使用次数到了: ['Usage count reached', '使用回数に到達'],
-  间隔天数到了: ['Interval reached', '間隔日数に到達'],
-  手动发起: ['Manual', '手動'],
   // 预约 / 拼团
-  已确认: ['Confirmed', '確定'],
   爽约: ['No-show', '無断キャンセル'],
-  招募中: ['Recruiting', '募集中'],
-  已成团: ['Group formed', '成立'],
   已结束: ['Ended', '終了'],
-  经验不限: ['Any experience', '経験不問'],
-  需玩过: ['Must have played', 'プレイ経験者'],
-  需熟练: ['Experienced only', '熟練者のみ'],
   // 会员分群（S13b）
-  未到店: ['Never visited', '未来店'],
   新客: ['New', '新規'],
   活跃: ['Active', 'アクティブ'],
-  沉睡: ['Dormant', '休眠'],
   流失: ['Lost', '離脱'],
-  重要价值: ['High value', '重要顧客'],
-  重要挽留: ['Retain', '重要・要引き留め'],
-  潜力: ['Potential', '見込み'],
   一般: ['General', '一般'],
-  只会员: ['Members only', '会員のみ'],
-  只非会员: ['Non-members only', '非会員のみ']
 }
 
 export default terms

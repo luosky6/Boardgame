@@ -1,3 +1,5 @@
+import { DictTag } from '../../dicts'
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -31,16 +33,6 @@ type Evidence = Schemas['Evidence']
 type Settings = Schemas['IotSettings']
 type ZoneKind = Schemas['ZoneIn']['kind']
 type SugStatus = Schemas['SuggestionOut']['status']
-
-const ZONE_KIND: Record<string, string> = { TABLE: N_('桌位'), SHELF: N_('货架'), OTHER: N_('其他') }
-const TAG_STATE: Record<string, { label: string; theme: 'default' | 'primary' | 'success' | 'warning' | 'danger' }> = {
-  UNKNOWN: { label: N_('未知'), theme: 'default' },
-  CANDIDATE: { label: N_('候选'), theme: 'primary' },
-  CONFIRMED: { label: N_('已确认'), theme: 'success' },
-  UNCERTAIN: { label: N_('不确定'), theme: 'warning' },
-  MISSING: { label: N_('没读到'), theme: 'danger' }
-}
-const SUG_STATUS: Record<string, string> = { OPEN: N_('待处理'), ACCEPTED: N_('已登记'), DISMISSED: N_('已忽略'), EXPIRED: N_('已过期') }
 
 const evidenceText = (ev: Evidence[]) => (ev.length ? ev.map((e) => t('{{zone}} {{reads}} 次 {{rssi}} dBm', { zone: e.zone_code, reads: e.reads, rssi: e.avg_rssi })).join(t('；')) : '—')
 
@@ -229,7 +221,7 @@ function Zones({ manage }: { manage: boolean }) {
         columns={[
           { colKey: 'code', title: t('编号'), width: 120 },
           { colKey: 'name', title: t('名称'), width: 160 },
-          { colKey: 'kind', title: t('类型'), width: 80, cell: ({ row }) => t(ZONE_KIND[row.kind]) },
+          { colKey: 'kind', title: t('类型'), width: 80, cell: ({ row }) => dictLabel('iot.zone_kind', row.kind) },
           { colKey: 'table_code', title: t('关联桌'), cell: ({ row }) => row.table_code ?? '—' },
           ...(manage
             ? [
@@ -258,7 +250,7 @@ function Zones({ manage }: { manage: boolean }) {
           <Space direction='vertical' style={{ width: '100%' }}>
             <Input placeholder={t('编号，例如 Z-T001')} disabled={!!form.id} value={form.code} onChange={(v) => setForm({ ...form, code: String(v) })} />
             <Input placeholder={t('名称，例如 一号桌桌面')} maxlength={32} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
-            <Select disabled={!!form.id} value={form.kind} options={Object.entries(ZONE_KIND).map(([value, label]) => ({ value, label: t(label) }))} onChange={(v) => setForm({ ...form, kind: v as ZoneKind })} />
+            <Select disabled={!!form.id} value={form.kind} options={dictOptions('iot.zone_kind')} onChange={(v) => setForm({ ...form, kind: v as ZoneKind })} />
             {form.kind === 'TABLE' && (
               <Select
                 placeholder={t('关联的桌')}
@@ -288,7 +280,7 @@ function Tags() {
         columns={[
           { colKey: 'copy_code', title: t('实体'), width: 170, cell: ({ row }) => `${row.copy_code} ${row.title_name}` },
           { colKey: 'epc', title: 'EPC', width: 220, ellipsis: true },
-          { colKey: 'state', title: t('推断'), width: 90, cell: ({ row }) => <Tag theme={TAG_STATE[row.state].theme}>{t(TAG_STATE[row.state].label)}</Tag> },
+          { colKey: 'state', title: t('推断'), width: 90, cell: ({ row }) => <DictTag type='iot.tag_state' value={row.state} /> },
           { colKey: 'zone_code', title: t('区域'), width: 90, cell: ({ row }) => row.zone_code ?? '—' },
           { colKey: 'last_seen_at', title: t('最后读到'), width: 170, cell: ({ row }) => (row.last_seen_at ? fmtYmdHm(row.last_seen_at) : '—') },
           { colKey: 'evidence', title: t('最近窗口读数'), cell: ({ row }) => evidenceText(row.evidence) }
@@ -321,7 +313,7 @@ function Suggestions() {
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Space align='center'>
-        <Select style={{ width: 120 }} value={status} options={Object.entries(SUG_STATUS).map(([value, label]) => ({ value, label: t(label) }))} onChange={(v) => setStatus(v as SugStatus)} />
+        <Select style={{ width: 120 }} value={status} options={dictOptions('iot.suggestion_status')} onChange={(v) => setStatus(v as SugStatus)} />
         <Typography.Text theme='secondary'>{t('影子模式：系统只给建议，核对桌上确实是这盒后再点「登记」；登记走和手工一样的在桌登记校验。')}</Typography.Text>
       </Space>
       <Table

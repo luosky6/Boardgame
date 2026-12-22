@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
@@ -7,9 +8,8 @@ import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { yuan } from '@/services/money'
 import { lineText } from '@/services/orderLine'
-import { CHANNEL_TEXT } from '@/services/shop'
 import { clockText, dayText } from '@/services/timer'
-import { ORDER_STATUS, SOURCE_TEXT, txn, type Order, type OrderBrief } from '@/services/txn'
+import { txn, type Order, type OrderBrief } from '@/services/txn'
 import { usePageView } from '@/hooks/usePageView'
 
 const PAGE = 20
@@ -51,14 +51,14 @@ function BillList() {
           <View key={o.id} className='row' onClick={() => nav.to(`${ROUTES.customer.C13Bills}?id=${o.id}`)}>
             <View>
               <View>
-                {t(SOURCE_TEXT[o.source_type] ?? o.source_type)} · {yuan(o.total_fen)}
+                {dictLabel('txn.order_source', o.source_type)} · {yuan(o.total_fen)}
               </View>
               <Text className='muted'>
                 {dayText(o.created_at)} {clockText(o.created_at)} · {o.code}
               </Text>
             </View>
             <Text className={o.status === 'OUTSTANDING' ? 'error' : o.status === 'PAID' ? '' : 'muted'}>
-              {t(ORDER_STATUS[o.status] ?? o.status)}
+              {dictLabel('txn.order_status', o.status)}
               {o.refunded_fen > 0 ? ` · ${t('已退 {{amount}}', { amount: yuan(o.refunded_fen) })}` : ''} ›
             </Text>
           </View>
@@ -88,9 +88,9 @@ function BillDetail({ id }: { id: string }) {
       <View className='card'>
         <View className='row'>
           <Text className='card__title'>
-            {t(SOURCE_TEXT[order.source_type] ?? order.source_type)} · {order.code}
+            {dictLabel('txn.order_source', order.source_type)} · {order.code}
           </Text>
-          <Text>{t(ORDER_STATUS[order.status] ?? order.status)}</Text>
+          <Text>{dictLabel('txn.order_status', order.status)}</Text>
         </View>
         <Text className='muted'>
           {dayText(order.created_at)} {clockText(order.created_at)}
@@ -114,7 +114,7 @@ function BillDetail({ id }: { id: string }) {
             .map((p) => (
               <View key={p.id} className='row'>
                 <Text className='muted'>
-                  {t('已付')} · {t(CHANNEL_TEXT[p.channel] ?? p.channel)}
+                  {t('已付')} · {dictLabel('txn.pay_channel', p.channel)}
                   {p.confirmed_at ? ` · ${clockText(p.confirmed_at)}` : ''}
                 </Text>
                 <Text>{yuan(p.amount_fen)}</Text>
@@ -132,7 +132,7 @@ function BillDetail({ id }: { id: string }) {
           {order.refunds.map((r) => (
             <View key={r.id} className='row'>
               <Text className='muted'>
-                {t('退款')} · {t(CHANNEL_TEXT[r.channel] ?? r.channel)}
+                {t('退款')} · {dictLabel('txn.pay_channel', r.channel)}
                 {r.status === 'SUCCEEDED' ? '' : t('（处理中）')}
               </Text>
               <Text>-{yuan(r.amount_fen)}</Text>

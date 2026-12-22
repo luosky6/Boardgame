@@ -1,15 +1,14 @@
+import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, Dialog, Input, InputNumber, Radio, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import { fmtYmdHm, useT } from '../../i18n'
-import { CHECKLIST_KIND } from '@boardgame/labels'
 
 type Template = Schemas['ChecklistTemplateOut']
 type Form = { id?: string; name: string; kind: Template['kind']; items: { key?: string | null; text: string }[]; active: boolean; sort: number }
 
-const KIND = CHECKLIST_KIND
 const EMPTY: Form = { name: '', kind: 'DAILY', items: [{ text: '' }], active: true, sort: 0 }
 
 /**
@@ -55,7 +54,7 @@ export function TemplatesPage() {
           size='small'
           data={data}
           columns={[
-            { colKey: 'kind', title: t('类别'), width: 80, cell: ({ row }) => t(KIND[row.kind]) },
+            { colKey: 'kind', title: t('类别'), width: 80, cell: ({ row }) => dictLabel('ops.checklist_kind', row.kind) },
             { colKey: 'name', title: t('名称'), width: 160 },
             { colKey: 'items', title: t('条目'), cell: ({ row }) => row.items.map((i) => i.text).join(t('；')) },
             { colKey: 'active', title: t('状态'), width: 110, cell: ({ row }) => (row.active ? <Tag theme='success'>{t('启用')}</Tag> : <Tag>{t('停用')}</Tag>) },
@@ -90,9 +89,9 @@ export function TemplatesPage() {
             <Input placeholder={t('名称（最多 30 字）')} maxlength={30} value={form.name} onChange={(v) => setForm({ ...form, name: String(v) })} />
             <Space align='center'>
               <Radio.Group value={form.kind} onChange={(v) => setForm({ ...form, kind: v as Form['kind'] })}>
-                {(Object.keys(KIND) as Template['kind'][]).map((k) => (
+                {dictOptions<Template['kind']>('ops.checklist_kind').map(({ value: k, label }) => (
                   <Radio.Button key={k} value={k}>
-                    {t(KIND[k])}
+                    {label}
                   </Radio.Button>
                 ))}
               </Radio.Group>

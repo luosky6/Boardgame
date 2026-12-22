@@ -15,7 +15,7 @@ from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
-from app.plt.service import audit, events
+from app.plt.service import audit, dicts, events
 from app.str import service as store
 from app.txn.models import (
     AMOUNT_MISMATCH,
@@ -205,6 +205,8 @@ async def create(session: AsyncSession, data: ReconIn, *, actor: Principal) -> R
         raise AppError("TXN_RECON_FUTURE_DAY", "不能对还没到的营业日对账")
     if (data.channel == VOUCHER) != (data.platform is not None):
         raise AppError("TXN_RECON_PLATFORM", "团购券对账要选平台，其他渠道不选")
+    if data.platform is not None:
+        await dicts.ensure_active(session, "txn.voucher_platform", data.platform)
     counting = data.channel not in (WECHAT, VOUCHER)
     if counting and data.counted_fen is None:
         raise AppError("TXN_RECON_COUNT_REQUIRED", "请录入清点金额")

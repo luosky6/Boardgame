@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, DatePicker, Input, Select, Space, Table, Typography } from 'tdesign-react'
@@ -61,7 +62,7 @@ export function Holidays() {
                 value={row.day_type}
                 onChange={(v) => update(rowIndex, { day_type: v as Item['day_type'] })}
                 options={[
-                  { value: 'HOLIDAY', label: t('周末节假日') },
+                  { value: 'HOLIDAY', label: dictLabel('txn.day_type', 'HOLIDAY') },
                   { value: 'WORKDAY', label: t('工作日（调休上班）') }
                 ]}
               />
