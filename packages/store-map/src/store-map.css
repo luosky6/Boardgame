@@ -33,18 +33,65 @@
   transition: none;
 }
 
-.m3__reset {
+/* 地图右上角的一组按钮：指南针（指针随地图转，点了回正），下面可以再放别的 */
+.m3__ctl {
   position: absolute;
   right: 8PX;
   top: 8PX;
-  z-index: 2;
-  padding: 4PX 10PX;
-  border-radius: 999PX;
-  background: rgba(17, 24, 39, 0.72);
-  color: #fff;
-  font-size: 11PX;
-  line-height: 16PX;
+  z-index: 3;
+  width: 44PX;
+  overflow: hidden;
+  border-radius: 14PX;
+  background: #ffffff;
+  box-shadow: 0 1PX 2PX rgba(17, 24, 39, 0.06), 0 4PX 14PX rgba(17, 24, 39, 0.08);
+}
+
+.m3__reset,
+.m3__ctl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44PX;
+  color: #5b6474;
+  font-size: 13PX;
+  font-weight: 700;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.m3__reset + .m3__ctl-btn {
+  border-top: 1PX solid #e3e7ee;
+}
+
+.m3__needle {
+  position: relative;
+  width: 10PX;
+  height: 26PX;
+  transition: transform 0.5s ease;
+}
+
+.m3__reset--drag .m3__needle {
+  transition: none;
+}
+
+.m3__needle::before,
+.m3__needle::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  border: 0 solid transparent;
+  border-width: 0 5PX;
+}
+
+.m3__needle::before {
+  top: 0;
+  border-bottom: 13PX solid var(--color-brand, #3f51d8);
+}
+
+.m3__needle::after {
+  bottom: 0;
+  border-top: 13PX solid #c3c9d4;
 }
 
 .m3__p,

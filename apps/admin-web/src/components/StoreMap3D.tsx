@@ -101,9 +101,11 @@ export function StoreMap3D({ floor, level, tilt, height = 520 }: { floor: Floor;
           setDragging(false)
         }}
       >
-        {canSpin && Math.abs(spin) > 1 && (
-          <div className='m3__reset' onClick={() => setSpin(0)}>
-            {t('回正')}
+        {canSpin && (
+          <div className='m3__ctl' onPointerDown={(e) => e.stopPropagation()}>
+            <div className={`m3__reset ${dragging ? 'm3__reset--drag' : ''}`} role='button' aria-label={t('回正')} title={t('回正')} onClick={() => setSpin(0)}>
+              <div className='m3__needle' style={{ transform: `rotate(${spin}deg)` }} />
+            </div>
           </div>
         )}
         {rooms.map((r) => (

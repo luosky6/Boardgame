@@ -1,6 +1,6 @@
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { layout, nav, storage } from '@/adapters'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
@@ -12,7 +12,7 @@ import { usePageView } from '@/hooks/usePageView'
 import { N_, tt, useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { askLift, basic, shortcutsOf, type BasicHome } from '@/services/basic'
+import { askLift, basic, lastHome, shortcutsOf, type BasicHome } from '@/services/basic'
 import { currentFloor, freeByFloor, parseView, roomOf, type MapElement, type MapView } from '@/services/floorMap'
 import { FLOOR_STATUS, gam, type Floor, type FloorTable } from '@/services/games'
 import { homeOf, isManager, setMode, switchMode } from '@/services/mode'
@@ -24,6 +24,9 @@ import './index.scss'
 
 const REFRESH_MS = 30_000
 const VIEW_KEY = 'c01.mapView'
+/** 图例连同上下间距的高度、店员 / 店长模式入口每行的高度（像素） */
+const LEGEND_H = 40
+const ENTRY_H = 32
 
 const STATUS_TAG: Record<FloorTable['status'], string> = { FREE: 'tag--success', BUSY: 'tag--brand', HELD: 'tag--warning', OFF: '' }
 const STATUS_HINT: Record<FloorTable['status'], string> = {
@@ -34,8 +37,8 @@ const STATUS_HINT: Record<FloorTable['status'], string> = {
 }
 
 /**
- * C-01 首页（S10b；S26 精简）：店名与一行状态 → 桌游助手输入框和气泡 → 立体 / 平面地图（全店 / 各楼层）→ 不在地图上的桌位；
- * 点桌弹出桌位卡；在桌时底部浮条显示计时，点开游玩中心。
+ * C-01 首页（S10b；S26 方案 H）：店名与一行状态 → 楼层选择和立体 / 平面地图 → 不在地图上的桌位；
+ * 底部浮着一张卡：第一行没入桌时是推荐的查询、在桌时是计时（点开游玩中心），下面是桌游助手输入框；点桌弹出桌位卡。
  * 不需要登录；地图只有桌位状态和桌上的桌游，不显示人（privacy.md）。显示时刷新，之后每 30 秒刷新。
  */
 export default function C01Home() {
@@ -43,13 +46,14 @@ export default function C01Home() {
   const { t } = useT()
   const { session } = useSession({ required: false })
   const [seat, setSeat] = useState<MySeat | null>(null)
-  const [helper, setHelper] = useState<BasicHome>()
+  const [helper, setHelper] = useState<BasicHome | undefined>(lastHome)
   const [offset, setOffset] = useState(0)
   const [floor, setFloor] = useState<Floor>()
   const [error, setError] = useState('')
   const [view, setViewState] = useState<MapView>(() => parseView(storage.get(VIEW_KEY)))
   const [level, setLevel] = useState<string>()
   const [picked, setPicked] = useState<FloorTable>()
+  const [below, setBelow] = useState<number>()
   const timer = useRef<ReturnType<typeof setInterval>>()
 
   const loadFloor = () =>
@@ -79,11 +83,22 @@ export default function C01Home() {
   useDidHide(() => clearInterval(timer.current))
 
   /** 打开助手。先量好输入框的位置，对话页的输入框从这里接着动（返回时再回到这里） */
-  const openHelper = async (query: string) => {
+  const openHelper = async (query = 'focus=1') => {
     const [box] = await layout.measure('.home__ask').catch(() => [])
     if (box) askLift.set({ bottom: layout.viewport().height - box.top - box.height, left: box.left, width: box.width })
     nav.to(`${ROUTES.customer.C23Rules}?${query}`)
   }
+
+  const canAsk = !!helper && (helper.can_ask || helper.topics.length > 0)
+  const entries = Number(!!session?.staff) + Number(isManager(session?.staff))
+  // 地图撑到底部卡片上方：卡片高度随是否在桌变化，量出来再留图例和模式入口的位置
+  useEffect(() => {
+    if (!canAsk && !seat) return setBelow(undefined)
+    layout
+      .measure('.home__dock')
+      .then(([dock]) => dock && setBelow(Math.round(layout.viewport().height - dock.top + LEGEND_H + entries * ENTRY_H)))
+      .catch(() => undefined)
+  }, [canAsk, seat, entries])
 
   const setView = (v: MapView) => {
     setViewState(v)
@@ -99,7 +114,12 @@ export default function C01Home() {
   // 多层时默认"全店"（各层分解叠放，总是立体）；点楼层看单层，单层可切立体 / 平面
   const shownLevel = multi && (level ?? 'all') === 'all' ? 'all' : currentFloor(floors, level)
   const free = floor ? freeByFloor(elements, floor.tables) : {}
-  const canAsk = !!helper && (helper.can_ask || helper.topics.length > 0)
+  // 全店叠放只有立体，这时点 2D 打开第一个楼层的平面图
+  const solid = shownLevel === 'all' || view === '3d'
+  const toggleView = () => {
+    if (shownLevel === 'all') setLevel(currentFloor(floors))
+    setView(solid ? 'flat' : '3d')
+  }
   const status = !store
     ? ''
     : !store.open_today || !store.opens_at || !store.closes_at
@@ -128,42 +148,26 @@ export default function C01Home() {
             </Text>
             <Text>{` · ${status}`}</Text>
           </View>
-          {helper && canAsk && (
-            <>
-              <View className='home__ask' onClick={() => openHelper('focus=1')}>
-                <Text>{helper.can_ask ? t('向{{name}}询问规则', { name: assistantName(helper.assistant_name) }) : t('想玩什么，或有什么想问')}</Text>
-                <Icon name='send' size={36} />
-              </View>
-              <View className='chips home__quick'>
-                {shortcutsOf(helper).map((x) => (
-                  <Text key={x.topic} className='chip' onClick={() => openHelper(`topic=${x.topic}`)}>
-                    {t(x.text)}
-                  </Text>
-                ))}
-              </View>
-            </>
-          )}
         </>
       )}
 
       {floor && elements.length > 0 && (
         <View className='home__map'>
-          <View className='home__tools'>
-            {multi && (
-              <View className='home__floors'>
-                {['all', ...floors.map((f) => f.code)].map((code) => (
-                  <Text key={code} className={`home__floor ${shownLevel === code ? 'home__floor--on' : ''}`} onClick={() => setLevel(code)}>
-                    {code === 'all' ? t('全店') : code}
-                    {code !== 'all' && <Text className='home__free'>{t('空 {{n}}', { n: free[code] ?? 0 })}</Text>}
-                  </Text>
-                ))}
-              </View>
-            )}
-            <Text className='home__view' onClick={() => setView(view === '3d' ? 'flat' : '3d')}>
-              {view === '3d' ? t('平面') : t('立体')}
-            </Text>
-          </View>
-          <StoreMap3D floor={floor} level={shownLevel} tilt={view === '3d'} picked={picked?.id} onTable={setPicked} />
+          {multi && (
+            <View className='home__floors'>
+              {['all', ...floors.map((f) => f.code)].map((code) => (
+                <View key={code} className={`home__floor ${shownLevel === code ? 'home__floor--on' : ''}`} onClick={() => setLevel(code)}>
+                  <Text>{code === 'all' ? t('全店') : code}</Text>
+                  {code !== 'all' && <Text className='home__free'>{t('空 {{n}}', { n: free[code] ?? 0 })}</Text>}
+                </View>
+              ))}
+            </View>
+          )}
+          <StoreMap3D floor={floor} level={shownLevel} tilt={view === '3d'} picked={picked?.id} below={below} onTable={setPicked}>
+            <View className='m3__ctl-btn home__view' onClick={toggleView}>
+              <Text>{solid ? '2D' : '3D'}</Text>
+            </View>
+          </StoreMap3D>
           <StoreMapLegend />
         </View>
       )}
@@ -203,19 +207,37 @@ export default function C01Home() {
         </View>
       )}
 
-      {seat && (
-        <View className='home__playing' onClick={() => nav.to(ROUTES.customer.C06Play)}>
-          <View className='home__dot' />
-          <View className='home__playing-body'>
-            <Text className='home__playing-sub'>
-              {t('在桌 · {{code}} · {{time}} 开始', { code: seat.table_code, time: clockText(seat.started_at) })}
-            </Text>
-            <Elapsed startedAt={seat.started_at} offset={offset} />
-          </View>
-          <View className='home__playing-go'>
-            <Text>{t('游玩中心')}</Text>
-            <Icon name='chev' size={28} />
-          </View>
+      {(seat || canAsk) && (
+        <View className={`home__dock ${seat ? 'home__dock--seated' : ''}`}>
+          {seat && (
+            <View className='home__playing' onClick={() => nav.to(ROUTES.customer.C06Play)}>
+              <View className='home__dot' />
+              <Elapsed className='home__elapsed' startedAt={seat.started_at} offset={offset} />
+              <Text className='home__playing-sub'>{t('在桌 {{code}}', { code: seat.table_code })}</Text>
+              <Text className='home__playing-go'>{t('游玩中心')}</Text>
+              <Icon name='chev' size={28} />
+            </View>
+          )}
+          {/* 没入桌时卡片第一行是推荐的查询；在桌时这一行是计时 */}
+          {!seat && helper && canAsk && (
+            <View className='chips home__quick'>
+              {shortcutsOf(helper).map((x) => (
+                <Text key={x.topic} className='chip' onClick={() => openHelper(`topic=${x.topic}`)}>
+                  {t(x.text)}
+                </Text>
+              ))}
+            </View>
+          )}
+          {helper && canAsk && (
+            <View className='home__ask' onClick={() => openHelper()}>
+              <Text className='home__ask-text'>
+                {helper.can_ask ? t('向{{name}}询问规则', { name: assistantName(helper.assistant_name) }) : t('想玩什么，或有什么想问')}
+              </Text>
+              <View className='home__ask-go'>
+                <Icon name='send' size={36} />
+              </View>
+            </View>
+          )}
         </View>
       )}
 

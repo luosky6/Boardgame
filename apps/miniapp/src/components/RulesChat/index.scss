@@ -773,7 +773,8 @@ body:has(.taro-navigation-bar-show) .rules__fade--top {
 }
 
 /* 输入框正在两页之间移动，首页那个先藏起来，免得出现两个；对话页移除后自动恢复 */
-body:has(.rules--morph) .home__ask {
+body:has(.rules--morph) .home__ask,
+body:has(.rules--morph) .home__dock:not(.home__dock--seated) {
   visibility: hidden;
 }
 

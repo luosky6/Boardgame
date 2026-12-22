@@ -1154,12 +1154,17 @@ html.layout-framed body {
   }
 
   .dock,
-  .s01-pick,
-  .home__playing {
+  .s01-pick {
     left: calc(var(--app-x) + 24px);
     right: auto;
     width: calc(var(--app-w) - 48px);
     box-sizing: border-box;
+  }
+
+  .home__dock {
+    left: calc(var(--app-x) + 36px);
+    right: auto;
+    width: calc(var(--app-w) - 72px);
   }
 
   .fab,
@@ -1229,8 +1234,14 @@ html.layout-framed body {
 
 .layout-wide .dock,
 .layout-wide .s01-pick,
-.layout-wide .home__playing {
+.layout-wide .home__dock {
   bottom: 48px;
+}
+
+/* 和平板 / 电脑的对话页输入框对齐 */
+.layout-wide .home__dock {
+  left: calc(var(--app-x) + 48px);
+  width: calc(var(--app-w) - 96px);
 }
 
 /* 网格在宽屏多列 */
