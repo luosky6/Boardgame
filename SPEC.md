@@ -439,7 +439,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S26 桌游助手：首页入口与基础查询 | RUL-08 | S16、S24a | ✅ 完成，已部署 dev（[spec](docs/slices/S26/spec.md)、[tasks](docs/slices/S26/tasks.md)） | S26-AC-01~13 |
 | S27a 门店助手：agent 引擎与只读工具 | AGT-01、AGT-02、AGT-05、AGT-06 | S24a、S26 | ✅ 已完成（2026-12-22，[spec](docs/slices/S27a/spec.md) · [plan](docs/slices/S27a/plan.md) · [tasks](docs/slices/S27a/tasks.md)）；全部用模拟模型，真实模型测试暂停 | S27a-AC-01~14 |
 | S27b 门店助手：待确认卡片 | AGT-03 | S27a | ✅ 已完成（2026-12-22，规格自审通过、待用户复核；[spec](docs/slices/S27b/spec.md) · [plan](docs/slices/S27b/plan.md) · [tasks](docs/slices/S27b/tasks.md)） | S27b-AC-01~12 |
-| S27c 门店助手：经营分析 | AGT-04 | S27a | 未开始 | — |
+| S27c 门店助手：经营分析 | AGT-04 | S27a | 规格自审通过、待用户复核，实现中（2026-12-22，[spec](docs/slices/S27c/spec.md) · [plan](docs/slices/S27c/plan.md) · [tasks](docs/slices/S27c/tasks.md)） | S27c-AC-01~08 |
 | S27d 门店助手：店长工作台 | AGT-08 | S27a、S27b、S27c | 规格已冻结（2026-12-22，[spec](docs/slices/S27d/spec.md)）；页面设计稿待审 | S27d-AC-01~12 |
 | S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 未开始（识别图片的模型待定） | — |
 | S27f 门店助手：找规则 | AGT-11 | S27d | 未开始 | — |
