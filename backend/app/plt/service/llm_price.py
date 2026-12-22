@@ -38,6 +38,12 @@ class LlmPrice(BaseModel):
         return -(-total // 1000)
 
 
+def max_tokens_in(*texts: str) -> int:
+    """估算输入长度，只会偏高：中文每字 1 个 token，英文每 2 个字符 1 个（实际约 4 个）。"""
+    ascii_chars = sum(1 for t in texts for c in t if c.isascii())
+    return sum(map(len, texts)) - ascii_chars // 2
+
+
 async def get_price(session: AsyncSession) -> LlmPrice:
     value = await config.get(session, SETTINGS_KEY)
     return LlmPrice.model_validate(value) if value else LlmPrice()

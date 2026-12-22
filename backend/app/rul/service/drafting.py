@@ -59,7 +59,10 @@ TESTS = {
 
 def tests_prompt(kind: str, count: int) -> str:
     where = (
-        "expect 写清楚资料里没有写到什么；refs 给空数组。出题前先确认资料里真的没有写。"
+        "expect 写清楚资料里没有写到什么；refs 给空数组。出题前先确认资料里真的没有写。\n"
+        "  不要在写到的条文上抠字眼（那样多半能从原文得出答案）。多问规则书通常不管的事，例如："
+        "有人中途离场、每步限时、配件丢了用什么代替、走错了能不能悔、新手让分、组队或自定玩法、"
+        "和别的桌游混用；每个方向最多 2 题"
         if kind == "NONE"
         else "expect 是标准答案，简体中文，60 字内，写全影响结论的条件，"
         "但不要带上题目没问到的规则；refs 是答案的编号，1~3 个。"
@@ -209,9 +212,8 @@ def split(doc: str, pages: list[Page], reply: dict[str, Any], first: int) -> lis
                 add(p.page, f"{out[-1].title.removesuffix('（续）')}（续）", lead.strip())
             else:
                 add(p.page, f"第 {p.page} 页", lead.strip())
-        for (at, (title, i)), end in zip(
-            cuts, [*(c[0] for c in cuts[1:]), len(p.text)], strict=True
-        ):
+        ends = [c[0] for c in cuts[1:]] + [len(p.text)]
+        for (at, (title, i)), end in zip(cuts, ends, strict=False):  # 没有切分点时不进循环
             where[i] = add(p.page, title, p.text[at:end].strip()).code
 
     by_code = {s.code: s for s in out}

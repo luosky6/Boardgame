@@ -21,7 +21,7 @@ from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import events
-from app.plt.service.llm_price import LlmPrice, get_price
+from app.plt.service.llm_price import LlmPrice, get_price, max_tokens_in
 from app.rul.adapters import embedder as embedders
 from app.rul.adapters import llm as llms
 from app.rul.models import (
@@ -89,9 +89,8 @@ def engine_name() -> str:
 # ---------- 费用 ----------
 
 
-def _max_cost(price: LlmPrice, prompt_chars: int) -> int:
-    # 中文大约每字不到 1 个 token；按每字 1 个算，偏高
-    return price.cost_micro(prompt_chars, 0, llms.MAX_OUTPUT_TOKENS)
+def _max_cost(price: LlmPrice, prompt_tokens: int) -> int:
+    return price.cost_micro(prompt_tokens, 0, llms.MAX_OUTPUT_TOKENS)
 
 
 # ---------- 输出 ----------
@@ -314,7 +313,7 @@ async def _prepare(
     # 检索一次加整本一次；每条资料另有编号和出处，多留一些
     price = await get_price(session)
     reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
-    reserve += _max_cost(price, talk + len(index.full_text))
+    reserve += _max_cost(price, talk + max_tokens_in(index.full_text))
     try:
         await ledger().reserve(session, principal, ref_id=msg.id, amount=reserve, day=day)
     except BudgetExceeded as e:
@@ -352,7 +351,7 @@ async def _run(job: _Job, model: llms.RulesLlm | None = None) -> _Outcome:
             reply = await model.complete(system, user)
         except llms.LlmError as e:
             if e.billable:
-                out.cost += _max_cost(job.price, len(system) + len(user))
+                out.cost += _max_cost(job.price, max_tokens_in(system, user))
             out.failed = True
             return out
         out.cost += job.price.cost_micro(reply.tokens_in, reply.tokens_cached, reply.tokens_out)

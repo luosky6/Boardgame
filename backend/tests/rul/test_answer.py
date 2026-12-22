@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from app.core.config import get_settings
+from app.plt.service.llm_price import max_tokens_in
 from app.rul.adapters import llm
 from app.rul.adapters.embedder import MockEmbedder
 from app.rul.models import ANSWERED, NOT_IN_RULES, OFF_TOPIC, UNCLEAR
@@ -290,3 +291,9 @@ def test_quote_may_skip_cells_in_one_table_row():
         "可以买股票；安全的公司除外",
     ):
         assert ask(bad).reason == "NOT_IN_RULES", bad
+
+
+def test_token_ceiling():
+    """发送前的估算：中文每字 1 个，英文每 2 个字符 1 个，只会偏高。"""
+    assert max_tokens_in("规则书", "abcd") == 5
+    assert max_tokens_in("") == 0

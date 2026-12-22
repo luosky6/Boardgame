@@ -4,6 +4,7 @@ pdfium 不能多线程同时调用，所有操作共用一把锁；调用方放�
 """
 
 import io
+import re
 import threading
 import unicodedata
 from dataclasses import dataclass
@@ -46,8 +47,8 @@ def _open(path: Path) -> pdfium.PdfDocument:
 
 def _clean(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u0000", "")
-    # 换行处的软连字符：pdfium 用 U+FFFE 表示
-    text = text.replace("\ufffe\n", "").replace("\ufffe", "")
+    # 换行处的软连字符：pdfium 用 U+FFFE 或 U+0002 表示，去掉后单词才连得上
+    text = re.sub("[\ufffe\u0002]\n?", "", text)
     return unicodedata.normalize("NFC", text).strip()
 
 

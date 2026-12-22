@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.db import UnitOfWork
 from app.core.ids import new_id
 from app.plt.models import AuditLog
-from app.rul.adapters import mock_build, ocr
+from app.rul.adapters import mock_build, ocr, pdf
 from app.rul.adapters.llm import LlmError, mock
 from app.rul.models import (
     RuleBuild,
@@ -409,6 +409,20 @@ async def test_change_during_test_discards_result(st: Setup):
 
 def pages(*texts: str) -> list[drafting.Page]:
     return [drafting.Page(i, t) for i, t in enumerate(texts, start=1)]
+
+
+def test_pdf_text_joins_broken_words():
+    assert pdf._clean("sup\x02plies cor\ufffe\nner\r\nend") == "supplies corner\nend"
+
+
+def test_split_page_without_any_cut():
+    """模型没给出切分点的页：开头就没有时整页一节，中间没有时接在上一节后面。"""
+    text = [drafting.Page(n, f"Page {n} " + "word " * 80) for n in (1, 2, 3)]
+    assert [s.page for s in drafting.split("D1", text[:1], {"sections": []}, 1)] == [1]
+    reply = {"sections": [{"page": 1, "title": "Goal", "start": "Page 1 word word"}]}
+    out = drafting.split("D1", text, reply, 1)
+    plain = "".join("".join(s.text.split()) for s in out)
+    assert plain == "".join("".join(p.text.split()) for p in text)
 
 
 def test_split_keeps_every_character():

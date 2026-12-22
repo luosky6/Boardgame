@@ -29,7 +29,7 @@ from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import service as gam
 from app.plt.service import audit
-from app.plt.service.llm_price import LlmPrice, get_price
+from app.plt.service.llm_price import LlmPrice, get_price, max_tokens_in
 from app.rul.adapters import llm as llms
 from app.rul.adapters import ocr as ocrs
 from app.rul.adapters import pdf
@@ -192,7 +192,7 @@ class _Meter:
     ) -> llms.LlmReply:
         parts = (self.name, self.salt, system, user)
         key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
-        worst = self.price.cost_micro(len(system) + len(user), 0, max_tokens)
+        worst = self.price.cost_micro(max_tokens_in(system, user), 0, max_tokens)
         async with self._slots:
             for left in reversed(range(TRIES)):
                 got = await self._hold(key, worst)
