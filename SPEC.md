@@ -1,6 +1,6 @@
 # 桌游店数字化运营系统 — 项目总纲（SPEC）
 
-> 版本：v1.79-draft · 更新：2026-12-22
+> 版本：v1.80-draft · 更新：2026-12-22
 > 本文件是项目**唯一总纲**，负责说明"做什么、为什么、做到哪"；规则和设计细节放在 `docs/` 子文档中，这里只保留摘要和链接。
 > 需求、规则或架构有变更时，先改本文件或对应的子文档，再开发。
 
@@ -292,6 +292,8 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | PLT-08 | 店长手机端：小程序店长模式（今日总览、桌游与从集石新增、会员查询、全部功能入口），大表格操作仍在电脑后台 | ✅（S20） |
 | PLT-09 | 界面多语言：后台和小程序支持简体中文（默认）、English、日本語，切换即时生效并保存在本机；业务数据不翻译，后端错误按错误码翻译，系统生成的文字按模板码 / 模板句翻译 | ✅（S22，[ADR 0012](docs/architecture/adr/0012-frontend-i18n.md)） |
 | PLT-10 | 全局强调色：店长从预设里选一种，后台和小程序共用；桌位状态色不变 | ✅（S25） |
+| PLT-11 | 权限点资料与后台菜单存数据库，店长可改名称、顺序和显示；接口权限校验仍在代码 | ◐（S28b，[ADR 0015](docs/architecture/adr/0015-permission-menu-tables.md)） |
+| PLT-12 | 数据字典：状态和类型的名称（中英日）、颜色只存一份，三端和通知共用；团购平台、采购渠道、维护类型可新增 | ◐（S28c，[ADR 0016](docs/architecture/adr/0016-data-dictionary.md)） |
 
 ### 5.12 RUL 桌游助手（规则问答与基础查询）
 
@@ -443,6 +445,10 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S27d 门店助手：店长工作台 | AGT-08 | S27a、S27b、S27c | ✅ 已完成（2026-12-22，[spec](docs/slices/S27d/spec.md) · [plan](docs/slices/S27d/plan.md) · [tasks](docs/slices/S27d/tasks.md)） | S27d-AC-01~12 |
 | S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 未开始（识别图片的模型待定） | — |
 | S27f 门店助手：找规则 | AGT-11 | S27d | 未开始 | — |
+| S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
+| S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | 规格已冻结，未开始（[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
+| S28c 数据字典 | PLT-12 | S28b | 规格已冻结，未开始（[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
+| S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | 规格已冻结，未开始（[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -581,6 +587,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
+| v1.80-draft | 2026-12-22 | 用户决定把写死的内容入库：权限点名称和后台菜单（PLT-11、S28b）、状态和类型的名称与颜色（PLT-12、S28c）、剩余业务参数和集石对照表（S28d）；**接口需要哪个权限点、状态键值和流转、金额计算仍在代码**；permissions.md §1 随之修订；系统变量仍在 `plt.config_version`。另立 S28a 修复支付超时不关闭和死锁，排在最前。ADR 0015、0016；占位取舍见 open-questions #170~173 |
 | v1.79-draft | 2026-12-22 | S27a 完成后用户确认两条占位规则（[store-assistant.md](docs/domain/store-assistant.md) §2）：门店助手里的规则工具不受"每个问题"的费用上限，只计入每日上限；店长打开"未入桌顾客可以自由提问"后，**没登录的访客仍然不能**自由提问，只能用基础查询（open-questions 168、169） |
 | v1.78-draft | 2026-12-22 | 用户决定把桌游助手做成尽量完整的门店助手（agent）：顾客、店员、店长都能用，店员和店长可做经营分析；**改数据的事最后都由用户点按钮确认**；店长不设费用上限，顾客和店员的上限由店长配置；引擎自写薄循环（不用 Claude Agent SDK 等框架）。放开 G7 和 §2.3 原来的"其他 AI 和 Agent 不做"；新增 §5.13 AGT-01~07、S27a~S27c、[store-assistant.md](docs/domain/store-assistant.md)（草稿）、[ADR 0014](docs/architecture/adr/0014-store-assistant-agent-loop.md)（已采纳）；同日用户审核 S27a（按默认值冻结），并要求店长电脑后台有单独打开的完整助手工作台：分析数据、改配置、管理店铺，以后加采购录入、上传规则书 PDF 自动建库、让助手找规则 → 新增 AGT-08~11、S27d（草稿）、S27e、S27f，S24c 建库入口改到工作台；[store-assistant.md](docs/domain/store-assistant.md) 新增 §5a 和 §10 备选能力。同日用户接受把经营汇总数字发给模型服务商，S27d 其余按默认值冻结，store-assistant 冻结为 v1 |
 | v1.77-draft | 2026-12-21 | 用户决定把桌游助手扩展为门店助手，并限定范围：**没有入桌的顾客不能查桌游规则，只能做低消耗的基础查询**（选桌游、空桌、营业时间、价格），由程序查数据、不调用模型。首页同时精简为店名、一行状态、助手输入框和气泡、地图，且不再要求登录。新增 RUL-08、S26（已完成），[rules-assistant.md](docs/domain/rules-assistant.md) 新增 §1a |

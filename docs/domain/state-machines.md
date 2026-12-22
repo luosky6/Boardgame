@@ -133,7 +133,7 @@ stateDiagram-v2
 | 订单 | PAID（及有付款的 OUTSTANDING / VOIDED） | 状态不变 | 退款：`refunded_fen` 累加；部分退 / 全退由 `refunded_fen` 与 `paid_fen` 推导，不另设状态（S5c） | `REFUND_ISSUED` |
 | 支付 | — | INITIATED | 发起线上支付 | — |
 | 支付 | INITIATED | CONFIRMED | 服务端验签回调，或主动查询确认 | `PAYMENT_CONFIRMED` |
-| 支付 | INITIATED | FAILED / CLOSED | 支付失败或超时关闭 | — |
+| 支付 | INITIATED | FAILED / CLOSED | 超时关闭：结果页查询或定时任务 `txn.payment.sweep`（S28a）；平台收到的金额与支付记录不符时为 FAILED，并打开"支付金额不符"异常 | `PAYMENT_AMOUNT_MISMATCH`（仅金额不符） |
 | 支付 | — | CONFIRMED | 店员登记线下收款或美团券 `txn.payment.offline` | `PAYMENT_CONFIRMED` |
 | 支付 | — | CONFIRMED | 储值支付（顾客 C-07，或店员扫会员码），同一事务扣储值 | `PAYMENT_CONFIRMED` |
 | 支付 | — | CONFIRMED | 核销团购券（channel VOUCHER，`txn.voucher.redeem`） | `VOUCHER_REDEEMED` |
