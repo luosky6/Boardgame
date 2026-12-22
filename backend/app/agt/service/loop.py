@@ -38,7 +38,7 @@ from app.agt.models import (
 )
 from app.agt.schemas import AgentOut, AgtHome, AgtSettings, Card, TurnIn, TurnOut
 from app.agt.service import ledger, tools
-from app.agt.service.route import wants_agent
+from app.agt.service.route import language_of, wants_agent
 from app.agt.service.settings import get_settings
 from app.agt.service.subject import Subject, subject_of
 from app.core import clock
@@ -64,17 +64,21 @@ SYSTEM = "\n".join(
         "你是桌游店的门店助手，回答顾客和店员关于本店的问题。",
         "规则：",
         "1. 只根据工具返回的数据回答；工具没有给出的信息，直接说不知道或请对方问店员，"
-        "不要猜，不要把没有的数据当作 0。",
+        "不要猜，不要把没有的数据当作 0。空桌、桌况、营业时间、预约、积分等实时信息，"
+        "每次都要重新调用工具，不能沿用前面对话里的结果。",
         "2. 桌游规则问题必须调用 rules_answer，不能自己回答。"
         "规则回答已经原样展示给用户，你不要复述、改写或补充。",
         "3. 金额单位是分，回答时换算成元；桌费以前台结账为准。",
         "4. 你只能查询，不能替用户办理任何事（入桌、点单、付款、结账、预约、改设置等）。"
         "需要办理时，告诉用户去哪个页面或找店员。",
-        "5. 回答简短，用中文，不超过 120 字；结果已经以卡片显示的，不要逐条重复，概括一句即可。",
+        "5. 回答简短，用提问的语言（中文、英文或日文），不超过 120 字；"
+        "结果已经以卡片显示的，不要逐条重复，概括一句即可。",
     ]
 )
 
 KIND_TEXT = {VISITOR: "未入桌的顾客", SEATED: "在桌顾客", STAFF: "店员", MANAGER: "店长"}
+# 提示词是中文，真实模型常常忽略"用提问的语言"，所以由程序判断后写明
+LANG_TEXT = {"en": "；请用英文回答", "ja": "；请用日文回答"}
 
 
 def cost_micro(s: AgtSettings, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
@@ -259,6 +263,14 @@ async def turn(data: TurnIn, principal: Principal | None, *, network: str, key: 
                 principal=principal,
                 network=network,
             )
+    if (
+        free
+        and basic is not None
+        and basic.kind == "RULES_LOCKED"
+        and who.kind != VISITOR
+        and not data.edition_id
+    ):
+        basic = None  # 店员、在桌顾客没选桌游就问规则：交给助手按桌游名查
     if basic is not None and basic.kind not in ("ASK_RULES", "UNKNOWN"):
         p = await _prepare(data, principal, network=network, key=key, route=BASIC)
         return p.replay or await _finish(p, TurnOut(route="BASIC", basic=basic), route=BASIC)
@@ -320,7 +332,11 @@ async def _history(p: Prepared) -> list[llms.Message]:
         )
     out: list[llms.Message] = []
     for r in reversed(rows):
-        out.append(llms.Message("user", (llms.Text(r.question),)))
+        at = r.created_at.astimezone(clock.DISPLAY_TZ)
+        # 标上提问时间：真实模型会沿用旧回答里的空桌数等实时信息；标在回答上它会照抄进新回答
+        # （2026-12-22 实测）
+        asked = f"（{at:%m-%d %H:%M} 问的，之前的对话）{r.question}"
+        out.append(llms.Message("user", (llms.Text(asked),)))
         out.append(llms.Message("assistant", (llms.Text(r.answer_text),)))
     return out
 
@@ -344,7 +360,10 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
     offered = tools.available(p.who, list(s.disabled_tools))
     specs = [llms.ToolSpec(t.name, t.description, t.schema()) for t in offered]
     now = clock.now().astimezone(clock.DISPLAY_TZ)
-    intro = f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[p.who.kind]}）\n"
+    intro = (
+        f"（当前时间 {now:%Y-%m-%d %H:%M}；提问的人：{KIND_TEXT[p.who.kind]}"
+        f"{LANG_TEXT.get(language_of(data.text), '')}）\n"
+    )
     msgs = [*await _history(p), llms.Message("user", (llms.Text(intro + data.text),))]
     trace = Trace()
     cards: list[Card] = []

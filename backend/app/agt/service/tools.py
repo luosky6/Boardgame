@@ -10,7 +10,7 @@ run 返回给界面的卡片和给模型的精简结果；给模型的结果由�
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -52,10 +52,15 @@ PERSONAL_KEYS = frozenset(
 
 
 def scrub(value: Any) -> Any:
+    """去掉个人信息字段；时间一律换成门店当地时间的文字（模型会把 UTC 当成当地时间读）。"""
     if isinstance(value, dict):
         return {k: scrub(v) for k, v in value.items() if k not in PERSONAL_KEYS}
-    if isinstance(value, list):
+    if isinstance(value, list | tuple):
         return [scrub(v) for v in value]
+    if isinstance(value, datetime):
+        return value.astimezone(clock.DISPLAY_TZ).strftime("%Y-%m-%d %H:%M")
+    if isinstance(value, date | uuid.UUID):
+        return str(value)
     return value
 
 
@@ -175,14 +180,12 @@ async def _tables(ctx: Ctx, _: NoArgs) -> Result:
 
 async def _hours(ctx: Ctx, _: NoArgs) -> Result:
     out = await _basic(ctx, topic="HOURS")
-    return Result(
-        Card(kind="BASIC", basic=out), out.hours.model_dump(mode="json") if out.hours else {}
-    )
+    return Result(Card(kind="BASIC", basic=out), out.hours.model_dump() if out.hours else {})
 
 
 async def _prices(ctx: Ctx, _: NoArgs) -> Result:
     out = await _basic(ctx, topic="PRICES")
-    data = out.prices.model_dump(mode="json") if out.prices else {"prices": "门店还没有设置价格"}
+    data = out.prices.model_dump() if out.prices else {"prices": "门店还没有设置价格"}
     data["note_for_model"] = "金额单位是分；以前台结账为准"
     return Result(Card(kind="BASIC", basic=out), data)
 
@@ -192,7 +195,7 @@ async def _prices(ctx: Ctx, _: NoArgs) -> Result:
 
 class NameArgs(_Args):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] = (
-        Field(description="桌游名称")
+        Field(description="桌游的中文名；用户说的是外文名时，先换成常见的中文译名")
     )
 
 
@@ -285,7 +288,7 @@ async def _my_play(ctx: Ctx, _: NoArgs) -> Result:
         return Result(None, {"seated": False}, error="NOT_SEATED")
     data = {
         "table_code": seat.table_code,
-        "started_at": seat.started_at.isoformat(),
+        "started_at": seat.started_at,
         "minutes": _mins(seat.started_at),
         "items": [
             {"name": c.name, "qty": c.qty, "unit_price_fen": c.unit_price_fen}
@@ -306,7 +309,7 @@ async def _my_reservations(ctx: Ctx, _: NoArgs) -> Result:
     data = {
         "reservations": [
             {
-                "start_at": r.start_at.isoformat(),
+                "start_at": r.start_at,
                 "minutes": r.minutes,
                 "party_size": r.party_size,
                 "status": r.status,
@@ -318,7 +321,7 @@ async def _my_reservations(ctx: Ctx, _: NoArgs) -> Result:
         "parties": [
             {
                 "title": p.title.name if p.title else None,
-                "start_at": p.start_at.isoformat(),
+                "start_at": p.start_at,
                 "members": f"{p.member_count}/{p.max_size}",
             }
             for p in parties
@@ -337,7 +340,7 @@ async def _my_points(ctx: Ctx, _: NoArgs) -> Result:
         "balance": p.balance,
         "expiring_soon": p.expiring_soon,
         "expiring_days": p.expiring_days,
-        "next_expire_at": p.next_expire_at.isoformat() if p.next_expire_at else None,
+        "next_expire_at": p.next_expire_at if p.next_expire_at else None,
     }
     return Result(Card(kind="MY_POINTS", data=data), data)
 
@@ -351,7 +354,7 @@ async def _board(ctx: Ctx, _: NoArgs) -> Result:
     busy = [t for t in board.tables if t.session_id is not None]
     data = {
         "free": len(
-            [t for t in board.tables if t.session_id is None and t.service_status == "ACTIVE"]
+            [t for t in board.tables if t.session_id is None and t.service_status == "IN_SERVICE"]
         ),
         "total": len(board.tables),
         "busy": [

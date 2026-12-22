@@ -29,7 +29,7 @@ from app.agt.models import (
 from app.agt.schemas import AgtSettings, TurnIn, TurnOut
 from app.agt.service import ledger, loop, tools, upkeep
 from app.agt.service import settings as agt_settings
-from app.agt.service.route import wants_agent
+from app.agt.service.route import language_of, wants_agent
 from app.agt.service.subject import subject_of
 from app.core import clock
 from app.core.auth import Principal
@@ -103,6 +103,18 @@ def test_route_words():
     assert wants_agent("卡坦岛在哪")
     assert not wants_agent("有空桌吗")
     assert not wants_agent("几点关门")
+    assert not wants_agent("有没有适合 4 个人的桌游？")
+    # 真实模型测试发现的几类（基础查询只会答一半）
+    assert wants_agent("那8人桌呢，今晚12点后还能来吗")
+    assert wants_agent("两个人想玩烧脑一点的，店里有什么推荐，现在能直接来吗")
+    assert wants_agent("Do you have Splendor? How many players?")
+    assert not wants_agent("Splendor 几个人玩")
+    assert wants_agent("今空いているテーブルは？")
+    assert [language_of(t) for t in ("有空桌吗", "Any free tables?", "空いてますか")] == [
+        "zh",
+        "en",
+        "ja",
+    ]
 
 
 async def test_basic_query_skips_model(st: Setup):
@@ -507,3 +519,32 @@ async def test_failed_rule_turn_is_not_replayed_as_answer(st: Setup):
     async with UnitOfWork() as s:
         t = (await s.scalars(select(AgtTurn))).one()
     assert t.status == "FAILED" and t.stop_reason == "RUL_TOO_MANY" and t.result is None
+
+
+async def test_tool_facts_for_model(st: Setup):
+    """真实模型测试发现：店员桌况的空桌数；时间按门店当地时间给模型（UTC 会被当成当地时间）。"""
+    async with UnitOfWork() as s:
+        staff = await subject_of(s, MANAGER)
+        visitor = await subject_of(s, None, network=NET, visitor="v1")
+    board = await tools.call(tools.Ctx(staff, NET, "", new_id()), "table_board", {}, [])
+    assert board.result is not None
+    data = board.result.for_model
+    assert data["free"] == data["total"] - len(data["busy"]) > 0
+    hours = await tools.call(tools.Ctx(visitor, NET, "v1", new_id()), "opening_hours", {}, [])
+    assert hours.result is not None
+    shown = json.dumps(hours.result.for_model, ensure_ascii=False)
+    assert "Z" not in shown and "+00:00" not in shown
+    when = clock.now()
+    assert tools.scrub({"at": when}) == {
+        "at": when.astimezone(clock.DISPLAY_TZ).strftime("%Y-%m-%d %H:%M")
+    }
+
+
+async def test_rules_question_without_game_goes_to_agent_for_staff(st: Setup):
+    """店员没选桌游就问规则：交给助手（按桌游名查）；访客仍提示入桌后才能问。"""
+    agent.script = ["请告诉我是哪款桌游"]
+    out = await turn("星港商人的风暴怎么算", CLERK)
+    assert out.route == "AGENT"
+    out = await turn("星港商人的风暴怎么算", None, visitor="v-rules")
+    assert out.route == "BASIC" and out.basic is not None
+    assert out.basic.kind == "RULES_LOCKED"

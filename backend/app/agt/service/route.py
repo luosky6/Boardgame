@@ -11,6 +11,39 @@ _STORE = re.compile(
 )
 
 
+# 接着上一句问的（"那 8 人桌呢"）：基础查询没有上下文，答不对
+_FOLLOW_UP = re.compile(r"^\s*(?:那|那么|还有|另外|然后|再)")
+# 一个分句里有疑问的说法；两个以上分句都在问，就是一次问了几件事
+_ASKING = re.compile(r"吗|呢|么|几|多少|哪|怎|什么|能不能|可不可以|有没有|是不是|[?？]")
+_CLAUSE = re.compile(r"[，,。；;！!?？\n]+")
+_LATIN = re.compile(r"[A-Za-z]")
+_KANA = re.compile(r"[\u3040-\u30ff]")  # 日文假名：基础查询的关键词只认中文
+_CJK = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+
+
+def _questions(text: str) -> int:
+    return sum(1 for part in _CLAUSE.split(text) if _ASKING.search(part))
+
+
 def wants_agent(text: str) -> bool:
-    """有门店词，或一句话同时问了两类以上基础查询。"""
-    return bool(_STORE.search(text)) or len(topics_in(text)) >= 2
+    """基础查询只接"明显是一类"的问题（spec §3）；其余能自由提问的交给门店助手。
+
+    真实模型测试（2026-12-22）发现基础查询会只答半句：一次问两件事、接着上一句问、
+    不是中文（关键词只认中文，日文假名也交给助手）。
+    """
+    return (
+        bool(_STORE.search(text))
+        or len(topics_in(text)) >= 2
+        or bool(_FOLLOW_UP.search(text))
+        or _questions(text) >= 2
+        or language_of(text) != "zh"
+    )
+
+
+def language_of(text: str) -> str:
+    """zh / en / ja：有假名算日文，拉丁字母比汉字多一倍以上算英文。"""
+    if _KANA.search(text):
+        return "ja"
+    if len(_LATIN.findall(text)) > 2 * len(_CJK.findall(text)):
+        return "en"
+    return "zh"
