@@ -24,12 +24,14 @@ from app.core.db import UnitOfWork
 from app.core.errors import AppError
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.dat import service as dat
 from app.gam import service as gam
 from app.mbr import service as mbr
 from app.ops import service as ops
 from app.rsv import service as rsv
 from app.rul import service as rul
 from app.ses import service as ses
+from app.str import service as str_service
 
 ALL = frozenset({VISITOR, SEATED, STAFF, MANAGER})
 WORKERS = frozenset({STAFF, MANAGER})
@@ -587,6 +589,275 @@ async def _propose_reshelve(ctx: Ctx, a: ReshelveArgs) -> Result:
     return await _propose(ctx, "RESHELVE", {"copy_ids": [c.id for c in found]}, display)
 
 
+# ---------- S27c 经营分析：只读后台已有报表，挑字段、截短后交给模型 ----------
+
+REPORTS = "dat.report.view"
+TOP = 5
+
+
+class RangeArgs(_Args):
+    start: date_type | None = Field(
+        default=None, description="开始日期 YYYY-MM-DD；不填为最近 7 个营业日"
+    )
+    end: date_type | None = Field(default=None, description="结束日期 YYYY-MM-DD（含）；不填为昨天")
+
+
+class ForecastArgs(_Args):
+    days: int = Field(default=7, ge=1, le=14, description="预测未来几天")
+
+
+SOURCE = {
+    "OVERVIEW": "后台·店铺状况",
+    "OPS": "后台·运营报表",
+    "CHANNELS": "后台·渠道报表",
+    "FORECAST": "后台·经营预测",
+    "PAYBACK": "后台·桌游回本",
+    "PURCHASE": "后台·采购建议",
+}
+ANALYSIS_NOTE = "数字来自后台报表；原因分析和建议请标明仅供参考"
+
+
+async def _days(a: RangeArgs) -> tuple[date_type, date_type]:
+    """没给日期：最近 7 个营业日（不含今天）；只给一个：就是那一天。"""
+    if a.start is None and a.end is None:
+        async with UnitOfWork() as s:
+            today = await str_service.business_day(s)
+        end = today - timedelta(days=1)
+        return end - timedelta(days=6), end
+    first = a.start or a.end
+    last = a.end or a.start
+    assert first is not None and last is not None
+    return first, last
+
+
+def _pct(value: float | None) -> str | None:
+    """比率转百分数文字；没有数据（分母为 0）保持为空，不当作 0。"""
+    return None if value is None else f"{value * 100:.1f}%"
+
+
+def _ratio(r: Any) -> str | None:
+    return _pct(r.value)
+
+
+def _analysis(
+    report: str, data: dict[str, Any], first: date_type | None = None, last: date_type | None = None
+) -> Result:
+    card: dict[str, Any] = {"report": report}
+    head: dict[str, Any] = {"source": SOURCE[report], "note_for_model": ANALYSIS_NOTE}
+    if first is not None:
+        card |= {"start": first, "end": last}
+        head["range"] = f"{first} ~ {last}"
+    return Result(Card(kind="ANALYSIS", data=scrub(card)), {**head, **data})
+
+
+def _failed(e: AppError) -> Result:
+    return Result(None, {"message": e.message, **(e.details or {})}, error=e.code)
+
+
+def _change(now: float | int | None, before: float | int | None) -> str | None:
+    if now is None or before is None:
+        return None
+    if before == 0:
+        return None if now == 0 else "上期为 0"
+    return f"{(now - before) / before * 100:+.1f}%"
+
+
+def _period(p: Any, *, daily: bool) -> dict[str, Any]:
+    r, t, g = p.money.report, p.traffic, p.games
+    discounts = (
+        r.member_discount_fen
+        + r.promotion_discount_fen
+        + r.wallet_discount_fen
+        + r.adjustment_fen
+        + r.wallet_bonus_fen
+        + r.voucher_diff_fen
+    )
+    out: dict[str, Any] = {
+        "revenue_fen": r.revenue_fen,
+        "seat_time_fen": r.seat_time_fen,
+        "product_fen": r.product_fen,
+        "membership_fen": r.membership_fen,
+        "rental_fen": r.rental_fen,
+        "discounts_fen": discounts,
+        "refund_fen": r.refund_fen,
+        "visits": t.visits,
+        "customers": t.customers,
+        "new_customers": t.new_customers,
+        "member_share": _pct(t.member_share),
+        "stay_avg_minutes": None if t.stay_avg_minutes is None else round(t.stay_avg_minutes),
+        "table_util": _pct(t.table_util),
+        "seat_util": _pct(t.seat_util),
+        "open_hours": round(t.open_hours, 1),
+        "game_placements": g.placements,
+        "turnover": None if g.turnover is None else round(g.turnover, 2),
+        "top_games": [{"game": x.name, "times": x.placements} for x in g.top_titles[:TOP]],
+        "idle_copies": g.idle_count,
+    }
+    if daily:
+        out["daily_visits"] = [{"day": d.day, "visits": d.count} for d in t.daily_visits]
+    return out
+
+
+async def _an_overview(ctx: Ctx, a: RangeArgs) -> Result:
+    first, last = await _days(a)
+    try:
+        async with UnitOfWork() as s:
+            o = await dat.report_overview(s, first, last)
+    except AppError as e:
+        return _failed(e)
+    daily = (last - first).days < 31
+    cur, prev = _period(o.current, daily=daily), _period(o.previous, daily=False)
+    keys = ("revenue_fen", "visits", "customers", "new_customers")
+    data = {
+        "current": cur,
+        "previous": {"range": f"{o.previous.start} ~ {o.previous.end}", **prev},
+        "vs_previous": {k: _change(cur[k], prev[k]) for k in keys},
+    }
+    return _analysis("OVERVIEW", data, first, last)
+
+
+async def _an_ops(ctx: Ctx, a: RangeArgs) -> Result:
+    first, last = await _days(a)
+    try:
+        async with UnitOfWork() as s:
+            r = await dat.report_ops(s, first, last)
+    except AppError as e:
+        return _failed(e)
+    rv, pt, un = r.reservations, r.parties, r.unmet
+    data = {
+        "tickets": [
+            {
+                "type": TICKET_NAME.get(x.type, x.type),
+                "created": x.created,
+                "done": x.done,
+                "cancelled": x.cancelled,
+                "wait_minutes": None if x.wait_minutes is None else round(x.wait_minutes, 1),
+                "handle_minutes": None if x.handle_minutes is None else round(x.handle_minutes, 1),
+            }
+            for x in r.tickets
+        ],
+        "exceptions": [x.model_dump() for x in r.exceptions],
+        "reservations": {
+            "valid": rv.valid,
+            "arrived": rv.arrived,
+            "no_show": rv.no_show,
+            "cancelled": rv.cancelled,
+            "arrival_rate": _ratio(rv.arrival_rate),
+        },
+        "parties": {
+            "created": pt.created,
+            "formed": pt.formed,
+            "arrived": pt.arrived,
+            "form_rate": _ratio(pt.form_rate),
+        },
+        "unmet_needs": {"total": un.total, "by_kind": un.by_kind, "rate": _ratio(un.rate)},
+        "rentals": r.rentals.model_dump(),
+    }
+    return _analysis("OPS", data, first, last)
+
+
+async def _an_channels(ctx: Ctx, a: RangeArgs) -> Result:
+    first, last = await _days(a)
+    try:
+        async with UnitOfWork() as s:
+            r = await dat.report_channels(s, first, last)
+    except AppError as e:
+        return _failed(e)
+    rows = sorted(r.rows, key=lambda x: (-x.new_users, -x.opens))[:10]
+    data = {
+        "channels": [
+            {
+                "channel": x.name,
+                "opens": x.opens,
+                "new_users": x.new_users,
+                "arrived": x.arrived,
+                "arrival_rate": _ratio(x.arrival_rate),
+            }
+            for x in rows
+        ],
+        "total_new_users": r.total_new_users,
+        "new_users_without_source": r.unattributed_new_users,
+    }
+    return _analysis("CHANNELS", data, first, last)
+
+
+async def _an_forecast(ctx: Ctx, a: ForecastArgs) -> Result:
+    async with UnitOfWork() as s:
+        f = await dat.report_forecast(s, a.days)
+    days = [
+        {"day": d.day, "open": d.open, "visits": d.visits, "revenue_fen": d.revenue_fen}
+        for d in f.days
+    ]
+    data = {
+        "days": days,
+        "history_days": f.history_days,
+        "avg_error_visits": f.mae_visits,
+        "avg_error_revenue_fen": f.mae_revenue_fen,
+        "note": "预测仅供参考；visits 为空表示历史数据不够",
+    }
+    first = f.days[0].day if f.days else None
+    last = f.days[-1].day if f.days else None
+    return _analysis("FORECAST", data, first, last)
+
+
+def _payback_row(x: Any) -> dict[str, Any]:
+    return {
+        "game": x.name,
+        "copies": x.copies,
+        "cost_fen": x.cost_fen,
+        "income_fen": x.income_fen,
+        "plays": x.plays,
+        "payback": _pct(x.payback),
+    }
+
+
+async def _an_payback(ctx: Ctx, _: NoArgs) -> Result:
+    async with UnitOfWork() as s:
+        r = await dat.report_payback(s)
+    known = sorted((x for x in r.titles if x.payback is not None), key=lambda x: -(x.payback or 0))
+    data = {
+        "range": "开业至今",
+        "total_cost_fen": r.total_cost_fen,
+        "total_income_fen": r.total_income_fen,
+        "fee_without_game_fen": r.unattributed_fee_fen,
+        "copies_without_price": r.unpriced_copies,
+        "fastest": [_payback_row(x) for x in known[:TOP]],
+        "slowest": [_payback_row(x) for x in known[::-1][:TOP]],
+    }
+    return _analysis("PAYBACK", data)
+
+
+async def _an_purchase(ctx: Ctx, _: NoArgs) -> Result:
+    async with UnitOfWork() as s:
+        r = await dat.report_purchase_advice(s)
+    data = {
+        "range": f"{r.window_first} ~ {r.window_last}",
+        "restock": [
+            {
+                "game": x.name,
+                "copies": x.copies,
+                "plays": x.plays,
+                "plays_per_copy": round(x.plays_per_copy, 1),
+                "unmet": x.unmet,
+                "wishes": x.wishes,
+            }
+            for x in r.restock[:TOP]
+        ],
+        "buy": [{"game": x.name, "wishes": x.wishes, "unmet": x.unmet} for x in r.buy[:TOP]],
+        "idle": [
+            {
+                "copy": x.code,
+                "game": x.name,
+                "since": x.since,
+                "last_played_at": x.last_played_at,
+                "suggestion": x.suggestion,
+            }
+            for x in r.idle[:TOP]
+        ],
+    }
+    return _analysis("PURCHASE", data, r.window_first, r.window_last)
+
+
 CUSTOMERS = frozenset({VISITOR, SEATED})
 
 TOOLS: dict[str, Tool] = {
@@ -701,6 +972,56 @@ TOOLS: dict[str, Tool] = {
             _propose_reshelve,
             permission="gam.reshelve",
             mutates=True,
+        ),
+        # S27c 经营分析：只读后台报表，与后台页面同一权限
+        Tool(
+            "analyze_overview",
+            "经营概况：某段日期的经营收入及组成、人次、顾客、新客、桌位利用率、热门桌游，"
+            "并和上一个同样长的时段比较",
+            RangeArgs,
+            WORKERS,
+            _an_overview,
+            permission=REPORTS,
+        ),
+        Tool(
+            "analyze_ops",
+            "运营情况：某段日期的服务工单（等待、处理时长）、异常、预约到店率、拼团、未满足需求、租借",
+            RangeArgs,
+            WORKERS,
+            _an_ops,
+            permission=REPORTS,
+        ),
+        Tool(
+            "analyze_channels",
+            "获客渠道：某段日期各渠道的打开次数、新用户、到店率",
+            RangeArgs,
+            WORKERS,
+            _an_channels,
+            permission=REPORTS,
+        ),
+        Tool(
+            "analyze_forecast",
+            "经营预测：未来几天每天的预测人次和经营收入（仅供参考）",
+            ForecastArgs,
+            WORKERS,
+            _an_forecast,
+            permission=REPORTS,
+        ),
+        Tool(
+            "analyze_payback",
+            "桌游回本：开业以来的采购成本、收入，回本最快和最慢的桌游",
+            NoArgs,
+            WORKERS,
+            _an_payback,
+            permission=REPORTS,
+        ),
+        Tool(
+            "analyze_purchase",
+            "采购建议：该补货、该新购、闲置可处理的桌游",
+            NoArgs,
+            WORKERS,
+            _an_purchase,
+            permission=REPORTS,
         ),
     )
 }

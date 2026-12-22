@@ -5985,7 +5985,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase")[];
             /**
              * History Turns
              * @default 3

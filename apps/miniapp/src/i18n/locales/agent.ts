@@ -2,6 +2,17 @@ import type { Dict } from '@boardgame/i18n'
 
 /** 门店助手（S27a）：C-23、S-18 的回答卡片和提示 */
 const dict: Dict = {
+  // S27c 经营分析
+  '店铺状况': ['Store overview', '店舗状況'],
+  '运营报表': ['Operations report', '運営レポート'],
+  '渠道报表': ['Channel report', 'チャネルレポート'],
+  '经营预测': ['Business forecast', '経営予測'],
+  '桌游回本': ['Game payback', 'ゲームの回収状況'],
+  '采购建议': ['Purchase advice', '購入アドバイス'],
+  '数据来源：{{name}}': ['Source: {{name}}', 'データ元：{{name}}'],
+  '{{start}} 至 {{end}}': ['{{start}} to {{end}}', '{{start}}〜{{end}}'],
+  '开业至今': ['Since opening', '開業以来'],
+  '数字以后台报表为准；原因分析和建议仅供参考': ['Figures follow the back-office reports; analysis and advice are for reference only', '数字は管理画面のレポートが正です。原因分析と提案は参考情報です'],
   // S27b 待确认卡片
   '叫店员到本桌': ['Call staff to my table', 'スタッフを呼ぶ'],
   '加入我的想玩': ['Add to my want-to-play list', '遊びたいリストに追加'],

@@ -148,6 +148,9 @@ _KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("to_reshelve", ("归位",)),
     # S27b：dev / test 服务器上也能看到待确认卡片
     ("propose_call_staff", ("叫店员", "叫个店员", "叫一下店员")),
+    # S27c
+    ("analyze_overview", ("生意", "营业额", "经营")),
+    ("analyze_purchase", ("补货", "采购")),
 )
 
 

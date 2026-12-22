@@ -29,6 +29,15 @@ const COPY_STATUS: Record<string, string> = {
   RENTED: N_('已租出'),
   RETIRED: N_('已退役')
 }
+/** S27c 经营分析：数据来源卡片的报表名（和后台页面名称一致） */
+const REPORT: Record<string, string> = {
+  OVERVIEW: N_('店铺状况'),
+  OPS: N_('运营报表'),
+  CHANNELS: N_('渠道报表'),
+  FORECAST: N_('经营预测'),
+  PAYBACK: N_('桌游回本'),
+  PURCHASE: N_('采购建议')
+}
 const RSV_STATUS: Record<string, string> = { PENDING: N_('待确认'), CONFIRMED: N_('已确认') }
 
 /** 到达上限时的说明。后端只给原因码，文字按界面语言显示 */
@@ -186,6 +195,17 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
     }
     case 'CONFIRM':
       return <ConfirmCard data={d} />
+    case 'ANALYSIS': {
+      const name = REPORT[str(d.report)]
+      if (!name) return null
+      const range = d.start ? t('{{start}} 至 {{end}}', { start: str(d.start), end: str(d.end) }) : t('开业至今')
+      return (
+        <View className='agent-analysis'>
+          {head(t('数据来源：{{name}}', { name: t(name) }), range)}
+          <Text className='muted'>{t('数字以后台报表为准；原因分析和建议仅供参考')}</Text>
+        </View>
+      )
+    }
     default:
       return null
   }

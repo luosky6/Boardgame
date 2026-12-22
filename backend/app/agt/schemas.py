@@ -28,6 +28,12 @@ ToolName = Literal[
     "propose_open_game",
     "propose_claim_ticket",
     "propose_reshelve",
+    "analyze_overview",
+    "analyze_ops",
+    "analyze_channels",
+    "analyze_forecast",
+    "analyze_payback",
+    "analyze_purchase",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 

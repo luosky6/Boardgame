@@ -173,11 +173,11 @@ OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` 
 
 ### AGT 门店助手（S27a）
 
-对其他模块不提供接口。S27b 待确认卡片不调用其他模块的写接口：确认后由用户的客户端调用原接口（幂等键 = 卡片编号）。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。
+对其他模块不提供接口。S27b 待确认卡片不调用其他模块的写接口：确认后由用户的客户端调用原接口（幂等键 = 卡片编号）。S27c 经营分析调用 DAT 的只读报表函数（见下节）。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。
 
 ### DAT 数据（S9a）
 
-对其他模块不提供写接口；报表只给本模块路由用。对外只有 `ensure_definitions()`（指标字典，种子调用）和 `ensure_default_settings()`（`dat.settings`）。
+对其他模块不提供写接口。对外有 `ensure_definitions()`（指标字典，种子调用）和 `ensure_default_settings()`（`dat.settings`）；S27c 起另给门店助手只读的报表函数 `report_overview`、`report_ops`、`report_channels`、`report_forecast`、`report_payback`、`report_purchase_advice`，与后台报表接口同一口径，权限由调用方按 `dat.report.view` 检查。
 
 DAT 不读别的模块的表，所有业务数字都调用对方的只读统计接口（S9a 新增，只返回统计需要的字段，不含个人资料）：
 

@@ -115,6 +115,9 @@ def test_route_words():
     assert wants_agent("把璀璨宝石加到我的想玩清单")
     assert wants_agent("桌子有点乱，叫人来收拾一下")
     assert not wants_agent("帮我选桌游")
+    # S27c：经营分析
+    assert wants_agent("哪些桌游该补货")
+    assert wants_agent("这周生意怎么样")
     assert [language_of(t) for t in ("有空桌吗", "Any free tables?", "空いてますか")] == [
         "zh",
         "en",

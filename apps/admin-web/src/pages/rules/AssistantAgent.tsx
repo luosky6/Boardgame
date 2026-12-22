@@ -46,7 +46,14 @@ const TOOLS: [Tool, string][] = [
   ['propose_reserve', N_('卡片：去预约（顾客）')],
   ['propose_open_game', N_('卡片：看桌游详情（顾客）')],
   ['propose_claim_ticket', N_('卡片：领取工单（店员）')],
-  ['propose_reshelve', N_('卡片：登记归位（店员）')]
+  ['propose_reshelve', N_('卡片：登记归位（店员）')],
+  // S27c 经营分析：需要 dat.report.view（与后台报表同一权限）
+  ['analyze_overview', N_('分析：店铺状况')],
+  ['analyze_ops', N_('分析：运营报表')],
+  ['analyze_channels', N_('分析：渠道报表')],
+  ['analyze_forecast', N_('分析：经营预测')],
+  ['analyze_payback', N_('分析：桌游回本')],
+  ['analyze_purchase', N_('分析：采购建议')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 

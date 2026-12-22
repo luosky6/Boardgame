@@ -336,7 +336,8 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     }
   }
 
-  if (info && !rulesOn && !topics.length)
+  // 门店助手能自由提问时（S27a / S27c），没有规则书也让人提问
+  if (info && !rulesOn && !topics.length && !free)
     return (
       <View className='page rules'>
         <View className='rules__none rules__body'>
@@ -461,7 +462,11 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                   <Icon name='chev' size={32} className='rules__topic-go' />
                 </View>
               ))}
-              {!home?.seated && <Text className='rules__tip'>{t('桌游规则可在入桌后查询')}</Text>}
+              {staff ? (
+                <Text className='rules__tip'>{t('可以问桌况、工单、待归位；有报表权限的还能问经营情况')}</Text>
+              ) : (
+                !home?.seated && <Text className='rules__tip'>{t('桌游规则可在入桌后查询')}</Text>
+              )}
             </View>
           )}
 

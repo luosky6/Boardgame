@@ -297,7 +297,13 @@
                 "propose_reserve",
                 "propose_open_game",
                 "propose_claim_ticket",
-                "propose_reshelve"
+                "propose_reshelve",
+                "analyze_overview",
+                "analyze_ops",
+                "analyze_channels",
+                "analyze_forecast",
+                "analyze_payback",
+                "analyze_purchase"
               ],
               "type": "string"
             },

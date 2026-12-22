@@ -29,6 +29,7 @@ const dict: Dict = {
   '感谢反馈': ['Thank you for the feedback', 'ご意見ありがとうございます'],
   '{{error}}，点这里重试': ['{{error}} Tap to retry.', '{{error}} タップして再試行'],
   '入桌后可在此查询规则': ['Rules lookup is available once you’re seated', '着席後、ここでルールを確認できます'],
+  '可以问桌况、工单、待归位；有报表权限的还能问经营情况': ['Ask about tables, tickets or games to reshelve; with report access, also how the store is doing', '卓の状況、チケット、棚戻し待ちを質問できます。レポート権限があれば経営状況も'],
   '暂无可查询的桌游规则': ['No game rules available yet', '確認できるルールはまだありません'],
   '请店员教学': ['Ask staff to teach', 'スタッフに説明を依頼'],
   '请店员协助': ['Ask staff for help', 'スタッフを呼ぶ'],
