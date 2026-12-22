@@ -177,7 +177,7 @@ OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` 
 
 ### AGT 门店助手（S27a）
 
-对其他模块不提供接口。S27b 待确认卡片不调用其他模块的写接口：确认后由用户的客户端调用原接口（幂等键 = 卡片编号）。S27c 经营分析调用 DAT 的只读报表函数（见下节）。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。S27d 店长工作台另用：RUL `get_basic_settings`、OPS `list_exceptions`、RSV `list_by_day`、TXN 价格版本结构 `PricingVersionIn`/`PricingVersionOut`（均为 S27d 新导出，只读）、PLT `audit.query`、`audit.record`（删除会话写 `agt.session`）；改设置、价格草稿、工单、异常的卡片同样由浏览器确认后调用原接口。后台任务由本模块的调度任务 `agt.jobs`（每分钟）接管。
+对其他模块不提供接口。S27b 待确认卡片不调用其他模块的写接口：确认后由用户的客户端调用原接口（幂等键 = 卡片编号）。S27c 经营分析调用 DAT 的只读报表函数（见下节）。用到的只读接口：SES `my_current`、`my_charges`、`get_active_seat`、`board`；GAM `search_titles`、`list_copies`；RSV `my_reservations`、`my_parties`（S27a 新导出）；MBR `points_summary`（S27a 新导出）；OPS `list_tickets`（S27a 新导出）；STR `business_day`。S27d 店长工作台另用：RUL `get_basic_settings`、OPS `list_exceptions`、RSV `list_by_day`、TXN 价格版本结构 `PricingVersionIn`/`PricingVersionOut`（均为 S27d 新导出，只读）、PLT `audit.query`、`audit.record`（删除会话写 `agt.session`）；改设置、价格草稿、工单、异常的卡片同样由浏览器确认后调用原接口。S27e 采购录入另用 GAM `match_titles`（名称查重）、`draft_from_gstone`（读集石）、`norm_name`，都是只读；确认后由浏览器调用 `POST /gam/purchase-orders` 整单入库。后台任务由本模块的调度任务 `agt.jobs`（每分钟）接管。
 
 ### DAT 数据（S9a）
 

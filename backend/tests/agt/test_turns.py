@@ -519,6 +519,8 @@ async def test_every_tool_hides_personal_fields(st: Setup):
         "propose_dismiss_exception": {"exception": str(new_id()), "reason": "测试原因"},
         "open_page": {"page": "FINANCE"},
         "start_job": {"kind": "MONTH_SUMMARY", "month": "2026-11"},
+        "read_file": {"name": "x.csv"},
+        "propose_purchase": {"items": [{"name": "测试采购"}]},
     }
     for name, tool in tools.TOOLS.items():
         who = alice if tool.allowed(alice) else clerk

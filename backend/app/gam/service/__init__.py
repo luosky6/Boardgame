@@ -33,6 +33,9 @@ from app.gam.service.copies import (
 )
 from app.gam.service.floor import floor
 from app.gam.service.importer import preview, run_import, template
+from app.gam.service.intake import EditionHit, TitleHit, enter_order, match_titles
+from app.gam.service.intake import norm as norm_name
+from app.gam.service.lookup import draft_from_gstone
 from app.gam.service.placements import (
     list_placements,
     my_placements,
@@ -70,6 +73,12 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "EditionHit",
+    "TitleHit",
+    "draft_from_gstone",
+    "enter_order",
+    "match_titles",
+    "norm_name",
     "load_default_aliases",
     "TitleBrief",
     "edition_by_code",

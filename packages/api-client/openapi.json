@@ -316,7 +316,9 @@
                 "propose_dismiss_exception",
                 "open_page",
                 "list_files",
-                "start_job"
+                "start_job",
+                "read_file",
+                "propose_purchase"
               ],
               "type": "string"
             },
@@ -8219,6 +8221,276 @@
         "title": "InspectionSettings",
         "type": "object"
       },
+      "IntakeEdition": {
+        "properties": {
+          "language": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          }
+        },
+        "required": [
+          "name",
+          "language"
+        ],
+        "title": "IntakeEdition",
+        "type": "object"
+      },
+      "IntakeLine": {
+        "description": "一行只能是三种之一：已有版本；已有作品下新建版本；新建作品和版本。",
+        "properties": {
+          "count": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeEdition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeTitle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Id"
+          },
+          "unit_price_fen": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Fen"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "IntakeLine",
+        "type": "object"
+      },
+      "IntakeTitle": {
+        "description": "整单里新建的作品。扩展写所属基础作品的名称：可以是库里的，也可以是同一单里新建的。",
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Aliases",
+            "type": "array"
+          },
+          "arrival_status": {
+            "default": "ARRIVED",
+            "enum": [
+              "ARRIVED",
+              "CROWDFUNDING",
+              "IN_TRANSIT"
+            ],
+            "title": "Arrival Status",
+            "type": "string"
+          },
+          "arrived_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived On"
+          },
+          "base_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Name"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "duration_min": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "listed": {
+            "default": true,
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "max_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules_summary": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Summary"
+          },
+          "ship_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship On"
+          },
+          "ship_precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONTH",
+                  "DAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Precision"
+          },
+          "term_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Term Ids",
+            "type": "array"
+          },
+          "tutorial_links": {
+            "items": {
+              "$ref": "#/components/schemas/TutorialLink"
+            },
+            "maxItems": 10,
+            "title": "Tutorial Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "difficulty",
+          "min_players",
+          "max_players",
+          "duration_min"
+        ],
+        "title": "IntakeTitle",
+        "type": "object"
+      },
       "InviteAcceptIn": {
         "properties": {
           "display_name": {
@@ -14227,6 +14499,79 @@
           }
         },
         "title": "PurchaseAdviceSettings",
+        "type": "object"
+      },
+      "PurchaseOrderIn": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeLine"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Lines",
+            "type": "array"
+          },
+          "purchase_channel": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_]{1,16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Channel"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "PurchaseOrderIn",
+        "type": "object"
+      },
+      "PurchaseOrderOut": {
+        "properties": {
+          "copies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Copies",
+            "type": "array"
+          },
+          "editions_created": {
+            "title": "Editions Created",
+            "type": "integer"
+          },
+          "titles_created": {
+            "title": "Titles Created",
+            "type": "integer"
+          },
+          "total_fen": {
+            "title": "Total Fen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "titles_created",
+          "editions_created",
+          "copies",
+          "total_fen"
+        ],
+        "title": "PurchaseOrderOut",
         "type": "object"
       },
       "Quality": {
@@ -29522,6 +29867,67 @@
           }
         },
         "summary": "List Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/purchase-orders": {
+      "post": {
+        "description": "整单采购入库（S27e，AGT-09）：作品、版本、库存、采购信息一起写，任何一行失败就全部不写。",
+        "operationId": "enter_purchase_order_api_v1_gam_purchase_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enter Purchase Order",
         "tags": [
           "gam"
         ]

@@ -86,11 +86,11 @@ async def cancel(session: AsyncSession, card_id: uuid.UUID, principal: Principal
 async def report(
     session: AsyncSession, card_id: uuid.UUID, body: CardReport, principal: Principal
 ) -> None:
-    """客户端报告原接口的结果，只用于运行记录；只记第一次。"""
+    """客户端报告原接口的结果，只用于运行记录；成功之前可以重报（S27e：失败后能再试）。"""
     card = await _mine(session, card_id, principal)
     if card.status != CONFIRMED:
         raise Conflict("AGT_CARD_NOT_CONFIRMED", "卡片还没确认")
-    if card.reported_at is None:
+    if card.result != "OK":
         card.result = "OK" if body.ok else (body.code or "ERROR")
         card.reported_at = clock.now()
 

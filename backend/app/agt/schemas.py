@@ -48,6 +48,9 @@ ToolName = Literal[
     "open_page",
     "list_files",
     "start_job",
+    # S27e 采购录入
+    "read_file",
+    "propose_purchase",
 ]
 TOOL_NAMES: tuple[str, ...] = ToolName.__args__  # type: ignore[attr-defined]
 

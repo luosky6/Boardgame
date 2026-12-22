@@ -4,6 +4,7 @@
  */
 import { api, ApiError, getToken, unwrap } from '../../api'
 import { CONFIG_BASE } from '../../config-base'
+import type { Schemas } from '../../api'
 import { parseSse, type LiveEvent } from './model'
 
 const origin = () => window.location.origin
@@ -47,17 +48,21 @@ export async function followTurn(
   }
 }
 
+type PurchaseOrder = Schemas['PurchaseOrderIn']
+type PurchaseResult = Schemas['PurchaseOrderOut']
 type Params = Record<string, unknown>
 
 /** 确认过的卡片：用卡片编号作幂等键调用原接口（原接口写审计），再上报结果 */
-export async function executeCard(cardId: string): Promise<void> {
+export async function executeCard(cardId: string, order?: PurchaseOrder): Promise<PurchaseResult | null> {
   const d = await unwrap(api.POST('/api/v1/agt/cards/{card_id}/confirm', { params: { path: { card_id: cardId } } }))
   const headers = { 'Idempotency-Key': cardId, 'X-Request-ID': `agtcard-${cardId}` }
   const p = d.params as Params
   let ok = true
   let code: string | null = null
   try {
+    if (d.action === 'PURCHASE') return await enterOrder(order, headers)
     await run(d.action, p, headers)
+    return null
   } catch (e) {
     ok = false
     code = e instanceof ApiError ? e.code : 'ERROR'
@@ -65,6 +70,12 @@ export async function executeCard(cardId: string): Promise<void> {
   } finally {
     await api.POST('/api/v1/agt/cards/{card_id}/result', { params: { path: { card_id: cardId } }, body: { ok, code } })
   }
+}
+
+/** 整单入库（S27e）：内容是店长在卡片上核对、改过的 */
+async function enterOrder(order: PurchaseOrder | undefined, headers: Record<string, string>): Promise<PurchaseResult> {
+  if (!order) throw new ApiError(400, 'AGT_CARD_UNKNOWN', 'PURCHASE')
+  return await unwrap(api.POST('/api/v1/gam/purchase-orders', { body: order, headers }))
 }
 
 async function run(action: string, p: Params, headers: Record<string, string>): Promise<void> {

@@ -1711,6 +1711,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter Purchase Order
+         * @description 整单采购入库（S27e，AGT-09）：作品、版本、库存、采购信息一起写，任何一行失败就全部不写。
+         */
+        post: operations["enter_purchase_order_api_v1_gam_purchase_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/rental-settings": {
         parameters: {
             query?: never;
@@ -6557,7 +6577,7 @@ export interface components {
              */
             customer_turn_micro: number;
             /** Disabled Tools */
-            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job")[];
+            disabled_tools?: ("pick_games" | "free_tables" | "opening_hours" | "prices" | "rules_answer" | "game_info" | "my_play" | "my_reservations" | "my_points" | "table_board" | "game_whereabouts" | "open_tickets" | "to_reshelve" | "propose_call_staff" | "propose_wish" | "propose_reserve" | "propose_open_game" | "propose_claim_ticket" | "propose_reshelve" | "analyze_overview" | "analyze_ops" | "analyze_channels" | "analyze_forecast" | "analyze_payback" | "analyze_purchase" | "read_config" | "propose_config" | "read_pricing" | "propose_pricing_draft" | "list_reservations" | "list_exceptions" | "audit_log" | "propose_assign_ticket" | "propose_complete_ticket" | "propose_dismiss_exception" | "open_page" | "list_files" | "start_job" | "read_file" | "propose_purchase")[];
             /**
              * History Turns
              * @default 3
@@ -9728,6 +9748,76 @@ export interface components {
              */
             schema_version: 1;
         };
+        /** IntakeEdition */
+        IntakeEdition: {
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Publisher */
+            publisher?: string | null;
+        };
+        /**
+         * IntakeLine
+         * @description 一行只能是三种之一：已有版本；已有作品下新建版本；新建作品和版本。
+         */
+        IntakeLine: {
+            /** Count */
+            count: number;
+            edition?: components["schemas"]["IntakeEdition"] | null;
+            /** Edition Id */
+            edition_id?: string | null;
+            title?: components["schemas"]["IntakeTitle"] | null;
+            /** Title Id */
+            title_id?: string | null;
+            /** Unit Price Fen */
+            unit_price_fen?: number | null;
+        };
+        /**
+         * IntakeTitle
+         * @description 整单里新建的作品。扩展写所属基础作品的名称：可以是库里的，也可以是同一单里新建的。
+         */
+        IntakeTitle: {
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Arrival Status
+             * @default ARRIVED
+             * @enum {string}
+             */
+            arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
+            /** Arrived On */
+            arrived_on?: string | null;
+            /** Base Name */
+            base_name?: string | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Difficulty */
+            difficulty: number;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Rules Summary */
+            rules_summary?: string | null;
+            /** Ship On */
+            ship_on?: string | null;
+            /** Ship Precision */
+            ship_precision?: ("MONTH" | "DAY") | null;
+            /** Term Ids */
+            term_ids?: string[];
+            /** Tutorial Links */
+            tutorial_links?: components["schemas"]["TutorialLink"][];
+        };
         /** InviteAcceptIn */
         InviteAcceptIn: {
             /** Display Name */
@@ -12140,6 +12230,26 @@ export interface components {
              * @default 90
              */
             window_days: number;
+        };
+        /** PurchaseOrderIn */
+        PurchaseOrderIn: {
+            /** Lines */
+            lines: components["schemas"]["IntakeLine"][];
+            /** Purchase Channel */
+            purchase_channel?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+        };
+        /** PurchaseOrderOut */
+        PurchaseOrderOut: {
+            /** Copies */
+            copies: string[];
+            /** Editions Created */
+            editions_created: number;
+            /** Titles Created */
+            titles_created: number;
+            /** Total Fen */
+            total_fen: number;
         };
         /** Quality */
         Quality: {
@@ -19322,6 +19432,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlacementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enter_purchase_order_api_v1_gam_purchase_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
                 };
             };
             /** @description Validation Error */

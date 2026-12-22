@@ -859,3 +859,56 @@ class CopyPurchaseIn(BaseModel):
     purchase_price_fen: int | None = Field(default=None, ge=0, le=100_000_000)
     purchased_on: date | None = None
     purchase_channel: dicts.DictValue | None = None  # 字典 gam.purchase_channel
+
+
+# ---------- 采购录入：整单入库（S27e，AGT-09） ----------
+
+
+class IntakeEdition(BaseModel):
+    name: Name
+    language: ShortText
+    publisher: Name | None = None
+
+
+class IntakeTitle(_TitleFields):
+    """整单里新建的作品。扩展写所属基础作品的名称：可以是库里的，也可以是同一单里新建的。"""
+
+    base_name: Name | None = None
+
+
+class IntakeLine(BaseModel):
+    """一行只能是三种之一：已有版本；已有作品下新建版本；新建作品和版本。"""
+
+    edition_id: uuid.UUID | None = None
+    title_id: uuid.UUID | None = None
+    title: IntakeTitle | None = None
+    edition: IntakeEdition | None = None
+    count: int = Field(ge=1, le=50)
+    unit_price_fen: int | None = Field(default=None, ge=0, le=100_000_000)  # 空表示未知
+
+    @model_validator(mode="after")
+    def _one_target(self) -> IntakeLine:
+        if sum(x is not None for x in (self.edition_id, self.title_id, self.title)) != 1:
+            raise ValueError("每行只能选一种归属")
+        if (self.edition_id is None) != (self.edition is not None):
+            raise ValueError("新建版本时要写版本信息，选已有版本时不写")
+        return self
+
+
+class PurchaseOrderIn(BaseModel):
+    lines: list[IntakeLine] = Field(min_length=1, max_length=40)
+    purchased_on: date | None = None
+    purchase_channel: dicts.DictValue | None = None  # 字典 gam.purchase_channel
+
+    @model_validator(mode="after")
+    def _total(self) -> PurchaseOrderIn:
+        if sum(x.count for x in self.lines) > 200:
+            raise ValueError("一单最多 200 盒")
+        return self
+
+
+class PurchaseOrderOut(BaseModel):
+    titles_created: int
+    editions_created: int
+    copies: list[str]  # 新库存的编号，按行的顺序
+    total_fen: int  # 没写单价的不计

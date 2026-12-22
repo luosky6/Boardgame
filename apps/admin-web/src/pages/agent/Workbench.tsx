@@ -14,6 +14,7 @@ import { N_, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { cardOf, groupTurns, mergeEntries, microYuan, sessionGroup, type Entry, type LiveEvent } from './model'
 import { Answer, CARD_TITLE, CardView, Chip, Icon, LinkView, ResultView, Steps, type CardState } from './Parts'
+import type { PurchaseOrder } from './purchase'
 import { executeCard, followTurn, openFile, uploadFile } from './run'
 import './workbench.css'
 
@@ -69,7 +70,7 @@ function Bench({ who, role }: { who: string; role: string }) {
   const [panel, setPanel] = useState(() => localStorage.getItem(PANEL_KEY) === '1')
   const [tab, setTab] = useState<Tab>('results')
   const [picked, setPicked] = useState<number | null>(null)
-  const [cardState, setCardState] = useState<Record<string, { state: CardState; error?: string }>>({})
+  const [cardState, setCardState] = useState<Record<string, { state: CardState; error?: string; line?: number; note?: string }>>({})
   const [text, setText] = useState('')
   const [tick, setTick] = useState(0)
   const abort = useRef<AbortController | null>(null)
@@ -181,12 +182,20 @@ function Bench({ who, role }: { who: string; role: string }) {
 
   // ---------- 操作 ----------
 
+  /** 新建并选中。先放进列表再选中：列表里没有的会话会被当成"已不存在"而切走，并释放占用 */
+  async function createSession(): Promise<string> {
+    const s = await unwrap(api.POST('/api/v1/agt/wb/sessions', { body: {} }))
+    await qc.cancelQueries({ queryKey: ['wb-sessions'] })
+    qc.setQueryData<(typeof s)[]>(['wb-sessions', '', false], (have) => [s, ...(have ?? []).filter((x) => x.id !== s.id)])
+    setQ('')
+    setArchived(false)
+    setActive(s.id)
+    return s.id
+  }
+
   async function newSession() {
     try {
-      const s = await unwrap(api.POST('/api/v1/agt/wb/sessions', { body: {} }))
-      setQ('')
-      await qc.invalidateQueries({ queryKey: ['wb-sessions'] })
-      setActive(s.id)
+      await createSession()
     } catch (e) {
       MessagePlugin.error(errorText(e))
     }
@@ -198,8 +207,7 @@ function Bench({ who, role }: { who: string; role: string }) {
     let sid = active
     try {
       if (!sid) {
-        sid = (await unwrap(api.POST('/api/v1/agt/wb/sessions', { body: {} }))).id
-        setActive(sid)
+        sid = await createSession()
         await unwrap(api.POST('/api/v1/agt/wb/sessions/{sid}/hold', { params: { path: { sid } }, body: { window: windowId, force: false } }))
       }
       const r = await unwrap(api.POST('/api/v1/agt/wb/sessions/{sid}/turns', { params: { path: { sid } }, body: { text: body, window: windowId } }))
@@ -254,16 +262,18 @@ function Bench({ who, role }: { who: string; role: string }) {
     }
   }
 
-  async function confirmCard(cardId: string) {
+  async function confirmCard(cardId: string, order?: PurchaseOrder) {
     setCardState((m) => ({ ...m, [cardId]: { state: 'BUSY' } }))
     try {
-      await executeCard(cardId)
-      setCardState((m) => ({ ...m, [cardId]: { state: 'CONFIRMED' } }))
+      const done = await executeCard(cardId, order)
+      const note = done ? t('已入库 {{n}} 盒：{{codes}}', { n: done.copies.length, codes: done.copies.join('、') }) : undefined
+      setCardState((m) => ({ ...m, [cardId]: { state: 'CONFIRMED', note } }))
       MessagePlugin.success(t('已完成'))
     } catch (e) {
       const code = e instanceof ApiError ? e.code : ''
+      const line = e instanceof ApiError && typeof e.details.line === 'number' ? e.details.line : undefined
       const state: CardState = code === 'AGT_CARD_STALE' ? 'STALE' : code === 'AGT_CARD_EXPIRED' ? 'EXPIRED' : 'FAILED'
-      setCardState((m) => ({ ...m, [cardId]: { state, error: state === 'FAILED' ? errorText(e) : undefined } }))
+      setCardState((m) => ({ ...m, [cardId]: { state, error: state === 'FAILED' ? errorText(e) : undefined, line } }))
     }
     void qc.invalidateQueries({ queryKey: ['wb-sessions'] })
   }
@@ -282,8 +292,12 @@ function Bench({ who, role }: { who: string; role: string }) {
     if (!list?.length) return
     let sid = active
     if (!sid) {
-      sid = (await unwrap(api.POST('/api/v1/agt/wb/sessions', { body: {} }))).id
-      setActive(sid)
+      try {
+        sid = await createSession()
+      } catch (e) {
+        MessagePlugin.error(errorText(e))
+        return
+      }
     }
     for (const f of Array.from(list)) {
       try {
@@ -315,6 +329,8 @@ function Bench({ who, role }: { who: string; role: string }) {
     const local = cardState[id]?.state
     if (local) return local
     const st = String(e.data.status ?? 'PROPOSED')
+    // 点过确认但原接口报错的：刷新后也显示失败，不能显示成已完成
+    if (st === 'CONFIRMED' && e.data.result && e.data.result !== 'OK') return 'FAILED'
     if (st === 'PROPOSED' && typeof e.data.expires === 'string' && new Date(e.data.expires).getTime() < Date.now())
       return 'EXPIRED'
     return (['CONFIRMED', 'CANCELLED', 'EXPIRED'].includes(st) ? st : 'PROPOSED') as CardState
@@ -416,7 +432,9 @@ function Bench({ who, role }: { who: string; role: string }) {
             state={st}
             error={cardState[id]?.error}
             readOnly={!mine}
-            onConfirm={() => void confirmCard(id)}
+            errorLine={cardState[id]?.line}
+            note={cardState[id]?.note}
+            onConfirm={(order) => void confirmCard(id, order)}
             onCancel={() => void cancelCard(id)}
           />
         )
@@ -655,7 +673,9 @@ function Bench({ who, role }: { who: string; role: string }) {
                         state={stateOf(e)}
                         error={cardState[id]?.error}
                         readOnly={!mine}
-                        onConfirm={() => void confirmCard(id)}
+                        errorLine={cardState[id]?.line}
+            note={cardState[id]?.note}
+            onConfirm={(order) => void confirmCard(id, order)}
                         onCancel={() => void cancelCard(id)}
                       />
                     )

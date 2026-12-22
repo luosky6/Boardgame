@@ -1,7 +1,7 @@
 """工作台上传的文件（S27d plan §6）。
 
 文件存在 AGT_FILE_DIR/<门店>/<文件编号>，原名只存在库里。类型按扩展名和文件头一起判断。
-本切片只保存和列出，不读内容（读表格、图片从 S27e 起）。
+xlsx、csv 的内容由 sheets.py 读（S27e）；图片、PDF 只保存。
 """
 
 import contextlib

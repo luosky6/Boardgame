@@ -59,6 +59,8 @@ from app.gam.schemas import (
     PlaceIn,
     PlacementOut,
     PlaceOut,
+    PurchaseOrderIn,
+    PurchaseOrderOut,
     RateIn,
     RatePrompt,
     RelationIn,
@@ -583,6 +585,26 @@ async def create_copies(
         fn=do,
     )
     return [CopyOut.model_validate(c) for c in data["items"]]
+
+
+@router.post("/purchase-orders", status_code=201)
+async def enter_purchase_order(
+    body: PurchaseOrderIn, session: DbSession, principal: Catalog, key: IdemKey
+) -> PurchaseOrderOut:
+    """整单采购入库（S27e，AGT-09）：作品、版本、库存、采购信息一起写，任何一行失败就全部不写。"""
+
+    async def do() -> idempotency.Result:
+        out = await service.enter_order(session, body, actor=principal)
+        return 201, out.model_dump(mode="json")
+
+    _, data = await idempotency.run(
+        session,
+        scope=_scope("purchase.order", principal),
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+    return PurchaseOrderOut.model_validate(data)
 
 
 @router.get("/copies/{copy_id}/purchase")

@@ -33,6 +33,8 @@ const errors: Dict = {
   GAM_ALIAS_TAKEN: ['“{{alias}}” is already mapped to “{{term}}”. Delete that mapping in the vocabulary first.', '「{{alias}}」はすでに「{{term}}」に対応しています。変更するには先に用語リストで削除してください。'],
   GAM_BASE_NOT_ALLOWED: ['A base title cannot belong to another title.', '基本タイトルに親タイトルは設定できません。'],
   GAM_BASE_REQUIRED: ['An expansion must have a base title selected.', '拡張には基本タイトルを選択してください。'],
+  GAM_BASE_NOT_FOUND: ['Line {{line}}: the base title was not found.', '{{line}} 行目：基本作品が見つかりません。'],
+  GAM_TITLE_EXISTS: ['Line {{line}}: a title with the same name already exists.', '{{line}} 行目：同じ名前の作品がすでにあります。'],
   GAM_CODE_FORMAT: ['The code format is invalid.', 'コードの形式が正しくありません。'],
   GAM_COPY_NOT_FOUND: ['The copy does not exist.', '在庫が存在しません。'],
   GAM_COPY_NOT_PLACEABLE: ['This copy cannot be placed at a table in its current status.', 'この在庫は現在の状態ではテーブルに登録できません。'],

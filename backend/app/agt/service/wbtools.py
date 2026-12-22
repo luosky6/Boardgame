@@ -14,8 +14,8 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.agt.models import MANAGER
 from app.agt.schemas import AgtSettings, Card
+from app.agt.service import purchase, tools
 from app.agt.service import settings as agt_settings
-from app.agt.service import tools
 from app.agt.service.subject import Subject
 from app.agt.service.tools import WORKERS, Ctx, Result, Tool, _Args, _propose
 from app.core import clock
@@ -450,7 +450,7 @@ async def _list_files(ctx: Ctx, _: tools.NoArgs) -> Result:
         None,
         {
             "files": [{"name": r.name, "type": r.mime, "kb": max(1, r.size // 1024)} for r in rows],
-            "note": "目前只能看到文件名和大小，还不能读文件内容",
+            "note": "xlsx 和 csv 用 read_file 读内容；图片、PDF、xls 还读不了",
         },
     )
 
@@ -594,7 +594,7 @@ WB_TOOLS = [
     ),
     Tool(
         "list_files",
-        "本会话上传过的文件：名字、类型、大小（还不能读内容）",
+        "本会话上传过的文件：名字、类型、大小",
         tools.NoArgs,
         WORKERS,
         _list_files,
@@ -609,6 +609,24 @@ WB_TOOLS = [
         permission="dat.report.view",
         workbench=True,
     ),
+    Tool(
+        "read_file",
+        "读本会话上传的 xlsx 或 csv 的内容（按行返回；收货人、电话、地址已隐藏）",
+        purchase.ReadFileArgs,
+        WORKERS,
+        purchase.read_file,
+        workbench=True,
+    ),
+    Tool(
+        "propose_purchase",
+        "采购录入：把采购单整理成一张整单入库的待确认卡片，自动在库里查重",
+        purchase.PurchaseArgs,
+        WORKERS,
+        purchase.propose_purchase,
+        permission="gam.catalog.manage",
+        mutates=True,
+        workbench=True,
+    ),
 ]
 
 # 确认卡片时按哪个工具重新检查权限
@@ -618,6 +636,7 @@ TOOL_OF = {
     "ASSIGN_TICKET": "propose_assign_ticket",
     "COMPLETE_TICKET": "propose_complete_ticket",
     "DISMISS_EXCEPTION": "propose_dismiss_exception",
+    "PURCHASE": "propose_purchase",
 }
 
 for _t in WB_TOOLS:

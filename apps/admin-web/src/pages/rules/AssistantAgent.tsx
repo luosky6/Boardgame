@@ -68,7 +68,9 @@ const TOOLS: [Tool, string][] = [
   ['propose_dismiss_exception', N_('工作台：关闭异常卡片')],
   ['open_page', N_('工作台：后台页面入口')],
   ['list_files', N_('工作台：查上传的文件')],
-  ['start_job', N_('工作台：后台任务')]
+  ['start_job', N_('工作台：后台任务')],
+  ['read_file', N_('工作台：读表格')],
+  ['propose_purchase', N_('工作台：采购入库卡片')]
 ]
 const TOOL_NAME = Object.fromEntries(TOOLS) as Record<string, string>
 

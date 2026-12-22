@@ -174,7 +174,51 @@ const dict: Dict = {
   '工作台：关闭异常卡片': ['Workbench: close exception card', 'ワークベンチ：異常クローズカード'],
   '工作台：后台页面入口': ['Workbench: admin page links', 'ワークベンチ：管理画面へのリンク'],
   '工作台：查上传的文件': ['Workbench: uploaded files', 'ワークベンチ：アップロードしたファイル'],
-  '工作台：后台任务': ['Workbench: background tasks', 'ワークベンチ：バックグラウンドタスク']
+  '工作台：后台任务': ['Workbench: background tasks', 'ワークベンチ：バックグラウンドタスク'],
+
+  // S27e 采购录入
+  '这里是助手最初整理的内容；确认前改过的，以桌游页面里的库存为准。': [
+    'This is what the assistant first prepared. If you changed it before confirming, see the copies on the games page.',
+    'アシスタントが最初に整理した内容です。確定前に変更した場合は、ボードゲーム画面の在庫をご確認ください。'
+  ],
+  '读表格': ['Read spreadsheet', '表を読む'],
+  '出卡片：采购入库': ['Card: purchase intake', 'カード：仕入れ登録'],
+  '采购入库': ['Purchase intake', '仕入れ登録'],
+  '库里已有同一天采购的，可能已经录过': ['Copies bought on the same day already exist; this may have been entered before', '同じ日に仕入れた在庫がすでにあります。登録済みの可能性があります'],
+  '集石资料没读到，请手工填写': ['Could not read the Gstone page; please fill in by hand', '集石の情報を読み取れませんでした。手入力してください'],
+  '单价认不出，请核对': ['Could not read the unit price; please check', '単価を読み取れませんでした。確認してください'],
+  '请选择归到哪里': ['Choose where this goes', '登録先を選んでください'],
+  '数量要在 1~50 之间': ['Quantity must be 1–50', '数量は 1〜50 にしてください'],
+  '单价格式不对': ['Invalid unit price', '単価の形式が正しくありません'],
+  '请填写名称、人数、时长（分钟）和难度（1~5）': ['Fill in the name, player count, duration (minutes) and difficulty (1–5)', '名称、人数、時間（分）、難易度（1〜5）を入力してください'],
+  '请填写版本名称和语言': ['Fill in the edition name and language', '版の名称と言語を入力してください'],
+  '恢复这一行': ['Restore this line', 'この行を戻す'],
+  '单价（元）': ['Unit price (CNY)', '単価（元）'],
+  '去掉': ['Remove', '外す'],
+  '归到': ['Add to', '登録先'],
+  '请选择': ['Choose', '選択してください'],
+  '已有：{{title}} {{edition}}（{{language}}），现有 {{n}} 盒': ['Existing: {{title}} {{edition}} ({{language}}), {{n}} in stock', '既存：{{title}} {{edition}}（{{language}}）、現在 {{n}} 箱'],
+  '在"{{title}}"下新建版本': ['New edition under "{{title}}"', '「{{title}}」に新しい版を追加'],
+  '新建作品': ['New title', '新しい作品'],
+  '作品名称': ['Title name', '作品名'],
+  '最少人数': ['Min players', '最少人数'],
+  '最多人数': ['Max players', '最多人数'],
+  '时长（分钟）': ['Duration (min)', '時間（分）'],
+  '难度（1~5）': ['Difficulty (1–5)', '難易度（1〜5）'],
+  '所属基础作品（扩展才填）': ['Base title (expansions only)', '基本作品（拡張のみ）'],
+  '版本名称': ['Edition name', '版の名称'],
+  '出版社（可不填）': ['Publisher (optional)', '出版社（任意）'],
+  '共 {{n}} 盒，合计 {{sum}}': ['{{n}} boxes, total {{sum}}', '全 {{n}} 箱、合計 {{sum}}'],
+  '{{n}} 行没有单价，按未知保存': ['{{n}} lines have no unit price and will be saved as unknown', '{{n}} 行は単価がなく、不明として保存されます'],
+  '采购单上写的合计是 {{sum}}，可能有运费或优惠，请核对': ['The order states a total of {{sum}}; there may be shipping or a discount. Please check', '注文書の合計は {{sum}} です。送料や割引の可能性があります。確認してください'],
+  '一单最多 200 盒': ['At most 200 boxes per order', '1 件につき最大 200 箱です'],
+  '确认后整单一起入库；任何一行失败，整单都不入库。': ['The whole order is added together; if any line fails, nothing is added.', '確認すると全行をまとめて登録します。1 行でも失敗すると何も登録されません。'],
+  '还有 {{n}} 行没填完': ['{{n}} lines incomplete', '未入力の行が {{n}} 行あります'],
+  '再试一次': ['Try again', 'もう一度試す'],
+  '确认入库': ['Confirm intake', '登録を確定'],
+  '已入库 {{n}} 盒：{{codes}}': ['Added {{n}} boxes: {{codes}}', '{{n}} 箱を登録しました：{{codes}}'],
+  '工作台：读表格': ['Workbench: read spreadsheet', 'ワークベンチ：表を読む'],
+  '工作台：采购入库卡片': ['Workbench: purchase intake card', 'ワークベンチ：仕入れ登録カード']
 }
 
 export default dict

@@ -6,6 +6,8 @@ import { wbTone } from '../../dicts'
 import { dictLabel } from '@boardgame/labels'
 import { useState, type ReactNode } from 'react'
 import { N_, useT } from '../../i18n'
+import { PurchaseCard } from './PurchaseCard'
+import type { PurchaseOrder } from './purchase'
 import { cardOf, fenYuan, parseMd, type Block, type CardData, type Entry, type Inline } from './model'
 
 export const TOOL_LABEL: Record<string, string> = {
@@ -39,7 +41,9 @@ export const TOOL_LABEL: Record<string, string> = {
   propose_dismiss_exception: N_('出卡片：关闭异常'),
   open_page: N_('给页面入口'),
   list_files: N_('查上传的文件'),
-  start_job: N_('开始后台任务')
+  start_job: N_('开始后台任务'),
+  read_file: N_('读表格'),
+  propose_purchase: N_('出卡片：采购入库')
 }
 
 export const CARD_TITLE: Record<string, string> = {
@@ -49,7 +53,8 @@ export const CARD_TITLE: Record<string, string> = {
   COMPLETE_TICKET: N_('完成工单'),
   DISMISS_EXCEPTION: N_('关闭异常'),
   CLAIM_TICKET: N_('领取工单'),
-  RESHELVE: N_('登记归位')
+  RESHELVE: N_('登记归位'),
+  PURCHASE: N_('采购入库')
 }
 
 const Svg = ({ d, size = 14 }: { d: string; size?: number }) => (
@@ -461,6 +466,8 @@ export function CardView({
   entry,
   state,
   error,
+  errorLine,
+  note,
   onConfirm,
   onCancel,
   readOnly
@@ -468,7 +475,9 @@ export function CardView({
   entry: Entry
   state: CardState
   error?: string
-  onConfirm: () => void
+  errorLine?: number
+  note?: string
+  onConfirm: (order?: PurchaseOrder) => void
   onCancel: () => void
   readOnly?: boolean
 }) {
@@ -488,17 +497,30 @@ export function CardView({
         <span className={`wb-tag ${cls}`}>{pending ? t('待确认 · 还剩 {{n}} 分钟', { n: left }) : label}</span>
       </div>
       <div className='wb-cbd'>
-        <CardBody c={c} />
+        {c.action === 'PURCHASE' ? (
+          <PurchaseCard
+            c={c}
+            editable={(pending || state === 'FAILED') && !readOnly}
+            retry={state === 'FAILED'}
+            done={state === 'CONFIRMED'}
+            errorLine={errorLine}
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+          />
+        ) : (
+          <CardBody c={c} />
+        )}
+        {note && <span className='wb-sm'>{note}</span>}
         {error && <span className='wb-sm down'>{error}</span>}
         {state === 'STALE' && <span className='wb-sm down'>{t('设置在卡片生成后被改过，请重新问一次生成新卡片')}</span>}
       </div>
-      {pending && !readOnly && (
+      {pending && !readOnly && c.action !== 'PURCHASE' && (
         <div className='wb-cft'>
           <span className='wb-sp' />
           <button className='wb-btn' onClick={onCancel}>
             {t('取消')}
           </button>
-          <button className='wb-btn pri' onClick={onConfirm}>
+          <button className='wb-btn pri' onClick={() => onConfirm()}>
             {t('确认')}
           </button>
         </div>

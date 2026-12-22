@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_TOKENS = 1000
-WB_OUTPUT_TOKENS = 2000  # S27d 工作台：回答可以到 600 字、带表格
+WB_OUTPUT_TOKENS = 5000  # 工作台：回答带表格（S27d）；采购录入一次列 40 行（S27e）
 STREAM_SECONDS = 120  # 流式输出整段的上限；两段数据之间仍按 TIMEOUT_SECONDS
 
 OnText = Callable[[str], Awaitable[None]]
@@ -194,6 +194,20 @@ def _last_month() -> str:
 _KEYWORD_ARGS: tuple[tuple[str, tuple[str, ...], Callable[[], dict[str, Any]]], ...] = (
     ("propose_config", ("推荐数",), lambda: {"target": "rul.basic", "changes": {"pick_count": 5}}),
     ("open_page", ("退款",), lambda: {"page": "FINANCE", "why": "退款"}),
+    # S27e
+    (
+        "propose_purchase",
+        ("入库",),
+        lambda: {
+            "items": [
+                {"name": "卡坦岛", "count": 2, "unit_price": "168"},
+                {"name": "示例新游", "count": 1, "unit_price": "99.5", "gstone_link": "12345"},
+                {"name": "没有链接的新游", "count": 1},
+            ],
+            "channel": "网店",
+            "total": "450",
+        },
+    ),
     ("start_job", ("小结",), lambda: {"kind": "MONTH_SUMMARY", "month": _last_month()}),
 )
 

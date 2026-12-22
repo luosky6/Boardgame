@@ -899,3 +899,85 @@
 .wb-archived {
   margin: 8px 16px;
 }
+
+/* 采购入库卡片（S27e）：窄面板（520px）里也放得下，所以一款一块，不用宽表格 */
+.wb-po {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wb-prow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.wb-prow > .wb-linkbtn {
+  height: 32px;
+}
+.wb-pline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-line);
+  border-radius: 8px;
+}
+.wb-pline.off .wb-pname {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+.wb-pline.bad {
+  border-color: var(--color-danger, #c9353f);
+}
+.wb-pname {
+  flex: 1 1 160px;
+  align-self: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wb-pf {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 128px;
+}
+.wb-pf.num {
+  width: 84px;
+}
+.wb-pf.grow {
+  flex: 1 1 160px;
+}
+.wb-pf.wide {
+  width: 100%;
+}
+.wb-pf input,
+.wb-pf select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--wb-line);
+  border-radius: 6px;
+}
+.wb-pf input:disabled,
+.wb-pf select:disabled {
+  background: #fafbfc;
+  opacity: 1;
+}
+.wb-pwarn {
+  color: var(--color-warning, #a45a00);
+}
+.wb-pft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
