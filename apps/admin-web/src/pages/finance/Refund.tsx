@@ -41,8 +41,9 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
         })
       )
     },
-    [['order', orderId], ['orders']],
-    t('已退款')
+    [['order', orderId], ['orders'], ['refunds']],
+    // 线上退款可能要等平台处理：结果由后台任务查，失败会进异常中心
+    (order) => (order.refunds.some((r) => r.payment_id === opt?.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款'))
   )
 
   return (

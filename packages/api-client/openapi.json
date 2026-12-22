@@ -6419,7 +6419,8 @@
               "PAYMENT_MISMATCH",
               "PAID_ON_VOID",
               "RENTAL_OVERDUE",
-              "DEVICE_OFFLINE"
+              "DEVICE_OFFLINE",
+              "REFUND_FAILED"
             ],
             "title": "Type",
             "type": "string"
@@ -7255,7 +7256,8 @@
               "PAYMENT_MISMATCH",
               "PAID_ON_VOID",
               "RENTAL_OVERDUE",
-              "DEVICE_OFFLINE"
+              "DEVICE_OFFLINE",
+              "REFUND_FAILED"
             ],
             "title": "Type",
             "type": "string"

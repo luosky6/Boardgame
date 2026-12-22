@@ -120,7 +120,7 @@ const dict: Dict = {
   已免单: ['Waived', '無料にしました'],
   已付: ['Paid', '支払い済み'],
   '（已撤销）': ['(reversed)', '（取り消し済み）'],
-  '（处理中）': ['(processing)', '（処理中）'],
+  '（{{status}}）': [' ({{status}})', '（{{status}}）'],
   储值支付价: ['Stored-value price', 'チャージ残高価格'],
   应收: ['Due', '請求額'],
   '报价已过期，请重新报价': ['The quote has expired. Please quote again.', '見積の有効期限が切れました。再度見積してください'],

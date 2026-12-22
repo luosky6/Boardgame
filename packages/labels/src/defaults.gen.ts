@@ -204,7 +204,8 @@ export const DEFAULTS = {
     ['PAYMENT_MISMATCH', '支付金额不符', 'Payment amount mismatch', '支払金額の不一致', null],
     ['PAID_ON_VOID', '作废后到账', 'Paid after void', '無効後の入金', null],
     ['RENTAL_OVERDUE', '租借逾期', 'Rental overdue', 'レンタル延滞', null],
-    ['DEVICE_OFFLINE', '设备离线', 'Device offline', 'デバイスオフライン', null]
+    ['DEVICE_OFFLINE', '设备离线', 'Device offline', 'デバイスオフライン', null],
+    ['REFUND_FAILED', '退款失败', 'Refund failed', '返金失敗', null]
   ],
   'ops.checklist_kind': [
     ['OPEN', '开店', 'Opening', '開店', null],

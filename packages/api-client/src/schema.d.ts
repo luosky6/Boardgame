@@ -9064,7 +9064,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE" | "DEVICE_OFFLINE";
+            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE" | "DEVICE_OFFLINE" | "REFUND_FAILED";
         };
         /** ExceptionRow */
         ExceptionRow: {
@@ -9357,7 +9357,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE" | "DEVICE_OFFLINE";
+            type: "DEBT" | "BAD_DEBT" | "OVERTIME_SEAT" | "PAYMENT_MISMATCH" | "PAID_ON_VOID" | "RENTAL_OVERDUE" | "DEVICE_OFFLINE" | "REFUND_FAILED";
         };
         /** HandoverIn */
         HandoverIn: {

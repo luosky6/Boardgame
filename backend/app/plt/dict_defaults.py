@@ -404,6 +404,7 @@ TYPES: tuple[DictType, ...] = (
             _I("PAID_ON_VOID", "作废后到账", "Paid after void", "無効後の入金"),
             _I("RENTAL_OVERDUE", "租借逾期", "Rental overdue", "レンタル延滞"),
             _I("DEVICE_OFFLINE", "设备离线", "Device offline", "デバイスオフライン"),
+            _I("REFUND_FAILED", "退款失败", "Refund failed", "返金失敗"),
         ),
     ),
     _T(

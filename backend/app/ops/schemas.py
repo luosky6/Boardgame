@@ -21,6 +21,7 @@ ExceptionType = Literal[
     "PAID_ON_VOID",
     "RENTAL_OVERDUE",
     "DEVICE_OFFLINE",  # IoT I0
+    "REFUND_FAILED",  # S28e
 ]
 ExceptionStatus = Literal["OPEN", "RESOLVED", "DISMISSED"]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]

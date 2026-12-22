@@ -17,7 +17,8 @@ RUN pnpm --filter miniapp build:h5 && pnpm --filter admin-web build
 
 FROM nginx:1.29-alpine
 COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY infra/nginx/app-locations.conf /etc/nginx/snippets/app-locations.conf
+COPY infra/nginx/app-locations.conf infra/nginx/http-common.conf infra/nginx/server-common.conf \
+     infra/nginx/api-proxy.conf infra/nginx/backend-headers.conf /etc/nginx/snippets/
 # HTTPS 入口：服务器叠加文件把它挂成 conf.d/default.conf（S11）
 COPY infra/nginx/tls.conf /etc/nginx/tls.conf
 # 站点密码（S11 spec §9.2）：容器启动时按 SITE_USER / SITE_PASSWORD 生成；默认不启用

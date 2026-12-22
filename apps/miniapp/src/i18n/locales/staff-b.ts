@@ -15,6 +15,7 @@ const dict: Dict = {
   '取消拼团': ['Cancel group', '募集卓をキャンセル'],
   '保存修改': ['Save changes', '変更を保存'],
   '已退款': ['Refunded', '返金しました'],
+  '退款已提交，处理中': ['Refund submitted, processing', '返金を申請しました。処理中です'],
   '已发券': ['Coupon sent', 'クーポン送付済み'],
   '已过期': ['Expired', '期限切れ'],
   '次': ['times', '回'],

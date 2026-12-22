@@ -133,7 +133,7 @@ function BillDetail({ id }: { id: string }) {
             <View key={r.id} className='row'>
               <Text className='muted'>
                 {t('退款')} · {dictLabel('txn.pay_channel', r.channel)}
-                {r.status === 'SUCCEEDED' ? '' : t('（处理中）')}
+                {r.status === 'SUCCEEDED' ? '' : t('（{{status}}）', { status: dictLabel('txn.refund_status', r.status) })}
               </Text>
               <Text>-{yuan(r.amount_fen)}</Text>
             </View>

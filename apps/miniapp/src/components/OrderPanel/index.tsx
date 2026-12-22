@@ -63,11 +63,11 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
   const voucherOk = ['CHECKOUT', 'SEAT_DEBT', 'PRODUCT'].includes(order.source_type) && can('txn.voucher.redeem')
   const refundable = (order.status === 'PAID' || order.overpaid) && order.refunded_fen < order.paid_fen && can('txn.refund')
 
-  const run = async (fn: () => Promise<Order>, done: string) => {
+  const run = async (fn: () => Promise<Order>, done: string | ((o: Order) => string)) => {
     setBusy(true)
     try {
       const out = await fn()
-      toast(done)
+      toast(typeof done === 'string' ? done : done(out))
       setMode(undefined)
       setValue('')
       setReason('')
@@ -141,7 +141,10 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     if (fen > opt.refundable_fen) return toast(t('不能超过 {{amount}}', { amount: yuan(opt.refundable_fen) }))
     if (!reason.trim()) return toast(t('请填写原因'))
     if (!(await confirm(t('退款'), t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })))) return
-    await run(() => shop.refund(order.id, { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() }), t('已退款'))
+    await run(() => shop.refund(order.id, { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() }), (o) =>
+      // 线上退款可能要等平台处理，失败会进异常中心
+      o.refunds.some((r) => r.payment_id === opt.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款')
+    )
   }
 
   const doAdjust = () => {
@@ -193,7 +196,7 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
           <View key={r.id} className='kv'>
             <Text className='kv__k error'>
               {t('退款')} · {dictLabel('txn.pay_channel', r.channel)}
-              {r.status === 'SUCCEEDED' ? '' : t('（处理中）')}
+              {r.status === 'SUCCEEDED' ? '' : t('（{{status}}）', { status: dictLabel('txn.refund_status', r.status) })}
             </Text>
             <Text className='kv__v error'>-{yuan(r.amount_fen)}</Text>
           </View>

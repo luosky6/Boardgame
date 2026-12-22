@@ -109,7 +109,8 @@
 | `COUPON_USED` | coupon_id, order_id | —（S10a；订单付清时） |
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
 | `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
-| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | 会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅；MBR（`mbr.points.reverse`）→ 按退款比例扣回消费积分，余额不够扣到 0 为止（S18） |
+| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | 只在退款成功时发布（S28e）。会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅；MBR（`mbr.points.reverse`）→ 按退款比例扣回消费积分，余额不够扣到 0 为止（S18） |
+| `REFUND_FAILED` | refund_id, order_id, payment_id, channel, amount_fen | 处理中的线上退款最后失败（S28e）；OPS `ops.refund` → 打开"退款失败"异常（ref_type REFUND） |
 | `DEPOSIT_FORFEITED` | order_id, reason, amount_fen（已付 − 已退） | —（S7a；押金没收，日报按没收时刻计入收入） |
 
 ### MBR 会员
@@ -175,6 +176,7 @@ I0 不发观测类事件：读数量大，状态和建议直接存在 IOT 自己
 | 拼团截止检查 | RSV | 到截止时间人数不足的拼团自动取消（达到最低人数时已自动成团） |
 | 会员到期 | MBR | 到期的会员 → EXPIRED |
 | 支付超时关闭（`txn.payment.sweep`，每分钟） | TXN | INITIATED 且过了 `expires_at` 的支付（每次最多 50 笔，每笔单独事务）：先向平台查单，已付 → 照回调入账；没付 → 平台关单，再改为 CLOSED；金额不符 → 报 `PAYMENT_AMOUNT_MISMATCH`、改为 FAILED；平台报错 → 保持 INITIATED，下次再试（S28a） |
+| 退款结果查询（`txn.refund.sweep`，每分钟） | TXN | 处理中的退款（每次最多 50 笔，每笔单独事务）：发起不到 1 小时的每分钟查，更早的每 30 分钟查；平台没有这笔 → 用同一编号重新提交；平台报错 → 保持处理中（S28e） |
 | 营业日汇总 | DAT | 生成 `daily_metric` |
 | 中断的提问（`rul.sweep`，每分钟） | RUL | 5 分钟还没完成的提问标为失败，费用按预留的最大值计入（S24a） |
 | 问答到期清理（`rul.purge`，每天） | RUL | 删除超过 `retention_days` 的问答记录（S24a） |

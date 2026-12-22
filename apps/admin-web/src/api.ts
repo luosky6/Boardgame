@@ -1,5 +1,6 @@
 import { t, translateError } from '@boardgame/i18n'
 import { createApiClient, newIdempotencyKey, type components } from '@boardgame/api-client'
+import { createConfigBase } from './config-base'
 
 export type Schemas = components['schemas']
 
@@ -14,15 +15,19 @@ export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KE
 
 export const api = createApiClient({ baseUrl: window.location.origin, getToken })
 
+const configBase = createConfigBase()
+
 // 写操作自动带幂等键（api-conventions.md）；不需要的接口会忽略它
 api.use({
   onRequest({ request }) {
     if (request.method !== 'GET' && !request.headers.has('Idempotency-Key')) {
       request.headers.set('Idempotency-Key', newIdempotencyKey())
     }
+    configBase.onRequest(request)
     return request
   },
-  onResponse({ response }) {
+  onResponse({ request, response }) {
+    configBase.onResponse(request, response)
     if (response.status === 401 && getToken() && !location.pathname.endsWith('/login')) {
       setToken(null)
       location.assign('/admin/login')

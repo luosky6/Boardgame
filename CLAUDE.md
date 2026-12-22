@@ -76,6 +76,7 @@
 | `make api` | 后端接口改动后（或 `plt/dict_defaults.py` 改动后）重新生成 `packages/api-client` 和字典默认值，并提交生成结果 |
 | `make smoke` | 对 `make up` 的环境跑冒烟测试 |
 | `make weapp` | 编译微信小程序产物自检 |
+| `make check-nginx` | 改了 `infra/nginx` 后，用真实 Nginx 容器检查限流、安全头、站点密码等 |
 | `make backup` | 备份数据库到 `backups/`（`make up` 另有每天自动备份） |
 | `make restore-drill` | 恢复演练：备份 → 恢复到临时库 → 核验；覆盖正在用的库用 `scripts/restore.sh <文件> --into-live` |
 

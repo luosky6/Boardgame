@@ -459,3 +459,24 @@ async def refund_topup(
         reason="充值退款，赠送金额按比例作废",
         actor=actor,
     )
+
+
+async def restore_topup_refund(
+    session: AsyncSession, *, user_id: uuid.UUID, refund_id: uuid.UUID, actor: Principal
+) -> None:
+    """充值退款最后没有退成（S28e）：冲正发起时扣掉的本金和赠送。重复调用安全。"""
+    account = await _account(session, user_id, lock=True, create=False)
+    taken = await _already(session, f"refund:{refund_id}")
+    key = f"refund-failed:{refund_id}"
+    if account is None or not taken or await _already(session, key):
+        return
+    await _post(
+        session,
+        account,
+        [(REVERSAL, e.bucket, -e.amount_fen) for e in taken],
+        key=key,
+        ref_type=taken[0].ref_type,
+        ref_id=taken[0].ref_id,
+        reason="充值退款失败，恢复余额",
+        actor=actor,
+    )

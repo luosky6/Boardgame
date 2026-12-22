@@ -83,6 +83,8 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `NOTIFY_PROVIDER` | `mock` | `weapp` | 订阅消息 |
 | `GROUP_BOT_PROVIDER` / `GROUP_BOT_WEBHOOK` | `mock` / 空 | `wecom` / webhook 地址 | 店员群机器人；webhook 等同密钥 |
 | `WEATHER_PROVIDER` | `none` | `none`，或接入的天气服务 | 天气适配器（S13d）：`none` 时天气在后台手工录入或导入；接真实服务要在 `backend/app/dat/adapters/weather.py` 加实现，密钥只放环境变量；`mock` 只用于开发演示 |
+| `RULES_LLM_PROVIDER` / `AGENT_LLM_PROVIDER` | `mock` | `mock` 或 `deepseek` | 桌游助手、门店助手的模型（S28e 起 Compose 会传给后端）；`mock` 不联网 |
+| `DEEPSEEK_API_KEY` | 空 | 用 `deepseek` 时必填 | 两个助手共用；只写在环境文件里。费用上限和单价在后台「规则配置 → 桌游助手」 |
 | `APP_SESSION_DAYS` / `ADMIN_SESSION_HOURS` | 默认 | 默认 | 小程序、后台登录有效期 |
 | `PUBLIC_BASE_URL` | `https://<验收域名>` | `https://<正式域名>` | 桌位、桌游盒、订单码链接的前缀。**换域名后要重新发放标签** |
 | `DEFAULT_STORE_CODE` | `S001` | `S001` | 单店固定 |
@@ -113,7 +115,10 @@ prod 叠加文件另外在构建前端镜像时传 `VITE_MOCK_LOGIN=false`：后
 
 HTTPS 叠加文件 `docker-compose.tls.yml`：Web 同时监听 80 和 443，80 只用于证书签发（`/.well-known/acme-challenge/`），其余跳转到 HTTPS；挂载 `TLS_CERT_DIR` 到容器的 `/etc/nginx/certs`。
 
-Nginx 的站点路由只写在 `infra/nginx/app-locations.conf` 一处；`default.conf`（只有 HTTP）和 `tls.conf`（HTTPS）都引用它。
+Nginx 的站点路由只写在 `infra/nginx/app-locations.conf` 一处，日志、限流、压缩在 `http-common.conf`，安全头在 `server-common.conf`；`default.conf`（只有 HTTP）和 `tls.conf`（HTTPS）都引用它们。改完用 `make check-nginx` 检查（真实 Nginx 容器，不用构建镜像）。
+
+- 限流按来源地址，超出返回 429：接口每秒 50 次、可突发 200 次，登录和改密码每秒 5 次、可突发 40 次。店内顾客共用一个公网地址；如果正常营业时出现 429，在 `http-common.conf` 和 `app-locations.conf` 里调大。
+- 后端只认 Nginx 看到的来源地址。以后前面再加 CDN 或代理，要先用 realip 模块配置只信任那一层，否则所有顾客会被当成同一个地址限流。
 
 `make` 的各个命令和 `scripts/` 里的备份、恢复脚本按同一套规则（`Makefile` 与 `scripts/compose.sh`）选文件、项目名和备份目录，只需要给出环境。旧配置里的 `COMPOSE_FILES` 已废弃，环境文件里还有它时命令会报错（迁移见第 9 节）。
 

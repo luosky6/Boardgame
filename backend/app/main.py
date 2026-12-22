@@ -39,6 +39,7 @@ from app.ops import hooks as _ops_hooks  # noqa: F401 — 归位工单、异常
 from app.ops import jobs as _ops_jobs  # noqa: F401 — 超时未结账
 from app.plt import api as plt_api
 from app.plt import hooks as _plt_hooks  # noqa: F401 — 通知中心、实时信号
+from app.plt.service import config as plt_config
 from app.rsv import api as rsv_api
 from app.rsv import hooks as _rsv_hooks  # noqa: F401 — 订阅押金付清、到店
 from app.rsv import jobs as _rsv_jobs  # noqa: F401 — 爽约与押金过期
@@ -98,10 +99,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         request_id = request.headers.get("X-Request-ID") or new_request_id()
         token = set_request_id(request_id)
+        versions = plt_config.begin_request(request.headers.get(plt_config.BASE_HEADER))
+        base = ""
         started = time.perf_counter()
         try:
             response = await call_next(request)
         finally:
+            base = plt_config.end_request(versions)
             logger.info(
                 "request",
                 extra={
@@ -112,6 +116,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             reset_request_id(token)
         response.headers["X-Request-ID"] = request_id
+        if base and response.status_code < 400:
+            response.headers[plt_config.BASE_HEADER] = base  # 设置的版本，保存时带回（S28e）
         return response
 
     app.state.settings = settings

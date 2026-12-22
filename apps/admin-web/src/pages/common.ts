@@ -4,12 +4,12 @@ import { errorText } from '../api'
 import { getLang, t } from '@boardgame/i18n'
 
 /** 写操作：成功提示并刷新相关查询，失败弹出后端给的错误信息 */
-export function useWrite<A, R>(fn: (a: A) => Promise<R>, invalidate: string[][], ok?: string) {
+export function useWrite<A, R>(fn: (a: A) => Promise<R>, invalidate: string[][], ok?: string | ((r: R) => string)) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => {
-      MessagePlugin.success(ok ? t(ok) : t('已保存'))
+    onSuccess: (r) => {
+      MessagePlugin.success(typeof ok === 'function' ? ok(r) : ok ? t(ok) : t('已保存'))
       invalidate.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
     },
     onError: (e) => {

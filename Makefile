@@ -30,7 +30,7 @@ BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend lint-i18n lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote
+        lint-frontend lint-i18n lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote check-nginx
 
 help: ## 列出全部命令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -135,6 +135,9 @@ smoke: ## 对 make up 启动的完整环境跑冒烟测试（首次需 pnpm --fi
 	BASE_URL=$${SMOKE_BASE_URL:-http://localhost:$(WEB_PORT)} \
 	SMOKE_SITE_USER=$${SMOKE_SITE_USER:-$(SITE_USER)} SMOKE_SITE_PASSWORD=$${SMOKE_SITE_PASSWORD:-$(SITE_PASSWORD)} \
 	pnpm --filter @boardgame/smoke smoke
+
+check-nginx: ## 用真实 Nginx 容器检查站点配置：来源地址、限流、压缩、安全头、站点密码、HTTPS
+	./scripts/check-nginx.sh
 
 weapp: ## 把小程序编译成微信小程序产物（用于自检）
 	pnpm --filter miniapp build:weapp

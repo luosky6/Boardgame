@@ -389,7 +389,7 @@ class PendingCharge(Base):
         CheckConstraint(
             _in("status", (CHARGE_PENDING, CHARGE_BILLED, CHARGE_CANCELLED)), name="status"
         ),
-        CheckConstraint("qty BETWEEN 1 AND 99", name="qty_range"),
+        CheckConstraint("qty BETWEEN 1 AND 999", name="qty_range"),
         CheckConstraint("unit_price_fen > 0", name="price_positive"),
         CheckConstraint(
             f"(status = '{CHARGE_BILLED}') = (order_id IS NOT NULL)", name="billed_has_order"
@@ -496,6 +496,7 @@ class Refund(Base):
         CheckConstraint("amount_fen > 0", name="amount_positive"),
         Index("ix_refund_order", "order_id"),
         Index("ix_refund_payment", "payment_id"),
+        Index("ix_refund_pending", "checked_at", postgresql_where=text("status = 'PENDING'")),
         {"schema": SCHEMA},
     )
 
@@ -512,6 +513,7 @@ class Refund(Base):
     created_at: Mapped[datetime]
     created_by: Mapped[uuid.UUID | None]
     completed_at: Mapped[datetime | None]
+    checked_at: Mapped[datetime | None]  # 处理中：上次向平台查询的时间（S28e）
 
 
 # 对账（S5d，spec §4.1）

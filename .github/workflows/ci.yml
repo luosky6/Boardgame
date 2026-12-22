@@ -121,6 +121,8 @@ jobs:
           cp .env.example .env
           sed -i 's/^SITE_PASSWORD=.*/SITE_PASSWORD=ci-site-pass/' .env
           sed -i 's/^APP_DB_PASSWORD=.*/APP_DB_PASSWORD=ci-runtime-db-password/' .env
+      - name: Nginx 配置（S28e-AC-10）
+        run: make check-nginx
       - name: make up
         run: make up
       - run: pnpm install --frozen-lockfile --filter @boardgame/smoke

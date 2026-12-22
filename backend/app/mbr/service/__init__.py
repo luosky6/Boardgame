@@ -35,6 +35,7 @@ from app.mbr.service.wallet import (
     prepare_topup,
     refund_payment,
     refund_topup,
+    restore_topup_refund,
     topup_refund_quote,
 )
 
@@ -75,5 +76,6 @@ __all__ = [
     "refund_membership",
     "refund_payment",
     "refund_topup",
+    "restore_topup_refund",
     "topup_refund_quote",
 ]

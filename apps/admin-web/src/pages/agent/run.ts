@@ -3,6 +3,7 @@
  * 实时事件要带登录头，所以用 fetch 读流，不用 EventSource；断开后带 after 重连。
  */
 import { api, ApiError, getToken, unwrap } from '../../api'
+import { CONFIG_BASE } from '../../config-base'
 import { parseSse, type LiveEvent } from './model'
 
 const origin = () => window.location.origin
@@ -72,6 +73,7 @@ async function run(action: string, p: Params, headers: Record<string, string>): 
     case 'CONFIG': {
       const body = p.after as never
       const path = String(p.path)
+      headers = { ...headers, [CONFIG_BASE]: '' } // 确认卡片时后端已经比较过改前的内容
       if (path === '/agt/settings') await unwrap(api.PUT('/api/v1/agt/settings', { body, headers }))
       else if (path === '/rul/settings') await unwrap(api.PUT('/api/v1/rul/settings', { body, headers }))
       else if (path === '/rul/basic/settings') await unwrap(api.PUT('/api/v1/rul/basic/settings', { body, headers }))

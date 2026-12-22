@@ -79,6 +79,19 @@ async def on_payment(session: AsyncSession, event: Event) -> None:
         )
 
 
+@subscribe("ops.refund", "REFUND_FAILED")
+async def on_refund_failed(session: AsyncSession, event: Event) -> None:
+    """线上退款没有退成（S28e）：由店员重新退款或线下处理后关闭。"""
+    await exceptions.raise_case(
+        session,
+        "REFUND_FAILED",
+        "REFUND",
+        uuid.UUID(event.payload["refund_id"]),
+        amount_fen=event.payload["amount_fen"],
+        detail={"order_id": event.payload["order_id"]},
+    )
+
+
 @subscribe("ops.overtime", "SEAT_CLOSED", "SEAT_REMOVED", "SEATS_MOVED", "TABLE_RELEASED")
 async def on_seats_left(session: AsyncSession, event: Event) -> None:
     ts_id = _ref(event, "from_session_id") or _ref(event, "table_session_id")

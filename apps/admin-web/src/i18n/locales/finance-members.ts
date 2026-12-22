@@ -53,6 +53,7 @@ const dict: Dict = {
   金额格式不对: ['Invalid amount format', '金額の形式が正しくありません'],
   请填写退款原因: ['Please enter a refund reason', '返金理由を入力してください'],
   已退款: ['Refunded', '返金しました'],
+  '退款已提交，处理中': ['Refund submitted, processing', '返金を申請しました。処理中です'],
 
   // ---------- 财务：对账 ----------
   新建对账: ['New reconciliation', '照合を作成'],

@@ -71,7 +71,15 @@ class PayProvider(Protocol):
         ...
 
     def refund(self, req: RefundRequest) -> RefundResult:
-        """申请退款（退回原支付）。正式实现多为异步：返回 PENDING，结果以通知或查询为准。"""
+        """申请退款（退回原支付）。正式实现多为异步：返回 PENDING，结果由 query_refund 查。
+
+        refund_id 是幂等键：同一个编号重复提交只退一次。FAILED 只用于平台明确拒绝；
+        超时等结果不明时抛异常，由定时任务继续查。
+        """
+        ...
+
+    def query_refund(self, refund_id: str) -> RefundResult | None:
+        """查询退款结果；平台没有这笔退款返回 None，结果不明抛异常。"""
         ...
 
 
@@ -126,6 +134,9 @@ class MockPayProvider:
             return RefundResult("FAILED", None)
         return RefundResult("SUCCEEDED", f"mock_refund_{req.refund_id.replace('-', '')}")
 
+    def query_refund(self, refund_id: str) -> RefundResult | None:
+        return RefundResult("SUCCEEDED", f"mock_refund_{refund_id.replace('-', '')}")
+
 
 class WechatPayProvider:
     """微信支付 v3（JSAPI / 小程序）。接手方实现：统一下单、回调证书验签与解密、查单、关单。"""
@@ -143,6 +154,9 @@ class WechatPayProvider:
         raise NotImplementedError("微信支付尚未配置")
 
     def refund(self, req: RefundRequest) -> RefundResult:
+        raise NotImplementedError("微信支付尚未配置")
+
+    def query_refund(self, refund_id: str) -> RefundResult | None:
         raise NotImplementedError("微信支付尚未配置")
 
 

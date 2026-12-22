@@ -71,6 +71,11 @@
 - 码值格式（扫码只打开页面，硬性规则 7）：桌位标签 `{PUBLIC_BASE_URL}/t/<令牌>`（Nginx 跳到小程序 C-05）；盒子标签 `{PUBLIC_BASE_URL}/g/<令牌>`（Nginx 跳到 C-03，店员模式转 S-06，S3）；后台登录 `bg:login:<密钥>`；员工邀请 `bg:invite:<码>`；顾客身份码 `bg:id:<令牌>`。
 - 前端：小程序令牌存在适配层 storage，`services/api.ts` 统一加令牌和幂等键，401 回登录页；后台令牌存 localStorage，401 回扫码登录页。
 
+## 6a. 设置的版本（S28e）
+
+- 用配置版本保存的设置：读取时响应头 `X-Config-Base` 给出读到的键和版本（如 `txn.settings=s3`），保存（PUT）时原样带回。期间被别人改过 → 409 `PLT_CONFIG_CHANGED`，不保存。没带的照常保存。
+- 由中间件和 `plt.service.config` 统一处理，新增设置接口不用另写；后台由 `apps/admin-web/src/config-base.ts` 自动带回。
+
 ## 7. 前端类型
 
 - 前端 API 类型全部由 OpenAPI 生成（硬性规则 8）：后端改了接口就执行 `make api`，并提交 `packages/api-client` 和 `packages/labels/src/defaults.gen.ts`（数据字典默认值，S28c）的生成结果；CI 会检查是否最新。
