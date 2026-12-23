@@ -427,6 +427,25 @@ async def edition_ref(session: AsyncSession, edition_id: uuid.UUID) -> tuple[str
     return (row[0], row[1]) if row else None
 
 
+async def expansion_ref(
+    session: AsyncSession, edition_id: uuid.UUID, base_title_id: uuid.UUID
+) -> tuple[str, uuid.UUID, str] | None:
+    """某款桌游的扩展版本 → (版本编号, 扩展的作品 ID, 扩展名)；不是它的扩展时返回空（S29）。"""
+    row = (
+        await session.execute(
+            select(GameEdition.code, GameTitle.id, GameTitle.name)
+            .join(GameTitle, GameTitle.id == GameEdition.title_id)
+            .where(
+                GameEdition.store_id == current_store_id(),
+                GameEdition.id == edition_id,
+                GameTitle.kind == EXPANSION,
+                GameTitle.base_title_id == base_title_id,
+            )
+        )
+    ).one_or_none()
+    return (row[0], row[1], row[2]) if row else None
+
+
 async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, uuid.UUID] | None:
     """版本编号（G0001-V01）→ (版本 ID, 作品 ID)（RUL 导入规则知识库，S24a）。"""
     row = (

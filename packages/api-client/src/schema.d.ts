@@ -211,6 +211,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agt/wb/jobs/{jid}/rule-book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wb Rule Book
+         * @description 同时选了中文和外文规则书时，两份的差别（S29）。
+         */
+        get: operations["wb_rule_book_api_v1_agt_wb_jobs__jid__rule_book_get"];
+        put?: never;
+        /**
+         * Wb Pick Rule Book
+         * @description 选定用哪一份规则书，接着建库。
+         */
+        post: operations["wb_pick_rule_book_api_v1_agt_wb_jobs__jid__rule_book_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agt/wb/jobs/{jid}/seen": {
         parameters: {
             query?: never;
@@ -7869,6 +7893,43 @@ export interface components {
             /** Zone */
             zone: string | null;
         };
+        /**
+         * BookChoice
+         * @description 同时选了中文和外文规则书：列出差别，等店长选用哪一份（S29）。
+         */
+        BookChoice: {
+            /** Book */
+            book: ("ZH" | "OTHER") | null;
+            /** Diffs */
+            diffs: components["schemas"]["BookDiff"][];
+            /** Other */
+            other: string[];
+            /** Zh */
+            zh: string[];
+        };
+        /** BookDiff */
+        BookDiff: {
+            /** Other */
+            other: string;
+            /** Other At */
+            other_at: string;
+            /** Topic */
+            topic: string;
+            /** Zh */
+            zh: string;
+            /** Zh At */
+            zh_at: string;
+        };
+        /**
+         * BuildExpansion
+         * @description 这份资料属于哪个扩展：店里登记过的给版本，没有登记的写名称。
+         */
+        BuildExpansion: {
+            /** Edition Id */
+            edition_id?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** BuyAdvice */
         BuyAdvice: {
             /** Demand */
@@ -10690,12 +10751,20 @@ export interface components {
         KbSourceOut: {
             /** Doc */
             doc: string;
+            /**
+             * Kind
+             * @default RULEBOOK
+             * @enum {string}
+             */
+            kind: "RULEBOOK" | "GLOSSARY" | "ERRATA" | "FAQ" | "REPLY";
             /** License Note */
             license_note: string;
             /** Name */
             name: string;
             /** Origin */
             origin: string;
+            /** Version */
+            version?: string | null;
         };
         /** KbTestOut */
         KbTestOut: {
@@ -14488,11 +14557,20 @@ export interface components {
             /** Session Id */
             session_id?: string | null;
         };
+        /** RuleBookIn */
+        RuleBookIn: {
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "ZH" | "OTHER";
+        };
         /**
          * RuleBuildDoc
          * @description source_id（已保存的来源）和 file_id + upload（本人上传的 PDF）二选一。
          */
         RuleBuildDoc: {
+            expansion?: components["schemas"]["BuildExpansion"] | null;
             /** File Id */
             file_id?: string | null;
             /** Source Id */
@@ -17600,6 +17678,72 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_rule_book_api_v1_agt_wb_jobs__jid__rule_book_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_pick_rule_book_api_v1_agt_wb_jobs__jid__rule_book_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleBookIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

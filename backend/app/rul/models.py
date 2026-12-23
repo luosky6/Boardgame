@@ -297,6 +297,7 @@ class RuleBuild(Base):
     __tablename__ = "rule_build"
     __table_args__ = (
         CheckConstraint("kind IN ('BUILD', 'TEST', 'LESSON')", name="kind"),
+        CheckConstraint("book IN ('ZH', 'OTHER')", name="book"),
         {"schema": SCHEMA},
     )
 
@@ -306,6 +307,13 @@ class RuleBuild(Base):
     title_id: Mapped[uuid.UUID]
     edition_id: Mapped[uuid.UUID]
     source_ids: Mapped[list[str]] = mapped_column(JSONB)
+    # S29：哪些资料属于扩展：[{"key", "name", "edition_code"（可空）, "source_ids"}]
+    exts: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=sql("'[]'"), default=list
+    )
+    # S29：同时有中文和外文规则书时的差别（compose.Comparison）；店长选定 book 才继续
+    comparison: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    book: Mapped[str | None] = mapped_column(String(8))  # ZH / OTHER
     kb_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="SET NULL")
     )

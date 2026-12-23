@@ -10,6 +10,7 @@ import random
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from app.plt.service import dicts
 from app.plt.service.llm_price import LlmPrice, max_tokens_in
@@ -20,7 +21,7 @@ from app.rul.service.retrieval import Doc, KbIndex
 from app.rul.service.texts import numbers, plain, squash
 
 # 换提示词、思考强度或核对办法都要改版本号：旧的发布前测试随之作废
-PROMPT_VERSION = "w2"
+PROMPT_VERSION = "w3"
 FIRST_TOKENS, SECOND_TOKENS, COMPARE_TOKENS = 4000, 8000, 20  # 含思考
 TOTAL_SECONDS = 30  # 一次提问的总时限（spec §5）
 MIN_SECONDS = 2  # 剩下的时间不够这么多就不再调用
@@ -37,10 +38,10 @@ SAME, DIFF, BROKEN = "SAME", "DIFF", "FAILED"
 SYSTEM = """你是桌游规则专家，坐在桌边帮玩家解答规则。下面是这款桌游的完整规则资料（可能是英文）。
 要求：
 1. 只依据资料回答，不凭记忆。玩家会用口语、俗称或别的译名提问，你自己对应到资料里的概念。
-2. 先把相关条款全部想到：通用规则、派系或角色的特例、例外、术语定义，再合起来得出结论。特例优先于通用规则。需要计算就一步步算。
+2. 先把相关条款全部想到：通用规则、派系或角色的特例、例外、术语定义，再合起来得出结论。特例优先于通用规则。资料之间有冲突时：勘误 > 官方 FAQ > 规则书 > 易错点；官方 FAQ 的版本早于规则书时，以规则书为准；本店的约定只在官方资料没有答案或互相矛盾时使用。需要计算就一步步算。
 3. 资料没有规定的，verdict 用 NOT_IN_RULES，说明没写，不要自己推出一条规则；与规则无关的用 OFF_TOPIC；要求把整款游戏从头教一遍的用 TEACH；能回答用 ANSWERED。只有原文明确禁止、限定了次数或条件，或能由原文直接得出时，才能答“不能”；资料只写了一种做法、没提到玩家问的做法，算没写，不等于禁止。
 4. 玩家的前提有错时先指出；一个词可能指两种情况时，分情况都答。
-5. conclusion 用一句话直接回答，30 字以内；answer 最多三句理由，不重复 conclusion，影响结论的例外要写出来。都用简体中文，术语用中文，不夹英文，不写资料编号。
+5. conclusion 用一句话直接回答，30 字以内；answer 最多三句理由，不重复 conclusion，影响结论的例外要写出来。都用简体中文，术语用中文（“译名和俗称”里有的，用箭头左边第一个），不夹英文，不写资料编号。
 6. check：答案要算出一个资料里没有直接写的数，或要靠特例推翻通用规则，或你没有十足把握时为 true；其余为 false。
 7. cites 给 1~3 条依据，quote 从资料里逐字抄一句（5~25 个词或字），不改动。NOT_IN_RULES 时，资料里有“规则没写清楚”的说明就引用它，否则为空数组。
 8. 标了“扩展”的段落只在用了那个扩展时适用。玩家的消息里写明在用的扩展时，按基础规则加这些扩展回答；没有写明时，答案因扩展而不同，就先答基础规则，再说明“使用某扩展时”怎样；问的内容本来只在某个扩展里有，直接回答。写明资料里没有的扩展，不能用别的内容代替，要用 NOT_IN_RULES。
@@ -54,23 +55,41 @@ COMPARE = (
 )
 
 _KINDS = dicts.default_labels("rul.patch_kind")
-_NOTES_HEAD = (
-    "# 补充说明（冲突时：勘误 > 官方问答 > 规则书 > 易错点；本店的约定只在官方资料没有答案时使用）"
-)
+_NOTES_HEAD = "# 补充说明"
+_BOOK_HEAD = dicts.default_labels("rul.source_kind")
 
 
 def _section(d: Doc) -> str:
     ext = f"（扩展：{d.ext}）" if d.ext else ""
-    return f"[{d.code}]{ext} {d.title} {plain(d.text)}"
+    text = plain(d.text)
+    title = "" if text.startswith(plain(d.title)) else f" {d.title}"
+    return f"[{d.code}]{ext}{title} {text}"
+
+
+def book_text(
+    docs: Iterable[Doc], sources: Iterable[dict[str, Any]], includes: Iterable[str]
+) -> str:
+    """资料原文：按来源分开，写明是规则书、勘误还是问答，以及版本。"""
+    names = "、".join(includes)
+    parts = [f"# 本资料包含的扩展\n{names}"] if names else []
+    groups: dict[str, list[str]] = {s["doc"]: [] for s in sources}
+    for d in docs:
+        groups.setdefault(d.doc, []).append(_section(d))
+    about = {s["doc"]: s for s in sources}
+    for doc, rows in groups.items():
+        if rows:
+            s = about.get(doc, {})
+            version = f"（版本：{s['version']}）" if s.get("version") else ""
+            head = _BOOK_HEAD[s.get("kind") or "RULEBOOK"]
+            parts += [f"# {head}：{s.get('name', doc)}{version}", *rows]
+    return "\n\n".join(parts)
 
 
 def pack(index: KbIndex) -> str:
     """规则包。同一份知识库每次都一字不差，才能用上服务商的缓存。"""
     book = [d for d in index.docs.values() if not d.is_patch and not d.covers]
     notes = [d for d in index.docs.values() if d.is_patch]
-    parts = ["# 规则书", *(_section(d) for d in book)]
-    if index.includes:
-        parts.insert(0, "# 本资料包含的扩展\n" + "、".join(name for name, _ in index.includes))
+    parts = [book_text(book, index.sources, [name for name, _ in index.includes])]
     if notes:
         rows = "\n".join(f"[{d.code}] {_KINDS.get(d.kind, '')}：{plain(d.text)}" for d in notes)
         parts.append(f"{_NOTES_HEAD}\n{rows}")

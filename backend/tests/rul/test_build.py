@@ -25,7 +25,7 @@ from app.rul.models import (
     RuleSource,
     RuleTest,
 )
-from app.rul.service import build, drafting
+from app.rul.service import build, compose, drafting
 from app.rul.service.budget import ledger
 from app.rul.service.settings import get_settings as rul_settings
 from tests.gam.helpers import CLERK, MANAGER
@@ -275,7 +275,7 @@ async def test_lesson_failure_keeps_build(st: Setup, monkeypatch):
     real = mock_build.reply
 
     def script(system: str, user: str) -> Any:
-        if '{"steps":[' in system:
+        if '{"steps":[' in user:
             raise LlmError("SERVICE", billable=False)
         return real(system, user)
 
@@ -293,8 +293,8 @@ async def test_retry_reuses_paid_calls(st: Setup):
     real = mock_build.reply
 
     def script(system: str, user: str) -> Any:
-        seen.append(system[:40])
-        if broken and '{"tests":[' in system:
+        seen.append(user[:40])
+        if broken and '{"tests":[' in user:
             raise LlmError("SERVICE", billable=False)
         return real(system, user)
 
@@ -303,7 +303,7 @@ async def test_retry_reuses_paid_calls(st: Setup):
         job = await built(st)
         assert (job.status, job.error) == ("FAILED", "MODEL")
         assert await count(RuleKb) == 1  # 没有写出半份草稿
-        before = len([x for x in seen if x.startswith("你在整理桌游规则书")])
+        before = len([x for x in seen if x.startswith("任务：整理这款桌游的易错点")])
         assert before == 1
         broken = False
         seen.clear()
@@ -313,7 +313,7 @@ async def test_retry_reuses_paid_calls(st: Setup):
         await jobs.join_all()
     finally:
         mock_build.reply = real
-    assert not any(x.startswith(("你在整理桌游规则书", "你在为桌游店整理规则书")) for x in seen)
+    assert not any(x.startswith(("任务：整理", "任务：找出")) for x in seen)
     async with UnitOfWork() as s:
         done = await s.get(AgtJob, job.id)
         assert done.status == "DONE", done.error
@@ -321,7 +321,7 @@ async def test_retry_reuses_paid_calls(st: Setup):
 
 async def test_cost_cap_stops_build(st: Setup):
     """AC-08：算上预留会超过上限就停下，已花的照实结算。"""
-    await configure(build_max_micro=100_000)
+    await configure(build_max_micro=400_000)
     job = await built(st)
     assert (job.status, job.error) == ("FAILED", "BUDGET")
     async with UnitOfWork() as s:
@@ -332,7 +332,7 @@ async def test_cost_cap_stops_build(st: Setup):
         kept = await s.scalar(
             select(func.count()).select_from(RuleBuildCall).where(RuleBuildCall.reply.is_not(None))
         )
-    assert 0 < spent <= 100_000 and not held and kept
+    assert 0 < spent <= 400_000 and not held and kept
 
 
 async def test_interrupted_call_is_settled_at_reserved(st: Setup):
@@ -553,8 +553,8 @@ async def test_none_questions_answered_by_book_are_dropped():
     class Fake:
         asked = 0
 
-        async def draft(self, system: str, user: str, key: str) -> dict[str, Any]:
-            if system == drafting.ABSENT:
+        async def draft(self, book: str, user: str, key: str, effort: str = "") -> Any:
+            if user.startswith(compose.ABSENT):
                 n = user.count("题：")
                 return {"results": [{"n": i, "ok": i != 1} for i in range(1, n + 1)]}
             self.asked += 1
@@ -565,6 +565,6 @@ async def test_none_questions_answered_by_book_are_dropped():
                 ]
             }
 
-    got = await build._make_tests(Fake(), "示例", "资料", {"S001"})  # type: ignore[arg-type]
+    got = await build._make_tests(Fake(), "资料", "", {"S001"}, {})  # type: ignore[arg-type]
     none = [t.question for t in got if t.kind == "NONE"]
     assert len(none) == build.WANTED["NONE"] and "第3批问题0" not in none

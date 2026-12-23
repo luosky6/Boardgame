@@ -4,6 +4,8 @@ from app.rul.schemas import (
     BasicOut,
     BasicQueryIn,
     BasicSettings,
+    BookChoice,
+    BuildExpansion,
     Level,
     RuleAskIn,
     RuleGames,
@@ -16,7 +18,7 @@ from app.rul.service.ask import ask as ask_rules
 from app.rul.service.basic import get_basic_settings
 from app.rul.service.basic import query as basic_query
 from app.rul.service.budget import BudgetExceeded, CostLedger, set_ledger
-from app.rul.service.build import BuildStop, start_lesson, start_test
+from app.rul.service.build import BuildStop, book_choice, pick_book, start_lesson, start_test
 from app.rul.service.build import inspect as inspect_pdf
 from app.rul.service.build import run as run_build
 from app.rul.service.build import start as start_build
@@ -35,6 +37,10 @@ from app.rul.service.sources import (
 )
 
 __all__ = [
+    "BookChoice",
+    "BuildExpansion",
+    "book_choice",
+    "pick_book",
     "BasicSettings",
     "get_basic_settings",
     "BasicOut",

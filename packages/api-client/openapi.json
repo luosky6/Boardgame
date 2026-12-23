@@ -2364,6 +2364,121 @@
         "title": "BoardTable",
         "type": "object"
       },
+      "BookChoice": {
+        "description": "同时选了中文和外文规则书：列出差别，等店长选用哪一份（S29）。",
+        "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ZH",
+                  "OTHER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/BookDiff"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "other": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other",
+            "type": "array"
+          },
+          "zh": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Zh",
+            "type": "array"
+          }
+        },
+        "required": [
+          "zh",
+          "other",
+          "diffs",
+          "book"
+        ],
+        "title": "BookChoice",
+        "type": "object"
+      },
+      "BookDiff": {
+        "properties": {
+          "other": {
+            "title": "Other",
+            "type": "string"
+          },
+          "other_at": {
+            "title": "Other At",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "zh": {
+            "title": "Zh",
+            "type": "string"
+          },
+          "zh_at": {
+            "title": "Zh At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "zh",
+          "other",
+          "zh_at",
+          "other_at"
+        ],
+        "title": "BookDiff",
+        "type": "object"
+      },
+      "BuildExpansion": {
+        "additionalProperties": false,
+        "description": "这份资料属于哪个扩展：店里登记过的给版本，没有登记的写名称。",
+        "properties": {
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "BuildExpansion",
+        "type": "object"
+      },
       "BuyAdvice": {
         "properties": {
           "demand": {
@@ -9488,6 +9603,18 @@
             "title": "Doc",
             "type": "string"
           },
+          "kind": {
+            "default": "RULEBOOK",
+            "enum": [
+              "RULEBOOK",
+              "GLOSSARY",
+              "ERRATA",
+              "FAQ",
+              "REPLY"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "license_note": {
             "title": "License Note",
             "type": "string"
@@ -9499,6 +9626,17 @@
           "origin": {
             "title": "Origin",
             "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
@@ -10049,7 +10187,7 @@
               "pattern": "^[A-Za-z0-9._-]{1,32}$",
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 10,
             "minItems": 1,
             "title": "Refs",
             "type": "array"
@@ -19074,10 +19212,38 @@
         "title": "RuleAskIn",
         "type": "object"
       },
+      "RuleBookIn": {
+        "additionalProperties": false,
+        "properties": {
+          "book": {
+            "enum": [
+              "ZH",
+              "OTHER"
+            ],
+            "title": "Book",
+            "type": "string"
+          }
+        },
+        "required": [
+          "book"
+        ],
+        "title": "RuleBookIn",
+        "type": "object"
+      },
       "RuleBuildDoc": {
         "additionalProperties": false,
         "description": "source_id（已保存的来源）和 file_id + upload（本人上传的 PDF）二选一。",
         "properties": {
+          "expansion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildExpansion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "file_id": {
             "anyOf": [
               {
@@ -26899,6 +27065,102 @@
           }
         },
         "summary": "Wb Job Retry",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/jobs/{jid}/rule-book": {
+      "get": {
+        "description": "同时选了中文和外文规则书时，两份的差别（S29）。",
+        "operationId": "wb_rule_book_api_v1_agt_wb_jobs__jid__rule_book_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Jid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookChoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Rule Book",
+        "tags": [
+          "agt"
+        ]
+      },
+      "post": {
+        "description": "选定用哪一份规则书，接着建库。",
+        "operationId": "wb_pick_rule_book_api_v1_agt_wb_jobs__jid__rule_book_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Jid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleBookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Pick Rule Book",
         "tags": [
           "agt"
         ]

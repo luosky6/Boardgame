@@ -40,12 +40,12 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 )
 
 /** 选依据：小节，需要时加上补丁卡 */
-function RefPicker({ kb, value, onChange, patches = true }: { kb: Kb; value: string[]; onChange: (v: string[]) => void; patches?: boolean }) {
+function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb: Kb; value: string[]; onChange: (v: string[]) => void; patches?: boolean; max?: number }) {
   const options = [
     ...kb.sections.map((s) => ({ value: s.code, label: `${s.code} ${s.title}` })),
     ...(patches ? kb.patches.map((p) => ({ value: p.code, label: `${p.code} ${p.text.slice(0, 24)}` })) : [])
   ]
-  return <Select multiple filterable max={5} options={options} value={value} onChange={(v) => onChange(v as string[])} />
+  return <Select multiple filterable max={max} options={options} value={value} onChange={(v) => onChange(v as string[])} />
 }
 
 const KindPicker = <K extends string>({ type, value, onChange }: { type: DictType; value: K; onChange: (v: K) => void }) => (
@@ -216,7 +216,7 @@ export function LessonDialog({ kb, step, onClose }: { kb: Kb; step?: Schemas['Kb
         <Textarea value={f.text} maxlength={400} autosize={{ minRows: 5, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
       </Field>
       <Field label={t('依据')}>
-        <RefPicker kb={kb} value={f.refs} onChange={(refs) => setF({ ...f, refs })} />
+        <RefPicker kb={kb} max={10} value={f.refs} onChange={(refs) => setF({ ...f, refs })} />
       </Field>
       <Typography.Text theme='secondary'>{t('保存就表示您已核对过。')}</Typography.Text>
     </Form>

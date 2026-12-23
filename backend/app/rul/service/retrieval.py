@@ -6,6 +6,7 @@ import uuid
 from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 from sqlalchemy import select
@@ -46,6 +47,7 @@ class Doc:
     kind: str = ""  # 补丁卡：ERRATA / FAQ / PITFALL / UNCLEAR
     unclear: bool = False
     ext: str = ""  # 小节：只属于哪个扩展（名称）
+    doc: str = ""  # 小节：来自哪份资料
     covers: tuple[str, ...] = ()  # 小节：合并了哪些小节
     sections: tuple[str, ...] = ()  # 补丁卡：挂靠哪些小节
     supersedes: tuple[tuple[str, str], ...] = ()  # 补丁卡：(小节, 被取代的原文)
@@ -83,6 +85,7 @@ class KbIndex:
     vectors: np.ndarray | None
     whole: bool = False  # 新格式：整份规则包交给模型（S29）
     includes: tuple[tuple[str, str | None], ...] = ()  # 包含的扩展：(名称, 版本)
+    sources: tuple[dict[str, Any], ...] = ()  # rule_kb.sources
     questions: list[tuple[str, tuple[str, ...]]] = field(
         default_factory=list
     )  # (问题, 答案所在编号)
@@ -218,6 +221,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
             text=s.text,
             covers=tuple(s.covers),
             ext=exts.get(s.ext or "", ""),
+            doc=s.doc,
         )
     for p in await session.scalars(
         select(RulePatch)
@@ -254,6 +258,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
         embed_model=kb.embed_model,
         whole=kb.format == WHOLE,
         includes=tuple((x["name"], x["edition_id"]) for x in kb.includes),
+        sources=tuple(kb.sources),
         docs=docs,
         synonyms=[(tuple(x.aliases), x.term) for x in synonyms],
         owners=[c for c, _ in chunks],

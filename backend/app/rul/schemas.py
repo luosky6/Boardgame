@@ -166,6 +166,7 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+SourceKind = Literal["RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY"]
 KbFormat = Literal["CHUNK", "WHOLE"]  # 检索小节后回答 / 整本规则回答（S29）
 
 
@@ -174,6 +175,8 @@ class SourceFile(_Strict):
     name: Text  # 显示名，例如"规则书"
     origin: Text
     license_note: Text
+    kind: SourceKind = "RULEBOOK"  # 决定在规则包里的先后和冲突时听谁的（S29）
+    version: str | None = None
 
 
 class SectionFile(_Strict):
@@ -225,7 +228,7 @@ class LessonFile(_Strict):
     kind: LessonPart
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
-    refs: list[Code] = Field(min_length=1, max_length=5)
+    refs: list[Code] = Field(min_length=1, max_length=10)
     note: Annotated[str, StringConstraints(max_length=300)] | None = None
 
 
@@ -428,8 +431,6 @@ class BasicOut(BaseModel):
 
 # ---------- 规则来源（S27f）----------
 
-SourceKind = Literal["RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY"]
-
 
 def _line(limit: int) -> Any:
     return StringConstraints(strip_whitespace=True, min_length=1, max_length=limit)
@@ -505,11 +506,43 @@ class KbRow(BaseModel):
     published_at: datetime | None
 
 
+class BuildExpansion(_Strict):
+    """这份资料属于哪个扩展：店里登记过的给版本，没有登记的写名称。"""
+
+    edition_id: uuid.UUID | None = None
+    name: Annotated[str, _line(64)] | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> BuildExpansion:
+        if (self.edition_id is None) == (self.name is None):
+            raise ValueError("扩展的版本和名称要填且只填一个")
+        return self
+
+
+class BookDiff(BaseModel):
+    topic: str
+    zh: str
+    other: str
+    zh_at: str  # 出处；空 = 没有写到
+    other_at: str
+
+
+class BookChoice(BaseModel):
+    """同时选了中文和外文规则书：列出差别，等店长选用哪一份（S29）。"""
+
+    zh: list[str]  # 资料名称
+    other: list[str]
+    diffs: list[BookDiff]
+    book: Literal["ZH", "OTHER"] | None  # 已经选了哪一份
+
+
 class KbSourceOut(BaseModel):
     doc: str
     name: str
     origin: str
     license_note: str
+    kind: SourceKind = "RULEBOOK"
+    version: str | None = None
 
 
 class KbSectionOut(BaseModel):
@@ -635,7 +668,7 @@ class LessonEdit(_Strict):
     kind: LessonPart
     title: Annotated[str, _line(30)]
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
-    refs: list[Code] = Field(min_length=1, max_length=5)
+    refs: list[Code] = Field(min_length=1, max_length=10)
 
 
 class SynonymsEdit(_Strict):

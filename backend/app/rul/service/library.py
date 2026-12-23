@@ -4,6 +4,7 @@
 """
 
 import asyncio
+import re
 import uuid
 from typing import Any
 
@@ -90,6 +91,9 @@ def _row(kb: RuleKb) -> dict[str, Any]:
         "tested": tested,
         "passed": tested and bool((kb.eval_result or {}).get("passed")),
     }
+
+
+_SEGMENT = re.compile(r"^([A-Z]+)\d+-(\d+)$")
 
 
 async def _get(session: AsyncSession, kb_id: uuid.UUID) -> RuleKb:
@@ -322,6 +326,25 @@ async def figure_image(session: AsyncSession, kb_id: uuid.UUID, figure_id: uuid.
         raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件") from e
 
 
+async def _new_section(
+    session: AsyncSession, kb: RuleKb, figure: RuleFigure
+) -> tuple[str, str | None]:
+    """整本规则：接着同一页的编号往下排（R12-3 → R12-4），扩展跟着同一份资料。"""
+    rows = (
+        await session.execute(
+            select(RuleSection.code, RuleSection.ext, RuleSection.page).where(
+                RuleSection.kb_id == kb.id, RuleSection.doc == figure.doc
+            )
+        )
+    ).all()
+    found = [(m, ext, page) for code, ext, page in rows if (m := _SEGMENT.match(code))]
+    if not found:
+        return "", None
+    last = max((int(m[2]) for m, _, page in found if page == figure.page), default=0)
+    exts = {ext for _, ext, _ in found}
+    return f"{found[0][0][1]}{figure.page}-{last + 1}", exts.pop() if len(exts) == 1 else None
+
+
 async def handle_figure(
     session: AsyncSession,
     kb_id: uuid.UUID,
@@ -348,10 +371,11 @@ async def handle_figure(
         await session.flush()
         return
     known, _ = await _known(session, kb)
+    code, ext = await _new_section(session, kb, row) if kb.format == WHOLE else ("", None)
     n = 1
-    while f"S{n:03d}" in known:
+    while not code or code in known:
+        code = f"S{n:03d}"
         n += 1
-    code = f"S{n:03d}"
     session.add(
         RuleSection(
             id=new_id(),
@@ -362,6 +386,7 @@ async def handle_figure(
             title=data.title,
             text=data.text,
             covers=[],
+            ext=ext,
         )
     )
     row.status = "ADDED"

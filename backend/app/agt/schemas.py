@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.rul.service import BasicOut, RuleMessageOut, SourceKind
+from app.rul.service import BasicOut, BuildExpansion, RuleMessageOut, SourceKind
 
 ToolName = Literal[
     "pick_games",
@@ -295,6 +295,7 @@ class RuleBuildDoc(BaseModel):
     source_id: uuid.UUID | None = None
     file_id: uuid.UUID | None = None
     upload: RuleUpload | None = None
+    expansion: BuildExpansion | None = None  # 空 = 基础版的资料
 
     @model_validator(mode="after")
     def _one(self) -> RuleBuildDoc:
@@ -313,6 +314,12 @@ class RuleBuildIn(BaseModel):
     edition_id: uuid.UUID
     docs: list[RuleBuildDoc] = Field(min_length=1, max_length=8)
     copy_ok: bool = False  # 已取得提取文字并给 AI 使用的授权
+
+
+class RuleBookIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    book: Literal["ZH", "OTHER"]  # 中文 / 外文
 
 
 class RuleTestIn(BaseModel):

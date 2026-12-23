@@ -102,7 +102,7 @@ LESSON = f"""你在为桌游店写一份新手教学讲稿，顾客照着一段�
   语句短，可以分行；影响玩法的数量、条件、例外都要写对，次要的例外留给顾客提问。
 - 只能依据给出的资料，不能用自己的记忆，不能推测；资料里有补丁时以补丁为准。
   资料没有写的种类就不要写。不写寒暄，不称"您"，不用俗语。
-- refs 是这一段所有依据的编号，1~5 个。
+- refs 是这一段所有依据的编号，1~10 个。
 {{"steps":[{{"kind":"GOAL","title":"……","text":"……","refs":["S001"]}}]}}"""
 
 
@@ -146,6 +146,7 @@ class Section:
     title: str
     text: str
     covers: list[str] = field(default_factory=list)
+    ext: str | None = None  # 只属于哪个扩展
 
 
 def batches(pages: list[Page], limit: int = BATCH_CHARS) -> list[list[Page]]:
@@ -346,7 +347,7 @@ def synonyms(reply: dict[str, Any], text: str) -> list[tuple[list[str], str]]:
 # ---------- 教学讲稿（S24b）----------
 
 LESSON_PARTS = ("GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL")
-LESSON_MAX, LESSON_TEXT, LESSON_TITLE = 15, 400, 30
+LESSON_MAX, LESSON_TEXT, LESSON_TITLE, LESSON_REFS = 15, 400, 30, 10
 
 
 @dataclass
@@ -372,7 +373,7 @@ def lesson(reply: dict[str, Any], texts: dict[str, str]) -> list[Step]:
         kind, title, text = _str(r.get("kind")), _str(r.get("title")), _lines(r.get("text"))
         raw = r.get("refs")
         refs = [c for c in map(_str, raw) if c in texts] if isinstance(raw, list) else []
-        refs = list(dict.fromkeys(refs))[:5]
+        refs = list(dict.fromkeys(refs))[:LESSON_REFS]
         if kind not in LESSON_PARTS or not title or not refs or not 0 < len(text) <= LESSON_TEXT:
             continue
         known = numbers("\n".join(texts[c] for c in refs))

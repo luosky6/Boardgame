@@ -12,6 +12,7 @@ from app.agt.schemas import (
     AgtSettings,
     CardDecision,
     CardReport,
+    RuleBookIn,
     RuleBuildIn,
     RuleTestIn,
     Runs,
@@ -33,6 +34,7 @@ from app.agt.service import cards, files, jobs, loop, rulekb, runs, settings, wo
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession
 from app.plt.service import idempotency
+from app.rul.service import BookChoice
 
 router = APIRouter(prefix="/api/v1/agt", tags=["agt"])
 
@@ -308,6 +310,25 @@ async def wb_rule_build(
         body=body.model_dump(mode="json"),
         fn=do,
     )
+    await session.commit()
+    await jobs.kick()
+    return out
+
+
+@router.get("/wb/jobs/{jid}/rule-book")
+async def wb_rule_book(
+    jid: uuid.UUID, session: DbSession, principal: Bench, _: Admin
+) -> BookChoice:
+    """同时选了中文和外文规则书时，两份的差别（S29）。"""
+    return await rulekb.book_choice(session, jid, principal)
+
+
+@router.post("/wb/jobs/{jid}/rule-book")
+async def wb_pick_rule_book(
+    jid: uuid.UUID, body: RuleBookIn, session: DbSession, principal: Bench, _: Admin
+) -> WbJobOut:
+    """选定用哪一份规则书，接着建库。"""
+    out = await rulekb.pick_book(session, jid, body.book, principal)
     await session.commit()
     await jobs.kick()
     return out

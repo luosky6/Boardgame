@@ -15,7 +15,7 @@ from app.plt.models import AuditLog
 from app.rul.adapters import mock_build
 from app.rul.adapters.llm import mock
 from app.rul.models import RuleKb, RuleLessonStep
-from app.rul.service import build, drafting, lesson
+from app.rul.service import build, compose, drafting, lesson
 from app.rul.service import kb as kbs
 from tests.gam.helpers import CLERK, MANAGER
 from tests.plt.helpers import client
@@ -237,7 +237,7 @@ async def test_draft_notes_and_failure(st: Setup, monkeypatch):
     real = mock_build.reply
 
     def fail(system: str, user: str) -> Any:
-        return {"steps": []} if '{"steps":[' in system else real(system, user)
+        return {"steps": []} if '{"steps":[' in user else real(system, user)
 
     monkeypatch.setattr(mock_build, "reply", fail)
 
@@ -253,7 +253,7 @@ async def test_draft_notes_and_failure(st: Setup, monkeypatch):
     assert (await read(st)).status_code == 200
 
     def doubt(system: str, user: str) -> Any:
-        if system == drafting.VERIFY:
+        if user.startswith(compose.VERIFY):
             return {"results": [{"n": 1, "ok": False, "reason": "漏了例外"}]}
         return real(system, user)
 

@@ -12,7 +12,7 @@ import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
-from app.core.errors import AppError, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import service as gam
@@ -36,6 +36,7 @@ from app.rul.adapters import pdf
 from app.rul.models import (
     ANSWERED,
     UNSURE,
+    WHOLE,
     RuleBuild,
     RuleBuildCall,
     RuleFigure,
@@ -46,15 +47,16 @@ from app.rul.models import (
     RuleSource,
     RuleTest,
 )
-from app.rul.schemas import KbFile, LessonFile, RulSettings
+from app.rul.schemas import BookChoice, BuildExpansion, KbFile, LessonFile, RulSettings
+from app.rul.service import compose as c
 from app.rul.service import drafting as d
 from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
-from app.rul.service import sources
+from app.rul.service import sources, whole
 from app.rul.service.answer import Checked
 from app.rul.service.ask import answer_once, engine_name
 from app.rul.service.budget import BudgetExceeded, ledger
-from app.rul.service.retrieval import KbIndex, load_index
+from app.rul.service.retrieval import Doc, KbIndex, load_index
 from app.rul.service.settings import get_settings
 from app.rul.service.texts import squash
 from app.str import service as str_service
@@ -64,14 +66,16 @@ log = logging.getLogger(__name__)
 PARALLEL = 4
 RUNS = 3  # 每题问几次，取最差（S24a plan §8）
 TRIES = 3
-DRAFT_TOKENS, DRAFT_SECONDS = 6000, 180
-WANTED = {"PITFALL": 12, "NORMAL": 22, "NONE": 10}
-AT_LEAST = {"PITFALL": 10, "NORMAL": 18, "NONE": 8}
+DRAFT_TOKENS, DRAFT_SECONDS = 32_000, 300  # 含思考
+PACK_TOKENS = 200_000  # 整本规则的长度上限（spec §4，占位）
+# COMBO 是要合并几条规则或计算的普通题
+WANTED = {"PITFALL": 12, "NORMAL": 14, "COMBO": 8, "NONE": 10}
+AT_LEAST = {"PITFALL": 10, "NORMAL": 12, "COMBO": 6, "NONE": 8}
+EXT_WANTED = 2  # 每个扩展出几题，至少 1 题
 VERIFY_EACH, JUDGE_EACH = 6, 5
 SPARE = 4  # "没写到"的题多出几道，核对时会去掉其实写了的
 STARTERS = 6  # 常问问题：易错点、普通各取几条
 ORDER = ("RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY")
-BOOKS = ("RULEBOOK", "GLOSSARY")
 WORSE = {"RIGHT": 0, "MISS": 1, "WRONG": 2, "BROKEN": 3}
 
 Progress = Callable[[int, str], Awaitable[None]]
@@ -80,7 +84,7 @@ Progress = Callable[[int, str], Awaitable[None]]
 class BuildStop(Exception):
     """不能继续。code 给界面翻译：
 
-    BUDGET、MODEL、OCR、NO_TEXT、SOURCE_GONE、FEW_TESTS、NO_LESSON、KB_GONE、PDF_*。"""
+    BUDGET、MODEL、OCR、NO_TEXT、BOOK_TOO_LONG、PICK_BOOK（中英文规则书要先选一份）、SOURCE_GONE、FEW_TESTS、NO_LESSON、KB_GONE、PDF_*。"""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -220,13 +224,19 @@ class _Meter:
                 await asyncio.sleep(2 if self.name != "mock" else 0)
         raise AssertionError("unreachable")
 
-    async def draft(self, system: str, user: str, key: str) -> dict[str, Any]:
-        """要一段 JSON，key 是必须有的数组。结构不对就换个标记再要。"""
+    async def draft(
+        self, system: str, user: str, key: str, *, effort: llms.Effort = "low"
+    ) -> dict[str, Any]:
+        """system 是资料，user 是任务。要一段 JSON，key 是必须有的数组。结构不对就换个标记再要。"""
         for n in range(TRIES):
             model = self.tagged(f"{self.salt}/{n}") if n else self
             try:
                 r = await model.complete(
-                    system, user, max_tokens=DRAFT_TOKENS, timeout=DRAFT_SECONDS
+                    system,
+                    user,
+                    max_tokens=DRAFT_TOKENS,
+                    timeout=DRAFT_SECONDS,
+                    effort=effort,
                 )
                 return d.parse(r.text, key)
             except llms.LlmError as e:
@@ -271,9 +281,10 @@ async def start(
     title_id: uuid.UUID,
     source_ids: list[uuid.UUID],
     copy_ok: bool,
+    expansions: dict[uuid.UUID, BuildExpansion] | None = None,
     actor: Principal,
 ) -> uuid.UUID:
-    """检查资料并登记一次建库；调用方再安排后台任务执行 run。"""
+    """检查资料并登记一次建库；调用方再安排后台任务执行 run。expansions：哪份资料属于哪个扩展。"""
     assert actor.staff_id is not None
     ref = await gam.edition_ref(session, edition_id)
     if ref is None or ref[1] != title_id:
@@ -288,10 +299,14 @@ async def start(
         )
     }
     picked = [found[i] for i in ids if i in found]
-    if len(picked) != len(ids) or any(r.title_id != title_id for r in picked):
+    exts, titles = await _expansions(session, title_id, expansions or {})
+    if len(picked) != len(ids) or any(r.title_id not in (title_id, *titles) for r in picked):
         raise NotFound("RUL_SOURCE_NOT_FOUND", "没有这份规则资料")
-    if not any(r.kind == "RULEBOOK" for r in picked):
-        raise AppError("RUL_BUILD_NO_BOOK", "至少要有一份规则书", status_code=422)
+    of_ext = {i for e in exts for i in e["source_ids"]}
+    if any(r.title_id != title_id and str(r.id) not in of_ext for r in picked):
+        raise AppError("RUL_BUILD_EXT", "扩展的资料要标明属于哪个扩展", status_code=422)
+    if not any(r.kind == "RULEBOOK" and str(r.id) not in of_ext for r in picked):
+        raise AppError("RUL_BUILD_NO_BOOK", "至少要有一份基础版的规则书", status_code=422)
     limited = []
     for r in picked:
         path = sources.path_of(r)
@@ -310,6 +325,7 @@ async def start(
         title_id=title_id,
         edition_id=edition_id,
         source_ids=[str(r.id) for r in sorted(picked, key=lambda r: ORDER.index(r.kind))],
+        exts=exts,
         created_by=actor.staff_id,
         created_at=clock.now(),
     )
@@ -329,6 +345,58 @@ async def start(
     )
     await session.flush()
     return build.id
+
+
+async def _expansions(
+    session: AsyncSession, title_id: uuid.UUID, wanted: dict[uuid.UUID, BuildExpansion]
+) -> tuple[list[dict[str, Any]], set[uuid.UUID]]:
+    """同一个扩展的资料归到一起。返回 (rule_build.exts, 这些扩展的作品 ID)。"""
+    out: dict[str, dict[str, Any]] = {}
+    titles = set()
+    for source, x in wanted.items():
+        code, name = None, x.name
+        if x.edition_id is not None:
+            ref = await gam.expansion_ref(session, x.edition_id, title_id)
+            if ref is None:
+                raise NotFound("RUL_EDITION_NOT_FOUND", "这款桌游没有这个扩展")
+            code, title, name = ref
+            titles.add(title)
+        assert name is not None
+        row = out.setdefault(
+            code or name,
+            {"key": f"E{len(out) + 1}", "name": name[:64], "edition_code": code, "source_ids": []},
+        )
+        row["source_ids"].append(str(source))
+    return list(out.values()), titles
+
+
+async def book_choice(session: AsyncSession, build_id: uuid.UUID) -> BookChoice:
+    """中英文规则书的差别，给店长选用哪一份。"""
+    build = await session.get(RuleBuild, build_id)
+    if build is None or build.store_id != current_store_id() or build.comparison is None:
+        raise NotFound("RUL_BUILD_NO_CHOICE", "这次建库没有要选的规则书")
+    return BookChoice(**build.comparison, book=build.book)  # type: ignore[arg-type]
+
+
+async def pick_book(
+    session: AsyncSession, build_id: uuid.UUID, book: str, *, actor: Principal
+) -> None:
+    """选定当正文的那一份；另一份只用来收集叫法。写好草稿后不能再改。"""
+    build = await session.get(RuleBuild, build_id, with_for_update=True)
+    if build is None or build.store_id != current_store_id() or build.comparison is None:
+        raise NotFound("RUL_BUILD_NO_CHOICE", "这次建库没有要选的规则书")
+    if build.kb_id is not None or build.finished_at is not None:
+        raise Conflict("RUL_BUILD_CHOSEN", "草稿已经写好，不能再换规则书")
+    build.book = book
+    await audit.record(
+        session,
+        actor=actor,
+        action="rul.build.pick_book",
+        target_type="rule_build",
+        target_id=build.id,
+        after={"book": book},
+    )
+    await session.flush()
 
 
 async def inspect(path: Path) -> pdf.PdfInfo:
@@ -493,35 +561,108 @@ async def _pages(src: RuleSource, meter: _Meter) -> list[RulePage]:
     return [RulePage(**r) for r in rows]
 
 
-async def _draft(
-    build: RuleBuild, meter: _Meter, actor: Principal, progress: Progress
-) -> tuple[uuid.UUID, dict[str, Any]]:
-    ids = [uuid.UUID(x) for x in build.source_ids]
+@dataclass
+class _Doc:
+    """一份资料：doc 是它在规则库里的编号，ext 是它属于的扩展。"""
+
+    src: RuleSource
+    pages: list[d.Page]
+    ext: str | None
+    doc: str = ""
+    sections: list[d.Section] = field(default_factory=list)
+
+
+def _number(docs: list[_Doc]) -> None:
+    prefixes = c.prefixes(x.src.kind for x in docs)
+    for i, (x, prefix) in enumerate(zip(docs, prefixes, strict=True), start=1):
+        x.doc = f"D{i}"
+        x.sections = c.split(x.doc, prefix, x.pages, x.ext)
+
+
+def _material(game: str, docs: list[_Doc], exts: dict[str, str]) -> str:
+    """整份资料，放在每次调用的最前面，一字不变。"""
+    rows = [
+        Doc(s.code, "", s.title, s.text, doc=s.doc, ext=exts.get(s.ext or "", ""))
+        for x in docs
+        for s in x.sections
+    ]
+    text = whole.book_text(rows, [_source(x) for x in docs], exts.values())
+    return f"{c.MATERIAL}\n\n桌游：{game}\n\n{text}"
+
+
+def _source(x: _Doc) -> dict[str, Any]:
+    return {
+        "doc": x.doc,
+        "name": x.src.name,
+        "origin": x.src.url or f"店长上传（{x.src.publisher}）",
+        "license_note": x.src.license,
+        "kind": x.src.kind,
+        "version": x.src.version,
+    }
+
+
+def _both_languages(docs: list[_Doc]) -> tuple[list[_Doc], list[_Doc]]:
+    """基础规则或同一个扩展同时有中文和外文规则书时，返回这些规则书：(中文, 外文)。"""
+    groups: dict[str | None, tuple[list[_Doc], list[_Doc]]] = {}
+    for x in docs:
+        if x.src.kind == "RULEBOOK" and x.pages:
+            pair = groups.setdefault(x.ext, ([], []))
+            pair[0 if c.is_chinese(x.pages) else 1].append(x)
+    both = [p for p in groups.values() if p[0] and p[1]]
+    return [x for zh, _ in both for x in zh], [x for _, other in both for x in other]
+
+
+async def _choose(
+    build: RuleBuild, meter: _Meter, game: str, docs: list[_Doc], exts: dict[str, str]
+) -> tuple[list[_Doc], list[_Doc]]:
+    """返回 (当正文的资料, 只用来收集叫法的)。中英文都有时，列出差别，等店长选定才继续。"""
+    zh, other = _both_languages(docs)
+    if not zh:
+        return docs, []
+    if build.book is None:
+        if build.comparison is None:
+            both = [x for x in docs if x in zh or x in other]
+            found = await meter.draft(_material(game, both, exts), c.COMPARE, "diffs")
+            names = {x.doc: x.src.name for x in both}
+            by_code = {s.code: s for x in both for s in x.sections}
+            result = c.Comparison(
+                [x.src.name for x in zh],
+                [x.src.name for x in other],
+                c.diffs(found, by_code, names),
+            )
+            async with UnitOfWork() as s:
+                await s.execute(
+                    update(RuleBuild)
+                    .where(RuleBuild.id == build.id)
+                    .values(comparison=asdict(result))
+                )
+        raise BuildStop("PICK_BOOK")
+    unused = other if build.book == "ZH" else zh
+    return [x for x in docs if x not in unused], unused
+
+
+async def _read(
+    ids: list[uuid.UUID], build: RuleBuild, meter: _Meter, progress: Progress
+) -> tuple[list[_Doc], dict[str, Any], list[dict[str, Any]]]:
     async with UnitOfWork() as s:
         found = {r.id: r for r in await s.scalars(select(RuleSource).where(RuleSource.id.in_(ids)))}
-        ref = await gam.edition_ref(s, build.edition_id)
-        game = (await gam.title_names(s, [build.title_id])).get(build.title_id)
     if len(found) != len(ids):
         raise BuildStop("SOURCE_GONE")
-    if ref is None or game is None:
-        raise BuildStop("KB_GONE")
-    docs = [(f"D{i}", found[x]) for i, x in enumerate(ids, start=1)]
-
-    # 读文字
-    sections: list[d.Section] = []
-    ocr_pages, cut_pages = [], []
-    figures: list[dict[str, Any]] = []
-    texts: dict[str, list[d.Page]] = {}
-    for i, (doc, src) in enumerate(docs):
-        await progress(2 + 13 * i // len(docs), f"读取文字：{src.name}"[:80])
+    owner = {uuid.UUID(i): e["key"] for e in build.exts for i in e["source_ids"]}
+    docs, figures = [], []
+    ocr_pages: list[str] = []
+    cut_pages: list[str] = []
+    for i, x in enumerate(ids):
+        src = found[x]
+        await progress(2 + 13 * i // len(ids), f"读取文字：{src.name}"[:80])
         rows = await _pages(src, meter)
-        texts[doc] = [d.Page(p.page, p.text) for p in rows if p.text.strip()]
+        pages = [d.Page(p.page, p.text) for p in rows if p.text.strip()]
+        docs.append(_Doc(src, pages, owner.get(x)))
         ocr_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.ocr and p.text.strip()]
         cut_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.cut]
         figures += [
             {
                 "source_id": src.id,
-                "doc": doc,
                 "page": p.page,
                 "box": r["box"],
                 "is_table": r["table"],
@@ -530,78 +671,92 @@ async def _draft(
             for p in rows
             for r in p.regions
         ]
-    if not any(texts[doc] for doc, src in docs if src.kind == "RULEBOOK"):
+    return docs, {"ocr_pages": ocr_pages, "cut_pages": cut_pages}, figures
+
+
+async def _draft(
+    build: RuleBuild, meter: _Meter, actor: Principal, progress: Progress
+) -> tuple[uuid.UUID, dict[str, Any]]:
+    async with UnitOfWork() as s:
+        ref = await gam.edition_ref(s, build.edition_id)
+        game = (await gam.title_names(s, [build.title_id])).get(build.title_id)
+    if ref is None or game is None:
+        raise BuildStop("KB_GONE")
+    ids = [uuid.UUID(x) for x in build.source_ids]
+    docs, pages, figures = await _read(ids, build, meter, progress)
+    exts = {e["key"]: e["name"] for e in build.exts}
+    if not any(x.pages for x in docs if x.src.kind == "RULEBOOK" and x.ext is None):
         raise BuildStop("NO_TEXT")
 
-    # 切小节
-    await progress(15, "切小节")
-    parts = [(doc, b) for doc, _ in docs for b in d.batches(texts[doc])]
-    replies = await _all(
+    await progress(15, "分段")
+    _number(docs)
+    if c.tokens(_material(game, docs, exts)) > PACK_TOKENS * (2 if _both_languages(docs)[0] else 1):
+        raise BuildStop("BOOK_TOO_LONG")
+    docs, unused = await _choose(build, meter, game, docs, exts)
+    _number(docs)
+    # 设计师的回复不是正式规则：不进正文，写成待确认的补丁卡
+    official = [x for x in docs if x.src.kind != "REPLY"]
+    book = _material(game, official, exts)
+    if c.tokens(book) > PACK_TOKENS:
+        raise BuildStop("BOOK_TOO_LONG")
+    names = {x.doc: x.src.name for x in docs}
+    by_code = {s.code: s for x in official for s in x.sections}
+
+    # 先单独做一次，把资料放进服务商的缓存，后面几次就便宜了
+    await progress(20, "起草易错点")
+    patches = c.pitfalls(await meter.draft(book, c.PITFALLS, "patches"), by_code, names)
+    await progress(28, "整理译名，找没写清楚的地方")
+    replies = [x for x in docs if x.src.kind == "REPLY"]
+    others = "\n\n".join(p.text for x in unused for p in x.pages)
+    term, point, *noted = await _all(
         [
-            meter.draft(d.SPLIT, f"桌游：{game}\n\n{d.render_pages(b)}", "sections")
-            for _, b in parts
-        ],
-        lambda n: progress(15 + 15 * n // len(parts), "切小节"),
+            meter.draft(book, c.TERMS + (c.OTHER_BOOK + others if others else ""), "synonyms"),
+            meter.draft(book, c.POINTS, "points"),
+            *(
+                meter.draft(
+                    book, f"{d.NOTES}\n\n资料：\n{d.render_sections(x.sections)}", "patches"
+                )
+                for x in replies
+            ),
+        ]
     )
-    for (doc, b), reply in zip(parts, replies, strict=True):
-        sections += d.split(doc, b, reply, len(sections) + 1)
+    synonyms = c.terms(term, squash("\n".join(s.text for s in by_code.values())))
 
-    # 补丁卡和同义词
-    by_code = {s.code: s for s in sections}
-    single = {doc: [s for s in sections if s.doc == doc and not s.covers] for doc, _ in docs}
-    catalog = "\n".join(
-        f"[{s.code}] {s.title}" for doc, src in docs if src.kind in BOOKS for s in single[doc]
-    )
-    jobs = []
-    for doc, src in docs:
-        for group in _groups(single[doc]):
-            body = f"桌游：{game}\n\n资料：\n{d.render_sections(group)}"
-            if src.kind in BOOKS:
-                jobs.append((src, d.PITFALLS, body))
-            else:
-                jobs.append((src, d.NOTES, f"{body}\n\n规则书小节目录：\n{catalog}"))
-    replies = await _all(
-        [meter.draft(system, body, "patches") for _, system, body in jobs],
-        lambda n: progress(30 + 12 * n // max(1, len(jobs)), "起草补丁卡"),
-    )
-    patches: list[d.Patch] = []
-    synonyms: dict[str, list[str]] = {}
-    words = squash("\n".join(s.text for s in sections))
-    for (src, system, _), reply in zip(jobs, replies, strict=True):
-        if system is d.PITFALLS:
-            patches += d.pitfalls(reply, by_code, src.name)
-            for names, term in d.synonyms(reply, words):
-                synonyms[term] = list(dict.fromkeys([*synonyms.get(term, []), *names]))
-        else:
-            patches += d.notes(
-                reply, by_code, src.name, "ERRATA" if src.kind == "ERRATA" else "FAQ", src.level
-            )
-
-    # 独立核对
-    sure = [p for p in patches if p.ok]
-    chunks = [sure[i : i + VERIFY_EACH] for i in range(0, len(sure), VERIFY_EACH)]
-    replies = await _all(
-        [meter.draft(d.VERIFY, d.verify_prompt(c, by_code), "results") for c in chunks],
-        lambda n: progress(42 + 8 * n // max(1, len(chunks)), "核对补丁卡"),
-    )
-    for chunk, reply in zip(chunks, replies, strict=True):
-        for p, ok in zip(chunk, d.verdicts(reply, len(chunk)), strict=True):
-            p.ok = ok
+    await progress(36, "核对易错点")
+    # 按核对意见逐条重写一次，仍不通过的才留给店长
+    wrong = await _verify(meter, book, patches)
+    fixes = await _all([meter.draft(book, c.fix_prompt(p, why), "patches") for p, why in wrong])
+    again = [next(iter(c.pitfalls(x, by_code, names)), None) for x in fixes]
+    await _verify(meter, book, [p for p in again if p is not None])
+    fixed = {id(p): new for (p, _), new in zip(wrong, again, strict=True) if new and new.ok}
+    patches = [fixed.get(id(p), p) for p in patches]
+    patches += c.points(point, by_code, names)
+    for x, reply in zip(replies, noted, strict=True):
+        own = {s.code: s for s in x.sections}
+        for p in d.notes(reply, by_code | own, x.src.name, "FAQ", x.src.level):
+            # 只能挂靠正文；看不出讲的是哪一段时先挂在开头，店长确认时再改
+            p.sections = [r for r in p.sections if r in by_code] or [next(iter(by_code))]
+            p.supersedes = [o for o in p.supersedes if o["section"] in by_code]
+            patches.append(p)
 
     # 测试题
-    await progress(50, "出测试题")
+    await progress(44, "出测试题")
     usable = [(f"P{i:03d}", p) for i, p in enumerate(patches, start=1)]
-    whole = d.render_sections([s for doc, _ in docs for s in single[doc]]) + "".join(
-        f"\n\n[{c}] 补丁 · {p.basis}\n{p.text}" for c, p in usable if p.ok
-    )
-    codes = set(by_code) | {c for c, p in usable if p.ok}
-    tests = await _make_tests(meter, game, whole, codes)
+    notes = "\n".join(f"[{code}] 易错点：{p.text}" for code, p in usable if p.ok)
+    extra = f"\n\n补充的易错点（也可以作依据）：\n{notes}" if notes else ""
+    codes = set(by_code) | {code for code, p in usable if p.ok}
+    of_ext = {
+        k: {s.code for s in by_code.values() if s.ext == k}
+        for k in exts
+        if any(s.ext == k for s in by_code.values())
+    }
+    tests = await _make_tests(meter, book, extra, codes, {exts[k]: v for k, v in of_ext.items()})
 
     await progress(53, "起草讲稿")
-    texts_of = {s.code: f"{s.title}\n{s.text}" for s in sections}
-    texts_of |= {c: p.text for c, p in usable if p.ok}
+    texts = {s.code: f"{s.title}\n{s.text}" for s in by_code.values()}
+    texts |= {code: p.text for code, p in usable if p.ok}
     try:
-        steps = await _make_lesson(meter, game, whole, texts_of)
+        steps = await _make_lesson(meter, book, extra, texts)
     except BuildStop as e:
         if e.code != "MODEL":
             raise
@@ -612,26 +767,23 @@ async def _draft(
         for kind in ("PITFALL", "NORMAL")
         for t in [x for x in tests if x.kind == kind and len(x.question) <= 40][:STARTERS]
     ]
-    first = docs[0][1]
+    first = next(x.src for x in docs if x.src.kind == "RULEBOOK" and x.ext is None)
     data = KbFile.model_validate(
         {
             "edition_code": ref[0],
             "name": game[:64],
             "language": first.language[:16],
             "rulebook_version": (first.version or "未注明")[:32],
-            "sources": [
-                {
-                    "doc": doc,
-                    "name": src.name,
-                    "origin": src.url or f"店长上传（{src.publisher}）",
-                    "license_note": src.license,
-                }
-                for doc, src in docs
+            "format": WHOLE,
+            "includes": [
+                {"key": e["key"], "name": e["name"], "edition_code": e["edition_code"]}
+                for e in build.exts
             ],
-            "sections": [asdict(s) for s in sections],
+            "sources": [_source(x) for x in docs],
+            "sections": [asdict(s) for s in by_code.values()],
             "patches": [
                 {
-                    "code": c,
+                    "code": code,
                     "kind": p.kind,
                     "text": p.text,
                     "basis": p.basis[-128:],
@@ -640,13 +792,15 @@ async def _draft(
                     "sections": p.sections,
                     "supersedes": p.supersedes,
                 }
-                for c, p in usable
+                for code, p in usable
             ],
             "synonyms": [{"aliases": a, "term": t} for t, a in synonyms.items()],
             "questions": starters,
             "lesson": [asdict(x) for x in steps],
         }
     )
+    of_src = {x.src.id: x.doc for x in official}
+    figures = [f | {"doc": of_src[f["source_id"]]} for f in figures if f["source_id"] in of_src]
     await progress(55, "写入草稿")
     async with UnitOfWork() as s:
         row = await s.get(RuleBuild, build.id, with_for_update=True)
@@ -662,26 +816,28 @@ async def _draft(
         )
         row.kb_id = kb.id
     return kb.id, {
-        "sections": len(sections),
+        "sections": len(by_code),
         "patches": len(patches),
         "pending": sum(not p.ok for p in patches),
+        "terms": len(synonyms),
         "lesson": len(steps),
-        "ocr_pages": ocr_pages,
-        "cut_pages": cut_pages,
         "figures": len(figures),
+        **pages,
     }
 
 
-def _groups(sections: list[d.Section]) -> list[list[d.Section]]:
-    out: list[list[d.Section]] = []
-    size = 0
-    for s in sections:
-        if not out or size + len(s.text) > d.BATCH_CHARS:
-            out.append([])
-            size = 0
-        out[-1].append(s)
-        size += len(s.text)
-    return out
+async def _verify(meter: _Meter, book: str, found: list[d.Patch]) -> list[tuple[d.Patch, str]]:
+    """独立核对程序检查过的那些；返回没通过的和原因。"""
+    sure = [p for p in found if p.ok]
+    chunks = [sure[i : i + VERIFY_EACH] for i in range(0, len(sure), VERIFY_EACH)]
+    replies = await _all([meter.draft(book, c.verify_prompt(x), "results") for x in chunks])
+    wrong = []
+    for chunk, reply in zip(chunks, replies, strict=True):
+        for p, why in zip(chunk, d.objections(reply, len(chunk)), strict=True):
+            if why is not None:
+                p.ok = False
+                wrong.append((p, why))
+    return wrong
 
 
 async def _all(
@@ -709,45 +865,62 @@ async def _all(
     return [t.result() for t in tasks]
 
 
-async def _make_tests(meter: _Meter, game: str, whole: str, codes: set[str]) -> list[d.Test]:
+async def _make_tests(
+    meter: _Meter, book: str, extra: str, codes: set[str], exts: dict[str, set[str]]
+) -> list[d.Test]:
+    """exts：扩展名 → 只属于它的段落编号；每个扩展至少一题，依据必须是它自己的段落。"""
     seen: set[str] = set()
     out: list[d.Test] = []
-    for kind, wanted in WANTED.items():
+    plan = [(kind, "", wanted, codes) for kind, wanted in WANTED.items()]
+    plan += [("EXT", name, EXT_WANTED, own) for name, own in exts.items()]
+    for kind, ext, wanted, allowed in plan:
+        least = AT_LEAST.get(kind, 1)
         got: list[d.Test] = []
         asked: list[d.Test] = []  # 包括核对后去掉的，免得再出
         for _ in range(TRIES):
-            had = "\n".join(f"- {t.question}" for t in asked)
-            ask = f"\n\n已经有这些题，不要重复：\n{had}" if had else ""
-            body = f"桌游：{game}\n\n资料：\n{whole}{ask}"
             n = wanted - len(got) + (SPARE if kind == "NONE" else 0)
-            reply = await meter.draft(d.tests_prompt(kind, n), body, "tests")
-            new = d.tests(reply, kind, codes, seen)[:n]
+            ask = c.tests_prompt(kind, n, ext=ext, had=[t.question for t in [*out, *asked]]) + extra
+            # 组合题要算数，用高强度思考，标准答案才可靠
+            effort: llms.Effort = "high" if kind == "COMBO" else "low"
+            reply = await meter.draft(book, ask, "tests", effort=effort)
+            saved = kind if kind in ("PITFALL", "NONE") else "NORMAL"
+            new = d.tests(reply, saved, allowed, seen)[:n]
             asked += new
             if kind == "NONE" and new:
-                check = await meter.draft(d.ABSENT, d.absent_prompt(new, whole), "results")
+                check = await meter.draft(book, c.absent_prompt(new), "results")
                 ok = d.verdicts(check, len(new))
                 new = [t for t, fine in zip(new, ok, strict=True) if fine]
             got = (got + new)[:wanted]
-            if len(got) >= AT_LEAST[kind]:
+            if len(got) >= least:
                 break
-        if len(got) < AT_LEAST[kind]:
+        if len(got) < least:
             raise BuildStop("FEW_TESTS")
         out += got
     return out
 
 
-async def _make_lesson(meter: _Meter, game: str, whole: str, texts: dict[str, str]) -> list[d.Step]:
+async def _make_lesson(meter: _Meter, book: str, extra: str, texts: dict[str, str]) -> list[d.Step]:
     """起草讲稿并独立核对。有意见的也留着，写明原因，由店长决定。"""
-    reply = await meter.draft(d.LESSON, f"桌游：{game}\n\n资料：\n{whole}", "steps")
+    reply = await meter.draft(book, d.LESSON + extra, "steps")
     steps = d.lesson(reply, texts)
     chunks = [steps[i : i + VERIFY_EACH] for i in range(0, len(steps), VERIFY_EACH)]
     replies = await _all(
-        [meter.draft(d.VERIFY, d.lesson_verify_prompt(c, texts), "results") for c in chunks]
+        [
+            meter.draft(book, f"{c.VERIFY}\n\n{d.lesson_verify_prompt(x, texts)}", "results")
+            for x in chunks
+        ]
     )
     for chunk, got in zip(chunks, replies, strict=True):
         for x, why in zip(chunk, d.objections(got, len(chunk)), strict=True):
             x.note = x.note or why
     return steps
+
+
+def _saved_material(index: KbIndex) -> str:
+    """已经建好的规则库的整份资料。"""
+    return f"{c.MATERIAL}\n\n桌游：{index.name}\n\n" + (
+        whole.pack(index) if index.whole else index.full_text
+    )
 
 
 async def _lesson_only(
@@ -759,8 +932,8 @@ async def _lesson_only(
         if kb is None:
             raise BuildStop("KB_GONE")
         index = await load_index(s, kb)
-    texts = {c: f"{x.title}\n{x.text}" for c, x in index.docs.items()}
-    steps = await _make_lesson(meter, index.name, index.full_text, texts)
+    texts = {code: f"{x.title}\n{x.text}" for code, x in index.docs.items()}
+    steps = await _make_lesson(meter, _saved_material(index), "", texts)
     await progress(95, "写入讲稿")
     async with UnitOfWork() as s:
         try:
@@ -834,10 +1007,8 @@ async def _test(
     chunks = [todo[i : i + JUDGE_EACH] for i in range(0, len(todo), JUDGE_EACH)]
     replies = await _all(
         [
-            meter.tagged(f"judge/{revision}").draft(
-                d.JUDGE, _judge_prompt(c, answers, index), "results"
-            )
-            for c in chunks
+            meter.tagged(f"judge/{revision}").draft(*_judge_prompt(x, answers, index), "results")
+            for x in chunks
         ],
         lambda n: progress(88 + 10 * n // max(1, len(chunks)), "初步判分"),
     )
@@ -876,7 +1047,8 @@ async def _test(
 
 def _judge_prompt(
     tests: list[RuleTest], answers: dict[uuid.UUID, list[dict[str, Any]]], index: KbIndex
-) -> str:
+) -> tuple[str, str]:
+    """(资料, 任务)。整本规则给整份资料；旧格式只给题目引用的小节。"""
     out = []
     for n, t in enumerate(tests, start=1):
         # 被引用的小节如果有补丁卡，一起给出：勘误以补丁为准
@@ -900,6 +1072,13 @@ def _judge_prompt(
             for i, a in enumerate(answers[t.id], start=1)
             if a["reason"] == ANSWERED
         )
-        material = "\n\n".join(x.render() for x in docs)
-        out.append(f"第 {n} 题：{t.question}\n原文：\n{material}\n标准答案：{t.expect}\n{said}")
-    return "\n\n———\n\n".join(out)
+        material = (
+            f"依据的编号：{'、'.join(t.refs)}"
+            if index.whole
+            else "原文：\n" + "\n\n".join(x.render() for x in docs)
+        )
+        out.append(f"第 {n} 题：{t.question}\n{material}\n标准答案：{t.expect}\n{said}")
+    asked = "\n\n———\n\n".join(out)
+    if index.whole:
+        return _saved_material(index), f"{d.JUDGE}\n\n{asked}"
+    return d.JUDGE, asked

@@ -178,6 +178,8 @@ const dict: Record<string, [string, string]> = {
   '加一段讲稿': ['Add script part', '台本に段落を追加'],
   '讲稿起草了 {{n}} 段': ['Script drafted: {{n}} parts', '台本を {{n}} 段落作成しました'],
   '下一步：到"规则配置 → 桌游助手 → 规则库"的讲稿页签逐段确认': ['Next: confirm each part on the Script tab under Rules → Game assistant → Rules library', '次は「ルール設定 → ゲームアシスタント → ルールライブラリ」の台本タブで段落ごとに確認してください'],
+  '规则书太长，超过了一次能处理的长度，不能建库；可以去掉不需要的资料再试': ['The rulebook is too long to process. Remove documents you do not need and try again', 'ルールブックが長すぎて処理できません。不要な資料を外して再度お試しください'],
+  '同时选了中文和外文规则书，要先选定用哪一份': ['Both a Chinese and a foreign-language rulebook were selected. Choose which one to use first', '中国語版と外国語版のルールブックが選ばれています。先にどちらを使うか決めてください'],
   '没有起草出可用的讲稿，可以重试': ['No usable script was drafted. You can retry', '使える台本を作成できませんでした。再試行できます'],
   '店长上传': ['Uploaded by a manager', '店長がアップロード']
 }

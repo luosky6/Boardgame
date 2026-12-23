@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from pydantic import Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agt.schemas import RuleBuildIn, WbJobOut
+from app.agt.schemas import RuleBuildDoc, RuleBuildIn, WbJobOut
 from app.agt.service import files, jobs
 from app.agt.service.rulefind import NO_TITLE
 from app.agt.service.tools import Ctx, Result, _Args, _propose
@@ -119,25 +119,47 @@ def _params(build: uuid.UUID, title: str, actor: Principal) -> dict[str, Any]:
     }
 
 
+async def _save_upload(
+    session: AsyncSession, title_id: uuid.UUID, doc: RuleBuildDoc, principal: Principal
+) -> uuid.UUID:
+    assert doc.file_id is not None and doc.upload is not None
+    row = await files.mine(session, doc.file_id, principal)
+    if row.mime != PDF_MIME:
+        raise AppError("RUL_PDF_BROKEN", "只能用 PDF 建库", status_code=422)
+    data = rul.RuleUploadIn(title_id=title_id, **doc.upload.model_dump())
+    return await rul.add_source_file(session, data, files.path_of(row), actor=principal)
+
+
+async def book_choice(
+    session: AsyncSession, jid: uuid.UUID, principal: Principal
+) -> rul.BookChoice:
+    return await rul.book_choice(session, await jobs.build_of(session, jid, principal))
+
+
+async def pick_book(
+    session: AsyncSession, jid: uuid.UUID, book: str, principal: Principal
+) -> WbJobOut:
+    """选定规则书并接着建库；提交后由调用方 kick。"""
+    build = await jobs.build_of(session, jid, principal)
+    await rul.pick_book(session, build, book, actor=principal)
+    return await jobs.retry(session, jid, principal)
+
+
 async def start_build(session: AsyncSession, body: RuleBuildIn, principal: Principal) -> WbJobOut:
     """登记上传的文件、检查资料、建后台任务，都在一个事务里；提交后由调用方 kick。"""
     assert principal.staff_id is not None
     ids: list[uuid.UUID] = []
+    exts: dict[uuid.UUID, rul.BuildExpansion] = {}
     for doc in body.docs:
-        if doc.source_id is not None:
-            ids.append(doc.source_id)
-            continue
-        assert doc.file_id is not None and doc.upload is not None
-        row = await files.mine(session, doc.file_id, principal)
-        if row.mime != PDF_MIME:
-            raise AppError("RUL_PDF_BROKEN", "只能用 PDF 建库", status_code=422)
-        data = rul.RuleUploadIn(title_id=body.title_id, **doc.upload.model_dump())
-        ids.append(await rul.add_source_file(session, data, files.path_of(row), actor=principal))
+        ids.append(doc.source_id or await _save_upload(session, body.title_id, doc, principal))
+        if doc.expansion is not None:
+            exts[ids[-1]] = doc.expansion
     build = await rul.start_build(
         session,
         edition_id=body.edition_id,
         title_id=body.title_id,
         source_ids=ids,
+        expansions=exts,
         copy_ok=body.copy_ok,
         actor=principal,
     )

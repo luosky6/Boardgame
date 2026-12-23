@@ -172,6 +172,14 @@ async def _mine(session: AsyncSession, jid: uuid.UUID, principal: Principal) -> 
     return job
 
 
+async def build_of(session: AsyncSession, jid: uuid.UUID, principal: Principal) -> uuid.UUID:
+    """本人的规则书建库任务 → 建库编号。"""
+    job = await _mine(session, jid, principal)
+    if job.kind != "RULE_KB":
+        raise NotFound("AGT_JOB_NOT_FOUND", "任务不存在")
+    return uuid.UUID(job.params["build_id"])
+
+
 async def list_jobs(session: AsyncSession, principal: Principal) -> list[WbJobOut]:
     rows = await session.scalars(
         select(AgtJob)
