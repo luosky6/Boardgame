@@ -70,6 +70,11 @@ const NOTES: Partial<Record<RuleEntry['notes'][number]['kind'], string>> = {
   UNCLEAR: N_('未明确之处')
 }
 
+const noteLabel = (kind: RuleEntry['notes'][number]['kind'], t: (s: string) => string) => {
+  const own = NOTES[kind]
+  return own ? t(own) : dictLabel('rul.patch_kind', kind)
+}
+
 type Panel = { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: string } | { kind: 'reason'; id: string }
 
 /**
@@ -765,7 +770,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
           {shown?.map((e) => {
             const note = (n: RuleEntry['notes'][number]) => (
               <View key={n.basis + n.text} className={`rules__note ${n.marked ? 'rules__note--on' : ''}`}>
-                <Text className='rules__note-kind'>{`${NOTES[n.kind] ? t(NOTES[n.kind]) : dictLabel('rul.patch_kind', n.kind)} · ${n.basis}`}</Text>
+                <Text className='rules__note-kind'>{`${noteLabel(n.kind, t)} · ${n.basis}`}</Text>
                 <Text userSelect>{n.text}</Text>
               </View>
             )
