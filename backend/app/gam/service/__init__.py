@@ -38,6 +38,7 @@ from app.gam.service.intake import EditionHit, TitleHit, enter_order, match_titl
 from app.gam.service.intake import norm as norm_name
 from app.gam.service.lookup import draft_from_gstone
 from app.gam.service.placements import (
+    expansions_on_table,
     list_placements,
     my_placements,
     place,
@@ -111,6 +112,7 @@ __all__ = [
     "sessions_with_placements",
     "stat_placements",
     "add_record",
+    "expansions_on_table",
     "list_placements",
     "my_placements",
     "PlaceIn",

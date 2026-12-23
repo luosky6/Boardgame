@@ -263,7 +263,7 @@
             "type": "integer"
           },
           "customer_daily_micro": {
-            "default": 200000,
+            "default": 1000000,
             "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Customer Daily Micro",
@@ -8949,10 +8949,25 @@
             "title": "Figures",
             "type": "array"
           },
+          "format": {
+            "enum": [
+              "CHUNK",
+              "WHOLE"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "includes": {
+            "items": {
+              "$ref": "#/components/schemas/KbIncludeOut"
+            },
+            "title": "Includes",
+            "type": "array"
           },
           "language": {
             "title": "Language",
@@ -9086,10 +9101,12 @@
           "rulebook_version",
           "version_no",
           "status",
+          "format",
           "tested",
           "passed",
           "created_at",
           "published_at",
+          "includes",
           "sources",
           "sections",
           "patches",
@@ -9156,6 +9173,37 @@
           "status"
         ],
         "title": "KbFigureOut",
+        "type": "object"
+      },
+      "KbIncludeOut": {
+        "properties": {
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "edition_id"
+        ],
+        "title": "KbIncludeOut",
         "type": "object"
       },
       "KbLessonOut": {
@@ -9235,7 +9283,8 @@
               "ERRATA",
               "FAQ",
               "PITFALL",
-              "UNCLEAR"
+              "UNCLEAR",
+              "HOUSE"
             ],
             "title": "Kind",
             "type": "string"
@@ -9296,6 +9345,14 @@
           "edition_id": {
             "format": "uuid",
             "title": "Edition Id",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "CHUNK",
+              "WHOLE"
+            ],
+            "title": "Format",
             "type": "string"
           },
           "id": {
@@ -9363,6 +9420,7 @@
           "rulebook_version",
           "version_no",
           "status",
+          "format",
           "tested",
           "passed",
           "created_at",
@@ -9388,6 +9446,17 @@
             "title": "Doc",
             "type": "string"
           },
+          "ext": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
@@ -9407,7 +9476,8 @@
           "page",
           "title",
           "text",
-          "covers"
+          "covers",
+          "ext"
         ],
         "title": "KbSectionOut",
         "type": "object"
@@ -13094,7 +13164,8 @@
               "ERRATA",
               "FAQ",
               "PITFALL",
-              "UNCLEAR"
+              "UNCLEAR",
+              "HOUSE"
             ],
             "title": "Kind",
             "type": "string"
@@ -19463,7 +19534,8 @@
               "ERRATA",
               "FAQ",
               "PITFALL",
-              "UNCLEAR"
+              "UNCLEAR",
+              "HOUSE"
             ],
             "title": "Kind",
             "type": "string"

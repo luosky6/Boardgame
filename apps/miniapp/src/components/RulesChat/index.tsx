@@ -67,7 +67,8 @@ const NOTES: Record<RuleEntry['notes'][number]['kind'], string> = {
   ERRATA: N_('官方勘误'),
   FAQ: N_('官方问答'),
   PITFALL: N_('易错提示'),
-  UNCLEAR: N_('未明确之处')
+  UNCLEAR: N_('未明确之处'),
+  HOUSE: N_('本店的约定')
 }
 
 type Panel = { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: string } | { kind: 'reason'; id: string }

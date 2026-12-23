@@ -6,24 +6,27 @@ import uuid
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select, update
 
 from app.agt.models import STORE_KEY, AgtDailyCost
 from app.agt.schemas import AgtSettings
 from app.agt.service import settings as agt_settings
 from app.core.db import UnitOfWork
+from app.gam import service as gam
+from app.gam.schemas import CopyIn, EditionIn, PlaceIn
 from app.plt.service.llm_price import LlmPrice
 from app.rul.adapters.llm import LlmError, mock
 from app.rul.models import WHOLE, QaMessage, RuleKb
-from app.rul.schemas import EvalResult, RulSettings
+from app.rul.schemas import EvalResult, PatchEdit, RulSettings
 from app.rul.service import ask as service
 from app.rul.service import build, library, whole
 from app.rul.service import kb as kbs
 from app.rul.service.answer import Turn
 from app.rul.service.retrieval import Doc, KbIndex, clear_cache
-from tests.gam.helpers import MANAGER
-from tests.rul.helpers import STORM, Setup, ask, draft, setup
-from tests.ses.helpers import error
+from tests.gam.helpers import MANAGER, title_in
+from tests.rul.helpers import PATCHES, SECTIONS, STORM, Setup, ask, draft, kb_file, seat, setup
+from tests.ses.helpers import CLERK, error
 
 QUOTE = ("S04", "所有船只后退 4 格")
 SAME, DIFF = {"same": True}, {"same": False}
@@ -396,3 +399,152 @@ async def test_answer_once_uses_new_flow():
         RulSettings(), LlmPrice(), ix, "风暴", mock
     )
     assert got.reason == "ANSWERED" and cost > 0 and not fallback and not failed
+
+
+# ---------- AC-06、07：本店约定、扩展（T03） ----------
+
+HOUSE = {
+    "code": "H01",
+    "kind": "HOUSE",
+    "text": "骰子掉到地上要重掷。",
+    "basis": "本店约定",
+    "sections": ["S04"],
+    "status": "STAFF",
+}
+
+
+async def expansion(st: Setup, name: str, *, place: bool = True) -> Any:
+    """给《星港商人》加一个扩展，默认放到 T001 上。"""
+    async with UnitOfWork() as s:
+        title = await gam.create_title(
+            s, title_in(name, kind="EXPANSION", base_title_id=st.kb.title_id), actor=MANAGER
+        )
+        ed = await gam.create_edition(
+            s, EditionIn(title_id=title.id, name="中文版", language="中文"), actor=MANAGER
+        )
+        shelf = st.world.shelves["R001-L01"]
+        (copy,) = await gam.create_copies(
+            s, CopyIn(edition_id=ed.id, home_shelf_zone_id=shelf), actor=MANAGER
+        )
+        if place:
+            await gam.place(s, copy.id, PlaceIn(table_id=st.tables.ids["T001"]), actor=CLERK)
+    return ed
+
+
+async def with_expansions(st: Setup, *codes: tuple[str, str | None]) -> RuleKb:
+    """发布一份新格式的规则；有扩展时 S05 属于第一个。另有一条本店约定。"""
+    sections = [
+        {"doc": "book", "page": i + 1, **x}
+        | ({"ext": "E0"} if codes and x["code"] == "S05" else {})
+        for i, x in enumerate(SECTIONS)
+        if not x.get("covers")
+    ]
+    patches = [{"source_level": "A", "status": "AUTO", **p} for p in (*PATCHES, HOUSE)]
+    includes = [
+        {"key": f"E{i}", "name": n, "edition_code": code} for i, (n, code) in enumerate(codes)
+    ]
+    file = kb_file(
+        st.edition.code, format=WHOLE, sections=sections, patches=patches, includes=includes
+    )
+    async with UnitOfWork() as s:
+        kb = await kbs.import_kb(s, file, actor=MANAGER)
+        done = EvalResult(passed=True, engine=service.engine_name(WHOLE), counts={})
+        await kbs.record_eval(s, kb.id, done)
+        await kbs.publish(s, kb.id, actor=MANAGER)
+    return kb
+
+
+async def test_ac07_expansions_on_table():
+    st = await setup()
+    storm = await expansion(st, "风暴海")
+    kb = await with_expansions(st, ("风暴海扩展", storm.code), ("远洋扩展", None))
+    assert kb.embed_model is None  # 不检索，不算向量
+    mock.reset()
+    mock.replies = [says(), says(), says()]
+    await ask(st, "风暴会怎样")
+    system, user = mock.calls[0]
+    assert "[S05]（扩展：风暴海扩展）" in system and "[S04] " in system
+    assert "风暴海扩展、远洋扩展" in system
+    assert "这桌在用的扩展：风暴海扩展。" in user and "没有的扩展" not in user
+    # 规则里包含的扩展不算缺资料
+    async with UnitOfWork() as s:
+        games = await kbs.list_games(s, st.alice)
+    assert games.missing == [] and games.default_edition_id == st.edition.id
+
+    # 另一桌没有扩展：不能复用带扩展时的回答；规则包不变，缓存才有效
+    bob = await seat("bob", st.tables, "T002")
+    await ask(st, "风暴会怎样", by=bob)
+    assert len(mock.calls) == 2 and mock.calls[1][0] == system
+    assert "扩展" not in mock.calls[1][1]
+    # 同样没有扩展的，可以复用
+    await ask(st, "风暴会怎样", by=await seat("carol", st.tables, "T002"))
+    assert len(mock.calls) == 2
+
+
+async def test_ac07_expansion_without_rules():
+    st = await setup()
+    await expansion(st, "冰海")
+    await expansion(st, "没上桌的", place=False)
+    await with_expansions(st)
+    mock.reset()
+    mock.replies = [says()]
+    await ask(st, "风暴会怎样")
+    assert "资料里没有的扩展：冰海。" in mock.calls[0][1]
+    async with UnitOfWork() as s:
+        assert (await kbs.list_games(s, st.alice)).missing == ["冰海"]
+
+
+async def test_ac06_house_rule_end_to_end():
+    st = await setup()
+    kb = await with_expansions(st, ("远洋扩展", None))
+    mock.reset()
+    mock.replies = [says("要重掷", ("H01", "骰子掉到地上要重掷"))]
+    out = await ask(st, "骰子掉地上怎么办")
+    assert out.result == "ANSWERED" and out.answer.endswith(whole.HOUSE_NOTE)
+    edit = PatchEdit(kind="HOUSE", text="改成不重掷。", basis="本店约定", sections=["S04"])
+    async with UnitOfWork() as s:
+        (entry,) = await service.entries(s, out.id, principal=st.alice)
+        assert [(n.kind, n.marked) for n in entry.notes] == [("HOUSE", True)]
+        # 复制成草稿后仍带着格式和扩展，可以改本店约定
+        new = await library.copy(s, kb.id, actor=MANAGER)
+        await library.save_patch(s, new, "H01", edit, actor=MANAGER)
+        got = await library.detail(s, new)
+        assert got.format == WHOLE and [x.name for x in got.includes] == ["远洋扩展"]
+        assert [x.code for x in got.sections if x.ext == "E0"] == ["S05"]
+        assert ("H01", "HOUSE", "STAFF") in [(p.code, p.kind, p.status) for p in got.patches]
+    # 旧格式分不出本店约定和官方说明，不能写
+    old = await draft(st.edition.code)
+    async with UnitOfWork() as s:
+        e = await error(library.save_patch(s, old.id, None, edit, actor=MANAGER))
+        assert e.code == "RUL_KB_HOUSE"
+
+
+async def test_import_checks_expansions():
+    st = await setup()
+    ext = [{"key": "E0", "name": "扩展"}]
+    plain = [{"doc": "book", "page": 1, **x} for x in SECTIONS if not x.get("covers")]
+    house = [{"source_level": "A", **HOUSE}]
+    for bad in (
+        {"includes": ext},  # 旧格式不能带扩展
+        {"patches": house},
+        {"format": WHOLE},  # 还有合并版小节
+        {"format": WHOLE, "sections": plain, "includes": ext * 2},
+        {"format": WHOLE, "sections": [plain[0] | {"ext": "E9"}, *plain[1:]]},
+    ):
+        with pytest.raises(ValidationError):
+            kb_file(st.edition.code, **bad)
+    file = kb_file(
+        st.edition.code,
+        format=WHOLE,
+        sections=plain,
+        includes=[{"key": "E0", "name": "扩展", "edition_code": "G9999-V01"}],
+    )
+    async with UnitOfWork() as s:
+        assert (await error(kbs.import_kb(s, file, actor=MANAGER))).code == "RUL_EDITION_NOT_FOUND"
+
+
+async def test_default_budget_is_enough_for_a_long_book():
+    """最长的一款（约 18 万英文字符）按没命中缓存预留两次，不能超过顾客一天的默认上限。"""
+    ix = index(Doc("R1", "第 1 页", "", "abcde " * 30_000))
+    need = whole.max_cost(LlmPrice(), whole.system_prompt(ix), whole.user_prompt("问" * 200, ()))
+    assert 200_000 < need < AgtSettings().customer_daily_micro == 1_000_000

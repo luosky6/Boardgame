@@ -21,6 +21,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.gam import service as gam
 from app.plt.service import events
 from app.plt.service.llm_price import LlmPrice, get_price, max_tokens_in
 from app.rul.adapters import embedder as embedders
@@ -142,6 +143,7 @@ class _Job:
     index: KbIndex
     question: str
     history: tuple[Turn, ...]
+    table: whole.Table | None = None  # 桌上在用的扩展，只有新格式才查
 
 
 async def _history(session: AsyncSession, session_id: uuid.UUID, turns: int) -> tuple[Turn, ...]:
@@ -163,8 +165,10 @@ async def _history(session: AsyncSession, session_id: uuid.UUID, turns: int) -> 
     )
 
 
-async def _reusable(session: AsyncSession, kb: RuleKb, digest: str) -> QaMessage | None:
-    """同一知识库、同一模型下文字完全相同的问题。有人反馈"答得不对"之后不再复用。"""
+async def _reusable(
+    session: AsyncSession, kb: RuleKb, digest: str, exts: list[str]
+) -> QaMessage | None:
+    """同一知识库、同一模型、桌上扩展也相同时，文字完全相同的问题。有人反馈"答得不对"之后不再复用。"""
     same = (QaMessage.kb_id == kb.id, QaMessage.question_hash == digest)
     if await session.scalar(select(exists().where(*same, QaMessage.helpful.is_(False)))):
         return None
@@ -176,6 +180,7 @@ async def _reusable(session: AsyncSession, kb: RuleKb, digest: str) -> QaMessage
             QaMessage.status == DONE,
             QaMessage.result == ANSWERED,
             QaMessage.follow_up.is_(False),
+            QaMessage.exts == exts,
         )
         .order_by(QaMessage.created_at.desc())
         .limit(1)
@@ -275,6 +280,12 @@ async def _prepare(
         chat = found
         history = await _history(session, chat.id, s.history_turns)
 
+    placed: dict[str, str] = {}
+    if kb.format == WHOLE and table_id is not None:
+        found_exts = await gam.expansions_on_table(session, table_id, kb.title_id)
+        placed = {str(k): name for k, name in found_exts.items()}
+    exts = sorted(placed)
+
     msg = QaMessage(
         id=new_id(),
         store_id=current_store_id(),
@@ -292,6 +303,7 @@ async def _prepare(
         details=[],
         related=[],
         cites=[],
+        exts=exts,
         inferred=False,
         fallback=False,
         reused=False,
@@ -310,15 +322,16 @@ async def _prepare(
     if teach:
         await _complete(session, msg, Checked(TEACH))
         return message_out(msg)
-    if not history and (old := await _reusable(session, kb, digest)) is not None:
+    if not history and (old := await _reusable(session, kb, digest, exts)) is not None:
         msg.reused = True
         await _complete(session, msg, _restore(old), related=old.related)
         return message_out(msg)
 
     index = await load_index(session, kb)
     price = await get_price(session)
+    table = whole.on_table(index, placed) if placed else None
     if index.whole:
-        user = whole.user_prompt(question, history)
+        user = whole.user_prompt(question, history, table)
         reserve = whole.max_cost(price, whole.system_prompt(index), user)
     else:
         talk = len(user_prompt(question, history)) + len(SYSTEM)
@@ -331,7 +344,7 @@ async def _prepare(
         raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429) from e
     msg.reserved_micro = reserve
     await session.flush()
-    return _Job(msg.id, s, price, index, question, history)
+    return _Job(msg.id, s, price, index, question, history, table)
 
 
 # ---------- 第二步：检索和调用模型 ----------
@@ -350,7 +363,9 @@ class _Outcome:
 
 
 async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) -> _Outcome:
-    r = await whole.answer(model, job.price, job.index, job.question, job.history, seconds=seconds)
+    r = await whole.answer(
+        model, job.price, job.index, job.question, job.history, job.table, seconds=seconds
+    )
     out = _Outcome(
         r.checked,
         cost=r.cost,
@@ -513,7 +528,7 @@ async def _own_message(
     return msg
 
 
-NOTE_ORDER = ("ERRATA", "FAQ", "UNCLEAR", "PITFALL")
+NOTE_ORDER = ("ERRATA", "FAQ", "UNCLEAR", "HOUSE", "PITFALL")
 
 
 async def entries(

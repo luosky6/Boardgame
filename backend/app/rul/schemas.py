@@ -114,8 +114,11 @@ class RuleSegment(BaseModel):
     marked: bool  # 回答依据的句子
 
 
+PatchKind = Literal["ERRATA", "FAQ", "PITFALL", "UNCLEAR", "HOUSE"]
+
+
 class RuleNote(BaseModel):
-    kind: Literal["ERRATA", "FAQ", "PITFALL", "UNCLEAR"]
+    kind: PatchKind
     basis: str
     text: str
     marked: bool
@@ -163,6 +166,9 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+KbFormat = Literal["CHUNK", "WHOLE"]  # 检索小节后回答 / 整本规则回答（S29）
+
+
 class SourceFile(_Strict):
     doc: Code
     name: Text  # 显示名，例如"规则书"
@@ -177,6 +183,15 @@ class SectionFile(_Strict):
     title: str = Field(max_length=128)
     text: Text
     covers: list[Code] = Field(default_factory=list)
+    ext: Code | None = None  # 只属于哪个扩展
+
+
+class IncludeFile(_Strict):
+    """这份规则包含的一个扩展。店里没有登记这个扩展时不写版本编号。"""
+
+    key: Code
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    edition_code: Text | None = None
 
 
 class SupersedeFile(_Strict):
@@ -186,7 +201,7 @@ class SupersedeFile(_Strict):
 
 class PatchFile(_Strict):
     code: Code
-    kind: Literal["ERRATA", "FAQ", "PITFALL", "UNCLEAR"]
+    kind: PatchKind
     text: Text
     basis: Annotated[str, StringConstraints(min_length=1, max_length=128)]
     source_level: Literal["A", "B"]
@@ -219,6 +234,8 @@ class KbFile(_Strict):
     name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     language: str
     rulebook_version: str
+    format: KbFormat = "CHUNK"
+    includes: list[IncludeFile] = Field(default_factory=list, max_length=30)
     sources: list[SourceFile] = Field(min_length=1)
     sections: list[SectionFile] = Field(min_length=1)
     patches: list[PatchFile] = Field(default_factory=list)
@@ -233,9 +250,20 @@ class KbFile(_Strict):
         codes = [s.code for s in self.sections] + [p.code for p in self.patches]
         if len(set(codes)) != len(codes):
             raise ValueError("小节和补丁卡的编号有重复")
+        keys = [x.key for x in self.includes]
+        editions = [x.edition_code for x in self.includes if x.edition_code]
+        if len(set(keys)) != len(keys) or len(set(editions)) != len(editions):
+            raise ValueError("包含的扩展有重复")
+        if self.format == "WHOLE":
+            if any(s.covers for s in self.sections):
+                raise ValueError("整本规则的段落不能有合并版")
+        elif keys or any(p.kind == "HOUSE" for p in self.patches):
+            raise ValueError("只有整本规则格式可以包含扩展和本店的约定")
         for s in self.sections:
             if s.doc not in docs:
                 raise ValueError(f"小节 {s.code} 的资料 {s.doc} 没有登记来源")
+            if s.ext is not None and s.ext not in keys:
+                raise ValueError(f"小节 {s.code} 的扩展 {s.ext} 没有登记")
             if missing := set(s.covers) - set(by_code):
                 raise ValueError(f"小节 {s.code} 合并了不存在的小节：{sorted(missing)}")
         for p in self.patches:
@@ -457,7 +485,6 @@ class RuleSourceOut(BaseModel):
 
 # ---------- 规则库维护（S24c）----------
 
-PatchKind = Literal["ERRATA", "FAQ", "PITFALL", "UNCLEAR"]
 TestKind = Literal["PITFALL", "NORMAL", "NONE"]
 Grade = Literal["RIGHT", "WRONG", "MISS"]
 
@@ -471,6 +498,7 @@ class KbRow(BaseModel):
     rulebook_version: str
     version_no: int
     status: Literal["DRAFT", "PUBLISHED", "RETIRED"]
+    format: KbFormat
     tested: bool  # 测试结果对得上现在的内容、模型和提示词
     passed: bool
     created_at: datetime
@@ -491,6 +519,13 @@ class KbSectionOut(BaseModel):
     title: str
     text: str
     covers: list[str]
+    ext: str | None  # 只属于哪个扩展
+
+
+class KbIncludeOut(BaseModel):
+    key: str
+    name: str
+    edition_id: uuid.UUID | None  # 空 = 店里没有登记这个扩展
 
 
 class KbPatchOut(BaseModel):
@@ -549,6 +584,7 @@ class KbFigureOut(BaseModel):
 
 
 class KbDetail(KbRow):
+    includes: list[KbIncludeOut]
     sources: list[KbSourceOut]
     sections: list[KbSectionOut]
     patches: list[KbPatchOut]

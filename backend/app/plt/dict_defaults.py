@@ -788,6 +788,7 @@ TYPES: tuple[DictType, ...] = (
             _I("FAQ", "官方问答", "Official Q&A", "公式 Q&A"),
             _I("PITFALL", "易错点", "Common mistake", "間違えやすい点"),
             _I("UNCLEAR", "规则没写清楚", "Unclear rule", "ルールが不明確"),
+            _I("HOUSE", "本店的约定", "House rule", "当店の取り決め"),
         ),
     ),
     _T(

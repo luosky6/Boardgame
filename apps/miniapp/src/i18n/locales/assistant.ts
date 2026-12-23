@@ -26,6 +26,7 @@ const dict: Dict = {
   '官方问答': ['Official FAQ', '公式FAQ'],
   '易错提示': ['Common mistake', '間違えやすい点'],
   '未明确之处': ['Not explicit', '明確でない点'],
+  '本店的约定': ['House rule', '当店の取り決め'],
   '感谢反馈': ['Thank you for the feedback', 'ご意見ありがとうございます'],
   '{{error}}，点这里重试': ['{{error}} Tap to retry.', '{{error}} タップして再試行'],
   '入桌后可在此查询规则': ['Rules lookup is available once you’re seated', '着席後、ここでルールを確認できます'],

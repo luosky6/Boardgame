@@ -225,9 +225,9 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 
 | 表 | 主要字段 | 约束 / 说明 |
 |---|---|---|
-| `rule_kb` | store_id, edition_id, title_id, name, language, rulebook_version, version_no, status（DRAFT/PUBLISHED/RETIRED）, sources（jsonb，含授权说明）, embed_model, eval_result, published_at, revision、tested_revision（S24c：内容版本和测过的版本，不一致就要重新测试）, format（S29：CHUNK 检索后回答 / WHOLE 整本规则回答） | 唯一 (store_id, edition_id, version_no)；部分唯一 (store_id, edition_id) WHERE PUBLISHED；发布后内容不改（教学讲稿除外） |
-| `rule_section` | kb_id, code, doc, page, title, text, covers | 唯一 (kb_id, code)；covers 不为空表示成组步骤的合并版 |
-| `rule_patch` | kb_id, code, kind, text, basis, source_level, status, sections, supersedes | 唯一 (kb_id, code)；PENDING 不用于回答 |
+| `rule_kb` | store_id, edition_id, title_id, name, language, rulebook_version, version_no, status（DRAFT/PUBLISHED/RETIRED）, sources（jsonb，含授权说明）, embed_model, eval_result, published_at, revision、tested_revision（S24c：内容版本和测过的版本，不一致就要重新测试）, format（S29：CHUNK 检索后回答 / WHOLE 整本规则回答）, includes（S29，jsonb：包含的扩展 key、name、edition_id，店里没登记的 edition_id 为空） | 唯一 (store_id, edition_id, version_no)；部分唯一 (store_id, edition_id) WHERE PUBLISHED；发布后内容不改（教学讲稿除外） |
+| `rule_section` | kb_id, code, doc, page, title, text, covers, ext（S29：只属于哪个扩展，对应 includes 的 key） | 唯一 (kb_id, code)；covers 不为空表示成组步骤的合并版 |
+| `rule_patch` | kb_id, code, kind, text, basis, source_level, status, sections, supersedes | 唯一 (kb_id, code)；PENDING 不用于回答；kind 见字典 `rul.patch_kind`，HOUSE（本店的约定）只用于新格式（S29） |
 | `rule_chunk` | kb_id, ref_code, text, vec（real[]，512 维） | 检索时载入内存计算，不用 pgvector（ADR 0013） |
 | `rule_question` | kb_id, position, text, kind（PITFALL/NORMAL）, refs(jsonb) | 常问问题，只存问题和答案所在编号；唯一 (kb_id, position) |
 | `rule_synonym` | kb_id, aliases, term | 顾客叫法 → 规则术语 |
@@ -239,7 +239,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `rule_figure` | kb_id, position, source_id（截图用，不设外键）, doc, page, box(jsonb，千分比坐标), is_table, text（识别草稿）, status（空=待处理 / ADDED / DONE） | S24c 迁移 0068：要店长核对的图表，没处理完不能发布；唯一 (kb_id, position)；随规则库删除 |
 | `rule_lesson_step` | kb_id, position, kind（GOAL/SETUP/TURN/ACTION/END/PITFALL）, title, text, refs(jsonb), note, confirmed_at | S24b：教学讲稿的一段；唯一 (kb_id, position)；随规则库删除 |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
-| `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, handled、handled_at（S24c：反馈的处理结果）, reserved_micro, cost_micro, duration_ms, review（S29：二次核对结果）, tokens_in、tokens_cached（S29：输入用量） | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
+| `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, handled、handled_at（S24c：反馈的处理结果）, reserved_micro, cost_micro, duration_ms, review（S29：二次核对结果）, tokens_in、tokens_cached（S29：输入用量）, exts（S29：提问时桌上在用的扩展版本，不同时不复用回答） | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
 | ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |
 
 ## 12a. AGT 门店助手（S27a 迁移 0055、0056；S27b 迁移 0057；S27d 迁移 0058）

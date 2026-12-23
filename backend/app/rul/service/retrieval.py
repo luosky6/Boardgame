@@ -45,6 +45,7 @@ class Doc:
     is_patch: bool = False
     kind: str = ""  # 补丁卡：ERRATA / FAQ / PITFALL / UNCLEAR
     unclear: bool = False
+    ext: str = ""  # 小节：只属于哪个扩展（名称）
     covers: tuple[str, ...] = ()  # 小节：合并了哪些小节
     sections: tuple[str, ...] = ()  # 补丁卡：挂靠哪些小节
     supersedes: tuple[tuple[str, str], ...] = ()  # 补丁卡：(小节, 被取代的原文)
@@ -81,6 +82,7 @@ class KbIndex:
     owners: list[str]
     vectors: np.ndarray | None
     whole: bool = False  # 新格式：整份规则包交给模型（S29）
+    includes: tuple[tuple[str, str | None], ...] = ()  # 包含的扩展：(名称, 版本)
     questions: list[tuple[str, tuple[str, ...]]] = field(
         default_factory=list
     )  # (问题, 答案所在编号)
@@ -204,6 +206,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
         _cache.move_to_end(key)
         return hit
     names = {s["doc"]: s["name"] for s in kb.sources}
+    exts = {x["key"]: x["name"] for x in kb.includes}
     docs: dict[str, Doc] = {}
     for s in await session.scalars(
         select(RuleSection).where(RuleSection.kb_id == kb.id).order_by(RuleSection.id)
@@ -214,6 +217,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
             title=s.title,
             text=s.text,
             covers=tuple(s.covers),
+            ext=exts.get(s.ext or "", ""),
         )
     for p in await session.scalars(
         select(RulePatch)
@@ -249,6 +253,7 @@ async def load_index(session: AsyncSession, kb: RuleKb) -> KbIndex:
         name=kb.name,
         embed_model=kb.embed_model,
         whole=kb.format == WHOLE,
+        includes=tuple((x["name"], x["edition_id"]) for x in kb.includes),
         docs=docs,
         synonyms=[(tuple(x.aliases), x.term) for x in synonyms],
         owners=[c for c, _ in chunks],

@@ -44,6 +44,7 @@ UNSURE = "UNSURE"  # 两次核对不一致，不给结论（S29）
 CHUNK, WHOLE = "CHUNK", "WHOLE"
 
 PITFALL = "PITFALL"
+HOUSE = "HOUSE"  # 本店的约定，只用于新格式（S29）
 
 
 class RuleKb(Base):
@@ -82,6 +83,10 @@ class RuleKb(Base):
     tested_revision: Mapped[int | None]
     # CHUNK 检索小节后回答 / WHOLE 读完整的规则包回答（S29），决定走哪套流程
     format: Mapped[str] = mapped_column(String(8), server_default=sql("'CHUNK'"), default=CHUNK)
+    # 还包含哪些扩展（S29）：[{"key", "name", "edition_id"}]；店里没登记的 edition_id 为空
+    includes: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=sql("'[]'"), default=list
+    )
 
 
 class RuleSection(Base):
@@ -98,6 +103,7 @@ class RuleSection(Base):
     title: Mapped[str] = mapped_column(String(128))
     text: Mapped[str] = mapped_column(Text)
     covers: Mapped[list[str]] = mapped_column(JSONB, server_default=sql("'[]'"))
+    ext: Mapped[str | None] = mapped_column(String(32))  # 只属于哪个扩展（includes 的 key）
 
 
 class RulePatch(Base):
@@ -109,7 +115,7 @@ class RulePatch(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id"))
     code: Mapped[str] = mapped_column(String(32))
-    kind: Mapped[str] = mapped_column(String(12))  # ERRATA / FAQ / PITFALL / UNCLEAR
+    kind: Mapped[str] = mapped_column(String(12))  # 字典 rul.patch_kind
     text: Mapped[str] = mapped_column(Text)
     basis: Mapped[str] = mapped_column(String(128))  # 依据，显示给用户
     source_level: Mapped[str] = mapped_column(String(1))  # A / B
@@ -256,6 +262,8 @@ class QaMessage(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     # S29：二次核对的结果，空 = 不需要核对；SAME 一致 / DIFF 不一致 / FAILED 没核对成
     review: Mapped[str | None] = mapped_column(String(8))
+    # S29：提问时桌上在用的扩展（版本编号，已排序）；不同时不复用回答
+    exts: Mapped[list[str]] = mapped_column(JSONB, server_default=sql("'[]'"), default=list)
     # S29：输入用量，用来算缓存命中率
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_cached: Mapped[int | None] = mapped_column(Integer)

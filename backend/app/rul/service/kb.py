@@ -19,6 +19,7 @@ from app.rul.models import (
     DRAFT,
     PUBLISHED,
     RETIRED,
+    WHOLE,
     RuleChunk,
     RuleKb,
     RulePatch,
@@ -55,9 +56,20 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
     if found is None:
         raise NotFound("RUL_EDITION_NOT_FOUND", f"没有版本编号 {data.edition_code}")
     edition_id, title_id = found
+    includes = []
+    for x in data.includes:
+        ext = await gam.edition_by_code(session, x.edition_code) if x.edition_code else None
+        if x.edition_code and ext is None:
+            raise NotFound("RUL_EDITION_NOT_FOUND", f"没有版本编号 {x.edition_code}")
+        includes.append({"key": x.key, "name": x.name, "edition_id": str(ext[0]) if ext else None})
     pieces = [(s.code, c) for s in data.sections for c in split_chunks(s.title, s.text)]
     pieces += [(p.code, c) for p in data.patches for c in split_chunks("", p.text)]
-    embedder, vectors = await asyncio.to_thread(_embed, [c for _, c in pieces])
+    # 整本规则不检索，不用算向量
+    embedder, vectors = (
+        (None, None)
+        if data.format == WHOLE
+        else await asyncio.to_thread(_embed, [c for _, c in pieces])
+    )
 
     await _lock_edition(session, edition_id)
     last = await session.scalar(
@@ -75,6 +87,8 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         rulebook_version=data.rulebook_version,
         version_no=(last or 0) + 1,
         status=DRAFT,
+        format=data.format,
+        includes=includes,
         sources=[s.model_dump() for s in data.sources],
         embed_model=embedder.name if embedder else None,
         created_at=clock.now(),
@@ -266,7 +280,14 @@ async def list_games(
     ]
     games.sort(key=lambda g: not g.at_table)
     mine = [g.edition_id for g in games if g.at_table]
-    known = set(mine)
+    # 规则里已经包含的扩展，不算缺资料
+    known = set(mine) | {
+        uuid.UUID(x["edition_id"])
+        for k in kbs
+        if k.edition_id in here
+        for x in k.includes
+        if x["edition_id"]
+    }
     return RuleGames(
         enabled=True,
         assistant_name=conf.assistant_name,

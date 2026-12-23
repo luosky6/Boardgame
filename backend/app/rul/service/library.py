@@ -19,8 +19,10 @@ from app.plt.service import audit
 from app.rul.adapters import pdf
 from app.rul.models import (
     DRAFT,
+    HOUSE,
     PITFALL,
     PUBLISHED,
+    WHOLE,
     QaMessage,
     RuleChunk,
     RuleFigure,
@@ -40,6 +42,7 @@ from app.rul.schemas import (
     KbAnswerOut,
     KbDetail,
     KbFigureOut,
+    KbIncludeOut,
     KbLessonOut,
     KbPatchOut,
     KbRow,
@@ -81,7 +84,9 @@ def _tested(kb: RuleKb) -> bool:
 def _row(kb: RuleKb) -> dict[str, Any]:
     tested = _tested(kb)
     keep = ("id", "title_id", "edition_id", "name", "language", "rulebook_version", "version_no")
-    return {k: getattr(kb, k) for k in (*keep, "status", "created_at", "published_at")} | {
+    return {
+        k: getattr(kb, k) for k in (*keep, "status", "format", "created_at", "published_at")
+    } | {
         "tested": tested,
         "passed": tested and bool((kb.eval_result or {}).get("passed")),
     }
@@ -156,6 +161,7 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
     figures = await _figures(session, kb.id)
     return KbDetail(
         **_row(kb),
+        includes=[KbIncludeOut(**x) for x in kb.includes],
         sources=[KbSourceOut(**s) for s in kb.sources],
         sections=[KbSectionOut.model_validate(s, from_attributes=True) for s in sections],
         patches=[
@@ -377,6 +383,9 @@ async def save_patch(
 ) -> None:
     """改一张补丁卡或新增（code 为空）；保存即店员确认。"""
     kb = await kbs.own_draft(session, kb_id)
+    if data.kind == HOUSE and kb.format != WHOLE:
+        # 旧流程把补丁卡都当官方说明，分不出是本店的约定
+        raise Conflict("RUL_KB_HOUSE", "这份规则库还是旧格式，不能写本店的约定，请重新建库")
     sections, patches = await _known(session, kb)
     _check_refs(data.sections, sections)
     status = "UNCLEAR" if data.kind == "UNCLEAR" else "STAFF"
@@ -545,7 +554,16 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
             RuleKb.store_id == old.store_id, RuleKb.edition_id == old.edition_id
         )
     )
-    keep = ("store_id", "edition_id", "title_id", "name", "language", "rulebook_version", "format")
+    keep = (
+        "store_id",
+        "edition_id",
+        "title_id",
+        "name",
+        "language",
+        "rulebook_version",
+        "format",
+        "includes",
+    )
     kb = RuleKb(
         id=new_id(),
         version_no=(last or 0) + 1,

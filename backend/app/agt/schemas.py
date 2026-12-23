@@ -70,7 +70,7 @@ class AgtSettings(BaseModel):
 
     # 已登录、没有入桌的顾客能否自由提问（★ 默认不能）；没登录的访客始终不能
     visitor_free_form: bool = False
-    customer_daily_micro: int = Field(default=200_000, ge=0, le=1_000_000_000)
+    customer_daily_micro: int = Field(default=1_000_000, ge=0, le=1_000_000_000)
     staff_daily_micro: int = Field(default=2_000_000, ge=0, le=1_000_000_000)
     store_daily_micro: int = Field(default=10_000_000, ge=0, le=1_000_000_000)
     turn_steps: int = Field(default=6, ge=1, le=20)

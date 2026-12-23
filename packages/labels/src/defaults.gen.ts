@@ -406,7 +406,8 @@ export const DEFAULTS = {
     ['ERRATA', '勘误', 'Errata', '正誤表', null],
     ['FAQ', '官方问答', 'Official Q&A', '公式 Q&A', null],
     ['PITFALL', '易错点', 'Common mistake', '間違えやすい点', null],
-    ['UNCLEAR', '规则没写清楚', 'Unclear rule', 'ルールが不明確', null]
+    ['UNCLEAR', '规则没写清楚', 'Unclear rule', 'ルールが不明確', null],
+    ['HOUSE', '本店的约定', 'House rule', '当店の取り決め', null]
   ],
   'rul.patch_status': [
     ['AUTO', '自动核对通过', 'Auto-checked', '自動確認済み', 'brand'],

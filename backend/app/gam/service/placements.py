@@ -397,6 +397,26 @@ async def list_placements(
     return await placement_outs(session, list(await session.scalars(stmt)))
 
 
+async def expansions_on_table(
+    session: AsyncSession, table_id: uuid.UUID, base_title_id: uuid.UUID
+) -> dict[uuid.UUID, str]:
+    """这张桌上某款桌游的扩展：版本 ID → 扩展名（RUL 回答规则时用，S29）。"""
+    rows = await session.execute(
+        select(GameEdition.id, GameTitle.name)
+        .join(GameTitle, GameTitle.id == GameEdition.title_id)
+        .join(GameCopy, GameCopy.edition_id == GameEdition.id)
+        .join(TablePlacement, TablePlacement.copy_id == GameCopy.asset_id)
+        .where(
+            TablePlacement.store_id == current_store_id(),
+            TablePlacement.table_id == table_id,
+            TablePlacement.ended_at.is_(None),
+            GameTitle.kind == EXPANSION,
+            GameTitle.base_title_id == base_title_id,
+        )
+    )
+    return {edition_id: name for edition_id, name in rows}
+
+
 async def my_placements(session: AsyncSession, *, principal: Principal) -> MyTableGames:
     """顾客本人所在桌的在桌桌游；不含登记人（SES-12）。"""
     if principal.user_id is None:

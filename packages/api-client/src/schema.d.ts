@@ -7038,7 +7038,7 @@ export interface components {
             card_minutes: number;
             /**
              * Customer Daily Micro
-             * @default 200000
+             * @default 1000000
              */
             customer_daily_micro: number;
             /**
@@ -10488,10 +10488,17 @@ export interface components {
             /** Figures */
             figures: components["schemas"]["KbFigureOut"][];
             /**
+             * Format
+             * @enum {string}
+             */
+            format: "CHUNK" | "WHOLE";
+            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Includes */
+            includes: components["schemas"]["KbIncludeOut"][];
             /** Language */
             language: string;
             /** Lesson */
@@ -10558,6 +10565,15 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** KbIncludeOut */
+        KbIncludeOut: {
+            /** Edition Id */
+            edition_id: string | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** KbLessonOut */
         KbLessonOut: {
             /** Confirmed */
@@ -10591,7 +10607,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR" | "HOUSE";
             /** Sections */
             sections: string[];
             /** Source Level */
@@ -10618,6 +10634,11 @@ export interface components {
              * Format: uuid
              */
             edition_id: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "CHUNK" | "WHOLE";
             /**
              * Id
              * Format: uuid
@@ -10656,6 +10677,8 @@ export interface components {
             covers: string[];
             /** Doc */
             doc: string;
+            /** Ext */
+            ext: string | null;
             /** Page */
             page: number;
             /** Text */
@@ -12116,7 +12139,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR" | "HOUSE";
             /** Sections */
             sections: string[];
             /** Text */
@@ -14632,7 +14655,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR";
+            kind: "ERRATA" | "FAQ" | "PITFALL" | "UNCLEAR" | "HOUSE";
             /** Marked */
             marked: boolean;
             /** Text */
