@@ -125,12 +125,14 @@ async def test_ac03_doubt_triggers_second_answer(doubt: Any):
     assert (await last()).review == "SAME"
 
 
-def test_ac03_pitfall_triggers_review():
+def test_ac03_citing_pitfall_alone_needs_no_review():
     book = Doc("R1", "第 1 页", "", "每人最多拿三张牌。")
     pit = Doc("P1", "第 1 页", "", "最多三张，不是四张。", is_patch=True, kind="PITFALL")
     assert read(says("三张", ("R1", "每人最多拿三张牌")), book, pit).sure
     r = read(says("三张", ("P1", "最多三张，不是四张")), book, pit)
-    assert r.quoted and not r.sure
+    assert r.quoted and r.sure
+    r = read(says("三张", ("P1", "最多三张，不是四张"), check=True), book, pit)
+    assert not r.sure
     # 说了结论又承认没写的，也要核对
     r = read(says("可以", ("R1", "每人最多拿三张牌"), answer="规则没有写不行。"), book)
     assert not r.sure

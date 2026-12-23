@@ -450,7 +450,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
-| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 进行中：T01~T06 完成（★ 方案由用户 2026-12-23 采纳，[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md)） | S29-AC-01~19 |
+| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 进行中：T01~T07 完成（★ 方案由用户 2026-12-23 采纳，[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md)） | S29-AC-01~19 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

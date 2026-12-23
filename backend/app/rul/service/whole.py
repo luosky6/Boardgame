@@ -1,6 +1,6 @@
 """整本规则直接回答（S29，ADR 0017）：模型读完整的规则包后回答，需要时再核对一次。
 
-第一次用低强度思考；要计算、没把握、引用了易错点、或引文对不上时，用高强度独立再答一次，
+第一次用低强度思考；要计算、没把握、或引文对不上时，用高强度独立再答一次，
 两次结论一致才显示。这里不碰数据库，也不记任何原文到日志。
 """
 
@@ -16,13 +16,13 @@ from typing import Any
 from app.plt.service import dicts
 from app.plt.service.llm_price import LlmPrice, max_tokens_in
 from app.rul.adapters import llm as llms
-from app.rul.models import ANSWERED, HOUSE, NOT_IN_RULES, OFF_TOPIC, PITFALL, TEACH, UNCLEAR, UNSURE
+from app.rul.models import ANSWERED, HOUSE, NOT_IN_RULES, OFF_TOPIC, TEACH, UNCLEAR, UNSURE
 from app.rul.service.answer import Checked, Cite, Turn, admits_missing, table_row
 from app.rul.service.retrieval import Doc, KbIndex
 from app.rul.service.texts import numbers, plain, squash
 
 # 换提示词、思考强度或核对办法都要改版本号：旧的发布前测试随之作废
-PROMPT_VERSION = "w4"
+PROMPT_VERSION = "w5"
 FIRST_TOKENS, SECOND_TOKENS, COMPARE_TOKENS = 4000, 8000, 20  # 含思考
 TOTAL_SECONDS = 30  # 一次提问的总时限（spec §5）
 MIN_SECONDS = 2  # 剩下的时间不够这么多就不再调用
@@ -151,7 +151,7 @@ class Reading:
     """检查过的一次模型输出。checked 为空 = 格式不对，没有可用的结论。"""
 
     checked: Checked | None
-    sure: bool = False  # 引文全部对得上，模型有把握，也没引用易错点
+    sure: bool = False  # 引文全部对得上，模型有把握
     quoted: bool = False  # 引文全部对得上
 
 
@@ -234,7 +234,7 @@ def read(raw: str, index: KbIndex, question: str) -> Reading:
             inferred=bool(numbers(whole) - known),
             accepted=True,
         ),
-        sure=certain and good and PITFALL not in kinds and not admits_missing(whole),
+        sure=certain and good and not admits_missing(whole),
         quoted=good,
     )
 
