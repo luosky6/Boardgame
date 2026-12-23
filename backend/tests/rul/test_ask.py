@@ -547,3 +547,4 @@ async def test_settings_and_status():
         assert r.status_code == 200 and r.json()["per_user_10min"] == 5
         st = (await c.get("/api/v1/rul/status")).json()
         assert st["llm"] == "mock" and st["vector_ready"] and st["published"] == 1
+        assert st["days"] == []

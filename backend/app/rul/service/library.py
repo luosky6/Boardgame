@@ -6,6 +6,7 @@
 import asyncio
 import re
 import uuid
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import delete, func, select
@@ -146,10 +147,23 @@ async def _figures(session: AsyncSession, kb_id: uuid.UUID) -> list[RuleFigure]:
     )
 
 
+def _in_order(kb: RuleKb, rows: Iterable[RuleSection]) -> list[RuleSection]:
+    """按规则书的顺序排：编号不能当文字比（R10-1 会排在 R2-1 前面），补录的图表插回所在页。"""
+    if kb.format != WHOLE:
+        return sorted(rows, key=lambda x: x.code)
+    docs = {s["doc"]: i for i, s in enumerate(kb.sources)}
+
+    def key(x: RuleSection) -> tuple[int, int, int]:
+        m = _SEGMENT.match(x.code)
+        return docs.get(x.doc, len(docs)), x.page, int(m[2]) if m else 0
+
+    return sorted(rows, key=key)
+
+
 async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
     kb = await _get(session, kb_id)
     sections = await session.scalars(
-        select(RuleSection).where(RuleSection.kb_id == kb.id).order_by(RuleSection.code)
+        select(RuleSection).where(RuleSection.kb_id == kb.id).order_by(RuleSection.id)
     )
     patches = await session.scalars(
         select(RulePatch).where(RulePatch.kb_id == kb.id).order_by(RulePatch.code)
@@ -167,7 +181,9 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
         **_row(kb),
         includes=[KbIncludeOut(**x) for x in kb.includes],
         sources=[KbSourceOut(**s) for s in kb.sources],
-        sections=[KbSectionOut.model_validate(s, from_attributes=True) for s in sections],
+        sections=[
+            KbSectionOut.model_validate(s, from_attributes=True) for s in _in_order(kb, sections)
+        ],
         patches=[
             KbPatchOut(
                 code=p.code,
@@ -282,6 +298,8 @@ async def edit_section(
     )
     if row is None:
         raise NotFound("RUL_KB_REF", "没有这个小节")
+    if not data.title and kb.format != WHOLE:
+        raise Bad("RUL_KB_TITLE", "小节要有标题")
     if (row.title, row.text) == (data.title, data.text):
         return  # 没有改动，测试结果仍然有效
     for p in await session.scalars(select(RulePatch).where(RulePatch.kb_id == kb.id)):

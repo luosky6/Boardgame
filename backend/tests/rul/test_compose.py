@@ -348,6 +348,23 @@ async def test_added_figure_follows_page_numbering(st: Setup):
     assert d["sections"][-1]["code"] == "R3-2"
 
 
+async def test_sections_in_book_order_and_untitled_edit(st: Setup):
+    """AC-09：第 10 页排在第 2 页后面，补录的图表插回所在页；没有标题的段落也能改错字。"""
+    pages = [f"Rule {i}\nOn page {i} each player takes {i} coins." for i in range(1, 12)]
+    path = f"/kbs/{(await built(st, pdfs.make(pages))).result['kb_id']}"
+    found = [x["page"] for x in (await call("GET", path)).json()["sections"]]
+    assert found == sorted(found) and found[-1] == 11
+    body = {"title": "", "text": "On page 1 each player takes 9 coins."}
+    r = await call("PUT", f"{path}/sections/R1-1", body)
+    assert r.status_code == 200, r.text
+    first = r.json()["sections"][0]
+    assert (first["code"], first["title"], "NOT_TESTED" in r.json()["blockers"]) == (
+        "R1-1",
+        "",
+        True,
+    )
+
+
 async def test_unknown_job_has_no_choice(st: Setup):
     job = await built(st)  # 只有一份规则书，没有要选的
     async with client(MANAGER) as c:

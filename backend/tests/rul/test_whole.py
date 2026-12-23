@@ -25,6 +25,7 @@ from app.rul.service import kb as kbs
 from app.rul.service.answer import Turn
 from app.rul.service.retrieval import Doc, KbIndex, clear_cache
 from tests.gam.helpers import MANAGER, title_in
+from tests.plt.helpers import client
 from tests.rul.helpers import PATCHES, SECTIONS, STORM, Setup, ask, draft, kb_file, seat, setup
 from tests.ses.helpers import CLERK, error
 
@@ -201,6 +202,13 @@ async def test_ac04_disagreement_shows_only_sources():
     # 不一致的不复用，下次重新问
     mock.replies = [says()]
     assert (await ask(st, "风暴会怎样")).result == "ANSWERED"
+    # 店长看得到次数和费用，看不到问题
+    async with client(MANAGER) as c:
+        r = await c.get("/api/v1/rul/status")
+    (day,) = r.json()["days"]
+    want = {"asked": 2, "reviewed": 1, "differed": 1, "review_failed": 0, "failed": 0}
+    assert want.items() <= day.items() and "风暴" not in r.text
+    assert day["tokens_in"] > day["tokens_cached"] >= 0 and day["cost_micro"] > 0
 
 
 @pytest.mark.parametrize(

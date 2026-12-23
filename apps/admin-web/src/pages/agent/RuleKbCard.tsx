@@ -5,7 +5,7 @@ import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useState } from 'react'
 import { N_, useT } from '../../i18n'
 import type { CardData } from './model'
-import { hasBook, initKb, lacksInfo, needsCopyOk, pickTitle, scannedPages, shown, toBuild, type KbDisplay, type KbForm, type KbRow, type RuleBuildIn } from './rulekb'
+import { chooseTitle, extOptions, hasBook, initKb, lacksExt, lacksInfo, needsCopyOk, OTHER_EXT, scannedPages, shown, toBuild, type KbDisplay, type KbForm, type KbRow, type RuleBuildIn } from './rulekb'
 
 const drafts = new Map<string, KbForm>()
 
@@ -45,7 +45,7 @@ export function RuleKbCard({
       <div className='wb-prow'>
         <label className='wb-pf grow'>
           <span className='wb-xs wb-muted'>{t('桌游')}</span>
-          <select value={form.title} disabled={!editable} onChange={(e) => save({ ...form, ...pickTitle(d, e.target.value) })}>
+          <select value={form.title} disabled={!editable} onChange={(e) => save(chooseTitle(d, form, e.target.value))}>
             <option value=''>{t('请选择')}</option>
             {d.titles.map((x) => (
               <option key={x.id} value={x.id}>
@@ -68,8 +68,9 @@ export function RuleKbCard({
       </div>
       {form.title && editions.length === 0 && <span className='wb-xs down'>{t('这款桌游还没有版本，请先在桌游库里加一个版本')}</span>}
       {d.docs.map((x, i) => {
-        if (!shown(x, form)) return null
+        if (!shown(d, x, form)) return null
         const r = form.rows[i]
+        const ext = extOptions(d, form.title, x)
         const field = (key: 'name' | 'publisher' | 'language' | 'version' | 'license', label: string, max: number, cls = '') => (
           <label className={`wb-pf ${cls}`}>
             <span className='wb-xs wb-muted'>{label}</span>
@@ -95,6 +96,29 @@ export function RuleKbCard({
                   {x.scanned ? ` · ${t('{{n}} 页没有文字，要做文字识别', { n: x.scanned })}` : ''}
                 </span>
                 {x.copy_limited && <span className='wb-xs wb-pwarn'>{t('这份 PDF 标明不允许复制文字')}</span>}
+                {form.title && (
+                  <div className='wb-prow'>
+                    <label className='wb-pf grow'>
+                      <span className='wb-xs wb-muted'>{t('属于')}</span>
+                      <select value={r.ext} disabled={!editable} onChange={(e) => setRow(i, { ext: e.target.value })}>
+                        {ext.base && <option value=''>{t('基础版')}</option>}
+                        {ext.list.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {t('扩展：{{name}}', { name: [e.name, e.edition].filter(Boolean).join(' · ') })}
+                          </option>
+                        ))}
+                        {ext.base && <option value={OTHER_EXT}>{t('店里没有登记的扩展')}</option>}
+                      </select>
+                    </label>
+                    {r.ext === OTHER_EXT && (
+                      <label className='wb-pf grow'>
+                        <span className='wb-xs wb-muted'>{t('扩展名称')}</span>
+                        <input value={r.extName} maxLength={64} disabled={!editable} onChange={(e) => setRow(i, { extName: e.target.value })} />
+                      </label>
+                    )}
+                  </div>
+                )}
+                {editable && lacksExt(r) && <span className='wb-xs down'>{t('请填写扩展名称')}</span>}
                 {x.file_id && (
                   <>
                     <div className='wb-prow'>
@@ -126,7 +150,7 @@ export function RuleKbCard({
       })}
       {editable && (
         <>
-          {!hasBook(d, form) && <span className='wb-xs down'>{t('至少要有一份规则书')}</span>}
+          {!hasBook(d, form) && <span className='wb-xs down'>{t('至少要有一份基础版的规则书')}</span>}
           <span className='wb-xs wb-muted'>
             {t('确认后，规则书的文字会发给 DeepSeek 整理和出题。')}
             {scanned > 0 && t('没有文字的 {{n}} 页会把页面图片发给 DeepSeek 识别。', { n: scanned })}

@@ -1,7 +1,7 @@
 """RUL 的请求、响应和配置。"""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -149,6 +149,21 @@ class LessonOut(BaseModel):
     cites: list[str]  # 例如"规则书第 8 页"
 
 
+class RulDay(BaseModel):
+    """一个营业日的规则问答统计，不含任何问题和回答（S29）。"""
+
+    day: date
+    asked: int
+    reused: int  # 直接用了之前相同问题的回答
+    reviewed: int  # 做过二次核对，含没核对成的
+    differed: int  # 两次核对不一致
+    review_failed: int
+    failed: int
+    tokens_in: int
+    tokens_cached: int
+    cost_micro: int
+
+
 class RulStatus(BaseModel):
     """店长看的运行状态。"""
 
@@ -157,6 +172,7 @@ class RulStatus(BaseModel):
     published: int
     spent_micro_today: int
     reserved_micro_today: int
+    days: list[RulDay]  # 最近 7 个营业日里有人提问的，新的在前
 
 
 # ---------- 导入文件 ----------
@@ -634,7 +650,8 @@ class KbDetail(KbRow):
 
 
 class SectionEdit(_Strict):
-    title: Annotated[str, _line(128)]
+    # 整本规则的段落多数没有标题；旧格式的小节必须有
+    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)]
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
 
 

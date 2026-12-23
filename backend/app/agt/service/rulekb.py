@@ -1,6 +1,7 @@
 """规则书建库（S24c，AGT-10）：出卡片、登记上传的 PDF、安排后台任务。流程本身在 RUL。"""
 
 import uuid
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from pydantic import Field, StringConstraints
@@ -47,7 +48,9 @@ async def propose_rule_kb(ctx: Ctx, a: RuleKbArgs) -> Result:
         (titles,) = await gam.match_titles(s, [[a.name]])
         if not titles:
             return Result(None, {"note": NO_TITLE}, error="NOT_FOUND")
-        ids = {t.id for t in titles}
+        exts = await gam.expansion_editions(s, [t.id for t in titles])
+        # 扩展单独保存过的规则资料也列出来，由卡片标明属于哪个扩展（S29）
+        ids = {t.id for t in titles} | {e.title_id for rows in exts.values() for e in rows}
         saved = [x for x in await rul.saved_files(s) if x.title_id in ids]
         uploads = [r for r in await files.list_files(s, ctx.session_id) if r.mime == PDF_MIME]
         cap = (await rul.get_rul_settings(s)).build_max_micro
@@ -84,6 +87,7 @@ async def propose_rule_kb(ctx: Ctx, a: RuleKbArgs) -> Result:
                 "editions": [
                     {"id": e.id, "name": e.name, "language": e.language} for e in t.editions
                 ],
+                "expansions": [asdict(e) for e in exts.get(t.id, [])],
             }
             for t in titles
         ],

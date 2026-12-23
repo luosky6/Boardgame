@@ -2,7 +2,8 @@
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -427,6 +428,15 @@ async def edition_ref(session: AsyncSession, edition_id: uuid.UUID) -> tuple[str
     return (row[0], row[1]) if row else None
 
 
+@dataclass(frozen=True)
+class ExpansionEdition:
+    id: uuid.UUID
+    title_id: uuid.UUID
+    name: str  # 扩展的作品名
+    edition: str
+    language: str
+
+
 async def expansion_ref(
     session: AsyncSession, edition_id: uuid.UUID, base_title_id: uuid.UUID
 ) -> tuple[str, uuid.UUID, str] | None:
@@ -444,6 +454,32 @@ async def expansion_ref(
         )
     ).one_or_none()
     return (row[0], row[1], row[2]) if row else None
+
+
+async def expansion_editions(
+    session: AsyncSession, base_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[ExpansionEdition]]:
+    """这些桌游在店里登记的扩展版本，按基础桌游分组；给建库卡片标资料用（S29）。"""
+    out: dict[uuid.UUID, list[ExpansionEdition]] = {}
+    for base, *rest in await session.execute(
+        select(
+            GameTitle.base_title_id,
+            GameEdition.id,
+            GameTitle.id,
+            GameTitle.name,
+            GameEdition.name,
+            GameEdition.language,
+        )
+        .join(GameEdition, GameEdition.title_id == GameTitle.id)
+        .where(
+            GameTitle.store_id == current_store_id(),
+            GameTitle.kind == EXPANSION,
+            GameTitle.base_title_id.in_(base_ids),
+        )
+        .order_by(GameEdition.code)
+    ):
+        out.setdefault(base, []).append(ExpansionEdition(*rest))
+    return out
 
 
 async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, uuid.UUID] | None:

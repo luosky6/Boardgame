@@ -8,6 +8,7 @@ import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detai
 import { DictPill, DictTag } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { fmtTime, useWrite } from '../common'
+import { byPage, extraTitle, firstTab, isWhole, sectionName, splitBooks, splitNotes } from './kbView'
 import { FigureDialog, LessonDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
 
 export type Kb = Schemas['KbDetail']
@@ -32,7 +33,7 @@ const BLOCKER: Record<string, string> = {
 /** 讲稿段落要店长留意的原因；其他值是独立核对写的说明 */
 const LESSON_NOTE: Record<string, string> = {
   NUMBER: N_('有数字在依据里找不到'),
-  CHANGED: N_('依据的小节或补丁卡改过'),
+  CHANGED: N_('依据的内容改过'),
   UNSURE: N_('独立核对没有明确通过')
 }
 const REASON: Record<string, string> = {
@@ -46,6 +47,7 @@ const NO_ANSWER: Record<string, string> = {
   UNCLEAR: N_('回答"规则没写清楚"'),
   OFF_TOPIC: N_('回答"与规则无关"'),
   TEACH: N_('转为教学'),
+  UNSURE: N_('两次核对的结论不一致，只显示依据，请店员确认'),
   ERROR: N_('提问出错')
 }
 
@@ -144,6 +146,10 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   const drop = useWrite(() => unwrap(api.DELETE('/api/v1/rul/kbs/{kb_id}', pathOf(id))), [LIST], t('已删除'))
   if (!kb) return null
   const pending = kb.patches.filter((p) => p.status === 'PENDING').length
+  const whole = isWhole(kb)
+  const { pitfalls, notes, pitfallsWaiting, notesWaiting } = splitNotes(kb)
+  const { book, official } = splitBooks(kb)
+  const count = (label: string, n: number) => (n ? `${label}（${n}）` : label)
   return (
     <Detail>
       <DetailHead
@@ -151,8 +157,8 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
         status={<DictPill type='rul.kb_status' value={kb.status} />}
         sub={[kb.language, kb.rulebook_version, t('第 {{n}} 版', { n: kb.version_no })].join(' · ')}
         stats={[
-          { label: t('小节'), value: kb.sections.length },
-          { label: t('待确认的补丁卡'), value: `${pending} / ${kb.patches.length}` },
+          { label: whole ? t('段落') : t('小节'), value: kb.sections.length },
+          { label: whole ? t('待确认的易错点和说明') : t('待确认的补丁卡'), value: `${pending} / ${kb.patches.length}` },
           { label: t('测试题'), value: kb.tests.length },
           { label: t('还要复核'), value: kb.to_review }
         ]}
@@ -190,16 +196,50 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
       />
       {draft && kb.blockers.length > 0 && <Alert theme='warning' message={t('现在还不能发布：{{why}}', { why: kb.blockers.map((b) => t(BLOCKER[b] ?? b)).join(t('；')) })} />}
       {testing.failed && <Alert theme='error' message={t('重新测试没有成功，可以在工作台的后台任务里查看原因')} />}
-      <Tabs defaultValue='tests'>
+      {whole && kb.includes.length > 0 && (
+        <Typography.Text theme='secondary'>
+          {t('包含的扩展：{{list}}', { list: kb.includes.map((x) => (x.edition_id ? x.name : t('{{name}}（店里没有登记）', { name: x.name }))).join('、') })}
+        </Typography.Text>
+      )}
+      <Tabs defaultValue={firstTab(kb)}>
+        {whole && (
+          <Tabs.TabPanel value='book' label={t('规则书')}>
+            <Pages kb={kb} rows={book} draft={draft} title={t('规则书全文')} />
+          </Tabs.TabPanel>
+        )}
+        {whole && official.length > 0 && (
+          <Tabs.TabPanel value='official' label={t('勘误和官方问答')}>
+            <Pages kb={kb} rows={official} draft={draft} title={t('勘误和官方问答')} />
+          </Tabs.TabPanel>
+        )}
+        {whole && (
+          <Tabs.TabPanel value='pitfalls' label={count(t('易错点'), pitfallsWaiting)}>
+            <Pitfalls kb={kb} list={pitfalls} draft={draft} />
+          </Tabs.TabPanel>
+        )}
+        {whole && (
+          <Tabs.TabPanel value='terms' label={t('译名和叫法')}>
+            <Terms kb={kb} draft={draft} />
+          </Tabs.TabPanel>
+        )}
+        {whole && (
+          <Tabs.TabPanel value='notes' label={count(t('本款说明'), notesWaiting)}>
+            <Notes kb={kb} list={notes} draft={draft} />
+          </Tabs.TabPanel>
+        )}
         <Tabs.TabPanel value='tests' label={t('测试题')}>
           <Tests kb={kb} draft={draft} locked={testing.busy} />
         </Tabs.TabPanel>
-        <Tabs.TabPanel value='patches' label={t('补丁卡')}>
-          <Patches kb={kb} draft={draft} />
-        </Tabs.TabPanel>
-        <Tabs.TabPanel value='sections' label={t('小节')}>
-          <Sections kb={kb} draft={draft} />
-        </Tabs.TabPanel>
+        {!whole && (
+          <Tabs.TabPanel value='patches' label={t('补丁卡')}>
+            <Patches kb={kb} draft={draft} />
+          </Tabs.TabPanel>
+        )}
+        {!whole && (
+          <Tabs.TabPanel value='sections' label={t('小节')}>
+            <Sections kb={kb} draft={draft} />
+          </Tabs.TabPanel>
+        )}
         {kb.figures.length > 0 && (
           <Tabs.TabPanel value='figures' label={undone ? t('图表（{{n}}）', { n: undone }) : t('图表')}>
             <Figures kb={kb} draft={draft} />
@@ -208,8 +248,9 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
         <Tabs.TabPanel value='lesson' label={t('讲稿')}>
           <Lesson kb={kb} />
         </Tabs.TabPanel>
-        <Tabs.TabPanel value='words' label={t('叫法和常问问题')}>
-          <Words kb={kb} draft={draft} />
+        <Tabs.TabPanel value='words' label={whole ? t('常问问题') : t('叫法和常问问题')}>
+          {!whole && <Terms kb={kb} draft={draft} />}
+          <Questions kb={kb} draft={draft} />
         </Tabs.TabPanel>
       </Tabs>
     </Detail>
@@ -392,7 +433,7 @@ function Refs({ kb, refs }: { kb: Kb; refs: string[] }) {
         const p = kb.patches.find((x) => x.code === code)
         return (
           <div key={code} className='kb-text'>
-            <b>{[code, s?.title ?? p?.basis].filter(Boolean).join(' · ')}</b>
+            <b>{[code, s ? extraTitle(s) : p?.basis].filter(Boolean).join(' · ')}</b>
             {'\n'}
             {s?.text ?? p?.text}
           </div>
@@ -469,7 +510,7 @@ function PatchRow({ kb, p, draft, onEdit }: { kb: Kb; p: Patch; draft: boolean; 
           </Button>
         )}
         {draft && (
-          <Popconfirm content={t('删除这张补丁卡？')} onConfirm={() => drop.mutate(undefined)}>
+          <Popconfirm content={t('删除这一条？')} onConfirm={() => drop.mutate(undefined)}>
             <Button size='small' variant='text' theme='danger'>
               {t('删除')}
             </Button>
@@ -478,6 +519,103 @@ function PatchRow({ kb, p, draft, onEdit }: { kb: Kb; p: Patch; draft: boolean; 
       </div>
       {open && <Refs kb={kb} refs={p.sections} />}
     </div>
+  )
+}
+
+// ---------- 整本规则的五样内容（S29） ----------
+
+const AddButton = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useT()
+  return (
+    <Button variant='text' theme='primary' onClick={onClick}>
+      {t('加一条')}
+    </Button>
+  )
+}
+
+/** 易错点：有依据且核对通过的直接用，店长只处理没通过的 */
+function Pitfalls({ kb, list, draft }: { kb: Kb; list: Patch[]; draft: boolean }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState<Patch | 'new'>()
+  const [all, setAll] = useState(false)
+  const waiting = list.filter((p) => p.status === 'PENDING')
+  const rows = all || !draft ? list : waiting
+  return (
+    <Section
+      title={all || !draft ? t('全部易错点') : t('要处理的易错点')}
+      extra={
+        draft && (
+          <Space size={8}>
+            <Button variant='text' onClick={() => setAll(!all)}>
+              {all ? t('只看要处理的') : t('看全部 {{n}} 条', { n: list.length })}
+            </Button>
+            <AddButton onClick={() => setEdit('new')} />
+          </Space>
+        )
+      }
+    >
+      <Typography.Text theme='secondary'>{t('核对通过的会直接用来回答。没通过的不会使用，请对照原文后确认、修改或删除。')}</Typography.Text>
+      {rows.length === 0 && <Empty>{list.length ? t('没有要处理的易错点') : t('还没有易错点')}</Empty>}
+      {rows.map((p) => (
+        <PatchRow key={p.code} kb={kb} p={p} draft={draft} onEdit={() => setEdit(p)} />
+      ))}
+      {edit && <PatchDialog kb={kb} patch={edit === 'new' ? undefined : edit} onClose={() => setEdit(undefined)} />}
+    </Section>
+  )
+}
+
+/** 本款说明：资料互相矛盾、没写清楚的地方和本店的约定，逐条确认 */
+function Notes({ kb, list, draft }: { kb: Kb; list: Patch[]; draft: boolean }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState<Patch | 'new'>()
+  const rows = [...list].sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING'))
+  return (
+    <Section title={t('本款说明')} extra={draft && <AddButton onClick={() => setEdit('new')} />}>
+      <Typography.Text theme='secondary'>
+        {t('写规则书互相矛盾、没写清楚的地方，以及本店的约定。每条都要您确认，待确认的不会用来回答；用到本店的约定时，回答里会注明。')}
+      </Typography.Text>
+      {rows.length === 0 && <Empty>{t('还没有本款说明')}</Empty>}
+      {rows.map((p) => (
+        <PatchRow key={p.code} kb={kb} p={p} draft={draft} onEdit={() => setEdit(p)} />
+      ))}
+      {edit && <PatchDialog kb={kb} patch={edit === 'new' ? undefined : edit} kind='HOUSE' onClose={() => setEdit(undefined)} />}
+    </Section>
+  )
+}
+
+/** 规则书全文按页显示，方便对着规则书一页一页核对 */
+function Pages({ kb, rows, draft, title }: { kb: Kb; rows: Kb['sections']; draft: boolean; title: string }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState<Kb['sections'][number]>()
+  const doc = new Map(kb.sources.map((s) => [s.doc, s.name]))
+  const ext = new Map(kb.includes.map((x) => [x.key, x.name]))
+  return (
+    <Section title={title}>
+      <Typography.Text theme='secondary'>{t('文字从规则书里原样取出。做过文字识别的页请对照规则书核对，有错字就改。')}</Typography.Text>
+      {byPage(rows).map((p) => (
+        <div key={p.key} className='kb-item'>
+          <div className='kb-item__head'>
+            <b>{`${doc.get(p.doc) ?? p.doc} · ${t('第 {{n}} 页', { n: p.page })}`}</b>
+            {p.ext && <Pill>{t('扩展：{{name}}', { name: ext.get(p.ext) ?? p.ext })}</Pill>}
+          </div>
+          {p.rows.map((s) => (
+            <div key={s.code} className='kb-seg'>
+              <Typography.Text theme='secondary'>{s.code}</Typography.Text>
+              <div className='kb-seg__text'>
+                {extraTitle(s) && <b>{extraTitle(s)}</b>}
+                <div>{s.text}</div>
+              </div>
+              {draft && (
+                <Button size='small' variant='text' theme='primary' aria-label={t('修改 {{code}}', { code: s.code })} onClick={() => setEdit(s)}>
+                  {t('修改')}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+      {edit && <SectionDialog kb={kb} section={edit} onClose={() => setEdit(undefined)} />}
+    </Section>
   )
 }
 
@@ -595,7 +733,7 @@ function Sections({ kb, draft }: { kb: Kb; draft: boolean }) {
       {kb.sections.map((s) => (
         <div key={s.code} className='kb-item'>
           <div className='kb-item__head'>
-            <b>{`${s.code} · ${s.title}`}</b>
+            <b>{`${s.code} · ${sectionName(s)}`}</b>
             <Typography.Text theme='secondary'>{`${doc.get(s.doc) ?? s.doc} · ${t('第 {{n}} 页', { n: s.page })}`}</Typography.Text>
             {draft && s.covers.length === 0 && (
               <Button size='small' variant='text' theme='primary' onClick={() => setEdit(s)}>
@@ -622,7 +760,7 @@ function Figures({ kb, draft }: { kb: Kb; draft: boolean }) {
   return (
     <Section title={t('要核对的图表')}>
       <Typography.Text theme='secondary'>
-        {t('图片识别会跳过插图，表格也常常错行。有规则内容的请补录成小节，表格请逐格核对；只是装饰的标为不用补录。补录后要重新测试，建议再加几道问到表里数字的测试题。')}
+        {t('图片识别会跳过插图，表格也常常错行。有规则内容的请补录，表格请逐格核对；只是装饰的标为不用补录。补录后要重新测试，建议再加几道问到表里数字的测试题。')}
       </Typography.Text>
       {kb.figures.map((x) => (
         <FigureRow key={x.id} kb={kb} x={x} draft={draft} onAdd={() => setEdit(x)} />
@@ -647,7 +785,7 @@ function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean;
       {x.is_table ? (
         <>
           <div className='kb-text'>{x.text}</div>
-          <Typography.Text theme='secondary'>{t('这张表已经读进小节。有错请到"小节"里改，改好再点核对过。')}</Typography.Text>
+          <Typography.Text theme='secondary'>{isWhole(kb) ? t('这张表已经读进规则书全文。有错请到"规则书"里改，改好再点核对过。') : t('这张表已经读进小节。有错请到"小节"里改，改好再点核对过。')}</Typography.Text>
         </>
       ) : (
         !x.text && <Typography.Text theme='secondary'>{t('图里没有认出文字')}</Typography.Text>
@@ -656,7 +794,7 @@ function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean;
         <div className='kb-item__head'>
           {!x.is_table && (
             <Button size='small' theme='primary' variant='outline' onClick={onAdd}>
-              {t('补录成小节')}
+              {t('补录')}
             </Button>
           )}
           {!x.status && (
@@ -689,24 +827,38 @@ function FigureImage({ kb, id }: { kb: Kb; id: string }) {
   return src ? <img className='kb-figure' src={src} alt={t('规则书截图')} /> : null
 }
 
-function Words({ kb, draft }: { kb: Kb; draft: boolean }) {
+const EditButton = ({ onClick }: { onClick: () => void }) => {
   const { t } = useT()
-  const [edit, setEdit] = useState<'synonyms' | 'questions'>()
-  const button = (k: 'synonyms' | 'questions') =>
-    draft && (
-      <Button variant='text' theme='primary' onClick={() => setEdit(k)}>
-        {t('修改')}
-      </Button>
-    )
+  return (
+    <Button variant='text' theme='primary' onClick={onClick}>
+      {t('修改')}
+    </Button>
+  )
+}
+
+function Terms({ kb, draft }: { kb: Kb; draft: boolean }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState(false)
   return (
     <>
-      <Section title={t('顾客的叫法')} extra={button('synonyms')}>
+      <Section title={isWhole(kb) ? t('译名和叫法') : t('顾客的叫法')} extra={draft && <EditButton onClick={() => setEdit(true)} />}>
+        {isWhole(kb) && <Typography.Text theme='secondary'>{t('左边是中文名或顾客的叫法，右边是规则书里的写法。请看一遍有没有对错的。')}</Typography.Text>}
         {kb.synonyms.length === 0 && <Empty>{t('还没有')}</Empty>}
         {kb.synonyms.map((s, i) => (
           <div key={i}>{`${s.aliases.join('、')} → ${s.term}`}</div>
         ))}
       </Section>
-      <Section title={t('常问问题')} extra={button('questions')}>
+      {edit && <SynonymsDialog kb={kb} onClose={() => setEdit(false)} />}
+    </>
+  )
+}
+
+function Questions({ kb, draft }: { kb: Kb; draft: boolean }) {
+  const { t } = useT()
+  const [edit, setEdit] = useState(false)
+  return (
+    <>
+      <Section title={t('常问问题')} extra={draft && <EditButton onClick={() => setEdit(true)} />}>
         {(kb.questions ?? []).length === 0 && <Empty>{t('还没有')}</Empty>}
         {kb.questions.map((q, i) => (
           <div key={i}>
@@ -714,8 +866,7 @@ function Words({ kb, draft }: { kb: Kb; draft: boolean }) {
           </div>
         ))}
       </Section>
-      {edit === 'synonyms' && <SynonymsDialog kb={kb} onClose={() => setEdit(undefined)} />}
-      {edit === 'questions' && <QuestionsDialog kb={kb} onClose={() => setEdit(undefined)} />}
+      {edit && <QuestionsDialog kb={kb} onClose={() => setEdit(false)} />}
     </>
   )
 }

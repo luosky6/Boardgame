@@ -6,6 +6,7 @@ import { Button, Dialog, Input, MessagePlugin, Select, Space, Textarea, Typograp
 import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { useKbWrite, type Kb } from './RuleLibrary'
+import { isWhole, sectionName } from './kbView'
 import { hasTable, spellTable } from './tableText'
 
 type Patch = Schemas['KbPatchOut']
@@ -39,17 +40,17 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
-/** 选依据：小节，需要时加上补丁卡 */
+/** 选依据：小节或段落，需要时加上补丁卡 */
 function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb: Kb; value: string[]; onChange: (v: string[]) => void; patches?: boolean; max?: number }) {
   const options = [
-    ...kb.sections.map((s) => ({ value: s.code, label: `${s.code} ${s.title}` })),
+    ...kb.sections.map((s) => ({ value: s.code, label: `${s.code} ${sectionName(s)}` })),
     ...(patches ? kb.patches.map((p) => ({ value: p.code, label: `${p.code} ${p.text.slice(0, 24)}` })) : [])
   ]
   return <Select multiple filterable max={max} options={options} value={value} onChange={(v) => onChange(v as string[])} />
 }
 
-const KindPicker = <K extends string>({ type, value, onChange }: { type: DictType; value: K; onChange: (v: K) => void }) => (
-  <Select value={value} options={dictOptions(type, value).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
+const KindPicker = <K extends string>({ type, value, onChange, hide }: { type: DictType; value: K; onChange: (v: K) => void; hide?: K }) => (
+  <Select value={value} options={dictOptions(type, value).filter((o) => o.value !== hide).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
 )
 
 /** 竖线表格转成每格带表头的写法，由程序转，不经过模型 */
@@ -76,8 +77,8 @@ export function SectionDialog({ kb, section, onClose }: { kb: Kb; section: Kb['s
     onClose
   )
   return (
-    <Form title={t('修改小节 {{code}}', { code: section.code })} busy={save.isPending} ok={!!title.trim() && !!text.trim()} onSave={() => save.mutate(undefined)} onClose={onClose} width={760}>
-      <Field label={t('标题')}>
+    <Form title={t('修改 {{code}}', { code: section.code })} busy={save.isPending} ok={(isWhole(kb) || !!title.trim()) && !!text.trim()} onSave={() => save.mutate(undefined)} onClose={onClose} width={760}>
+      <Field label={isWhole(kb) ? t('标题（可不填）') : t('标题')}>
         <Input value={title} maxlength={128} onChange={setTitle} />
       </Field>
       <Field label={t('原文（只改识别错的字，不要改写规则）')}>
@@ -112,9 +113,9 @@ export function FigureDialog({ kb, figure, image, onClose }: { kb: Kb; figure: K
   )
 }
 
-export function PatchDialog({ kb, patch, onClose }: { kb: Kb; patch?: Patch; onClose: () => void }) {
+export function PatchDialog({ kb, patch, kind = 'PITFALL', onClose }: { kb: Kb; patch?: Patch; kind?: Patch['kind']; onClose: () => void }) {
   const { t } = useT()
-  const [f, setF] = useState<Schemas['PatchEdit']>({ kind: patch?.kind ?? 'PITFALL', text: patch?.text ?? '', basis: patch?.basis ?? '', sections: patch?.sections ?? [] })
+  const [f, setF] = useState<Schemas['PatchEdit']>({ kind: patch?.kind ?? kind, text: patch?.text ?? '', basis: patch?.basis ?? '', sections: patch?.sections ?? [] })
   const save = useKbWrite(
     kb.id,
     () =>
@@ -125,9 +126,9 @@ export function PatchDialog({ kb, patch, onClose }: { kb: Kb; patch?: Patch; onC
   )
   const ok = !!f.text.trim() && !!f.basis.trim() && f.sections.length > 0
   return (
-    <Form title={patch ? t('修改补丁卡 {{code}}', { code: patch.code }) : t('加补丁卡')} busy={save.isPending} ok={ok} onSave={() => save.mutate(undefined)} onClose={onClose}>
+    <Form title={patch ? t('修改 {{code}}', { code: patch.code }) : t('加一条')} busy={save.isPending} ok={ok} onSave={() => save.mutate(undefined)} onClose={onClose}>
       <Field label={t('种类')}>
-        <KindPicker type='rul.patch_kind' value={f.kind} onChange={(kind) => setF({ ...f, kind })} />
+        <KindPicker type='rul.patch_kind' value={f.kind} hide={isWhole(kb) ? undefined : 'HOUSE'} onChange={(kind) => setF({ ...f, kind })} />
       </Field>
       <Field label={t('内容')}>
         <Textarea value={f.text} maxlength={1000} autosize={{ minRows: 3, maxRows: 10 }} onChange={(text) => setF({ ...f, text })} />
@@ -135,7 +136,7 @@ export function PatchDialog({ kb, patch, onClose }: { kb: Kb; patch?: Patch; onC
       <Field label={t('依据，例如 规则书第 5 页')}>
         <Input value={f.basis} maxlength={128} onChange={(basis) => setF({ ...f, basis })} />
       </Field>
-      <Field label={t('说明的是哪几节')}>
+      <Field label={t('说明的是哪几段规则')}>
         <RefPicker kb={kb} patches={false} value={f.sections} onChange={(sections) => setF({ ...f, sections })} />
       </Field>
       <Typography.Text theme='secondary'>{t('保存就表示您已核对过。')}</Typography.Text>
@@ -184,7 +185,7 @@ export function TestDialog({ kb, feedback, onClose, onAdded }: { kb: Kb; feedbac
         <Textarea value={f.expect} maxlength={500} autosize={{ minRows: 2, maxRows: 6 }} onChange={(expect) => setF({ ...f, expect })} />
       </Field>
       {f.kind !== 'NONE' && (
-        <Field label={t('答案在哪几节')}>
+        <Field label={t('答案在哪几段规则')}>
           <RefPicker kb={kb} value={refs} onChange={(v) => setF({ ...f, refs: v })} />
         </Field>
       )}

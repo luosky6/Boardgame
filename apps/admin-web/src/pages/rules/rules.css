@@ -314,6 +314,24 @@
 .kb-text {
   white-space: pre-wrap;
 }
+/* 整本规则（S29）：编号一列，正文一列 */
+.kb-seg {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.kb-seg > .t-typography,
+.kb-seg > .t-button {
+  flex: none;
+}
+.kb-seg > .t-typography {
+  width: 64px;
+}
+.kb-seg__text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+}
 .kb-old {
   color: var(--color-text-secondary);
   text-decoration: line-through;

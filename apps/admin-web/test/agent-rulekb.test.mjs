@@ -1,7 +1,7 @@
 // S24c 建库卡片的纯逻辑：默认值、必填、限制复制要确认、只交选中桌游的来源。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { initKb, pickTitle, scannedPages, shown, toBuild } from '../src/pages/agent/rulekb.ts'
+import { chooseTitle, extOptions, initKb, OTHER_EXT, pickTitle, scannedPages, shown, toBuild } from '../src/pages/agent/rulekb.ts'
 
 const display = (docs, o = {}) => ({
   game: '甲',
@@ -47,6 +47,33 @@ test('没有规则书、文件打不开、属于别的桌游的来源都不能�
   const bad = display([saved({ problem: 'PASSWORD' })])
   assert.equal(toBuild(bad, initKb(bad)), null)
   const other = display([saved({ title_id: 't2' })])
-  assert.equal(shown(other.docs[0], initKb(other)), false)
+  assert.equal(shown(other, other.docs[0], initKb(other)), false)
   assert.equal(toBuild(other, initKb(other)), null)
+})
+
+const storm = { id: 'x1', title_id: 't9', name: '风暴海', edition: '中文版', language: '中文' }
+const withExt = (docs) => {
+  const d = display(docs)
+  d.titles[0].expansions = [storm, { ...storm, id: 'x2', title_id: 't8', name: '冰海' }]
+  return d
+}
+
+test('扩展保存过的资料一起列出，只能算那个扩展的；只有扩展规则书不能建库（S29）', () => {
+  const d = withExt([saved(), saved({ source_id: 's9', title_id: 't9' })])
+  const f = initKb(d)
+  assert.deepEqual(toBuild(d, f).docs, [{ source_id: 's1' }, { source_id: 's9', expansion: { edition_id: 'x1' } }])
+  assert.deepEqual(extOptions(d, 't1', d.docs[1]), { base: false, list: [storm] })
+  assert.equal(extOptions(d, 't1', d.docs[0]).list.length, 2)
+  f.rows[0].keep = false
+  assert.equal(toBuild(d, f), null)
+})
+
+test('店里没登记的扩展要填名称；换桌游后扩展重新选（S29）', () => {
+  const d = withExt([saved(), saved({ source_id: 's2', kind: 'FAQ' })])
+  const f = initKb(d)
+  f.rows[1].ext = OTHER_EXT
+  assert.equal(toBuild(d, f), null)
+  f.rows[1].extName = ' 沙海 '
+  assert.deepEqual(toBuild(d, f).docs[1], { source_id: 's2', expansion: { name: '沙海' } })
+  assert.deepEqual(chooseTitle(d, f, 't2').rows.map((r) => r.ext), ['', ''])
 })

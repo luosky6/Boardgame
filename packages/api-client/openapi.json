@@ -19079,6 +19079,66 @@
         "title": "RsvSettings",
         "type": "object"
       },
+      "RulDay": {
+        "description": "一个营业日的规则问答统计，不含任何问题和回答（S29）。",
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "cost_micro": {
+            "title": "Cost Micro",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "differed": {
+            "title": "Differed",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "reused": {
+            "title": "Reused",
+            "type": "integer"
+          },
+          "review_failed": {
+            "title": "Review Failed",
+            "type": "integer"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "integer"
+          },
+          "tokens_cached": {
+            "title": "Tokens Cached",
+            "type": "integer"
+          },
+          "tokens_in": {
+            "title": "Tokens In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "asked",
+          "reused",
+          "reviewed",
+          "differed",
+          "review_failed",
+          "failed",
+          "tokens_in",
+          "tokens_cached",
+          "cost_micro"
+        ],
+        "title": "RulDay",
+        "type": "object"
+      },
       "RulSettings": {
         "description": "配置 rul.settings。默认值见 rules-assistant.md §6。\n\n模型单价在 plt.llm_price（S28d）；历史版本里带着的旧单价字段读取时忽略。",
         "properties": {
@@ -19148,6 +19208,13 @@
       "RulStatus": {
         "description": "店长看的运行状态。",
         "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RulDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
           "llm": {
             "title": "Llm",
             "type": "string"
@@ -19174,7 +19241,8 @@
           "vector_ready",
           "published",
           "spent_micro_today",
-          "reserved_micro_today"
+          "reserved_micro_today",
+          "days"
         ],
         "title": "RulStatus",
         "type": "object"
@@ -20469,7 +20537,6 @@
           },
           "title": {
             "maxLength": 128,
-            "minLength": 1,
             "title": "Title",
             "type": "string"
           }

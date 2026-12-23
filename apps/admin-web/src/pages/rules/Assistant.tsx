@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Input, InputNumber, Space, Switch, Tabs, Typography } from 'tdesign-react'
+import { Alert, Button, Input, InputNumber, Space, Switch, Table, Tabs, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { useWrite } from '../common'
 import { N_, useT } from '../../i18n'
@@ -12,6 +12,7 @@ import { RuleSources } from './RuleSources'
 
 type Settings = Schemas['RulSettings']
 type NumKey = 'per_user_10min' | 'per_table_day' | 'question_max_chars' | 'retention_days'
+type Day = Schemas['RulDay']
 type PriceKey = 'price_in' | 'price_cached' | 'price_out'
 
 const NAME_MAX = 12
@@ -111,7 +112,38 @@ function AnswerRules() {
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         {t('保存桌游助手设置')}
       </Button>
+      {status && <AnswerStats days={status.days} />}
       <PriceRules />
+    </Space>
+  )
+}
+
+/** 最近 7 个营业日的规则问答次数和费用（S29），不显示任何问题 */
+function AnswerStats({ days }: { days: Day[] }) {
+  const { t } = useT()
+  const col = (colKey: string, title: string, cell: (d: Day) => string | number) => ({ colKey, title, width: 100, cell: ({ row }: { row: Day }) => cell(row) })
+  return (
+    <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
+      <Typography.Title level='h6'>{t('最近 7 天的规则问答')}</Typography.Title>
+      <Typography.Text theme='secondary'>
+        {t('要计算或没有把握的问题会核对第二遍；两次结论不一致时只显示依据，请店员确认。费用不含建库和测试。')}
+      </Typography.Text>
+      <Table
+        rowKey='day'
+        data={days}
+        empty={t('还没有人提问')}
+        columns={[
+          col('day', t('营业日'), (d) => d.day.slice(5)),
+          col('asked', t('提问'), (d) => d.asked),
+          col('reviewed', t('核对第二遍'), (d) => d.reviewed),
+          col('differed', t('两次不一致'), (d) => d.differed),
+          col('cost', t('费用（元）'), (d) => (d.cost_micro / MICRO).toFixed(4)),
+          col('cache', t('缓存命中率'), (d) => (d.tokens_in ? `${Math.round((d.tokens_cached / d.tokens_in) * 100)}%` : '—')),
+          col('reused', t('复用回答'), (d) => d.reused),
+          col('review_failed', t('没有核对成'), (d) => d.review_failed),
+          col('failed', t('提问出错'), (d) => d.failed)
+        ]}
+      />
     </Space>
   )
 }

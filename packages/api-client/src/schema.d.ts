@@ -14477,6 +14477,35 @@ export interface components {
             wish_max: number;
         };
         /**
+         * RulDay
+         * @description 一个营业日的规则问答统计，不含任何问题和回答（S29）。
+         */
+        RulDay: {
+            /** Asked */
+            asked: number;
+            /** Cost Micro */
+            cost_micro: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Differed */
+            differed: number;
+            /** Failed */
+            failed: number;
+            /** Reused */
+            reused: number;
+            /** Review Failed */
+            review_failed: number;
+            /** Reviewed */
+            reviewed: number;
+            /** Tokens Cached */
+            tokens_cached: number;
+            /** Tokens In */
+            tokens_in: number;
+        };
+        /**
          * RulSettings
          * @description 配置 rul.settings。默认值见 rules-assistant.md §6。
          *
@@ -14534,6 +14563,8 @@ export interface components {
          * @description 店长看的运行状态。
          */
         RulStatus: {
+            /** Days */
+            days: components["schemas"]["RulDay"][];
             /** Llm */
             llm: string;
             /** Published */

@@ -753,7 +753,9 @@ function Bench({ who, role }: { who: string; role: string }) {
 }
 
 function JobTag({ j }: { j: Job }) {
-  useT()
+  const { t } = useT()
+  // 停下来等店长选规则书，不是真的失败（S29）
+  if (j.status === 'FAILED' && j.error === 'PICK_BOOK') return <span className='wb-tag warn'>{t('等您选择')}</span>
   return <span className={`wb-tag ${wbTone('agt.job_status', j.status)}`}>{dictLabel('agt.job_status', j.status)}</span>
 }
 
@@ -799,7 +801,11 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
     )
   return (
     <div className='wb-po'>
-      <span className='wb-sm'>{t('小节 {{a}} 个，补丁卡 {{b}} 张，其中 {{c}} 张要店长确认', { a: n('sections'), b: n('patches'), c: n('pending') })}</span>
+      <span className='wb-sm'>
+        {'terms' in r
+          ? t('规则书 {{a}} 段，易错点和说明 {{b}} 条，其中 {{c}} 条要店长确认；译名和叫法 {{d}} 条', { a: n('sections'), b: n('patches'), c: n('pending'), d: n('terms') })
+          : t('小节 {{a}} 个，补丁卡 {{b}} 张，其中 {{c}} 张要店长确认', { a: n('sections'), b: n('patches'), c: n('pending') })}
+      </span>
       <span className='wb-sm'>
         {t('测试题 {{n}} 道：答对 {{a}}，没答对 {{b}}，答错或编造 {{c}}，出错 {{d}}', { n: n('tests'), a: of('RIGHT'), b: of('MISS'), c: of('WRONG'), d: of('BROKEN') })}
       </span>
@@ -810,6 +816,57 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
       {n('lesson') > 0 && <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>}
       {cost}
       <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"核对、复核测试，再发布')}</span>
+    </div>
+  )
+}
+
+/** 同时选了中文和外文规则书：列出规则上的差别，店长选定后接着建库（S29） */
+function PickBook({ id }: { id: string }) {
+  const { t } = useT()
+  const qc = useQueryClient()
+  const path = { params: { path: { jid: id } } }
+  const { data, isError } = useQuery({ queryKey: ['wb-book', id], queryFn: () => unwrap(api.GET('/api/v1/agt/wb/jobs/{jid}/rule-book', path)) })
+  const [busy, setBusy] = useState(false)
+  async function pick(book: 'ZH' | 'OTHER') {
+    setBusy(true)
+    try {
+      await unwrap(api.POST('/api/v1/agt/wb/jobs/{jid}/rule-book', { ...path, body: { book } }))
+    } catch (e) {
+      MessagePlugin.error(errorText(e))
+    }
+    setBusy(false)
+    void qc.invalidateQueries({ queryKey: ['wb-jobs'] })
+  }
+  if (isError) return <span className='wb-sm down'>{t('差别没有读出来，请刷新页面再试')}</span>
+  if (!data) return null
+  const side = (name: string, text: string, at: string) => (
+    <span className='wb-xs'>
+      <b>{name}</b> {text}
+      {at && <span className='wb-muted'>（{at}）</span>}
+    </span>
+  )
+  return (
+    <div className='wb-po'>
+      <span className='wb-sm'>{t('同时选了中文和外文规则书，请选定用哪一份当正文；另一份只用来收集译名。')}</span>
+      <span className='wb-xs wb-muted'>{t('中文：{{list}}', { list: data.zh.join('、') })}</span>
+      <span className='wb-xs wb-muted'>{t('外文：{{list}}', { list: data.other.join('、') })}</span>
+      {data.diffs.length === 0 && <span className='wb-sm'>{t('没有找到规则上的差别')}</span>}
+      {data.diffs.length > 0 && <span className='wb-sm'>{t('AI 找到 {{n}} 处差别，请对照规则书：', { n: data.diffs.length })}</span>}
+      {data.diffs.map((x, i) => (
+        <div key={i} className='wb-pline'>
+          <span className='wb-sm'>{x.topic}</span>
+          {side(t('中文版'), x.zh, x.zh_at)}
+          {side(t('外文版'), x.other, x.other_at)}
+        </div>
+      ))}
+      <div className='wb-pft'>
+        <button className='wb-btn' disabled={busy} onClick={() => void pick('OTHER')}>
+          {t('用外文版')}
+        </button>
+        <button className='wb-btn' disabled={busy} onClick={() => void pick('ZH')}>
+          {t('用中文版')}
+        </button>
+      </div>
     </div>
   )
 }
@@ -838,7 +895,8 @@ function JobCard({ j, onAction }: { j: Job; onAction: (a: 'retry' | 'cancel' | '
           </button>
         </>
       )}
-      {j.status === 'FAILED' && (
+      {j.status === 'FAILED' && j.error === 'PICK_BOOK' && <PickBook id={j.id} />}
+      {j.status === 'FAILED' && j.error !== 'PICK_BOOK' && (
         <>
           <span className='wb-sm down'>{t('失败原因：{{why}}', { why: t(JOB_ERROR[j.error ?? ''] ?? j.error ?? '') })}</span>
           <button className='wb-btn wb-self' onClick={() => onAction('retry')}>

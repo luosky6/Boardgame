@@ -10,10 +10,12 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
+from typing import Any
 
-from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy import ColumnElement, delete, exists, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core import clock
 from app.core.auth import Principal
@@ -45,6 +47,7 @@ from app.rul.models import (
     RuleKb,
 )
 from app.rul.schemas import (
+    RulDay,
     RuleAskIn,
     RuleChatOut,
     RuleDetail,
@@ -77,6 +80,7 @@ from app.ses import service as ses
 from app.str import service as str_service
 
 PENDING_TIMEOUT = timedelta(minutes=5)
+STATUS_DAYS = 7  # 后台运行状态显示最近几个营业日
 
 # 固定话术：这些情况不显示模型写的内容（rules-assistant §4）
 FIXED = {
@@ -644,6 +648,35 @@ async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
     await session.execute(delete(QaSession).where(QaSession.user_id == user_id))
 
 
+async def _days(session: AsyncSession, first: date) -> list[RulDay]:
+    def times(*cond: ColumnElement[bool]) -> ColumnElement[int]:
+        return func.count().filter(*cond)
+
+    def total(col: InstrumentedAttribute[Any]) -> ColumnElement[int]:
+        return func.coalesce(func.sum(col), 0)
+
+    q = QaMessage
+    rows = await session.execute(
+        select(
+            q.business_day,
+            func.count(),
+            times(q.reused),
+            times(q.review.is_not(None)),
+            times(q.review == whole.DIFF),
+            times(q.review == whole.BROKEN),
+            times(q.status == FAILED),
+            total(q.tokens_in),
+            total(q.tokens_cached),
+            total(q.cost_micro),
+        )
+        .where(q.store_id == current_store_id(), q.business_day >= first)
+        .group_by(q.business_day)
+        .order_by(q.business_day.desc())
+    )
+    names = list(RulDay.model_fields)
+    return [RulDay(**dict(zip(names, r, strict=True))) for r in rows]
+
+
 async def status(session: AsyncSession) -> RulStatus:
     day = await str_service.business_day(session)
     reserved, settled = await ledger().totals(session, day)
@@ -652,10 +685,12 @@ async def status(session: AsyncSession) -> RulStatus:
             RuleKb.store_id == current_store_id(), RuleKb.status == PUBLISHED
         )
     )
+    first = day - timedelta(days=STATUS_DAYS - 1)
     return RulStatus(
         llm=llms.rules_llm().name,
         vector_ready=await asyncio.to_thread(embedders.text_embedder) is not None,
         published=count or 0,
         spent_micro_today=settled,
         reserved_micro_today=reserved,
+        days=await _days(session, first),
     )
