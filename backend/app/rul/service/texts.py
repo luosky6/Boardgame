@@ -74,6 +74,16 @@ def mark(text: str, quotes: list[str]) -> list[tuple[str, bool]]:
     return out
 
 
+_HAN = re.compile(r"[\u4e00-\u9fff]")
+_KANA = re.compile(r"[\u3041-\u30ff]")
+
+
+def chinese(text: str) -> bool:
+    """规则书是不是中文：汉字够多，且不是夹着大量假名的日文。"""
+    han = len(_HAN.findall(text))
+    return han * 5 > sum(c.isalnum() for c in text) and len(_KANA.findall(text)) * 5 < han
+
+
 def question_hash(question: str) -> str:
     text = _SPACE_AND_STOPS.sub("", unicodedata.normalize("NFKC", question)).lower()
     return hashlib.sha256(text.encode()).hexdigest()

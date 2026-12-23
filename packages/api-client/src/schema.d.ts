@@ -14661,6 +14661,8 @@ export interface components {
             label: string;
             /** Notes */
             notes: components["schemas"]["RuleNote"][];
+            /** Original */
+            original: ("EN" | "OTHER") | null;
             /** Segments */
             segments: components["schemas"]["RuleSegment"][];
             /** Title */

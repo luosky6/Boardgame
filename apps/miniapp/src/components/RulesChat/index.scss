@@ -338,6 +338,11 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   margin-left: 8px;
 }
 
+.rules__wait-more {
+  color: var(--color-text-placeholder);
+  font-size: var(--font-size-sm);
+}
+
 .rules__dot {
   width: 12px;
   height: 12px;
@@ -646,6 +651,13 @@ body:has(.taro-navigation-bar-show) .rules__fade--top {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
   border-top: 1PX solid var(--color-border);
+}
+
+.rules__entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .rules__entry-from {

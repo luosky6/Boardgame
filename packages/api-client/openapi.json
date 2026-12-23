@@ -19458,6 +19458,21 @@
             "title": "Notes",
             "type": "array"
           },
+          "original": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EN",
+                  "OTHER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original"
+          },
           "segments": {
             "items": {
               "$ref": "#/components/schemas/RuleSegment"
@@ -19473,6 +19488,7 @@
         "required": [
           "label",
           "title",
+          "original",
           "segments",
           "notes"
         ],

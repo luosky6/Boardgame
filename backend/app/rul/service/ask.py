@@ -10,7 +10,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, delete, exists, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -75,7 +75,7 @@ from app.rul.service.answer import (
 from app.rul.service.budget import BudgetExceeded, ledger
 from app.rul.service.retrieval import CONTEXT_MAX_CHARS, KbIndex, load_index
 from app.rul.service.settings import get_settings
-from app.rul.service.texts import display, mark, question_hash, redact, squash
+from app.rul.service.texts import chinese, display, mark, question_hash, redact, squash
 from app.ses import service as ses
 from app.str import service as str_service
 
@@ -535,6 +535,13 @@ async def _own_message(
 NOTE_ORDER = ("ERRATA", "FAQ", "UNCLEAR", "HOUSE", "PITFALL")
 
 
+def _original(text: str, language: str) -> Literal["EN", "OTHER"] | None:
+    """是不是中文看文字；是哪种外文看规则库登记的语言，认不出就只说是外文。"""
+    if chinese(text):
+        return None
+    return "EN" if language.strip().lower().startswith(("英", "en")) else "OTHER"
+
+
 async def entries(
     session: AsyncSession, message_id: uuid.UUID, *, principal: Principal
 ) -> list[RuleEntry]:
@@ -554,6 +561,10 @@ async def entries(
         d = docs.get(c)
         if d and d.is_patch and not inside & set(d.sections):
             shown += [x for x in d.sections[:2] if x not in shown]
+    texts: dict[str, str] = {}  # 按整份资料判断语言，单独一段可能只有数字
+    for d in docs.values():
+        if not d.is_patch:
+            texts[d.doc] = texts.get(d.doc, "") + d.text
     out = []
     for code in shown:
         d = docs[code]
@@ -563,7 +574,8 @@ async def entries(
         out.append(
             RuleEntry(
                 label=d.label,
-                title=d.title,
+                title="" if d.text.startswith(d.title) else d.title,  # 正文开头已有，不重复
+                original=_original(texts[d.doc], kb.language),
                 segments=[
                     RuleSegment(text=t, marked=m) for t, m in mark(d.text, quotes.get(code, []))
                 ],

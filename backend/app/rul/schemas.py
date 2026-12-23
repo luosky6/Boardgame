@@ -129,6 +129,7 @@ class RuleEntry(BaseModel):
 
     label: str
     title: str
+    original: Literal["EN", "OTHER"] | None  # 原文是外文时标明；空 = 中文（S29）
     segments: list[RuleSegment]
     notes: list[RuleNote]
 

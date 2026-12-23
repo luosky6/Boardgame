@@ -42,7 +42,6 @@ const dict: Dict = {
     '文章はAIによるもので、カードの内容は店舗のデータです。個人情報は入力しないでください。'
   ],
   '规则回答': ['Rules answer', 'ルールの回答'],
-  '依据：{{cites}}': ['Source: {{cites}}', '根拠：{{cites}}'],
   '{{table}} 桌 · 已玩 {{n}} 分钟': ['Table {{table}} · played {{n}} min', '{{table}}卓・{{n}}分プレイ中'],
   '桌费在结账时由前台计算': ['The table fee is calculated at checkout', 'テーブル料金は会計時に計算されます'],
   '暂无预约和拼团': ['No reservations or group games', '予約・募集はありません'],

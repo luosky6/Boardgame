@@ -294,6 +294,7 @@ async def test_entries():
     async with client(st.alice) as c:
         (e,) = (await c.get(f"/api/v1/rul/messages/{storm.id}/entries")).json()
         assert (e["label"], e["title"], e["notes"]) == ("规则书第 4 页", "风暴", [])
+        assert e["original"] is None
         assert "".join(s["text"] for s in e["segments"]) == (
             "掷出风暴时，所有船只后退 4 格，但不会丢失货物。"
         )

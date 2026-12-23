@@ -1,9 +1,12 @@
 import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
+import type { ReactNode } from 'react'
 import BasicAnswer from '@/components/BasicAnswer'
 import { N_, useT } from '@/i18n'
 import type { AgentCard, AgentOut } from '@/services/agt'
 import type { BasicQuery, Topic } from '@/services/basic'
+import { ruleText } from '@/services/ruleText'
+import type { RuleMessage } from '@/services/rules'
 import { yuan } from '@/services/money'
 import { clockText } from '@/services/timer'
 import ConfirmCard from './ConfirmCard'
@@ -12,6 +15,10 @@ import './index.scss'
 interface Props {
   out: AgentOut
   topics: Topic[]
+  /** 店员看到的说明不同 */
+  staff: boolean
+  /** 规则卡片下面的按钮：打开原文、叫店员 */
+  ruleOps: (m: RuleMessage) => ReactNode
   onAsk: (topic: Topic) => void
   onRefine: (q: BasicQuery) => void
 }
@@ -33,7 +40,7 @@ const STOPPED: Record<string, string> = {
  * 门店助手的回答（S27a）：模型写的一段话 + 按顺序的工具结果卡片。
  * 卡片里的数字直接来自门店数据；规则卡片原样显示规则问答的结论、回答和出处。
  */
-export default function AgentAnswer({ out, topics, onAsk, onRefine }: Props) {
+export default function AgentAnswer({ out, topics, staff, ruleOps, onAsk, onRefine }: Props) {
   const { t } = useT()
   // 停下来时后端也会在文字末尾附上中文说明；界面换成当前语言的说明
   const text = out.stopped ? out.text.split('\n').slice(0, -1).join('\n') : out.text
@@ -41,7 +48,7 @@ export default function AgentAnswer({ out, topics, onAsk, onRefine }: Props) {
     <View className='agent'>
       {out.cards.map((c, i) => (
         <View key={i} className='agent__card'>
-          <CardView card={c} topics={topics} onAsk={onAsk} onRefine={onRefine} />
+          <CardView card={c} topics={topics} staff={staff} ruleOps={ruleOps} onAsk={onAsk} onRefine={onRefine} />
         </View>
       ))}
       {text && (
@@ -55,7 +62,7 @@ export default function AgentAnswer({ out, topics, onAsk, onRefine }: Props) {
   )
 }
 
-function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<Props, 'out'>) {
+function CardView({ card, topics, staff, ruleOps, onAsk, onRefine }: { card: AgentCard } & Omit<Props, 'out'>) {
   const { t } = useT()
   const d = (card.data ?? {}) as Row
   const head = (title: string, text?: string) => (
@@ -81,10 +88,11 @@ function CardView({ card, topics, onAsk, onRefine }: { card: AgentCard } & Omit<
     case 'RULE': {
       const m = card.rule
       if (!m) return null
+      const said = ruleText(m, staff)
       return (
         <View>
-          {head(m.conclusion || t('规则回答'), m.answer)}
-          {m.cites.length > 0 && <Text className='muted agent__cites'>{t('依据：{{cites}}', { cites: m.cites.join(t('、')) })}</Text>}
+          {head(said.title || t('规则回答'), said.text)}
+          {ruleOps(m)}
         </View>
       )
     }

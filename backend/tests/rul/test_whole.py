@@ -17,7 +17,7 @@ from app.gam import service as gam
 from app.gam.schemas import CopyIn, EditionIn, PlaceIn
 from app.plt.service.llm_price import LlmPrice
 from app.rul.adapters.llm import LlmError, mock
-from app.rul.models import WHOLE, QaMessage, RuleKb
+from app.rul.models import WHOLE, QaMessage, RuleKb, RuleSection
 from app.rul.schemas import EvalResult, PatchEdit, RulSettings
 from app.rul.service import ask as service
 from app.rul.service import build, library, whole
@@ -209,6 +209,32 @@ async def test_ac04_disagreement_shows_only_sources():
     want = {"asked": 2, "reviewed": 1, "differed": 1, "review_failed": 0, "failed": 0}
     assert want.items() <= day.items() and "风暴" not in r.text
     assert day["tokens_in"] > day["tokens_cached"] >= 0 and day["cost_micro"] > 0
+
+
+async def test_entries_mark_foreign_original():
+    """规格 §5 第 7 条：规则书是外文时，点开看到的原文标明是英文或其他外文。"""
+    st = await new_format()
+    mock.replies = [says(), says()]
+    msg = await ask(st, "风暴会怎样")
+    seen = []
+    for text, language in [
+        ("All ships move back 4 spaces.", "英文"),
+        ("Alle Schiffe fahren 4 Felder zurück.", "德文"),
+        ("嵐が出たら、すべての船は 4 マス後退します。", "日文"),
+        ("所有船只后退 4 格。", "英文"),  # 语言填错时以文字为准
+    ]:
+        async with UnitOfWork() as s:
+            kb = await s.get(RuleKb, st.kb.id)
+            assert kb
+            kb.language = language
+            await s.execute(
+                update(RuleSection).where(RuleSection.kb_id == kb.id).values(text=text, title="")
+            )
+        clear_cache()
+        async with UnitOfWork() as s:
+            (e,) = await service.entries(s, msg.id, principal=st.alice)
+        seen.append(e.original)
+    assert seen == ["EN", "OTHER", "OTHER", None]
 
 
 @pytest.mark.parametrize(

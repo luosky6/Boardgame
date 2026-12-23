@@ -15,6 +15,7 @@ import { ApiError, errorText } from '@/services/api'
 import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
 import { ops } from '@/services/ops'
 import { hasToken } from '@/services/session'
+import { hasEntries, originalText, ruleText, waitText } from '@/services/ruleText'
 import { assistantName, keptChat, keptLesson, rules, type FeedbackReason, type LessonAt, type RuleLesson, type RuleEntry, type RuleGame, type RuleGames, type RuleMessage } from '@/services/rules'
 import './index.scss'
 
@@ -47,15 +48,6 @@ const NO_RULES: RuleGames = { enabled: false, assistant_name: '', question_max_c
 
 /** 这款没有写常问问题时用的通用问题 */
 const STARTERS = [N_('怎样算获胜？'), N_('一个回合可以做什么？'), N_('游戏什么时候结束？')]
-
-/** 没有答案时的说明。后端只给结果码，文字按界面语言和使用者显示，不显示模型写的内容 */
-const FIXED: Record<string, [title: string, customer: string, staff: string]> = {
-  NOT_IN_RULES: [N_('规则书未作说明'), N_('可与同桌事先约定，或由店员协助确认。'), N_('可与顾客协商约定。')],
-  UNCLEAR: [N_('规则书没有明确规定'), N_('可由店员协助约定。'), N_('可与顾客协商约定。')],
-  OFF_TOPIC: [N_('仅解答当前桌游的规则'), N_('其他事宜可联系店员。'), N_('请换一个规则问题。')],
-  TEACH: [N_('完整教学由店员讲解'), N_('讲解期间，可随时在此查询细则。'), N_('具体规则可在此查询。')],
-  ERROR: [N_('暂时无法回答'), N_('请稍后再试，或联系店员。'), N_('请稍后再试。')]
-}
 
 const REASONS: [FeedbackReason, string][] = [
   ['MISMATCH', N_('与规则书不符')],
@@ -93,7 +85,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   /** 能不能自由提问（门店助手，S27a）：以服务端为准 */
   const [free, setFree] = useState(false)
   const [asking, setAsking] = useState('')
-  /** 等了好几秒还没回答：提示门店助手可能要几十秒 */
+  /** 等了好几秒还没回答：说明为什么慢 */
   const [slow, setSlow] = useState(false)
   const [text, setText] = useState('')
   const [panel, setPanel] = useState<Panel>()
@@ -216,6 +208,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   }, [turns, lastId, restoring])
 
   const shown = panel?.kind === 'entries' ? entries[panel.id] : undefined
+  const firstMarked = shown?.findIndex((e) => e.segments.some((s) => s.marked)) ?? -1
   // 打开规则条目时滚到依据那一句；要等内容排好版再告诉滚动容器
   useEffect(() => {
     if (!shown) return setBasis('')
@@ -418,6 +411,24 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     </View>
   )
 
+  const entriesButton = (m: RuleMessage) => (
+    <View className='btn btn--small btn--ghost rules__entry-btn' onClick={() => showEntries(m)}>
+      {m.cites.length > 1 ? t('规则条目 · {{first}}等 {{n}} 处', { first: m.cites[0], n: m.cites.length }) : t('规则条目 · {{first}}', { first: m.cites[0] })}
+    </View>
+  )
+  /** 门店助手里的规则卡片：能打开原文；没有答案时顾客能叫店员 */
+  const ruleOps = (m: RuleMessage) => {
+    const call = !staff && !!m.suggest_ticket
+    if (!call && !hasEntries(m)) return null
+    return (
+      <View className='rules__ops'>
+        {call && callButton(m, m.suggest_ticket!)}
+        {hasEntries(m) && entriesButton(m)}
+      </View>
+    )
+  }
+  const [waiting, why] = waitText(!!game, slow)
+
   const empty = !items.length && !asking
   const marked = panel?.kind === 'reason' ? items.flatMap((x) => ('rule' in x && x.id === panel.id ? [x.rule] : []))[0] : undefined
   const isLast = (i: number) => !asking && i > 0 && i === items.length - 1
@@ -443,7 +454,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
         <Text>{x.q}</Text>
       </View>
       {x.agent ? (
-        <AgentAnswer out={x.agent} topics={topics} onAsk={(kind) => ask(kind)} onRefine={(q) => refineAgent(x.id, q)} />
+        <AgentAnswer out={x.agent} staff={staff} ruleOps={ruleOps} topics={topics} onAsk={(kind) => ask(kind)} onRefine={(q) => refineAgent(x.id, q)} />
       ) : (
         <>
           <Text className='rules__conclusion'>{t('今天的助手额度用完了')}</Text>
@@ -602,7 +613,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                 </Fragment>
               )
             const m = x.rule
-            const fixed = m.result && FIXED[m.result]
+            const said = ruleText(m, staff)
             return (
               <Fragment key={m.id}>
                 {last && <View id='rules-last' className='rules__anchor' />}
@@ -611,10 +622,10 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                     <Text>{m.question}</Text>
                   </View>
                   <Text className='rules__conclusion' userSelect>
-                    {fixed ? t(fixed[0]) : m.conclusion}
+                    {said.title}
                   </Text>
                   <Text className='rules__text' userSelect>
-                    {fixed ? t(fixed[staff ? 2 : 1]) : m.answer}
+                    {said.text}
                   </Text>
                   {opened[m.id] && (
                     <View className='rules__details'>
@@ -627,10 +638,11 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                     </View>
                   )}
                   {m.inferred && <Text className='rules__infer'>{t('含推算所得的数字，请对照规则书确认。')}</Text>}
-                  {fixed
-                    ? ((!staff && m.suggest_ticket) || (m.result === 'TEACH' && game?.has_lesson)) && (
+                  {said.fixed
+                    ? ((!staff && m.suggest_ticket) || hasEntries(m) || (m.result === 'TEACH' && game?.has_lesson)) && (
                       <View className='rules__ops'>
                         {!staff && m.suggest_ticket && callButton(m, m.suggest_ticket)}
+                        {hasEntries(m) && entriesButton(m)}
                         {m.result === 'TEACH' && game?.has_lesson && (
                           <View className={`btn btn--small ${staff ? 'btn--primary' : 'btn--ghost'} ${turning ? 'btn--disabled' : ''}`} onClick={() => learn(1)}>
                             {staff ? t('按讲稿讲解') : t('自己分步学')}
@@ -645,11 +657,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                             {opened[m.id] ? t('收起详解') : t('查看详解')}
                           </View>
                         )}
-                        {m.cites.length > 0 && (
-                          <View className='btn btn--small btn--ghost rules__entry-btn' onClick={() => showEntries(m)}>
-                            {m.cites.length > 1 ? t('规则条目 · {{first}}等 {{n}} 处', { first: m.cites[0], n: m.cites.length }) : t('规则条目 · {{first}}', { first: m.cites[0] })}
-                          </View>
-                        )}
+                        {hasEntries(m) && entriesButton(m)}
                         <View className='rules__rate'>
                           <View className={m.helpful === true ? 'rules__rate--on' : ''} aria-label={t('回答有用')} onClick={() => rate(m, true)}>
                             <Icon name='thumb' size={34} />
@@ -680,9 +688,9 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                 <View className='rules__dot' />
                 <View className='rules__dot' />
                 <View className='rules__dot' />
-                <Text>{game ? t('正在查阅规则书') : t('正在查询')}</Text>
-                {slow && <Text className='muted'>{t('问题较复杂，可能需要几十秒')}</Text>}
+                <Text>{waiting}</Text>
               </View>
+              {why && <Text className='rules__wait-more'>{why}</Text>}
             </View>
           )}
 
@@ -767,7 +775,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
         </View>
         <ScrollView className='rules__scroll' scrollY scrollIntoView={basis}>
           {!shown && <Text className='muted'>{t('加载中…')}</Text>}
-          {shown?.map((e) => {
+          {shown?.map((e, at) => {
             const note = (n: RuleEntry['notes'][number]) => (
               <View key={n.basis + n.text} className={`rules__note ${n.marked ? 'rules__note--on' : ''}`}>
                 <Text className='rules__note-kind'>{`${noteLabel(n.kind, t)} · ${n.basis}`}</Text>
@@ -775,13 +783,16 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
               </View>
             )
             return (
-              <View key={e.label + e.title} className='rules__entry'>
-                <Text className='rules__entry-from'>{e.label}</Text>
-                <Text className='rules__entry-title'>{e.title}</Text>
+              <View key={at} className='rules__entry'>
+                <View className='rules__entry-head'>
+                  <Text className='rules__entry-from'>{e.label}</Text>
+                  {e.original && <Text className='tag tag--gray'>{originalText(e.original)}</Text>}
+                </View>
+                {e.title && <Text className='rules__entry-title'>{e.title}</Text>}
                 {e.notes.filter((n) => n.kind === 'ERRATA').map(note)}
                 <Text className='rules__entry-text' userSelect>
                   {e.segments.map((s, k) => (
-                    <Text key={k} id={s.marked && k === e.segments.findIndex((x) => x.marked) ? 'rules-basis' : undefined} className={s.marked ? 'rules__mark' : ''}>
+                    <Text key={k} id={at === firstMarked && k === e.segments.findIndex((x) => x.marked) ? 'rules-basis' : undefined} className={s.marked ? 'rules__mark' : ''}>
                       {s.text}
                     </Text>
                   ))}

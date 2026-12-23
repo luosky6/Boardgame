@@ -20,7 +20,7 @@ from app.rul.service.drafting import (
     _str,
     rows,
 )
-from app.rul.service.texts import numbers, squash
+from app.rul.service.texts import chinese, numbers, squash
 
 # ---------- 分段 ----------
 
@@ -108,12 +108,8 @@ def tokens(text: str) -> int:
     return len(text) - ascii_chars + ascii_chars // 4
 
 
-_CJK = re.compile(r"[\u4e00-\u9fff]")
-
-
 def is_chinese(pages: list[Page]) -> bool:
-    text = "".join(p.text for p in pages)
-    return len(_CJK.findall(text)) * 5 > sum(c.isalnum() for c in text)
+    return chinese("".join(p.text for p in pages))
 
 
 # ---------- 提示词 ----------
