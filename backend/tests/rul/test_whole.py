@@ -166,6 +166,17 @@ def test_ac02_wrong_code_needs_unique_verbatim_text():
     ):
         assert not read(says("教派", (code, quote)), a, b, c).quoted, (code, quote)
     assert not read(says("教派", cites=[]), a).quoted
+    # 基础规则和扩展有相同的整句：按编号的上一级认，认不出来就不算
+    same = Doc("B7.2", "第 7 页", "", a.text)
+    for code, found in [
+        ("R10.2.4", "R10.2"),
+        ("10.2.4", "R10.2"),
+        ("B7.2.1", "B7.2"),
+        ("C10.2.4", None),
+        ("R10", None),
+    ]:
+        r = read(says("教派", (code, text)), a, same)
+        assert r.checked and [x.code for x in r.checked.cites] == ([found] if found else []), code
     # 有一条对不上就要核对，但对得上的仍留作依据
     r = read(says("教派", ("R10.2", text), ("R9", "没有这句话的内容")), a)
     assert not r.sure and r.checked and [x.code for x in r.checked.cites] == ["R10.2"]

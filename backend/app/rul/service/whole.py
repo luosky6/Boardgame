@@ -7,6 +7,7 @@
 import asyncio
 import json
 import random
+import re
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -21,7 +22,7 @@ from app.rul.service.retrieval import Doc, KbIndex
 from app.rul.service.texts import numbers, plain, squash
 
 # 换提示词、思考强度或核对办法都要改版本号：旧的发布前测试随之作废
-PROMPT_VERSION = "w3"
+PROMPT_VERSION = "w4"
 FIRST_TOKENS, SECOND_TOKENS, COMPARE_TOKENS = 4000, 8000, 20  # 含思考
 TOTAL_SECONDS = 30  # 一次提问的总时限（spec §5）
 MIN_SECONDS = 2  # 剩下的时间不够这么多就不再调用
@@ -54,6 +55,7 @@ COMPARE = (
     '算不一致。只输出 JSON：{"same":true} 或 {"same":false}'
 )
 
+_PREFIX = re.compile(r"^[A-Z]+(?=\d)")  # 编号前面表示资料的字母
 _KINDS = dicts.default_labels("rul.patch_kind")
 _NOTES_HEAD = "# 补充说明"
 _BOOK_HEAD = dicts.default_labels("rul.source_kind")
@@ -157,7 +159,8 @@ def _locate(code: str, quote: str, docs: dict[str, Doc]) -> tuple[Doc, str] | No
     """引文在哪一段，和要标出来的原文。
 
     模型常把编号写成更细的条款号（资料是 R10.2，它写 R10.2.4）：编号对不上时，
-    只有原文逐字出现在唯一一段里才算数，由程序改成正确的编号。
+    只有原文逐字出现在唯一一段里才算数，由程序改成正确的编号。几段有相同的原文时
+    （基础规则和扩展常有整句重复），取编号正好是它上一级的那一段。
     """
     q = squash(quote)
     if not QUOTE_MIN <= len(q) <= QUOTE_MAX:
@@ -170,6 +173,11 @@ def _locate(code: str, quote: str, docs: dict[str, Doc]) -> tuple[Doc, str] | No
     if len(q) < MOVED_MIN:
         return None
     hits = [d for d in docs.values() if not d.covers and q in squash(f"{d.title}\n{d.text}")]
+    if len(hits) > 1:  # R7.7.1 或 7.7.1 都指 R7.7
+        bare = _PREFIX.sub("", code)
+        hits = [d for d in hits if code.startswith(f"{d.code}.")] or [
+            d for d in hits if bare == code and bare.startswith(_PREFIX.sub("", d.code) + ".")
+        ]
     return (hits[0], quote) if len(hits) == 1 else None
 
 
