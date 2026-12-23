@@ -1,6 +1,6 @@
 # 桌游店数字化运营系统 — 项目总纲（SPEC）
 
-> 版本：v1.86-draft · 更新：2026-12-23
+> 版本：v1.87-draft · 更新：2026-12-23
 > 本文件是项目**唯一总纲**，负责说明"做什么、为什么、做到哪"；规则和设计细节放在 `docs/` 子文档中，这里只保留摘要和链接。
 > 需求、规则或架构有变更时，先改本文件或对应的子文档，再开发。
 
@@ -299,13 +299,13 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 
 | ID | 功能 | 状态 |
 |---|---|---|
-| RUL-01 | 在桌顾客和店员用一个对话框问规则，回答附页码；规则没写时明确说明 | ✅（S24a） |
-| RUL-02 | 规则知识库：规则小节、补丁卡（勘误、FAQ、易错点）、同义词，按桌游版本发布 | ✅（S24a 命令行导入） |
+| RUL-01 | 在桌顾客和店员用一个对话框问规则，回答附页码；规则没写时明确说明；要计算或没把握的再核对一次，不一致时请店员确认 | ✅（S24a、S29） |
+| RUL-02 | 规则库：规则书全文、官方 FAQ 和勘误、易错点、译名、本款说明，按桌游版本发布 | ✅（S24a；S29 改为整本规则） |
 | RUL-03 | 答不了时由顾客点按钮叫店员，沿用规则讲解 / 教学工单 | ✅（S24a） |
 | RUL-04 | 完整教学：顾客提出后才进行，优先请店员来教；也可按讲稿自助分步讲解，中途可插问 | ✅（S24b） |
 | RUL-05 | 次数和费用上限、开关 | ◐（数值为占位，S24a 可配置） |
 | RUL-06 | 后台维护规则资料、处理"答得不对"的反馈 | ✅（S24c） |
-| RUL-07 | 从规则书自动建库、自动核对（只收 PDF，扫描页做图片识别） | ✅（S24c） |
+| RUL-07 | 从规则书自动建库、自动核对（只收 PDF，扫描页做图片识别） | ✅（S24c、S29） |
 | RUL-08 | 基础查询：选桌游、空桌、营业时间、价格，不调用模型；没有入桌的顾客也能用，但不能查规则 | ✅（S26） |
 
 
@@ -434,7 +434,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S20 小程序店长模式 | PLT-08 | S19 | 已完成（[spec](docs/slices/S20/spec.md) · [tasks](docs/slices/S20/tasks.md)） | S20-AC-01~05 |
 | S22 前端多语言（中 / 英 / 日） | PLT-09 | S14a~S14h、S20 | 已完成（[spec](docs/slices/S22/spec.md) · [tasks](docs/slices/S22/tasks.md)） | S22-AC-01~07 |
 | S23 前端写死的规则数字改为可配置 | PLT-06、PLT-05 | S22 | 已完成（含 2026-12-17 收尾：外部因素报表、工作记录最长天数可配置，购物车合并截断提示；[spec](docs/slices/S23/spec.md) · [tasks](docs/slices/S23/tasks.md)） | S23-AC-01~13 |
-| S24a 规则助手：查规则问答 | RUL-01、RUL-02、RUL-03、RUL-05 | S3、S6、S8a | 进行中：后端和三端页面已完成，真实模型测试未达标、继续调整（[spec](docs/slices/S24a/spec.md) · [plan](docs/slices/S24a/plan.md) · [tasks](docs/slices/S24a/tasks.md)） | S24a-AC-01~24 |
+| S24a 规则助手：查规则问答 | RUL-01、RUL-02、RUL-03、RUL-05 | S3、S6、S8a | 后端和三端页面已完成；真实模型测试未达标，回答方式已由 S29 取代（[spec](docs/slices/S24a/spec.md) · [plan](docs/slices/S24a/plan.md) · [tasks](docs/slices/S24a/tasks.md)） | S24a-AC-01~24 |
 | S24b 规则助手：完整教学 | RUL-04 | S24a、S24c | 已完成（2026-12-23，未部署；[spec](docs/slices/S24b/spec.md) · [tasks](docs/slices/S24b/tasks.md)） | S24b-AC-01~12 |
 | S24c 规则助手：后台维护与自动建库 | RUL-06、RUL-07、AGT-10 | S24a、S27d、S27f | 已完成（2026-12-23，未部署；★ 建库入口在店长工作台） | [S24c](docs/slices/S24c/spec.md) |
 | S25 全局强调色 | PLT-10 | S14a、S24a | 已完成，未部署（[spec](docs/slices/S25/spec.md)） | S25-AC-01~04 |
@@ -450,7 +450,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
-| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 进行中：T01~T07 完成（★ 方案由用户 2026-12-23 采纳，[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md)） | S29-AC-01~19 |
+| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~19 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -589,6 +589,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
+| v1.87-draft | 2026-12-23 | S29 规则助手重构完成（RUL-01、RUL-02、RUL-05~07、AGT-10）：三款桌游 101 题各 3 遍真实模型测试没有答错和编造，耗时中位数 3.2 秒。★ 用户 2026-12-23 决定：两次核对不一致时不给结论、请店员确认；本店约定可以直接回答并注明；每位顾客每日上限 1 元；95% 在 20 秒内即可；只引用了易错点的回答不再核对。[rules-assistant.md](docs/domain/rules-assistant.md) 升为 v3 |
 | v1.86-draft | 2026-12-23 | 用户决定重构规则助手（S29、ADR 0017，取代 ADR 0013）：每次把整份规则包交给模型、思考后回答，不再检索和手写复述规则的补丁卡。★ 规则包由规则书、官方 FAQ 和勘误、易错点、译名、互相矛盾或没写清楚的点组成；有中文规则就用中文，中文版旧了用最新英文规则加译名对照。S29 规格已冻结 |
 | v1.85-draft | 2026-12-23 | S24c 补充（RUL-07）：图片版规则书里被跳过的插图和容易错行的表格逐处列给店长核对，补录或标为不用补录后才能发布；表格行的引文可以只摘同一行里的几格 |
 | v1.84-draft | 2026-12-23 | S24b 完整教学完成（RUL-04）：顾客说"教我们玩"时先建议请店员教学，再给自助分步教学；讲稿由模型起草、独立核对，店长逐段确认后才给顾客用，发送时不调用模型；已发布的规则库也能改讲稿，不用重新测试 |
