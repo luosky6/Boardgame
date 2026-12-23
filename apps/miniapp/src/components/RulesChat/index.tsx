@@ -63,12 +63,11 @@ const REASONS: [FeedbackReason, string][] = [
   ['UNCLEAR', N_('表述不清')]
 ]
 
-const NOTES: Record<RuleEntry['notes'][number]['kind'], string> = {
+// 给顾客看的说法和字典不同的才写在这里，其余用字典
+const NOTES: Partial<Record<RuleEntry['notes'][number]['kind'], string>> = {
   ERRATA: N_('官方勘误'),
-  FAQ: N_('官方问答'),
   PITFALL: N_('易错提示'),
-  UNCLEAR: N_('未明确之处'),
-  HOUSE: N_('本店的约定')
+  UNCLEAR: N_('未明确之处')
 }
 
 type Panel = { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: string } | { kind: 'reason'; id: string }
@@ -766,7 +765,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
           {shown?.map((e) => {
             const note = (n: RuleEntry['notes'][number]) => (
               <View key={n.basis + n.text} className={`rules__note ${n.marked ? 'rules__note--on' : ''}`}>
-                <Text className='rules__note-kind'>{`${t(NOTES[n.kind])} · ${n.basis}`}</Text>
+                <Text className='rules__note-kind'>{`${NOTES[n.kind] ? t(NOTES[n.kind]) : dictLabel('rul.patch_kind', n.kind)} · ${n.basis}`}</Text>
                 <Text userSelect>{n.text}</Text>
               </View>
             )
