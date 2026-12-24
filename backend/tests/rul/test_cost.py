@@ -24,7 +24,7 @@ from app.rul.service import ask as service
 from app.rul.service import build, prefill, whole
 from app.rul.service.retrieval import load_index
 from app.rul_prefill import yuan
-from tests.rul.helpers import QUESTIONS, ask, seat
+from tests.rul.helpers import QUESTIONS, ask, seat, setup
 from tests.rul.test_lesson import STEPS, add, ids, learn
 from tests.rul.test_whole import DIFF, NOTHING, SAME, _clean, last, new_format, says  # noqa: F401
 from tests.ses.helpers import CLERK
@@ -211,12 +211,12 @@ def test_ac03_settlement_never_exceeds_the_reserve(start: str):
 @pytest.mark.real_peak
 async def test_ac03_question_that_crosses_into_peak(monkeypatch: pytest.MonkeyPatch):
     st = await new_format()
-    at("2026-12-24T08:59:50")
+    at("2026-12-24T08:54:50")
     inner = mock.complete
 
     async def slow(*a: Any, **kw: Any) -> Any:
         out = await inner(*a, **kw)
-        at("2026-12-24T09:00:10")
+        at("2026-12-24T08:55:10")
         return out
 
     monkeypatch.setattr(mock, "complete", slow)
@@ -229,7 +229,32 @@ async def test_ac03_question_that_crosses_into_peak(monkeypatch: pytest.MonkeyPa
         assert kb is not None
         system = whole.system_prompt(await load_index(s, kb))
     assert msg.reserved_micro == whole.max_cost(price, system, user)  # 高峰价
-    assert price.peak(clock.now()) and 0 < msg.cost_micro <= msg.reserved_micro
+    assert 0 < msg.cost_micro <= msg.reserved_micro
+    assert msg.cost_micro == price.cost_micro(1000, 0, 100)  # 还没进高峰，按非高峰价
+
+
+@pytest.mark.real_peak
+async def test_ac03_old_format_timeout_settles_at_the_current_price(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """旧流程超时按最坏情况结算，也只看现在的时段，不往后看。"""
+    st = await setup()
+
+    async def cost_at(start: str, end: str) -> tuple[int, int]:
+        at(start)
+
+        async def late(*a: Any, **kw: Any) -> Any:
+            at(end)
+            raise LlmError("超时", billable=True)
+
+        monkeypatch.setattr(mock, "complete", late)
+        await ask(st, "风暴会怎样")
+        msg = await last()
+        return msg.cost_micro, msg.reserved_micro
+
+    plain = await cost_at("2026-12-24T08:00:00", "2026-12-24T08:00:15")
+    crossing = await cost_at("2026-12-24T08:49:50", "2026-12-24T08:50:10")
+    assert crossing == plain and 0 < plain[0] <= plain[1]
 
 
 @pytest.mark.real_peak

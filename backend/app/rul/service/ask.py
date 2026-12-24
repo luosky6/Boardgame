@@ -488,7 +488,8 @@ async def _run(
             reply = await model.complete(system, user)
         except llms.LlmError as e:
             if e.billable:
-                out.cost += _max_cost(job.price, max_tokens_in(system, user))
+                size = max_tokens_in(system, user)
+                out.cost += job.price.cost_micro(size, 0, llms.MAX_OUTPUT_TOKENS)
             out.failed = True
             return out
         out.cost += job.price.cost_micro(reply.tokens_in, reply.tokens_cached, reply.tokens_out)
