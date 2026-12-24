@@ -760,7 +760,7 @@ function Figures({ kb, draft }: { kb: Kb; draft: boolean }) {
   return (
     <Section title={t('要核对的图表')}>
       <Typography.Text theme='secondary'>
-        {t('图片识别会跳过插图，表格也常常错行。有规则内容的请补录，表格请逐格核对；只是装饰的标为不用补录。补录后要重新测试，建议再加几道问到表里数字的测试题。')}
+        {t('这里列出没有读到文字的较大图片，和识别后容易错行的表格。有规则内容的请补录，表格请逐格核对；只是装饰的标为不用补录。较小的图片和画在整页底图里的表格不会列出，发布前请对照原书。补录后要重新测试，建议再加几道问到表里数字的测试题。')}
       </Typography.Text>
       {kb.figures.map((x) => (
         <FigureRow key={x.id} kb={kb} x={x} draft={draft} onAdd={() => setEdit(x)} />
@@ -772,7 +772,19 @@ function Figures({ kb, draft }: { kb: Kb; draft: boolean }) {
 
 function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean; onAdd: () => void }) {
   const { t } = useT()
+  const qc = useQueryClient()
   const done = useKbWrite(kb.id, () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/figures/{figure_id}', { params: { path: { kb_id: kb.id, figure_id: x.id } }, body: {} })))
+  const read = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/read', { params: { path: { kb_id: kb.id, figure_id: x.id } } })),
+    onSuccess: (next) => {
+      qc.setQueryData(['rul-kb', kb.id], next)
+      if (next.figures.find((f) => f.id === x.id)?.text) MessagePlugin.success(t('识别好了，点"补录"对照截图修改'))
+      else MessagePlugin.info(t('图里没有认出文字'))
+    },
+    onError: (e) => {
+      MessagePlugin.error(errorText(e))
+    }
+  })
   const doc = kb.sources.find((s) => s.doc === x.doc)?.name ?? x.doc
   return (
     <div className='kb-item'>
@@ -788,13 +800,18 @@ function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean;
           <Typography.Text theme='secondary'>{isWhole(kb) ? t('这张表已经读进规则书全文。有错请到"规则书"里改，改好再点核对过。') : t('这张表已经读进小节。有错请到"小节"里改，改好再点核对过。')}</Typography.Text>
         </>
       ) : (
-        !x.text && <Typography.Text theme='secondary'>{t('图里没有认出文字')}</Typography.Text>
+        !x.text && !x.status && <Typography.Text theme='secondary'>{t('没有识别草稿。可以点"识别"（按一页计费），或直接对照截图补录')}</Typography.Text>
       )}
       {draft && x.status !== 'ADDED' && (
         <div className='kb-item__head'>
           {!x.is_table && (
             <Button size='small' theme='primary' variant='outline' onClick={onAdd}>
               {t('补录')}
+            </Button>
+          )}
+          {!x.is_table && !x.status && !x.text && (
+            <Button size='small' variant='outline' loading={read.isPending} onClick={() => read.mutate()}>
+              {t('识别')}
             </Button>
           )}
           {!x.status && (

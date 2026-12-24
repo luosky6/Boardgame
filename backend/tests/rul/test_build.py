@@ -28,6 +28,7 @@ from app.rul.models import (
 from app.rul.service import build, compose, drafting
 from app.rul.service.budget import ledger
 from app.rul.service.settings import get_settings as rul_settings
+from app.str import service as str_service
 from tests.gam.helpers import CLERK, MANAGER
 from tests.plt.helpers import client
 from tests.rul import pdfs
@@ -196,6 +197,107 @@ async def test_figures_must_be_handled(st: Setup):
     assert [x["status"] for x in d["figures"]] == ["ADDED", "DONE"]
     job = await job_of(await post(st, [upload(fid)]))
     assert job.result["figures"] == 2 and ocr.mock.calls == [1, 1]
+
+
+@pytest.mark.parametrize(
+    ("spot", "found"),
+    [
+        ((50, 100, 500, 300), True),  # 约 30%
+        ((100, 100, 230, 230), True),  # 刚过 10%
+        ((100, 100, 210, 210), False),  # 不到 10%
+        ((40, 700, 30, 30), False),  # 小图标
+        ((0, 0, 595, 842), False),  # 整页底图
+        ((-50, -50, 800, 1000), False),  # 超出页面的底图，只算页面里的部分
+        ((400, 100, 595, 300), True),  # 一半在页面外，页面里的部分约 12%
+    ],
+)
+def test_large_pictures(tmp_path, spot, found):
+    path = tmp_path / "a.pdf"
+    path.write_bytes(pdfs.make(pdfs.BOOK, images={2: [spot]}))
+    assert list(pdf.pictures(path, [1, 2])) == ([2] if found else [])
+
+
+def test_picture_places(tmp_path):
+    """坐标和截图一致：左上角为原点；旋转的页、组合图形里的图片也对；套在里面的不重复列。"""
+    path = tmp_path / "a.pdf"
+
+    def near(box: list[int], want: list[int]) -> bool:
+        return all(abs(a - b) <= 2 for a, b in zip(box, want, strict=True))
+
+    # 左下角，宽一半、高四分之一
+    spot = (0, 0, 298, 210)
+    path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [spot, (10, 10, 250, 190)]}))
+    [box] = pdf.pictures(path, [1])[1]
+    assert near(box, [0, 750, 500, 1000])
+    path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [spot]}, rotate=90))
+    [box] = pdf.pictures(path, [1])[1]
+    assert near(box, [0, 0, 250, 500])
+    path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [(0, 0, 149, 105)]}, form="2 0 0 2 0 0"))
+    [box] = pdf.pictures(path, [1])[1]
+    assert near(box, [0, 750, 500, 1000])
+
+
+async def test_pictures_on_text_pages(st: Setup):
+    """S29-AC-20：有文字的页里的大图列为待处理，不自动识别；小图标、底图不列；扫描页照旧。"""
+    ocr.mock.texts = ["Harbour tax\nPay 1 coin whenever you leave the harbour area."]
+    icon, back, table = (40, 700, 30, 30), (0, 0, 595, 842), (50, 100, 500, 300)
+    images = {1: [icon, back], 2: [back, icon, table], 3: [table]}
+    _, fid = await session_with(pdfs.make([*pdfs.BOOK, ""], images=images))
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.status == "DONE", job.error
+    assert job.result["figures"] == 1 and ocr.mock.calls == [1]  # 只识别了扫描页
+    path = f"/kbs/{job.result['kb_id']}"
+    d = (await call("GET", path)).json()
+    [x] = d["figures"]
+    assert (x["page"], x["is_table"], x["text"], x["status"]) == (2, False, "", None)
+    assert d["blockers"][0] == "FIGURES"
+    r = await call("POST", f"{path}/publish")
+    assert r.json()["code"] == "RUL_KB_FIGURES"
+    img = await call("GET", f"{path}/figures/{x['id']}/image")
+    assert img.content[:2] == b"\xff\xd8"
+    d = (await call("POST", f"{path}/figures/{x['id']}", {})).json()  # 不用补录
+    assert d["tested"] and "FIGURES" not in d["blockers"]
+
+    # 已经读过文字的规则书再次建库，也会列出来
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.result["figures"] == 1 and ocr.mock.calls == [1]
+
+
+async def test_read_figure_on_demand(st: Setup):
+    """S29-AC-21：店长点"识别"才发送这一块；结果只当草稿，不影响测试，不重复付费。"""
+    _, fid = await session_with(pdfs.make(pdfs.BOOK, images={2: [(50, 100, 500, 300)]}))
+    job = await job_of(await post(st, [upload(fid)]))
+    path = f"/kbs/{job.result['kb_id']}"
+    before = (await call("GET", path)).json()
+    one = f"{path}/figures/{before['figures'][0]['id']}"
+
+    async def spent() -> tuple[int, int]:
+        async with UnitOfWork() as s:
+            return await ledger().totals(s, await str_service.business_day(s))
+
+    held, paid = await spent()
+    assert ocr.mock.calls == [] and held == 0
+    assert (await call("POST", f"{one}/read", by=CLERK)).status_code == 403
+
+    ocr.mock.texts = [ocr.OcrError("SERVICE")]
+    r = await call("POST", f"{one}/read")
+    assert (r.status_code, r.json()["code"]) == (502, "RUL_FIGURE_OCR")
+    assert await spent() == (0, paid)  # 对方没有计费
+
+    ocr.mock.texts = ["1 | 2000"]
+    d = (await call("POST", f"{one}/read")).json()
+    assert d["figures"][0]["text"] == "1 | 2000" and d["figures"][0]["status"] is None
+    assert d["tested"] and d["blockers"][0] == "FIGURES" and d["sections"] == before["sections"]
+    async with UnitOfWork() as s:
+        price = (await build.get_price(s)).price_ocr
+        log = await s.scalar(select(AuditLog).where(AuditLog.action == "rul.kb.figure_read"))
+    assert await spent() == (0, paid + price)
+    assert log.after == {"position": 1, "cost_micro": price}  # 审计里没有识别的文字
+
+    assert (await call("POST", f"{one}/read")).status_code == 200  # 已有草稿，不再识别
+    assert ocr.mock.calls == [1, 1] and await spent() == (0, paid + price)
+    await call("POST", one, {"title": "分红表", "text": "1 格 2000"})
+    assert (await call("POST", f"{one}/read")).json()["code"] == "RUL_FIGURE_DONE"
 
 
 def test_layout_output():

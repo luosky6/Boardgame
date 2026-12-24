@@ -7,6 +7,7 @@ import asyncio
 import re
 import uuid
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete, func, select
@@ -14,10 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
+from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.plt.service import audit
+from app.plt.service.llm_price import get_price
+from app.rul.adapters import ocr as ocrs
 from app.rul.adapters import pdf
 from app.rul.models import (
     DRAFT,
@@ -65,7 +69,9 @@ from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
 from app.rul.service import sources
 from app.rul.service.ask import engine_name
+from app.rul.service.budget import BudgetExceeded, ledger
 from app.rul.service.retrieval import split_chunks
+from app.str import service as str_service
 
 TESTS_MIN = 30
 FEEDBACK_LIMIT = 100
@@ -332,16 +338,81 @@ async def _figure(session: AsyncSession, kb: RuleKb, figure_id: uuid.UUID) -> Ru
     return row
 
 
-async def figure_image(session: AsyncSession, kb_id: uuid.UUID, figure_id: uuid.UUID) -> bytes:
-    row = await _figure(session, await _get(session, kb_id), figure_id)
+async def _figure_file(session: AsyncSession, row: RuleFigure) -> Path:
     src = await session.get(RuleSource, row.source_id)
     path = sources.path_of(src) if src else None
     if path is None:
         raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件")
+    return path
+
+
+async def figure_image(session: AsyncSession, kb_id: uuid.UUID, figure_id: uuid.UUID) -> bytes:
+    row = await _figure(session, await _get(session, kb_id), figure_id)
+    path = await _figure_file(session, row)
     try:
         return await asyncio.to_thread(pdf.picture, path, row.page, row.box)
     except pdf.PdfError as e:
         raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件") from e
+
+
+async def read_figure(kb_id: uuid.UUID, figure_id: uuid.UUID, *, actor: Principal) -> None:
+    """店长点"识别"：只把这一块发去识别，结果只当补录的草稿，不进规则库，测试仍有效（S29）。
+
+    自己管理事务：识别期间不占数据库连接。已有草稿或处理过的不再识别，不重复付费。
+    """
+    async with UnitOfWork() as s:
+        row = await _figure(s, await kbs.own_draft(s, kb_id), figure_id)
+        if row.status is not None:
+            raise Conflict("RUL_FIGURE_DONE", "这处图表已经处理过，不用再识别")
+        if row.text or row.is_table:
+            return
+        path, spot, ref = await _figure_file(s, row), (row.page, row.box), new_id()
+        try:
+            blob = await asyncio.to_thread(pdf.images, path, [spot])
+        except pdf.PdfError as e:
+            raise NotFound("RUL_SOURCE_NO_FILE", "这份资料没有保存文件") from e
+        price = (await get_price(s)).price_ocr
+        try:
+            await ledger().reserve(
+                s, actor, ref_id=ref, amount=price, day=await str_service.business_day(s)
+            )
+        except BudgetExceeded as e:
+            raise AppError("RUL_FIGURE_BUDGET", "今天的费用额度用完了", status_code=429) from e
+    cost, text = price, None  # 没有明确结果（取消、超时）时按已计费算
+    try:
+        text = (await ocrs.ocr().read(blob, 1))[0].text
+    except ocrs.OcrError as e:
+        cost = price if e.billable else 0
+        raise AppError(
+            "RUL_FIGURE_OCR", "文字识别失败，可以重试，或对照截图补录", status_code=502
+        ) from e
+    finally:
+        await asyncio.shield(_figure_read(kb_id, figure_id, ref, cost, text, actor))
+
+
+async def _figure_read(
+    kb_id: uuid.UUID,
+    figure_id: uuid.UUID,
+    ref: uuid.UUID,
+    cost: int,
+    text: str | None,
+    actor: Principal,
+) -> None:
+    async with UnitOfWork() as s:
+        await ledger().settle(s, ref_id=ref, actual=cost)
+        row = await s.get(RuleFigure, figure_id, with_for_update=True)
+        if row is None or text is None:
+            return
+        if row.status is None and not row.text:  # 识别期间店长可能已经处理了
+            row.text = text
+        await audit.record(
+            s,
+            actor=actor,
+            action="rul.kb.figure_read",
+            target_type="rule_kb",
+            target_id=str(kb_id),
+            after={"position": row.position, "cost_micro": cost},
+        )
 
 
 async def _new_section(

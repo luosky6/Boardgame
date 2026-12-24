@@ -561,6 +561,21 @@ async def _pages(src: RuleSource, meter: _Meter) -> list[RulePage]:
     return [RulePage(**r) for r in rows]
 
 
+async def _pictures(src: RuleSource, rows: list[RulePage]) -> dict[int, list[dict[str, Any]]]:
+    """有文字的页里面积较大的图片，格式同 RulePage.regions。每次建库重新找，不花钱；
+    以前读过的规则书也能补上。不自动识别，由店长决定（S29）。"""
+    path = sources.path_of(src)
+    if path is None:
+        raise BuildStop("SOURCE_GONE")
+    try:
+        found = await asyncio.to_thread(pdf.pictures, path, [p.page for p in rows if not p.ocr])
+    except pdf.PdfError as e:
+        raise BuildStop(f"PDF_{e.reason}") from e
+    return {
+        n: [{"table": False, "box": b, "text": ""} for b in boxes] for n, boxes in found.items()
+    }
+
+
 @dataclass
 class _Doc:
     """一份资料：doc 是它在规则库里的编号，ext 是它属于的扩展。"""
@@ -656,6 +671,7 @@ async def _read(
         src = found[x]
         await progress(2 + 13 * i // len(ids), f"读取文字：{src.name}"[:80])
         rows = await _pages(src, meter)
+        pictures = await _pictures(src, rows)
         pages = [d.Page(p.page, p.text) for p in rows if p.text.strip()]
         docs.append(_Doc(src, pages, owner.get(x)))
         ocr_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.ocr and p.text.strip()]
@@ -669,7 +685,7 @@ async def _read(
                 "text": r["text"],
             }
             for p in rows
-            for r in p.regions
+            for r in (p.regions if p.ocr else pictures.get(p.page, []))
         ]
     return docs, {"ocr_pages": ocr_pages, "cut_pages": cut_pages}, figures
 

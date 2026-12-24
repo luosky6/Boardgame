@@ -42286,6 +42286,60 @@
         ]
       }
     },
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/read": {
+      "post": {
+        "description": "识别这一处图片的文字，当作补录的草稿；按一页计费。",
+        "operationId": "kb_figure_read_api_v1_rul_kbs__kb_id__figures__figure_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "figure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Figure Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Figure Read",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/rul/kbs/{kb_id}/lesson": {
       "post": {
         "operationId": "kb_lesson_add_api_v1_rul_kbs__kb_id__lesson_post",
