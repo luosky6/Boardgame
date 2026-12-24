@@ -1,23 +1,29 @@
 """S34 提问费用：预留按实际 token、按时段记价、常问问题复用和预先答好。"""
 
 import uuid
+from argparse import ArgumentTypeError
 from datetime import datetime
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.agt.models import STORE_KEY, AgtDailyCost
 from app.core import clock
 from app.core.db import UnitOfWork
 from app.core.errors import NotFound
+from app.core.store import current_store_id
+from app.plt.service import config, llm_price
 from app.plt.service.llm_price import LlmPrice
 from app.rul.adapters.llm import LlmError, mock
 from app.rul.models import QaMessage
+from app.rul.schemas import RuleFeedbackIn
 from app.rul.service import ask as service
 from app.rul.service import prefill, whole
+from app.rul_prefill import yuan
 from tests.rul.helpers import QUESTIONS, ask, seat
-from tests.rul.test_whole import NOTHING, SAME, _clean, last, new_format, says  # noqa: F401
+from tests.rul.test_lesson import STEPS, add, ids, learn
+from tests.rul.test_whole import DIFF, NOTHING, SAME, _clean, last, new_format, says  # noqa: F401
 
 COMMON = "风暴后退几格"
 
@@ -118,21 +124,101 @@ async def test_ac05_prefill(capsys: pytest.CaptureFixture[str]):
     st = await new_format()
     n = len(QUESTIONS)
     mock.replies = [says() for _ in range(n - 1)] + [NOTHING]
-    assert await prefill.run(st.kb.id, 5) > 0 and len(mock.calls) == n
+    spent = await prefill.run(st.kb.id, 5_000_000)
+    assert spent > 0 and len(mock.calls) == n
     out = capsys.readouterr().out
     assert COMMON in out and "没有可用的回答：风暴会丢货物吗" in out
     assert await store_cost() == 0
+    async with UnitOfWork() as s:  # 记在店长类主体名下，一分不少
+        rows = list(await s.scalars(select(AgtDailyCost)))
+    assert [(r.subject_kind, r.settled_micro, r.reserved_micro) for r in rows] == [
+        ("MANAGER", spent, 0)
+    ]
     got = await ask(st, COMMON)
     assert got.result == "ANSWERED" and (await last()).cost_micro == 0 and len(mock.calls) == n
     # 再跑一次只重答没有可用回答的
     mock.replies = [says()]
-    await prefill.run(st.kb.id, 5)
+    await prefill.run(st.kb.id, 5_000_000)
     assert len(mock.calls) == n + 1
+    # 有人反馈答得不对的：不再复用，也不再预先答
+    async with UnitOfWork() as s:
+        await service.feedback(s, got.id, RuleFeedbackIn(helpful=False), principal=st.alice)
+    await prefill.run(st.kb.id, 5_000_000)
+    assert len(mock.calls) == n + 1 and f"跳过：{COMMON}" in capsys.readouterr().out
+    mock.replies = [says()]
+    await ask(st, COMMON)
+    assert len(mock.calls) == n + 2
+
+
+@pytest.mark.parametrize("text", ["nan", "inf", "0", "-1", "abc"])
+def test_ac05_bad_cap_is_rejected(text: str):
+    assert yuan("0.3") == 300_000
+    with pytest.raises(ArgumentTypeError):
+        yuan(text)
+
+
+async def test_ac04_common_question_while_learning():
+    st = await new_format()
+    of = ids(await add(st.kb.id, STEPS))
+    mock.replies = [says(), says()]
+    await learn(st, COMMON, of["装货"])
+    msg = await last()
+    assert "讲解《" not in mock.calls[0][1] and msg.unit_id and not msg.follow_up
+    await ask(st, COMMON)
+    assert (await last()).reused and len(mock.calls) == 1
+
+
+async def test_ac04_not_reused_with_other_expansions():
+    st = await new_format()
+    mock.replies = [says(), says()]
+    first = await ask(st, COMMON)
+    async with UnitOfWork() as s:
+        await s.execute(update(QaMessage).where(QaMessage.id == first.id).values(exts=["X"]))
+    await ask(st, COMMON)
+    assert len(mock.calls) == 2
+
+
+async def test_ac02_disagreement_also_counts_half():
+    st = await new_format()
+    mock.replies = [says(check=True), says(), DIFF]
+    await ask(st, "风暴会怎样")
+    assert (await last()).review == "DIFF"
+    async with UnitOfWork() as s:
+        assert await service.book_tokens(s, st.kb.id) == 1500
+
+
+def at(text: str) -> None:
+    now = datetime.fromisoformat(text).replace(tzinfo=clock.DISPLAY_TZ)
+    clock.set_clock(clock.FrozenClock(now))
+
+
+@pytest.mark.real_peak
+def test_ac03_reserve_covers_a_call_that_ends_in_peak():
+    """预留时离高峰不到 5 分钟就按高峰价，进入高峰后结算也不会超过预留。"""
+    price = LlmPrice()
+    at("2026-12-24T08:56")
+    held = whole.max_cost(price, "规则", "问")
+    at("2026-12-24T09:01")
+    assert whole.max_cost(price, "规则", "问") == held
+
+
+async def test_ac03_prices_saved_before_s34_keep_one_price():
+    old = {"price_in": 3000, "price_cached": 50, "price_out": 9000}
+    async with UnitOfWork() as s:
+        await config.publish(
+            s,
+            llm_price.SETTINGS_KEY,
+            old,
+            effective_from=clock.now(),
+            store_id=current_store_id(),
+        )
+    async with UnitOfWork() as s:
+        assert (await llm_price.get_price(s)).off_peak_percent == 100
 
 
 async def test_ac05_prefill_stops_at_the_cap_and_needs_a_published_book():
     st = await new_format()
-    assert await prefill.run(st.kb.id, 0.0001) == 0 and not mock.calls
+    assert await prefill.run(st.kb.id, 100) == 0 and not mock.calls
     async with UnitOfWork() as s:
         assert await s.scalar(select(func.count()).select_from(QaMessage)) == 0
     with pytest.raises(NotFound):

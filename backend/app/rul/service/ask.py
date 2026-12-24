@@ -181,12 +181,31 @@ async def _history(session: AsyncSession, session_id: uuid.UUID, turns: int) -> 
     )
 
 
+async def _rejected(session: AsyncSession, kb_id: uuid.UUID, digest: str) -> bool:
+    return bool(
+        await session.scalar(
+            select(
+                exists().where(
+                    QaMessage.kb_id == kb_id,
+                    QaMessage.question_hash == digest,
+                    QaMessage.helpful.is_(False),
+                )
+            )
+        )
+    )
+
+
+async def rejected(session: AsyncSession, kb_id: uuid.UUID, question: str) -> bool:
+    """有人反馈过"答得不对"的问题，再答也不会被复用，不用预先答（S34）。"""
+    return await _rejected(session, kb_id, question_hash(redact(question)))
+
+
 async def _reusable(
     session: AsyncSession, kb: RuleKb, digest: str, exts: list[str]
 ) -> QaMessage | None:
     """同一知识库、同一模型、桌上扩展也相同时，文字完全相同的问题。有人反馈"答得不对"之后不再复用。"""
     same = (QaMessage.kb_id == kb.id, QaMessage.question_hash == digest)
-    if await session.scalar(select(exists().where(*same, QaMessage.helpful.is_(False)))):
+    if await _rejected(session, kb.id, digest):
         return None
     return await session.scalar(
         select(QaMessage)

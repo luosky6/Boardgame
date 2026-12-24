@@ -68,7 +68,7 @@ async def run(kb_id: uuid.UUID, questions: Path, out: Path, max_yuan: float, run
         if kb is None:
             raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
         index = await load_index(s, kb)
-    conf, price = RulSettings(), LlmPrice()  # 单价用默认的高峰价，费用只会偏高
+    conf, price = RulSettings(), LlmPrice(off_peak_percent=100)  # 一律按高峰价，只会偏高
     worst = whole.max_cost(price, whole.system_prompt(index), "") if index.whole else WORST_MICRO
     spent = 0
     rows: list[dict[str, Any]] = []

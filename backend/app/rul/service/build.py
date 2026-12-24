@@ -205,9 +205,10 @@ class _Meter:
         # 同一问题的两次回答只有思考强度不同，不能当成同一次调用
         parts = (self.name, self.salt, system, user, *([effort] if effort else ()))
         key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
-        worst = self.price.cost_micro(max_tokens_in(system, user), 0, max_tokens)
         async with self._slots:
             for left in reversed(range(TRIES)):
+                # 临调用才算：排队和重试期间可能从非高峰进入高峰（S34）
+                worst = self.price.cost_micro(max_tokens_in(system, user), 0, max_tokens)
                 got = await self._hold(key, worst)
                 if isinstance(got, str):
                     return llms.LlmReply(got, 0, 0, 0)

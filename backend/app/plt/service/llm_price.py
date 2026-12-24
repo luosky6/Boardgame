@@ -85,7 +85,8 @@ def max_tokens_in(*texts: str) -> int:
 
 async def get_price(session: AsyncSession) -> LlmPrice:
     value = await config.get(session, SETTINGS_KEY)
-    return LlmPrice.model_validate(value) if value else LlmPrice()
+    # 分时段（S34）之前保存的单价没有这一项：照原样全天一个价，不自动打折
+    return LlmPrice.model_validate({"off_peak_percent": 100} | value) if value else LlmPrice()
 
 
 async def put_price(session: AsyncSession, data: LlmPrice, *, actor: Principal) -> LlmPrice:

@@ -26,8 +26,11 @@ ASKER = Principal(
 )
 
 
-async def run(kb_id: uuid.UUID, max_yuan: float) -> int:
-    """逐题提问并打印，返回花费（微元）。已有回答的不花钱，所以中断后可以接着跑。"""
+async def run(kb_id: uuid.UUID, max_micro: int) -> int:
+    """逐题提问并打印，返回花费（微元），不超过 max_micro。
+
+    已有回答的不花钱，所以中断后可以接着跑。
+    """
     async with db.UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)
         if kb is None or kb.status != PUBLISHED or kb.format != WHOLE:
@@ -36,14 +39,19 @@ async def run(kb_id: uuid.UUID, max_yuan: float) -> int:
         system = whole.system_prompt(await load_index(s, kb))
         q = select(RuleQuestion.text).where(RuleQuestion.kb_id == kb_id)
         texts = list(await s.scalars(q.order_by(RuleQuestion.position)))
-    spent, asked, bad = 0, 0, []
+    spent, asked = 0, 0
+    bad: list[str] = []
+    skipped: list[str] = []
     for text in texts:
         async with db.UnitOfWork() as s:
+            if await ask.rejected(s, kb_id, text):
+                skipped.append(text)
+                continue
             worst = whole.max_cost(
                 await get_price(s), system, text, await ask.book_tokens(s, kb_id)
             )
-        if spent + worst > max_yuan * MICRO:
-            print(f"接近 {max_yuan} 元上限，停在第 {asked + 1} 题")
+        if spent + worst > max_micro:
+            print(f"接近 {max_micro / MICRO} 元上限，停在第 {asked + 1} 题")
             break
         body = RuleAskIn(edition_id=edition, question=text)
         out = await ask.ask(body, principal=ASKER, key=str(uuid.uuid4()))
@@ -56,4 +64,6 @@ async def run(kb_id: uuid.UUID, max_yuan: float) -> int:
     print(f"共 {len(texts)} 题，处理 {asked} 题，记账 {spent / MICRO:.4f} 元")
     if bad:
         print("没有可用的回答：" + "、".join(bad))
+    if skipped:
+        print("有人反馈答得不对，跳过：" + "、".join(skipped))
     return spent

@@ -277,7 +277,7 @@ class QaMessage(Base):
     # S29：输入用量，用来算缓存命中率
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_cached: Mapped[int | None] = mapped_column(Integer)
-    # S31：提问时正在看的讲解单元；带单元的提问不和别人互相复用
+    # S31：提问时正在看的讲解单元；带单元的提问不和别人互相复用，常问问题除外（S34）
     unit_id: Mapped[uuid.UUID | None]
     # S31：回答依据对得上的讲解单元 {"id", "title"}，由程序匹配
     explain: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

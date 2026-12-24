@@ -8,6 +8,7 @@ python -m app.rul_prefill <知识库 ID> --max-yuan 1
 import argparse
 import asyncio
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from app.agt import hooks as _agt_hooks  # noqa: F401 — 费用账本注册给 RUL
 from app.core import db
@@ -15,9 +16,20 @@ from app.core.errors import AppError
 from app.rul.service import prefill_common
 
 
-async def _main(kb_id: uuid.UUID, max_yuan: float) -> None:
+def yuan(text: str) -> int:
+    """元 → 微元。"""
     try:
-        await prefill_common(kb_id, max_yuan)
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError("要填数字") from None
+    if not value.is_finite() or value <= 0:
+        raise argparse.ArgumentTypeError("要大于 0")
+    return int(value * 1_000_000)
+
+
+async def _main(kb_id: uuid.UUID, max_micro: int) -> None:
+    try:
+        await prefill_common(kb_id, max_micro)
     except AppError as e:
         raise SystemExit(f"{e.code}：{e.message}") from None
     finally:
@@ -27,6 +39,6 @@ async def _main(kb_id: uuid.UUID, max_yuan: float) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="python -m app.rul_prefill")
     parser.add_argument("kb_id", type=uuid.UUID)
-    parser.add_argument("--max-yuan", type=float, required=True)
+    parser.add_argument("--max-yuan", type=yuan, required=True)
     args = parser.parse_args()
     asyncio.run(_main(args.kb_id, args.max_yuan))
