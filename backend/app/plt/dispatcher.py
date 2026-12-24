@@ -142,11 +142,14 @@ class Dispatcher:
     async def run_forever(self, stop: asyncio.Event) -> None:
         interval = self.settings.outbox_poll_interval_seconds
         while not stop.is_set():
+            # 先清信号再处理：处理期间提交的事件会重新唤醒，不会漏掉
+            self._wake.clear()
             try:
-                await self.run_once()
+                # 有进展就马上再来一轮：同一对象的下一个事件、订阅者新发布的事件都不用等轮询
+                if await self.run_once():
+                    continue
             except Exception:  # noqa: BLE001 — 分发循环不能因为单次错误退出
                 logger.exception("事件分发出错")
-            self._wake.clear()
             try:
                 await asyncio.wait_for(self._wake.wait(), timeout=interval)
             except TimeoutError:

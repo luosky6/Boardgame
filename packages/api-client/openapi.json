@@ -47639,6 +47639,7 @@
     },
     "/api/v1/txn/orders/{order_id}/refunds": {
       "post": {
+        "description": "先提交退款记录，再等平台回复（S32 §3）。幂等记录只存退款编号，重放时返回最新结果。",
         "operationId": "create_refund_api_v1_txn_orders__order_id__refunds_post",
         "parameters": [
           {

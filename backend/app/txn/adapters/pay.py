@@ -8,7 +8,7 @@
 import hashlib
 import hmac
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -21,7 +21,8 @@ class PayRequest:
     payment_id: str
     amount_fen: int
     description: str
-    payer_openid: str | None = None
+    # 付款人在本小程序的 openid（JSAPI 下单必填）；没有微信身份的账号为空，正式实现应拒绝
+    payer_openid: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

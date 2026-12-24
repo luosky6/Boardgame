@@ -37,6 +37,22 @@ else
   (cd backend && uv run python -m app.dbtools verify "$RESTORE_URL" "$LIVE_URL") || status=$?
 fi
 
+# 数据库里登记的文件在备份里都要有（S32）
+FILES="${latest%.dump}.files"
+if [ -d "$FILES" ]; then
+  missing=0
+  registered="$($COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$TARGET" -At -c \
+    "SELECT store_id || '/' || path FROM agt.agt_file
+     UNION ALL SELECT store_id || '/rules/' || id FROM rul.rule_source WHERE size IS NOT NULL")"
+  while IFS= read -r f; do
+    [ -z "$f" ] || [ -f "$FILES/$f" ] || { missing=$((missing + 1)); echo "备份里缺少文件：$f" >&2; }
+  done <<<"$registered"
+  [ "$missing" -eq 0 ] || status=1
+else
+  echo "这份备份没有上传的文件（$(basename "$FILES")）" >&2
+  status=1
+fi
+
 $COMPOSE exec -T db psql -U "$DB_USER" -d postgres -q -c "DROP DATABASE IF EXISTS \"$TARGET\" WITH (FORCE)"
 if [ "$status" -ne 0 ]; then
   echo "恢复演练失败" >&2

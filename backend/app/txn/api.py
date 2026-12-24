@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.core.auth import CurrentPrincipal, Principal, Reason, require_permission
 from app.core.auth import require_staff as staff_dep
-from app.core.db import DbSession
+from app.core.db import DbSession, run_after_commit
 from app.iam import service as iam_service
 from app.plt.service import idempotency
 from app.txn.schemas import (
@@ -442,6 +442,7 @@ async def pay_wallet(
 async def pay_wechat(
     pay_code: str, session: DbSession, principal: CurrentPrincipal, key: IdemKey
 ) -> JSONResponse:
+    await pay.settle_stale(pay_code)
     return await _idem(
         session,
         "pay",
@@ -668,14 +669,25 @@ async def refund_options(order_id: uuid.UUID, session: DbSession, _: Refunder) -
 async def create_refund(
     order_id: uuid.UUID, body: RefundIn, session: DbSession, principal: Refunder, key: IdemKey
 ) -> JSONResponse:
-    return await _idem(
+    """先提交退款记录，再等平台回复（S32 §3）。幂等记录只存退款编号，重放时返回最新结果。"""
+
+    async def do() -> idempotency.Result:
+        refund_id = await refunds.refund(session, order_id, body, actor=principal)
+        return 200, {"refund_id": str(refund_id)}
+
+    status, saved = await idempotency.run(
         session,
-        "refund",
-        principal,
-        key,
-        {"id": str(order_id), **body.model_dump(mode="json")},
-        lambda: refunds.refund(session, order_id, body, actor=principal),
+        scope=f"txn.refund:{principal.actor_id}",
+        key=key,
+        body={"id": str(order_id), **body.model_dump(mode="json")},
+        fn=do,
     )
+    if "refund_id" not in saved:  # S32 之前的幂等记录存的是整张订单
+        return JSONResponse(saved, status_code=status)
+    await session.commit()
+    await run_after_commit(session)
+    out = await refunds.outcome(uuid.UUID(saved["refund_id"]))
+    return JSONResponse(out.model_dump(mode="json"))
 
 
 # ---------- 财务：支付 / 退款列表、对账、收入日报（S5d） ----------

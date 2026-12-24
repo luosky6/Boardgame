@@ -80,7 +80,8 @@ def on_commit(session: AsyncSession, callback: AfterCommit) -> None:
     session.info.setdefault("after_commit", []).append(callback)
 
 
-async def _run_after_commit(session: AsyncSession) -> None:
+async def run_after_commit(session: AsyncSession) -> None:
+    """执行登记的回调。事务结束时自动调用；路由自己提交后要马上拿到结果时也可以直接调用。"""
     for callback in session.info.pop("after_commit", []):
         result = callback()
         if result is not None:
@@ -92,7 +93,7 @@ async def transaction() -> AsyncIterator[AsyncSession]:
     async with sessionmaker()() as session:
         async with session.begin():
             yield session
-        await _run_after_commit(session)
+        await run_after_commit(session)
 
 
 class UnitOfWork:
@@ -112,7 +113,7 @@ class UnitOfWork:
         finally:
             await self.session.close()
         if exc is None:
-            await _run_after_commit(self.session)
+            await run_after_commit(self.session)
 
 
 DbSession = Annotated[AsyncSession, Depends(transaction, scope="function")]

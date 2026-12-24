@@ -228,10 +228,10 @@ PENDING / CONFIRMED 时可以修改时间、时长、人数、想玩的桌游（
 | 点单 | PENDING | BILLED | 结账报价时并入订单 | — |
 | 点单 | BILLED | PENDING | 订单作废（取消结账、重新报价） | — |
 | 点单 | PENDING | CANCELLED | 店员取消，必须填原因 | `CHARGE_CANCELLED` |
-| 退款 `refund` | — | SUCCEEDED | 线下、储值、团购券立即成功；微信同步返回成功（明确拒绝则整笔回滚） | `REFUND_ISSUED` |
-| 退款 | — | PENDING | 微信已受理，或超时、报错等结果不明（S28e）。占用可退金额，不计入已退；充值订单此时就扣回本金和赠送，会员卡仍有效 | — |
-| 退款 | PENDING | SUCCEEDED | `txn.refund.sweep` 查到成功：计入已退，会员卡订单终止会员卡 | `REFUND_ISSUED` |
-| 退款 | PENDING | FAILED | 查到失败：释放可退金额，冲正恢复扣回的储值，打开"退款失败"异常 | `REFUND_FAILED` |
+| 退款 `refund` | — | SUCCEEDED | 线下、储值、团购券立即成功；微信退款先记 PENDING 并提交，再调平台（S32） | `REFUND_ISSUED` |
+| 退款 | — | PENDING | 微信退款发起；已受理，或超时、报错等结果不明时保持（S28e、S32）。占用可退金额，不计入已退；充值订单此时就扣回本金和赠送，会员卡仍有效 | — |
+| 退款 | PENDING | SUCCEEDED | 平台同步回复成功，或 `txn.refund.sweep` 查到成功：计入已退，会员卡订单终止会员卡 | `REFUND_ISSUED` |
+| 退款 | PENDING | FAILED | 平台明确拒绝，或查到失败：释放可退金额，冲正恢复扣回的储值，打开"退款失败"异常 | `REFUND_FAILED` |
 | 团购券核销 `voucher_redemption` | — | REDEEMED | 核销 | `VOUCHER_REDEEMED` |
 | 团购券核销 | REDEEMED | REVERSED | 对这笔 VOUCHER 支付整张退款；券码可再次核销 | `VOUCHER_REVERSED` |
 

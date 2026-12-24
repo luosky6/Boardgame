@@ -6513,7 +6513,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Refund */
+        /**
+         * Create Refund
+         * @description 先提交退款记录，再等平台回复（S32 §3）。幂等记录只存退款编号，重放时返回最新结果。
+         */
         post: operations["create_refund_api_v1_txn_orders__order_id__refunds_post"];
         delete?: never;
         options?: never;

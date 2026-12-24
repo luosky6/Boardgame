@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 备份数据库到当前环境的备份目录（make backup [env=test|prod]；dev 是 backups/）。S1-AC-12、AC-18（部分）。
+# 备份数据库和上传的文件到当前环境的备份目录（make backup [env=test|prod]；dev 是 backups/）。S1-AC-12、AC-18（部分）。
 # 使用 Compose 中 db 容器自带的 pg_dump，输出 custom 格式，可以用 pg_restore 恢复：
 #   pg_restore --clean --if-exists -d <数据库连接> backups/<文件>.dump
 # backups/ 已在 .gitignore 中，备份文件不得提交（含个人资料）。
@@ -31,3 +31,8 @@ chmod 640 "$OUT_FILE"
 $COMPOSE exec -T db pg_restore --list <"$OUT_FILE" >/dev/null
 
 echo "备份完成：$OUT_FILE"
+
+# 上传的文件（agt-files 卷）备份到同名的 .files/（S32）。make dev 直接跑后端时文件在 backend/var/，不在卷里
+BACKUP_UID="${BACKUP_UID:-$(id -u)}" BACKUP_GID="${BACKUP_GID:-$(id -g)}" \
+  $COMPOSE run --rm --no-deps -T -v "$OUT_DIR:/backups" --entrypoint sh backup \
+  /backup-files.sh "$(basename "$OUT_FILE" .dump)" </dev/null

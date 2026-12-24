@@ -38,12 +38,13 @@ async def redeem(order_id: uuid.UUID, type_id: uuid.UUID, code: str, seat=None):
 
 async def do_refund(order_id: uuid.UUID, payment_id: uuid.UUID, amount: int):  # type: ignore[no-untyped-def]
     async with UnitOfWork() as s:
-        return await refunds.refund(
+        rid = await refunds.refund(
             s,
             order_id,
             RefundIn(payment_id=payment_id, amount_fen=amount, reason="顾客要求"),
             actor=MANAGER,
         )
+    return await refunds.outcome(rid)
 
 
 async def _balance(user) -> tuple[int, int]:  # type: ignore[no-untyped-def]

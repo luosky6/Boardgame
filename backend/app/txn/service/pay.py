@@ -20,6 +20,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.mbr import service as mbr
 from app.plt.service import events
 from app.txn.adapters.pay import Notification, PayRequest, SignatureError, get_provider
@@ -188,8 +189,41 @@ async def pay_wallet(session: AsyncSession, pay_code: str, *, user: Principal) -
     return await pay_view(session, pay_code, user=user)
 
 
+async def settle_stale(pay_code: str) -> None:
+    """发起支付之前：处理这张订单过期的旧支付（S32 §4），免得顾客两笔都付。
+
+    和定时任务同一套：先查单、关单再改本地。用自己的事务，在 initiate 锁订单之前做完。
+    """
+    async with UnitOfWork() as own:
+        stale = await own.scalar(
+            select(Payment.id)
+            .join(SalesOrder, SalesOrder.id == Payment.order_id)
+            .where(
+                SalesOrder.pay_code == pay_code,
+                SalesOrder.store_id == current_store_id(),
+                Payment.status == INITIATED,
+                Payment.expires_at <= clock.now(),
+            )
+        )
+    if stale is None:
+        return
+    try:
+        async with UnitOfWork() as own:
+            await settle_overdue(own, stale)
+    except Exception as e:  # noqa: BLE001 — 不知道旧的付没付，不能开新的一笔
+        logger.exception("过期支付处理失败", extra={"payment_id": str(stale)})
+        raise _unsettled() from e
+
+
+def _unsettled() -> Conflict:
+    return Conflict("TXN_PAYMENT_UNSETTLED", "上一笔支付还没有结果，请稍后再试")
+
+
 async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> PayInitOut:
-    """为订单的未付金额发起线上支付。同一订单只保留一笔进行中的支付。"""
+    """为订单的未付金额发起线上支付。同一订单只保留一笔进行中的支付。
+
+    过期的旧支付由调用方先用 settle_stale 处理；这里碰到就拒绝，不在本地直接关掉。
+    """
     order = await _order_by_code(session, pay_code, user, lock=True)
     ensure_payable(order)
     due = order.total_fen - order.paid_fen
@@ -208,10 +242,9 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
             return PayInitOut(
                 payment_id=current.id, amount_fen=current.amount_fen, payload=current.prepay or {}
             )
-        current.status = CLOSED
-        current.closed_at = now
-        current.version += 1
-        await session.flush()
+        raise _unsettled()
+    assert user.user_id is not None
+    openid = await iam.wechat_openid(session, user.user_id)
     payment = Payment(
         id=new_id(),
         store_id=order.store_id,
@@ -225,8 +258,15 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
     )
     session.add(payment)
     await session.flush()
-    payment.prepay = get_provider().create(
-        PayRequest(payment_id=str(payment.id), amount_fen=due, description=f"订单 {order.code}")
+    # 下单在事务里：提交失败时顾客拿不到支付参数，平台上的空单不会被付
+    payment.prepay = await asyncio.to_thread(
+        get_provider().create,
+        PayRequest(
+            payment_id=str(payment.id),
+            amount_fen=due,
+            description=f"订单 {order.code}",
+            payer_openid=openid,
+        ),
     )
     await session.flush()
     return PayInitOut(payment_id=payment.id, amount_fen=due, payload=payment.prepay)

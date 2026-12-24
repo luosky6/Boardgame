@@ -48,15 +48,17 @@ curl -fsS https://<域名>/health && curl -fsS https://<域名>/ready
 
 ## 4. 备份与恢复
 
-- **自动备份**：`make up` 会启动 `backup` 服务，每 `BACKUP_INTERVAL_HOURS`（默认 24）小时 `pg_dump` 一次到该环境的备份目录（`backups/prod/`、`backups/test/`，或 `BACKUP_HOST_DIR`），保留最新 `BACKUP_KEEP`（默认 14）份，写完会校验能否读出。
+- **自动备份**：`make up` 会启动 `backup` 服务，每 `BACKUP_INTERVAL_HOURS`（默认 24）小时 `pg_dump` 一次到该环境的备份目录（`backups/prod/`、`backups/test/`，或 `BACKUP_HOST_DIR`），保留最新 `BACKUP_KEEP`（默认 14）份，写完会校验能否读出。每份 `<库名>-<时间>.dump` 旁边有同名的 `.files/` 目录，是店长上传的文件和规则书（S32）；没变的文件用硬链接，不重复占空间。两者缺一就不算完整备份，后台会报"备份过期"，原因看 `backup` 容器日志。
 - **手动备份**（升级前必做）：`make backup env=prod`。
-- **异地保存**：备份目录只在本机，**接手方必须把它定期同步到另一台机器或对象存储**并加密（[open-questions](../quality/open-questions.md) #67）。备份含个人资料（手机号已加密，但仍按个人资料处理）。
+- **异地保存**：备份目录只在本机，**接手方必须把它（包括 `.files/`，用 `rsync -H` 可保留硬链接）定期同步到另一台机器或对象存储**并加密（[open-questions](../quality/open-questions.md) #67）。备份含个人资料（手机号已加密，但仍按个人资料处理）。
 - **恢复演练**（每月一次）：`make restore-drill env=prod`。恢复到临时库并核验，不碰正在用的库。
 - **真正恢复**（覆盖正在用的库，会先自动备份当前库，并要求输入库名确认）：
 
   ```bash
   BG_ENV=prod ./scripts/restore.sh backups/prod/<文件> --into-live
   ```
+
+  同名的 `.files/` 会一起放回文件卷：只补充和覆盖，不删除多出的文件。
 
   只能恢复与当前代码迁移版本一致或更旧的备份；更旧的备份恢复后，后端重启时会自动执行迁移。
 

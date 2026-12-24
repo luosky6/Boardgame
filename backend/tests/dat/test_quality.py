@@ -195,8 +195,14 @@ async def test_backup_list_and_stale(tmp_path, monkeypatch):
         os.utime(p, (now - age_h * 3600, now - age_h * 3600))
     (tmp_path / "half.dump.partial").write_bytes(b"x")
     assert [f.name for f in backups.list_backups()] == ["new.dump", "old.dump"]
+    # S32-AC-09：只有数据库、没有同名 .files 的不算完整备份
+    (tmp_path / "old.files").mkdir()
     await _scan()
-    assert [i for i in await _issues() if i.kind == "BACKUP_STALE"] == []
+    stale = [i for i in await _issues() if i.kind == "BACKUP_STALE"]
+    assert len(stale) == 1 and stale[0].status == "OPEN"
+    (tmp_path / "new.files").mkdir()
+    await _scan()
+    assert [i.status for i in await _issues() if i.kind == "BACKUP_STALE"] == ["RESOLVED"]
     _, mgr = await make_staff("m", role="manager")
     async with client(mgr) as c:
         r = await c.get("/api/v1/dat/backups")

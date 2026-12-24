@@ -253,7 +253,11 @@ async def test_lock_order_no_deadlock(provider: FakeProvider, other: str) -> Non
         await s.execute(select(SalesOrder.id).where(SalesOrder.id == oid).with_for_update())
         b = asyncio.create_task(side_b())
         await asyncio.sleep(0.5)
-        await pay.initiate(s, code, user=alice)
+        if other == "callback":
+            await pay.initiate(s, code, user=alice)
+        else:  # 旧支付过期还没处理完：拒绝，不在本地直接关掉（S32 §4）
+            e = await error(pay.initiate(s, code, user=alice))
+            assert e.code == "TXN_PAYMENT_UNSETTLED"
     await asyncio.wait_for(b, 10)
 
     o = await _order(oid)

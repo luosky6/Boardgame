@@ -25,7 +25,7 @@ from app.dat.models import (
 )
 from app.dat.schemas import QualityDaily, QualityDay, QualityIssueOut, ScanOut
 from app.dat.service import calc
-from app.dat.service.backups import backup_dir, list_backups
+from app.dat.service.backups import backup_dir, latest_complete
 from app.dat.service.tracking import check_range, get_settings
 from app.gam import service as gam
 from app.plt.service import audit
@@ -165,8 +165,7 @@ async def _find(session: AsyncSession, now: datetime) -> tuple[list[Found], date
             )
 
     if backup_dir() is not None:
-        files = list_backups()
-        latest = files[0].modified_at if files else None
+        latest = latest_complete()
         if latest is None or now - latest > timedelta(hours=st.backup_stale_hours):
             found.append(
                 Found(

@@ -1,5 +1,6 @@
 #!/bin/sh
 # 自动备份（S9c spec §5，DAT-06）：每 BACKUP_INTERVAL_HOURS 小时 pg_dump 一次，保留最新 BACKUP_KEEP 份。
+# 同时把上传的文件备份到同名的 .files/（S32，backup-files.sh）；文件备份失败时保留数据库备份，后台会报没有完整备份。
 # 先写 .partial，用 pg_restore --list 校验后再改名；失败的删除，下一个周期再试。
 # 连接参数来自环境变量 PGHOST / PGUSER / PGPASSWORD / PGDATABASE（见 docker-compose.yml）。
 set -u
@@ -15,9 +16,10 @@ while true; do
   if pg_dump --format=custom --no-owner --no-privileges -f "$out.partial" && pg_restore --list "$out.partial" >/dev/null; then
     mv "$out.partial" "$out"
     echo "备份完成：$(basename "$out")"
+    sh /backup-files.sh "$(basename "$out" .dump)" || echo "文件备份失败，只有数据库备份：$(basename "$out")" >&2
     # 只清理本库的备份，按修改时间保留最新 KEEP 份
     ls -1t "$DIR/${PGDATABASE}-"*.dump 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r f; do
-      rm -f "$f" && echo "清理旧备份：$(basename "$f")"
+      rm -rf "$f" "${f%.dump}.files" && echo "清理旧备份：$(basename "$f")"
     done
   else
     rm -f "$out.partial"

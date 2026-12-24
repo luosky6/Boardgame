@@ -1,6 +1,7 @@
 """退款（TXN-08，S5c spec §4.6）：按支付发起，退回原渠道；订单状态不变，refunded_fen 累加。
 
-线上退款可能先受理、稍后才有结果（S28e §4）：这时记为处理中，由 sweep_pending 查到最后结果。
+线上退款先记为处理中并提交，提交后才调支付平台（S32 §3）：平台退了钱，本地一定有记录。
+平台可能先受理、稍后才有结果（S28e §4），由 sweep_pending 查到最后结果。
 """
 
 import asyncio
@@ -13,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.auth import Principal
-from app.core.db import UnitOfWork
+from app.core.db import UnitOfWork, on_commit
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
@@ -117,7 +118,10 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
 
 async def refund(
     session: AsyncSession, order_id: uuid.UUID, data: RefundIn, *, actor: Principal
-) -> OrderOut:
+) -> uuid.UUID:
+    """记录退款并做本地的资金处理，返回退款编号。线上退款在事务提交后才向平台申请，
+    结果用 outcome() 取；事务回滚则不会申请。
+    """
     order = await load_order(session, order_id, lock=True)
     if not _refundable_order(order):
         raise Conflict("TXN_ORDER_NOT_REFUNDABLE", "只有已付清的订单才能退款")
@@ -166,7 +170,7 @@ async def refund(
     session.add(r)
     await session.flush()
 
-    # 先做本地的资金处理（失败则整体回滚），最后才调外部渠道
+    # 本地的资金处理，失败则整体回滚
     if order.source_type == SRC_TOPUP:
         assert order.bill_to_user_id is not None
         await mbr.refund_topup(
@@ -207,7 +211,8 @@ async def refund(
                 actor=actor,
             )
     elif payment.channel == WECHAT:
-        status = await _submit(r, payment)
+        status = REFUND_PENDING
+        on_commit(session, lambda: _submit(r.id, actor))
     if status == REFUND_SUCCEEDED:
         await _succeed(session, order, r, actor=actor)
     await session.flush()
@@ -226,7 +231,18 @@ async def refund(
         },
         reason=data.reason,
     )
-    return await order_out(session, order)
+    return r.id
+
+
+async def outcome(refund_id: uuid.UUID) -> OrderOut:
+    """提交后取这笔退款的最新结果；平台明确拒绝时报错。"""
+    async with UnitOfWork() as session:
+        r = await session.get(Refund, refund_id)
+        if r is None:
+            raise NotFound("TXN_REFUND_NOT_FOUND", "退款不存在")
+        if r.status == REFUND_FAILED:
+            raise Conflict("TXN_REFUND_FAILED", "微信退款失败，请稍后重试")
+        return await order_out(session, await load_order(session, r.order_id))
 
 
 def _request(r: Refund, payment: Payment) -> RefundRequest:
@@ -239,19 +255,29 @@ def _request(r: Refund, payment: Payment) -> RefundRequest:
     )
 
 
-async def _submit(r: Refund, payment: Payment) -> str:
-    """向平台申请退款。平台明确拒绝则整笔不生效；结果不明（超时、报错）按处理中，不能当成没退。"""
+async def _submit(refund_id: uuid.UUID, actor: Principal) -> None:
+    """事务提交后向平台申请退款。不抛异常：退款已经记录，结果不明（超时、报错）就保持处理中，
+    由定时任务用同一个编号接着查，不能当成没退。
+    """
     try:
-        result = await asyncio.to_thread(get_provider().refund, _request(r, payment))
-    except NotImplementedError:
-        raise  # 没有配置支付平台：请求没有发出去
+        async with UnitOfWork() as own:
+            row = (
+                await own.execute(
+                    select(Refund, Payment)
+                    .join(Payment, Payment.id == Refund.payment_id)
+                    .where(Refund.id == refund_id, Refund.status == REFUND_PENDING)
+                )
+            ).one_or_none()
+        if row is None:
+            return  # 所在的保存点回滚了，或定时任务已经处理完
+        try:
+            result = await asyncio.to_thread(get_provider().refund, _request(*row))
+        except NotImplementedError:
+            result = RefundResult(REFUND_FAILED, None)  # 没有配置支付平台：请求没有发出去
+        async with UnitOfWork() as own:
+            await settle_pending(own, refund_id, result, actor=actor)
     except Exception:  # noqa: BLE001 — 可能已经受理，由定时任务查
-        logger.exception("申请退款结果不明，按处理中", extra={"refund_id": str(r.id)})
-        return REFUND_PENDING
-    if result.status == REFUND_FAILED:
-        raise Conflict("TXN_REFUND_FAILED", "微信退款失败，请稍后重试")
-    r.provider_refund_id = result.provider_refund_id
-    return result.status
+        logger.exception("申请退款结果不明，按处理中", extra={"refund_id": str(refund_id)})
 
 
 async def _succeed(
@@ -308,7 +334,9 @@ async def _ask(req: RefundRequest) -> RefundResult:
     return result or await asyncio.to_thread(provider.refund, req)
 
 
-async def settle_pending(session: AsyncSession, refund_id: uuid.UUID, result: RefundResult) -> None:
+async def settle_pending(
+    session: AsyncSession, refund_id: uuid.UUID, result: RefundResult, *, actor: Principal = SYSTEM
+) -> None:
     """按平台给出的结果处理一笔处理中的退款。先锁订单再锁退款；已有结果的不再处理。"""
     order_id = await session.scalar(select(Refund.order_id).where(Refund.id == refund_id))
     if order_id is None:
@@ -324,7 +352,7 @@ async def settle_pending(session: AsyncSession, refund_id: uuid.UUID, result: Re
         return
     r.provider_refund_id = result.provider_refund_id or r.provider_refund_id
     if result.status == REFUND_SUCCEEDED:
-        await _succeed(session, order, r, actor=SYSTEM)
+        await _succeed(session, order, r, actor=actor)
     elif result.status == REFUND_FAILED:
         await _fail(session, order, r)
     await session.flush()

@@ -53,6 +53,7 @@ AGT ──► RUL（基础查询、规则问答、费用账本协议）、SES、
 |---|---|
 | `get_user(user_id)` / `get_users(ids)` | 用户基本信息（不含手机号） |
 | `resolve_credential(token)` | 凭证 → user_id |
+| `wechat_openid(user_id)` | S32：用户在当前小程序的 openid，只给 TXN 下单用；不得写进日志和事件 |
 | `get_staff(user_id, store_id)` | 当前用户的员工身份和权限点 |
 | `has_permission(staff_id, permission_code)` | 权限判断 |
 | `staff_names(ids)` | S8a：员工显示名（工单负责人、异常关闭人），没有显示名时为"店员" |

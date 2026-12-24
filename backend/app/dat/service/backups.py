@@ -14,6 +14,15 @@ def backup_dir() -> Path | None:
     return Path(raw) if raw else None
 
 
+def latest_complete() -> datetime | None:
+    """最近一份完整备份的时间：.dump 旁边要有同名的 .files/（上传的文件，S32）。"""
+    d = backup_dir()
+    for f in list_backups():
+        if d is not None and (d / f"{f.name.removesuffix('.dump')}.files").is_dir():
+            return f.modified_at
+    return None
+
+
 def list_backups() -> list[BackupFile]:
     """时间倒序；正在写的 .partial 不算。目录不存在时返回空。"""
     d = backup_dir()

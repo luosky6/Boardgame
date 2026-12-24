@@ -151,12 +151,16 @@ async def test_timeout_resubmits_with_same_id(provider: FakeProvider):
 
 
 async def test_rejected_at_once_changes_nothing(provider: FakeProvider, monkeypatch):  # type: ignore[no-untyped-def]
-    """现有规则：平台明确拒绝 → 整笔不生效。"""
+    """S32-AC-04：平台明确拒绝 → 记为失败，可退金额恢复，报"退款失败"异常。"""
     oid, pid, total = await _paid_order()
     monkeypatch.setattr(provider, "refund", lambda _req: RefundResult("FAILED", None))
     assert (await error(do_refund(oid, pid, 1000))).code == "TXN_REFUND_FAILED"
     async with UnitOfWork() as s:
         assert (await refunds.refund_options(s, oid)).options[0].refundable_fen == total
+        assert (await s.execute(select(Refund.status))).scalar_one() == "FAILED"
+    await Dispatcher(Settings()).drain()
+    async with UnitOfWork() as s:
+        assert (await s.execute(select(ExceptionCase.type))).scalar_one() == "REFUND_FAILED"
 
 
 async def test_topup_refund_failed_restores_wallet(provider: FakeProvider):

@@ -1,5 +1,7 @@
 """S1-AC-03：outbox 事件在提交后投递，回滚不投递，订阅者只处理一次，失败重试。"""
 
+import asyncio
+import time
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
@@ -141,3 +143,61 @@ async def test_personal_data_rejected_in_payload():
     with pytest.raises(ValueError, match="个人资料"):
         async with UnitOfWork() as s:
             await events.publish(s, "TEST_EVT", {"user": {"phone": "13812345678"}})
+
+
+async def _run_loop(done, seconds: float):  # type: ignore[no-untyped-def]
+    """真实循环（轮询间隔 5 秒）跑到 done() 为真，返回用时和轮数。"""
+    d = Dispatcher(Settings(outbox_poll_interval_seconds=5, outbox_max_attempts=3))
+    rounds = 0
+    once = d.run_once
+
+    async def counted() -> int:
+        nonlocal rounds
+        rounds += 1
+        return await once()
+
+    d.run_once = counted  # type: ignore[method-assign]
+    stop = asyncio.Event()
+    started = time.perf_counter()
+    task = asyncio.create_task(d.run_forever(stop))
+    try:
+        while not done() and time.perf_counter() - started < seconds:
+            await asyncio.sleep(0.01)
+        return time.perf_counter() - started, rounds
+    finally:
+        stop.set()
+        d.wake()
+        await task
+
+
+async def test_backlog_and_chain_do_not_wait_for_poll(subs):
+    """S32-AC-01：同一对象的 5 个事件、连环触发的 5 个事件，都不用等轮询。"""
+    a, _ = subs
+
+    async def chain(session, event: events.Event) -> None:
+        n = int(event.payload["value"])
+        a.calls.append(f"c{n}")
+        if n < 5:
+            await events.publish(session, "CHAIN_EVT", {"value": str(n + 1)})
+
+    events.subscribe("test.chain", "CHAIN_EVT")(chain)
+    try:
+        for i in range(5):
+            clock._clock.advance(timedelta(seconds=1))  # type: ignore[attr-defined]
+            await publish(str(i), entity="seat:1")
+        await publish("1", event_type="CHAIN_EVT")
+        took, _rounds = await _run_loop(lambda: len(a.calls) >= 10, 4)
+    finally:
+        events.unsubscribe("test.chain")
+    assert [c for c in a.calls if c[0] != "c"] == ["0", "1", "2", "3", "4"]
+    assert [c for c in a.calls if c[0] == "c"] == ["c1", "c2", "c3", "c4", "c5"]
+    assert took < 1
+
+
+async def test_failing_event_does_not_spin(subs):
+    """S32-AC-01：处理失败时按退避等待，不空转。"""
+    a, _ = subs
+    a.fail_values.add("bad")
+    await publish("bad")
+    _took, rounds = await _run_loop(lambda: False, 0.5)
+    assert rounds <= 2

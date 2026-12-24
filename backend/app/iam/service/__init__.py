@@ -7,6 +7,7 @@ from app.iam.service.auth import (
     resolve_token,
     revoke_sessions,
     session_info,
+    wechat_openid,
 )
 from app.iam.service.menus import list_menus, my_menus, update_menu
 from app.iam.service.permissions import (
@@ -97,4 +98,5 @@ __all__ = [
     "update_me",
     "update_role",
     "update_staff",
+    "wechat_openid",
 ]

@@ -171,6 +171,16 @@ async def _referrer(session: AsyncSession, ref: str | None, new_id_: uuid.UUID) 
     return str(rid) if rid and rid != new_id_ else None
 
 
+async def wechat_openid(session: AsyncSession, user_id: uuid.UUID) -> str | None:
+    """用户在当前小程序的 openid（TXN 下单用）；没有微信身份返回空。不得写进日志和事件。"""
+    return await session.scalar(
+        select(WechatIdentity.openid).where(
+            WechatIdentity.app_id == get_settings().wechat_app_id,
+            WechatIdentity.user_id == user_id,
+        )
+    )
+
+
 async def login_wechat(
     session: AsyncSession, code: str, channel: str | None = None, ref: str | None = None
 ) -> LoginOut:

@@ -3,7 +3,7 @@
 #
 #   scripts/restore.sh <备份文件>               恢复到临时库 <库名>_restore（先删再建），不碰正在用的库
 #   scripts/restore.sh <备份文件> --into-live   覆盖正在用的库：先输入库名确认，自动先做一次备份，
-#                                               停后端 → pg_restore --clean → 启后端
+#                                               停后端 → pg_restore --clean → 放回同名 .files/ 里的上传文件 → 启后端
 #
 # 环境默认 dev；服务器上写在前面：BG_ENV=prod scripts/restore.sh <文件> --into-live（ADR 0010）
 # 用 Compose 里 db 容器自带的 pg_restore；没有 docker 组权限时 DOCKER="sudo docker"。
@@ -39,6 +39,15 @@ if [ "$MODE" = "--into-live" ]; then
   ./scripts/backup.sh
   $COMPOSE stop backend
   $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --no-privileges --single-transaction <"$FILE"
+  # 上传的文件（S32）：只补充和覆盖，不删除卷里多出的文件。权限放开到可读，备份容器才读得到
+  FILES="${FILE%.dump}.files"
+  if [ -d "$FILES" ]; then
+    tar --mode='u=rwX,go=rX' -C "$FILES" -cf - . |
+      $COMPOSE run --rm --no-deps -T backend tar --no-overwrite-dir -xf - -C /data/agt-files
+    echo "已放回上传的文件"
+  else
+    echo "注意：这份备份没有上传的文件（$(basename "$FILES")），只恢复了数据库" >&2
+  fi
   $COMPOSE start backend
   echo "已恢复到 $DB_NAME"
   exit 0

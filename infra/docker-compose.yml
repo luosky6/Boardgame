@@ -105,6 +105,14 @@ services:
     volumes:
       - ${BACKUP_HOST_DIR:-../backups}:/backups
       - ./backup/backup-loop.sh:/backup-loop.sh:ro
+      - ./backup/backup-files.sh:/backup-files.sh:ro
+      # 上传的文件（S32）。nocopy：新卷的属主由后端镜像决定，不受本容器先启动影响
+      - type: volume
+        source: agt-files
+        target: /agt-files
+        read_only: true
+        volume:
+          nocopy: true
     entrypoint: ["sh", "/backup-loop.sh"]
     depends_on:
       db:
