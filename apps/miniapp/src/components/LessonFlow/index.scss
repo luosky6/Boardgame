@@ -33,3 +33,17 @@
 .rules__conclusion + .lesson {
   margin-top: var(--space-3);
 }
+
+.lesson__kind {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--color-brand);
+}
+
+/* 出处平时只占一行，点开看全 */
+.lesson__cites {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -54,6 +54,8 @@ async def draft_from_gstone(
         aliases=[g["alias"]] if g["alias"] else [],
         min_players=g["min"],
         max_players=g["max"],
+        best_players=g["best"],
+        skip_players=g["skip"],
         duration_min=g["duration"],
         difficulty=diff,
         cover_url=g["cover"] or None,

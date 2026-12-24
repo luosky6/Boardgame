@@ -62,7 +62,15 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         ext = await gam.edition_by_code(session, x.edition_code) if x.edition_code else None
         if x.edition_code and ext is None:
             raise NotFound("RUL_EDITION_NOT_FOUND", f"没有版本编号 {x.edition_code}")
-        includes.append({"key": x.key, "name": x.name, "edition_id": str(ext[0]) if ext else None})
+        includes.append(
+            {
+                "key": x.key,
+                "name": x.name,
+                "edition_id": str(ext[0]) if ext else None,
+                "min_players": x.min_players,
+                "max_players": x.max_players,
+            }
+        )
     pieces = [(s.code, c) for s in data.sections for c in split_chunks(s.title, s.text)]
     pieces += [(p.code, c) for p in data.patches for c in split_chunks("", p.text)]
     # 整本规则不检索，不用算向量

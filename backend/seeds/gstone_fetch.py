@@ -27,6 +27,7 @@ DELAY = 2.0
 RACK_LAYERS = [f"R{r:03d}-L{lv:02d}" for r in range(1, 5) for lv in range(1, 5)]
 HEADER = (
     "作品名", "所属基础作品", "版本名", "语言", "出版社", "盒序号", "人数下限", "人数上限",
+    "最佳人数", "不支持人数",
     "时长", "难度", "机制", "推荐标签", "归属货架层", "别名", "封面图链接", "规则简介",
 )  # fmt: skip
 
@@ -93,7 +94,8 @@ def main() -> None:
         for box in range(1, n + 1):
             rows.append([
                 g["name"], base, f"{lang}版", lang, g["publisher"], str(box), str(g["min"]),
-                str(g["max"]), str(g["duration"]), str(diff), "|".join(mechs),
+                str(g["max"]), "|".join(map(str, g["best"])), "|".join(map(str, g["skip"])),
+                str(g["duration"]), str(diff), "|".join(mechs),
                 "|".join(tags(g, diff)), RACK_LAYERS[shelf % len(RACK_LAYERS)], g["alias"],
                 g["cover"], g["summary"],
             ])  # fmt: skip

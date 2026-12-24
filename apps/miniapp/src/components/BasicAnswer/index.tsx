@@ -7,6 +7,7 @@ import Icon from '@/components/Icon'
 import { N_, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { minutesText, TOPICS, type BasicGame, type BasicGames, type BasicHours, type BasicOut, type BasicPrices, type BasicQuery, type Level, type Topic } from '@/services/basic'
+import { span } from '@/services/games'
 import { yuan } from '@/services/money'
 import { clockText } from '@/services/timer'
 import './index.scss'
@@ -110,7 +111,7 @@ export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
 
 function GameRow({ game }: { game: BasicGame }) {
   const { t } = useT()
-  const people = game.min_players === game.max_players ? `${game.max_players}` : `${game.min_players}–${game.max_players}`
+  const people = span(game)
   return (
     <View className='list__row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${game.title_id}`)}>
       <Cover name={game.name} url={game.cover_url} />

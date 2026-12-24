@@ -41,6 +41,8 @@ interface TitleForm {
   difficulty: number
   min_players: number
   max_players: number
+  best_players: string
+  skip_players: string
   duration_min: number
   cover_url: string
   rules_summary: string
@@ -61,6 +63,8 @@ const EMPTY: TitleForm = {
   difficulty: 2,
   min_players: 2,
   max_players: 4,
+  best_players: '',
+  skip_players: '',
   duration_min: 60,
   cover_url: '',
   rules_summary: '',
@@ -86,6 +90,8 @@ const fromDetail = (t: TitleDetail): TitleForm => ({
   difficulty: t.difficulty,
   min_players: t.min_players,
   max_players: t.max_players,
+  best_players: t.best_players.join('，'),
+  skip_players: t.skip_players.join('，'),
   duration_min: t.duration_min,
   cover_url: t.cover_url ?? '',
   rules_summary: t.rules_summary ?? '',
@@ -98,6 +104,8 @@ const fromDetail = (t: TitleDetail): TitleForm => ({
   arrived_on: t.arrived_on ?? ''
 })
 
+const counts = (s: string) => s.split(/[,，、\s]+/).filter(Boolean).map(Number)
+
 function body(f: TitleForm) {
   return {
     name: f.name,
@@ -105,6 +113,8 @@ function body(f: TitleForm) {
     difficulty: f.difficulty,
     min_players: f.min_players,
     max_players: f.max_players,
+    best_players: counts(f.best_players),
+    skip_players: counts(f.skip_players),
     duration_min: f.duration_min,
     cover_url: f.cover_url.trim() || null,
     rules_summary: f.rules_summary.trim() || null,
@@ -225,6 +235,8 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         aliases: d.aliases.join('，'),
         min_players: d.min_players,
         max_players: d.max_players,
+        best_players: d.best_players.join('，'),
+        skip_players: d.skip_players.join('，'),
         duration_min: d.duration_min,
         difficulty: d.difficulty,
         cover_url: d.cover_url ?? f.cover_url,
@@ -337,6 +349,10 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         <Space>
           <InputNumber label={t('人数：')} min={1} max={99} value={f.min_players} onChange={(v) => set({ min_players: Number(v) })} />
           <InputNumber label={t('至')} min={1} max={99} value={f.max_players} onChange={(v) => set({ max_players: Number(v) })} />
+        </Space>
+        <Space>
+          <Input label={t('最佳人数：')} placeholder={t('例如 3，4')} value={f.best_players} onChange={(v) => set({ best_players: String(v) })} />
+          <Input label={t('中间不支持的人数：')} placeholder={t('没有就留空')} value={f.skip_players} onChange={(v) => set({ skip_players: String(v) })} />
         </Space>
         <Space>
           <InputNumber label={t('时长（分钟）：')} min={1} max={1440} value={f.duration_min} onChange={(v) => set({ duration_min: Number(v) })} />

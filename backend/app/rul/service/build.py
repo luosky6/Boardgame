@@ -1040,10 +1040,10 @@ async def _quiz(kb_id: uuid.UUID, meter: _Meter, progress: Progress) -> dict[str
         index = await load_index(s, kb)
         steps = await lessons.steps_of(s, kb_id)
         tests = await lessons.quiz_of(s, kb_id)
-        low, high = await lessons.players_of(s, kb, frozenset())
+        seats = await lessons.players_of(s, kb, frozenset())
     if not tests:
         # 没有现成的题：按基础版、人数最合适的一种来出
-        order = sorted(range(low, high + 1), key=lambda n: abs(n - QUIZ_PLAYERS))
+        order = sorted(sorted(seats.counts), key=lambda n: abs(n - QUIZ_PLAYERS))
         at = next((x for n in order if not paths.route(steps, x := Situation(n)).missing), None)
         if at is None:
             return {"quiz": {}}  # 还没有一条完整的路线，后台的缺项检查会列出来

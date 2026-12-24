@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.rul.layout import spoken
 from app.txn.service import PublicOvertime, PublicPriceRow
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -13,7 +14,8 @@ Code = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,32}$")]
 
 
 DEFAULT_NAME = "桌游助手"
-OPENING_TEXT = 200  # 开局前单元的正文上限（S31）
+# 讲解正文的上限（S31）：按要读的字算，示意图和行首标记不算；LESSON_RAW 是连标记一起的
+OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 500
 
 
 class RulSettings(BaseModel):
@@ -208,8 +210,9 @@ class LessonPathOut(BaseModel):
 
     ready: bool
     players: int | None  # 空 = 没有登记，要玩家选
-    min_players: int
-    max_players: int
+    counts: list[int]  # 这样带扩展时支持的人数
+    best_players: list[int]
+    max_with_exts: int  # 带上扩展最多几人
     solo: bool  # 有单人路线
     exts: list[LessonExt]
     missing_exts: list[str]  # 桌上在用、讲解不包含的扩展
@@ -295,6 +298,17 @@ class IncludeFile(_Strict):
     key: Code
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
     edition_code: Text | None = None
+    # 带这个扩展时支持的人数，以规则书或包装为准；店里登记了这个扩展时以登记的为准
+    min_players: int | None = Field(default=None, ge=1, le=20)
+    max_players: int | None = Field(default=None, ge=1, le=20)
+
+    @model_validator(mode="after")
+    def _players(self) -> IncludeFile:
+        if (self.min_players is None) != (self.max_players is None):
+            raise ValueError("支持的人数要同时写最少和最多")
+        if self.min_players and self.max_players and self.min_players > self.max_players:
+            raise ValueError("最少人数不能大于最多人数")
+        return self
 
 
 class SupersedeFile(_Strict):
@@ -362,9 +376,11 @@ class LessonEdit(_Strict):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] | None
     ) = None
     when: LessonWhen = Field(default_factory=LessonWhen)
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LESSON_RAW)
+    ]
     example: (
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
         | None
     ) = None
     refs: list[Code] = Field(min_length=1, max_length=10)
@@ -375,8 +391,9 @@ class LessonEdit(_Strict):
             raise ValueError("用到再看的单元要写触发提示，其他的不写")
         if (self.stage == "ROLE") != bool(self.when.roles):
             raise ValueError("角色单元要选角色，其他的不选")
-        if self.stage == "OPENING" and len(self.text) > OPENING_TEXT:
-            raise ValueError(f"开局前的单元最多 {OPENING_TEXT} 字")
+        most = OPENING_TEXT if self.stage == "OPENING" else LESSON_TEXT
+        if not 0 < len(spoken(self.text)) <= most:
+            raise ValueError(f"这个单元的正文要有文字，最多 {most} 字")
         return self
 
 
@@ -541,6 +558,8 @@ class BasicGame(BaseModel):
     cover_url: str | None
     min_players: int
     max_players: int
+    best_players: list[int]
+    skip_players: list[int]
     duration_min: int
     available_count: int
 

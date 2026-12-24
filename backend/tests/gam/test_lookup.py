@@ -30,6 +30,7 @@ async def test_draft_fills_form():
             s, "https://www.gstonegames.com/game/info-1.html", MockProvider()
         )
     assert (d.name, d.aliases, d.min_players, d.max_players) == ("示例桌游", ["Sample Game"], 2, 5)
+    assert set(d.best_players) <= set(range(2, 6)) and d.best_players and d.skip_players == []
     assert (d.duration_min, d.difficulty, d.publisher) == (60, 2, "示例出版社")
     assert d.cover_url == "https://oss.gstonegames.com/static/image/sample.jpg"
     assert d.rules_summary == "这是一款示例桌游。\n用来演示从集石填表。"

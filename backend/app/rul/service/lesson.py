@@ -169,14 +169,16 @@ async def path(
     exts = at.exts if at else frozenset(data.exts or ())
     if at is None and data.exts is None:
         exts = frozenset(x["key"] for x in kb.includes if x["edition_id"] in placed)
-    low, high = await players_of(session, kb, exts)
+    seats = await players_of(session, kb, exts)
+    most = await players_of(session, kb, frozenset(ext_keys(kb)))
     known = {x["edition_id"] for x in kb.includes}
     out = LessonPathOut(
         ready=False,
         players=at.players if at else None,
-        min_players=low,
-        max_players=high,
-        solo=low == 1 and paths.route(steps, Situation(1, exts)).ready,
+        counts=sorted(seats.counts),
+        best_players=[n for n in seats.best if n in seats.counts],
+        max_with_exts=max(most.counts, default=0),
+        solo=1 in seats.counts and paths.route(steps, Situation(1, exts)).ready,
         exts=[LessonExt(key=x["key"], name=x["name"], on=x["key"] in exts) for x in kb.includes],
         missing_exts=sorted({name for e, name in placed.items() if e not in known}),
         roles=[
@@ -188,7 +190,7 @@ async def path(
     if at is None:
         out.ready = ready(kb, steps)  # 选了人数再看
         return out
-    if not low <= at.players <= high or not paths.route(steps, at).ready:
+    if at.players not in seats.counts or not paths.route(steps, at).ready:
         return out
     out.ready = True
     out.units = [
@@ -209,13 +211,24 @@ async def path(
     return out
 
 
-async def players_of(session: AsyncSession, kb: RuleKb, exts: frozenset[str]) -> tuple[int, int]:
-    """这款桌游（加上这些扩展）支持的人数；没登记时不限。"""
-    ids = [kb.edition_id] + [
-        uuid.UUID(x["edition_id"]) for x in kb.includes if x["key"] in exts and x["edition_id"]
-    ]
-    low, high = await gam.players_range(session, ids) or (1, paths.PLAYERS_MAX)
-    return low, min(high, paths.PLAYERS_MAX)
+async def players_of(session: AsyncSession, kb: RuleKb, exts: frozenset[str]) -> gam.PlayerCounts:
+    """这款桌游加上这些扩展支持的人数；没登记时不限。最佳人数以基础版为准。
+
+    扩展在店里登记过的以登记为准，没登记的用规则库里写的。
+    """
+    used = [x for x in kb.includes if x["key"] in exts]
+    ids = [kb.edition_id] + [uuid.UUID(x["edition_id"]) for x in used if x["edition_id"]]
+    found = await gam.player_counts(session, ids)
+    everyone = frozenset(range(1, paths.PLAYERS_MAX + 1))
+    base = found.get(kb.edition_id) or gam.PlayerCounts(everyone)
+    counts = base.counts
+    for x in used:
+        known = found.get(uuid.UUID(x["edition_id"])) if x["edition_id"] else None
+        if known:
+            counts |= known.counts
+        elif x.get("min_players") and x.get("max_players"):
+            counts |= frozenset(range(x["min_players"], x["max_players"] + 1))
+    return gam.PlayerCounts(counts & everyone, base.best)
 
 
 async def unit(
@@ -257,8 +270,8 @@ async def _usable(
     kb = await _kb(session, edition_id)
     steps = await steps_of(session, kb.id)
     at = await situation(session, kb, table_id, data, staff=principal.has("rul.ask"))
-    low, high = await players_of(session, kb, at.exts if at else frozenset())
-    if at is not None and low <= at.players <= high and paths.route(steps, at).ready:
+    seats = await players_of(session, kb, at.exts if at else frozenset())
+    if at is not None and at.players in seats.counts and paths.route(steps, at).ready:
         for x in paths.choose(steps, at):
             if x.id == unit_id and paths.confirmed(x):
                 return kb, x
@@ -478,8 +491,8 @@ async def check(session: AsyncSession, kb_id: uuid.UUID) -> LessonCheckOut:
     names = {x["key"]: x["name"] for x in kb.includes}
     found = []
     for exts in paths.combos(list(names)):
-        low, high = await players_of(session, kb, exts)
-        found += paths.check(steps, exts, range(low, high + 1))
+        seats = await players_of(session, kb, exts)
+        found += paths.check(steps, exts, sorted(seats.counts))
     done = {
         r
         for x in steps

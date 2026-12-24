@@ -66,6 +66,16 @@ ALIASES: dict[str, dict[str, list[str]]] = {
         "en": ["max players", "players max", "maximum players", "max"],
         "ja": ["最大人数", "人数上限"],
     },
+    "最佳人数": {
+        "zh": ["最佳人数", "推荐人数"],
+        "en": ["best players", "best with", "recommended players"],
+        "ja": ["ベスト人数", "おすすめ人数"],
+    },
+    "不支持人数": {
+        "zh": ["不支持人数"],
+        "en": ["unsupported players"],
+        "ja": ["対応しない人数"],
+    },
     "时长": {
         "zh": ["时长"],
         "en": ["duration", "play time", "playing time", "duration min", "minutes"],

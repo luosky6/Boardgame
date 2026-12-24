@@ -174,6 +174,11 @@ def _issue(line: int, _code: str, _message: str, /, **params: str | int | list[s
     return ImportIssue(line=line, message=_message, code=_code, params=params)
 
 
+def _counts(row: dict[str, str], hd: _Header, col: str) -> list[int]:
+    """可选的人数列表，用 | 分隔；空 = 没填。"""
+    return sorted({_int({col: x}, hd, col, 1, 99) for x in _split(row.get(col, ""))})
+
+
 def _int(row: dict[str, str], hd: _Header, col: str, lo: int, hi: int) -> int:
     raw = row.get(col, "").strip()
     try:
@@ -412,6 +417,8 @@ def _plan_row(
             tp.attrs = {
                 "min_players": _int(row, hd, "人数下限", 1, 99),
                 "max_players": _int(row, hd, "人数上限", 1, 99),
+                "best_players": _counts(row, hd, "最佳人数"),
+                "skip_players": _counts(row, hd, "不支持人数"),
                 "duration_min": _int(row, hd, "时长", 1, 1440),
                 "difficulty": _int(row, hd, "难度", 1, 5),
                 "aliases": [a[:64] for a in _split(row.get("别名", ""))][:10],
@@ -425,6 +432,19 @@ def _plan_row(
                     min=hd.col("人数下限"),
                     max=hd.col("人数上限"),
                 )
+            lo, hi = tp.attrs["min_players"], tp.attrs["max_players"]
+            skip, best = tp.attrs["skip_players"], tp.attrs["best_players"]
+            for col, bad in (
+                ("不支持人数", [n for n in skip if not lo < n < hi]),  # type: ignore
+                ("最佳人数", [n for n in best if not lo <= n <= hi or n in skip]),  # type: ignore
+            ):
+                if bad:
+                    raise _RowError(
+                        "IMPORT_PLAYERS_RANGE",
+                        f"「{col}」里的 {bad[0]} 不在支持的人数范围里",
+                        min=hd.col("人数下限"),
+                        max=hd.col("人数上限"),
+                    )
             for col, kind in (("机制", MECHANIC), ("推荐标签", STAFF_TAG)):
                 for word in _split(row.get(col, "")):
                     term = term_by_name.get((kind, word))

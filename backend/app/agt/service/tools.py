@@ -179,6 +179,8 @@ async def _pick(ctx: Ctx, a: PickArgs) -> Result:
                 {
                     "name": g.name,
                     "players": f"{g.min_players}-{g.max_players}",
+                    "best_players": g.best_players,
+                    "not_players": g.skip_players,
                     "minutes": g.duration_min,
                     "on_shelf": g.available_count,
                 }
@@ -237,6 +239,8 @@ async def _game_info(ctx: Ctx, a: NameArgs) -> Result:
         "title_id": str(t.id),
         "name": t.name,
         "players": f"{t.min_players}-{t.max_players}",
+        "best_players": t.best_players,
+        "not_players": t.skip_players,
         "minutes": t.duration_min,
         "difficulty": t.difficulty,
         "on_shelf": t.available_count,

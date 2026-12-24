@@ -63,6 +63,7 @@ const dict: Dict = {
 
   // ---------- 桌游详情区块 ----------
   '{{count}} 人': [{ one: '{{count}} person', other: '{{count}} people' }, '{{count}}人'],
+  '人数（最佳 {{list}}）': ['Players (best {{list}})', '人数（ベスト {{list}}）'],
   '{{min}}–{{max}} 人': [{ by: 'max', one: '{{min}}–{{max}} player', other: '{{min}}–{{max}} players' }, '{{min}}～{{max}}人'],
   '约 {{n}} 分钟': ['About {{n}} min', '約{{n}}分'],
   在店状态: ['In store', '店内の状況'],

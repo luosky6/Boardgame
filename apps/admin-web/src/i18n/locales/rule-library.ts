@@ -189,6 +189,10 @@ const dict: Record<string, [string, string]> = {
   '要有 {{name}}': ['With {{name}}', '{{name}} あり'],
   '没有 {{name}} 时': ['Without {{name}}', '{{name}} なし'],
   '什么时候看：{{text}}': ['When to read: {{text}}', '読むとき：{{text}}'],
+  '行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的。显示效果：': [
+    'Start a line with ① for a step, · for a point, ！ for a warning; ｜ splits table cells; ▦ A ★ B draws a diagram, ★ marks the piece just placed. Preview:',
+    '行頭の ① は手順、· は要点、！ は注意。｜ で区切ると表、▦ A ★ B は図（★ は今置いたもの）。表示結果：'
+  ],
   '例子：{{text}}': ['Example: {{text}}', '例：{{text}}'],
   '近 30 天：看过 {{a}} 次，看例子 {{b}} 次，中途提问 {{c}} 次，请店员 {{d}} 次': ['Last 30 days: read {{a}}, example opened {{b}}, questions asked {{c}}, staff called {{d}}', '直近 30 日：閲覧 {{a}} 回、例を表示 {{b}} 回、途中の質問 {{c}} 回、スタッフ呼び出し {{d}} 回'],
   '上移': ['Move up', '上へ'],

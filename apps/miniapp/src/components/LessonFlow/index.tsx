@@ -5,6 +5,9 @@ import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { demo, offer, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
+import Icon from '../Icon'
+import type { IconName } from '../Icon/paths'
+import LessonText from '../LessonText'
 import './index.scss'
 
 interface SetupProps {
@@ -53,9 +56,10 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
   const busy = gotKey !== key
   const players = f.players ?? got.players
   const on = f.exts ?? got.exts.filter((x) => x.on).map((x) => x.key)
-  const out = players != null && (players < got.min_players || players > got.max_players)
+  const out = players != null && !got.counts.includes(players)
   const can = !busy && got.ready && got.players != null && !out
-  const counts = Array.from({ length: got.max_players - got.min_players + 1 }, (_, i) => got.min_players + i).filter((n) => n > 1 || got.solo)
+  const counts = got.counts.filter((n) => n > 1 || got.solo)
+  const top = Math.max(...got.counts)
   // 预填的人数和扩展在开始时记下来，之后换桌面登记也不会悄悄变
   const begin = (seen: Learning['seen']) => onStart({ ...f, players: players ?? undefined, exts: on, seen, at: undefined, skipped: started({ seen }) ? f.skipped : undefined })
   const chip = (id: string, text: string, active: boolean, go: () => void) => (
@@ -66,8 +70,9 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
   return (
     <View className='lesson'>
       <Text className='rules__label'>{t('几个人玩')}</Text>
-      <View className='lesson__chips'>{counts.map((n) => chip(`${n}`, t('{{n}} 人', { n }), n === players, () => setF({ ...f, players: n, exts: on })))}</View>
-      {out && <Text className='rules__from'>{t('这款桌游支持 {{a}}~{{b}} 人，请选择实际玩的人数', { a: got.min_players, b: got.max_players })}</Text>}
+      <View className='lesson__chips'>{counts.map((n) => chip(`${n}`, got.best_players.includes(n) ? t('{{n}} 人 · 最佳', { n }) : t('{{n}} 人', { n }), n === players, () => setF({ ...f, players: n, exts: on })))}</View>
+      {out && <Text className='rules__from'>{t('这样玩支持 {{list}} 人，请选择实际玩的人数', { list: counts.join(t('、')) })}</Text>}
+      {got.max_with_exts > top && <Text className='rules__from'>{t('最多 {{n}} 人，超过 {{top}} 人要在下面选上用到的扩展', { n: got.max_with_exts, top })}</Text>}
       {got.exts.length > 0 && (
         <>
           <Text className='rules__label'>{t('用到的扩展')}</Text>
@@ -118,6 +123,18 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
   )
 }
 
+/** 每种单元的图标 */
+const ICONS: Record<LessonUnit['kind'], IconName> = {
+  GOAL: 'star',
+  SETUP: 'box',
+  TURN: 'refresh',
+  ACTION: 'hand',
+  END: 'chart',
+  PITFALL: 'bell',
+  ROLE: 'user',
+  DEMO: 'thumb'
+}
+
 interface UnitProps {
   unit: LessonUnit
   /** 第几步；从列表或回答里单独打开的没有 */
@@ -142,26 +159,32 @@ interface UnitProps {
 export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, onPrev, onExample, onCall, called, onBack, walked }: UnitProps) {
   const { t } = useT()
   const [shown, setShown] = useState(false)
+  const [allCites, setAllCites] = useState(false)
   const kind = dictLabel('rul.lesson_part', unit.kind)
   return (
     <>
-      <Text className='rules__label'>{n ? `${t('第 {{a}} 步，共 {{b}} 步', { a: n, b: total })} · ${kind}` : kind}</Text>
+      <View className='lesson__kind'>
+        <Icon name={ICONS[unit.kind]} size={32} />
+        <Text className='rules__label'>{n ? `${t('第 {{a}} 步，共 {{b}} 步', { a: n, b: total })} · ${kind}` : kind}</Text>
+      </View>
       {updated && <Text className='rules__infer'>{t('这一步的内容有更新，请再看一遍')}</Text>}
       <Text className='rules__conclusion' userSelect>
         {unit.title}
       </Text>
-      <Text className='rules__text rules__text--lesson' userSelect>
-        {unit.text}
-      </Text>
+      <LessonText text={unit.text} />
       {shown && unit.example && (
         <View className='rules__details'>
           <View className='rules__detail'>
             <Text className='rules__detail-label'>{t('例子')}</Text>
-            <Text userSelect>{unit.example}</Text>
+            <LessonText text={unit.example} />
           </View>
         </View>
       )}
-      {unit.cites.length > 0 && <Text className='rules__from'>{unit.cites.join(t('、'))}</Text>}
+      {unit.cites.length > 0 && (
+        <Text className={`rules__from ${allCites ? '' : 'lesson__cites'}`} onClick={() => setAllCites(!allCites)}>
+          {unit.cites.join(t('、'))}
+        </Text>
+      )}
       {live && (
         <>
           <View className='rules__ops'>

@@ -7712,6 +7712,8 @@ export interface components {
         BasicGame: {
             /** Available Count */
             available_count: number;
+            /** Best Players */
+            best_players: number[];
             /** Cover Url */
             cover_url: string | null;
             /** Duration Min */
@@ -7722,6 +7724,8 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
+            /** Skip Players */
+            skip_players: number[];
             /**
              * Title Id
              * Format: uuid
@@ -10566,6 +10570,8 @@ export interface components {
             arrived_on?: string | null;
             /** Base Name */
             base_name?: string | null;
+            /** Best Players */
+            best_players?: number[];
             /** Cover Url */
             cover_url?: string | null;
             /** Difficulty */
@@ -10589,6 +10595,8 @@ export interface components {
             ship_on?: string | null;
             /** Ship Precision */
             ship_precision?: ("MONTH" | "DAY") | null;
+            /** Skip Players */
+            skip_players?: number[];
             /** Term Ids */
             term_ids?: string[];
             /** Tutorial Links */
@@ -11273,12 +11281,14 @@ export interface components {
          * @description 本桌的讲解目录。ready=false 时只能请店员教学。
          */
         LessonPathOut: {
+            /** Best Players */
+            best_players: number[];
+            /** Counts */
+            counts: number[];
             /** Exts */
             exts: components["schemas"]["LessonExt"][];
-            /** Max Players */
-            max_players: number;
-            /** Min Players */
-            min_players: number;
+            /** Max With Exts */
+            max_with_exts: number;
             /** Missing Exts */
             missing_exts: string[];
             /** Players */
@@ -16698,6 +16708,8 @@ export interface components {
             available_count: number;
             /** Base Title Id */
             base_title_id: string | null;
+            /** Best Players */
+            best_players: number[];
             /** Code */
             code: string;
             /** Cover Url */
@@ -16745,6 +16757,8 @@ export interface components {
             ship_on?: string | null;
             /** Ship Precision */
             ship_precision?: ("MONTH" | "DAY") | null;
+            /** Skip Players */
+            skip_players: number[];
             /**
              * Staff Tags
              * @default []
@@ -16783,6 +16797,8 @@ export interface components {
             base: components["schemas"]["app__gam__schemas__TitleRef"] | null;
             /** Base Title Id */
             base_title_id: string | null;
+            /** Best Players */
+            best_players: number[];
             /**
              * Can Rate
              * @default false
@@ -16851,6 +16867,8 @@ export interface components {
             ship_on?: string | null;
             /** Ship Precision */
             ship_precision?: ("MONTH" | "DAY") | null;
+            /** Skip Players */
+            skip_players: number[];
             /**
              * Staff Tags
              * @default []
@@ -16870,6 +16888,8 @@ export interface components {
         TitleDraft: {
             /** Aliases */
             aliases: string[];
+            /** Best Players */
+            best_players: number[];
             /** Cover Url */
             cover_url: string | null;
             /** Difficulty */
@@ -16886,6 +16906,8 @@ export interface components {
             publisher: string | null;
             /** Rules Summary */
             rules_summary: string | null;
+            /** Skip Players */
+            skip_players: number[];
             /** Source Url */
             source_url: string;
             /** Term Ids */
@@ -16912,6 +16934,8 @@ export interface components {
             arrived_on?: string | null;
             /** Base Title Id */
             base_title_id?: string | null;
+            /** Best Players */
+            best_players?: number[];
             /** Code */
             code?: string | null;
             /** Cover Url */
@@ -16943,6 +16967,8 @@ export interface components {
             ship_on?: string | null;
             /** Ship Precision */
             ship_precision?: ("MONTH" | "DAY") | null;
+            /** Skip Players */
+            skip_players?: number[];
             /** Term Ids */
             term_ids?: string[];
             /** Tutorial Links */
@@ -16974,6 +17000,8 @@ export interface components {
             arrival_status: "ARRIVED" | "CROWDFUNDING" | "IN_TRANSIT";
             /** Arrived On */
             arrived_on?: string | null;
+            /** Best Players */
+            best_players?: number[];
             /** Cover Url */
             cover_url?: string | null;
             /** Difficulty */
@@ -16997,6 +17025,8 @@ export interface components {
             ship_on?: string | null;
             /** Ship Precision */
             ship_precision?: ("MONTH" | "DAY") | null;
+            /** Skip Players */
+            skip_players?: number[];
             /** Term Ids */
             term_ids?: string[];
             /** Tutorial Links */

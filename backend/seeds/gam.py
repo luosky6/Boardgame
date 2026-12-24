@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Principal
 from app.gam import service as gam
-from app.gam.schemas import ImportIn, TermIn
+from app.gam.schemas import ImportIn, TermIn, TitleUpdate
 
 MECHANICS = (
     "合作", "推理", "拍卖竞价", "工人放置", "区域控制", "卡牌构筑", "掷骰", "引擎构建",
@@ -126,4 +126,33 @@ async def seed_gam(session: AsyncSession, actor: Principal) -> list[str]:
             f"gam:import titles={res.new_titles} editions={res.new_editions} "
             f"copies={res.new_copies}"
         )
+    if filled := await _fill_counts(session, data.content, actor):
+        created.append(f"gam:player_counts {filled}")
     return created
+
+
+async def _fill_counts(session: AsyncSession, content: str, actor: Principal) -> int:
+    """给早先导入、还没有最佳人数的作品补上；导入后改过的作品不动，免得把店长清空的又填回去。"""
+    rows = {r["作品名"]: r for r in csv.DictReader(io.StringIO(content))}
+    filled = 0
+    for t in await gam.search_titles(session, include_unlisted=True, limit=5000):
+        row = rows.get(t.name, {})
+        best, skip = (
+            [int(x) for x in (row.get(k) or "").split("|") if x] for k in ("最佳人数", "不支持人数")
+        )
+        if t.best_players or t.skip_players or not (best or skip):
+            continue
+        if (t.min_players, t.max_players) != (int(row["人数下限"]), int(row["人数上限"])):
+            continue
+        now = await gam.get_title(session, t.id)
+        if now.version > 1:
+            continue
+        data = {k: v for k, v in now.model_dump().items() if k in TitleUpdate.model_fields}
+        await gam.update_title(
+            session,
+            t.id,
+            TitleUpdate(**data | {"best_players": best, "skip_players": skip}),
+            actor=actor,
+        )
+        filled += 1
+    return filled

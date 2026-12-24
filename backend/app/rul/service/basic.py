@@ -99,13 +99,17 @@ def _game(t: TitleBrief) -> BasicGame:
         cover_url=t.cover_url,
         min_players=t.min_players,
         max_players=t.max_players,
+        best_players=t.best_players,
+        skip_players=t.skip_players,
         duration_min=t.duration_min,
         available_count=t.available_count,
     )
 
 
 def _fits(t: TitleBrief, want: Intent, conf: BasicSettings) -> bool:
-    if want.players and not t.min_players <= want.players <= t.max_players:
+    if want.players and (
+        not t.min_players <= want.players <= t.max_players or want.players in t.skip_players
+    ):
         return False
     if want.minutes and t.duration_min > want.minutes * MINUTES_SLACK:
         return False
@@ -130,7 +134,16 @@ async def _pick(
     if conf.on_shelf_only:
         titles = [t for t in titles if t.available_count > 0]
     fit = [t for t in titles if _fits(t, want, conf)]
-    fit.sort(key=lambda t: (t.available_count == 0, not t.staff_tags, -(t.rating_avg or 0), t.code))
+    # 在架的在前，其次是正好适合这个人数的
+    fit.sort(
+        key=lambda t: (
+            t.available_count == 0,
+            bool(want.players) and want.players not in t.best_players,
+            not t.staff_tags,
+            -(t.rating_avg or 0),
+            t.code,
+        )
+    )
     relax: list[RelaxOption] = []
     if not fit:
         given: list[tuple[Condition, Intent]] = []

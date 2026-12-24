@@ -1424,6 +1424,13 @@
             "title": "Available Count",
             "type": "integer"
           },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Best Players",
+            "type": "array"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -1451,6 +1458,13 @@
             "title": "Name",
             "type": "string"
           },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Players",
+            "type": "array"
+          },
           "title_id": {
             "format": "uuid",
             "title": "Title Id",
@@ -1463,6 +1477,8 @@
           "cover_url",
           "min_players",
           "max_players",
+          "best_players",
+          "skip_players",
           "duration_min",
           "available_count"
         ],
@@ -8685,6 +8701,14 @@
             ],
             "title": "Base Name"
           },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Best Players",
+            "type": "array"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -8770,6 +8794,14 @@
               }
             ],
             "title": "Ship Precision"
+          },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Skip Players",
+            "type": "array"
           },
           "term_ids": {
             "items": {
@@ -10379,7 +10411,7 @@
           "example": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 200,
                 "minLength": 1,
                 "type": "string"
               },
@@ -10424,7 +10456,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 300,
+            "maxLength": 500,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -10702,6 +10734,20 @@
       "LessonPathOut": {
         "description": "本桌的讲解目录。ready=false 时只能请店员教学。",
         "properties": {
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Best Players",
+            "type": "array"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "array"
+          },
           "exts": {
             "items": {
               "$ref": "#/components/schemas/LessonExt"
@@ -10709,12 +10755,8 @@
             "title": "Exts",
             "type": "array"
           },
-          "max_players": {
-            "title": "Max Players",
-            "type": "integer"
-          },
-          "min_players": {
-            "title": "Min Players",
+          "max_with_exts": {
+            "title": "Max With Exts",
             "type": "integer"
           },
           "missing_exts": {
@@ -10761,8 +10803,9 @@
         "required": [
           "ready",
           "players",
-          "min_players",
-          "max_players",
+          "counts",
+          "best_players",
+          "max_with_exts",
           "solo",
           "exts",
           "missing_exts",
@@ -24506,6 +24549,13 @@
             ],
             "title": "Base Title Id"
           },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Best Players",
+            "type": "array"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -24614,6 +24664,13 @@
             ],
             "title": "Ship Precision"
           },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Players",
+            "type": "array"
+          },
           "staff_tags": {
             "default": [],
             "items": {
@@ -24632,6 +24689,8 @@
           "difficulty",
           "min_players",
           "max_players",
+          "best_players",
+          "skip_players",
           "duration_min",
           "cover_url",
           "listed"
@@ -24720,6 +24779,13 @@
               }
             ],
             "title": "Base Title Id"
+          },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Best Players",
+            "type": "array"
           },
           "can_rate": {
             "default": false,
@@ -24885,6 +24951,13 @@
             ],
             "title": "Ship Precision"
           },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Players",
+            "type": "array"
+          },
           "staff_tags": {
             "default": [],
             "items": {
@@ -24922,6 +24995,8 @@
           "difficulty",
           "min_players",
           "max_players",
+          "best_players",
+          "skip_players",
           "duration_min",
           "cover_url",
           "listed",
@@ -24946,6 +25021,13 @@
               "type": "string"
             },
             "title": "Aliases",
+            "type": "array"
+          },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Best Players",
             "type": "array"
           },
           "cover_url": {
@@ -25001,6 +25083,13 @@
             ],
             "title": "Rules Summary"
           },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Players",
+            "type": "array"
+          },
           "source_url": {
             "title": "Source Url",
             "type": "string"
@@ -25027,6 +25116,8 @@
           "aliases",
           "min_players",
           "max_players",
+          "best_players",
+          "skip_players",
           "duration_min",
           "difficulty",
           "cover_url",
@@ -25098,6 +25189,14 @@
               }
             ],
             "title": "Base Title Id"
+          },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Best Players",
+            "type": "array"
           },
           "code": {
             "anyOf": [
@@ -25207,6 +25306,14 @@
             ],
             "title": "Ship Precision"
           },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Skip Players",
+            "type": "array"
+          },
           "term_ids": {
             "items": {
               "format": "uuid",
@@ -25298,6 +25405,14 @@
             ],
             "title": "Arrived On"
           },
+          "best_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Best Players",
+            "type": "array"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -25383,6 +25498,14 @@
               }
             ],
             "title": "Ship Precision"
+          },
+          "skip_players": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Skip Players",
+            "type": "array"
           },
           "term_ids": {
             "items": {

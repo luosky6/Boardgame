@@ -37,8 +37,17 @@ export const STAFF_TRANSITIONS: Record<CopyStatus, { to: CopyStatus; label: stri
   RENTED: [] // 租出、归还只在 S-15 租借管理
 }
 
-export const players = (info: { min_players: number; max_players: number }) =>
-  info.min_players === info.max_players
+type Players = { min_players: number; max_players: number; skip_players?: number[] }
+/** 支持的人数：一般写区间；中间有不支持的就逐个列出，如 2/4 */
+export function span(x: Players, dash = '–'): string {
+  if (x.min_players === x.max_players) return `${x.min_players}`
+  if (!x.skip_players?.length) return `${x.min_players}${dash}${x.max_players}`
+  return Array.from({ length: x.max_players - x.min_players + 1 }, (_, i) => x.min_players + i)
+    .filter((n) => !x.skip_players?.includes(n))
+    .join('/')
+}
+export const players = (info: Players) =>
+  info.skip_players?.length ? t('{{n}} 人', { n: span(info) }) : info.min_players === info.max_players
     ? t('{{count}} 人', { count: info.min_players })
     : t('{{min}}~{{max}} 人', { min: info.min_players, max: info.max_players })
 

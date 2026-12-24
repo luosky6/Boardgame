@@ -65,6 +65,8 @@ def parse_page(page: str, game_id: str) -> dict | None:
         "alias": en[:64] if zh and en and en != zh else "",
         "min": lo,
         "max": hi,
+        "best": [k for k, v in sorted(support.items()) if v == 2],
+        "skip": [k for k in range(lo, hi) if k not in support],
         "duration": min(1440, max(10, round(duration / 5) * 5)),
         "level": int(level.group(1)) if level else 0,
         "modes": list(dict.fromkeys(modes)),

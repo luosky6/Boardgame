@@ -9,6 +9,7 @@ import TabBar from '@/components/TabBar'
 import { usePageView } from '@/hooks/usePageView'
 import { useSession } from '@/hooks/useSession'
 import { MANAGER_TABS, ROUTES } from '@/routes'
+import { span } from '@/services/games'
 import { errorText } from '@/services/api'
 import { manager, type TitleBrief, type TitleDraft } from '@/services/manager'
 import './index.scss'
@@ -77,6 +78,9 @@ export default function M02Games() {
         aliases: draft.aliases,
         min_players: Number(form.min),
         max_players: Number(form.max),
+        // 店长改过人数范围时，去掉落在范围外的
+        best_players: draft.best_players.filter((n) => n >= Number(form.min) && n <= Number(form.max)),
+        skip_players: draft.skip_players.filter((n) => n > Number(form.min) && n < Number(form.max)),
         duration_min: Number(form.duration),
         difficulty: Number(form.difficulty),
         cover_url: draft.cover_url,
@@ -117,7 +121,7 @@ export default function M02Games() {
             <View className='list__main'>
               <Text className='list__title'>{it.name}</Text>
               <Text className='muted'>
-                {it.code} · {t('{{n}} 人', { n: it.min_players === it.max_players ? it.min_players : `${it.min_players}~${it.max_players}` })} ·{' '}
+                {it.code} · {t('{{n}} 人', { n: span(it, '~') })} ·{' '}
                 {t('{{n}} 分钟', { n: it.duration_min })}
               </Text>
             </View>

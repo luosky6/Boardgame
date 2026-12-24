@@ -72,7 +72,7 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `game_title` | code(G0001 / G0001-E01), **kind(BASE/EXPANSION), base_title_id**, name, aliases[], difficulty(1~5 整数), min/max_players, duration_min, cover_url, rules_summary, tutorial_links(jsonb), listed(是否在顾客端显示), **arrival_status(ARRIVED/CROWDFUNDING/IN_TRANSIT), ship_on, ship_precision(MONTH/DAY), arrived_on**（S16，迁移 0043）, version | 作品；即将到店（众筹中、在路上）的不进顾客作品列表，只在「即将到店」；**扩展也是作品**，挂在基础作品下（扩展不能再挂扩展）（S3 Q1）；详情页区块的数据来源（见 ui/information-architecture §4） |
+| `game_title` | code(G0001 / G0001-E01), **kind(BASE/EXPANSION), base_title_id**, name, aliases[], difficulty(1~5 整数), min/max_players, **best_players[]（最佳人数）, skip_players[]（区间里不支持的人数）**（迁移 0074）, duration_min, cover_url, rules_summary, tutorial_links(jsonb), listed(是否在顾客端显示), **arrival_status(ARRIVED/CROWDFUNDING/IN_TRANSIT), ship_on, ship_precision(MONTH/DAY), arrived_on**（S16，迁移 0043）, version | 作品；即将到店（众筹中、在路上）的不进顾客作品列表，只在「即将到店」；**扩展也是作品**，挂在基础作品下（扩展不能再挂扩展）（S3 Q1）；详情页区块的数据来源（见 ui/information-architecture §4） |
 | `vocabulary_term` / `title_term` | kind(MECHANIC/STAFF_TAG), name, sort, active / title_id, term_id | 机制和店员推荐标签只能从词表选（S3 Q4）；唯一 (kind, name) |
 | `mechanic_alias` | store_id, source(GSTONE), alias, term_id(FK vocabulary_term) | S28d（GAM-17，迁移 0061）：集石机制名称 → 本店机制。唯一 (store_id, source, alias)；机制停用时不参与匹配 |
 | `game_edition` | title_id, code(G0001-V01 / G0001-E01-V01), name, language, publisher, version | 版本（S3 去掉 is_expansion，扩展改由作品表达） |

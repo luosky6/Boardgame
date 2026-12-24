@@ -3,6 +3,11 @@
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+from pydantic import ValidationError
+
+from app.rul.layout import spoken
+from app.rul.schemas import LessonEdit
 from app.rul.service import lesson_path as paths
 from app.rul.service.lesson_path import Situation
 
@@ -121,3 +126,16 @@ def test_explain():
     wide = unit("一大段", "ACTION", "LATER", trigger="x", refs=["S03", "S02"])
     got = paths.explain([wide, *steps], at, ["S03"])
     assert got is not None and got.title == "停靠"
+
+
+def test_spoken_length_ignores_layout():
+    """和 packages/labels 的 lessonLength 同一例。"""
+    assert len(spoken("① 放一块。\n▦ 甲 ★ 乙\n· 名次｜钱\n！斜着不算")) == 11
+
+
+def test_unit_limit_counts_spoken_words():
+    base = {"kind": "ACTION", "title": "甲", "refs": ["S001"]}
+    LessonEdit(**base, text="字" * 200 + "\n▦ 甲 甲 ★ 乙")
+    for bad in ("字" * 201, "▦ 甲 ★ 乙"):
+        with pytest.raises(ValidationError):
+            LessonEdit(**base, text=bad)

@@ -21,8 +21,12 @@ export const TRANSITIONS: Record<CopyStatus, ManualStatus[]> = {
   RENTED: [] // 租出、归还只在店员端 S-15（S12b）
 }
 
-export const players = (t: { min_players: number; max_players: number }) =>
-  t.min_players === t.max_players ? `${t.min_players}` : `${t.min_players}~${t.max_players}`
+export const players = (t: { min_players: number; max_players: number; skip_players?: number[] }) =>
+  t.skip_players?.length
+    ? Array.from({ length: t.max_players - t.min_players + 1 }, (_, i) => t.min_players + i)
+        .filter((n) => !t.skip_players?.includes(n))
+        .join('/')
+    : t.min_players === t.max_players ? `${t.min_players}` : `${t.min_players}~${t.max_players}`
 
 /** 全部作品（含下架），供下拉选择 */
 export function useAllTitles() {

@@ -141,7 +141,7 @@ async def test_players_and_no_model(st: Setup):
     assert (msg.result, msg.suggest_ticket) == ("TEACH", "TEACH")
 
     two = await path(st)
-    assert two["ready"] and (two["min_players"], two["max_players"], two["solo"]) == (2, 4, False)
+    assert two["ready"] and (two["counts"], two["solo"]) == ([2, 3, 4], False)
     assert titles(two) == ["目标", "两人布置", "装货", "结束", "停靠费"]
     assert "多人布置" in titles(await path(st, players=4))
     assert "text" not in two["units"][0]  # 目录不含正文
@@ -163,7 +163,7 @@ async def test_table_prefills_players(st: Setup):
     got = await path(st, players=None)
     assert got["players"] == 2 and got["ready"]
     got = await path(st, players=9)
-    assert (got["ready"], got["max_players"]) == (False, 4)
+    assert (got["ready"], got["counts"]) == (False, [2, 3, 4])
     # 店员没有桌位时先选人数
     got = await path(st, CLERK, players=None)
     assert got["players"] is None and got["ready"] and got["units"] == []
@@ -823,3 +823,24 @@ def test_units_keep_outline_order():
     ]
     reply = {"steps": [{"n": n, "text": f"第{n}段。", "refs": ["S01"]} for n in (2, 1, 1)]}
     assert [x.title for x in drafting.units(reply, items, texts)] == ["一", "二"]
+
+
+async def test_expansion_raises_player_limit(st: Setup):
+    """人数按用到的扩展算：登记过的看登记，没登记的看规则库里写的；最佳人数以基础版为准。"""
+    storm = await expansion(st, "风暴海")
+    kb = await with_expansions(st, ("风暴海扩展", storm.code), ("远洋扩展", None))
+    async with UnitOfWork() as s:
+        row = await s.get(RuleKb, kb.id)
+        assert row
+        first, second = row.includes
+        row.includes = [first, second | {"min_players": 1, "max_players": 6}]
+        got = await lesson.players_of(s, row, frozenset({"E0"}))
+        assert sorted(got.counts) == [2, 3, 4]
+        got = await lesson.players_of(s, row, frozenset({"E1"}))
+        assert sorted(got.counts) == [1, 2, 3, 4, 5, 6]
+    known = [x | {"refs": ["S01"]} for x in STEPS]  # 这份规则没有 S07
+    await add(kb.id, known)
+    seen = await path(st, exts=["E1"], players=6)
+    assert seen["counts"] == [1, 2, 3, 4, 5, 6] and seen["max_with_exts"] == 6
+    base = await path(st, exts=[], players=6)
+    assert (base["ready"], base["counts"], base["max_with_exts"]) == (False, [2, 3, 4], 6)

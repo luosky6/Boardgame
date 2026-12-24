@@ -88,6 +88,8 @@ class _TitleFields(BaseModel):
     difficulty: int = Field(ge=1, le=5)
     min_players: int = Field(ge=1, le=99)
     max_players: int = Field(ge=1, le=99)
+    best_players: list[int] = Field(default_factory=list, max_length=20)
+    skip_players: list[int] = Field(default_factory=list, max_length=20)  # 区间里不支持的
     duration_min: int = Field(gt=0, le=1440)
     cover_url: Annotated[str, StringConstraints(max_length=500)] | None = None
     rules_summary: Annotated[str, StringConstraints(max_length=2000)] | None = None
@@ -104,6 +106,13 @@ class _TitleFields(BaseModel):
     def _players(self) -> _TitleFields:
         if self.min_players > self.max_players:
             raise ValueError("人数下限不能大于上限")
+        self.best_players = sorted(set(self.best_players))
+        self.skip_players = sorted(set(self.skip_players))
+        if any(not self.min_players < n < self.max_players for n in self.skip_players):
+            raise ValueError("不支持的人数要在下限和上限之间")
+        ok = set(range(self.min_players, self.max_players + 1)) - set(self.skip_players)
+        if not set(self.best_players) <= ok:
+            raise ValueError("最佳人数要在支持的人数里")
         return self
 
     @model_validator(mode="after")
@@ -134,6 +143,8 @@ class TitleDraft(BaseModel):
     aliases: list[str]
     min_players: int
     max_players: int
+    best_players: list[int]
+    skip_players: list[int]
     duration_min: int
     difficulty: int
     cover_url: str | None
@@ -166,6 +177,8 @@ class TitleBrief(_Out):
     difficulty: int
     min_players: int
     max_players: int
+    best_players: list[int]
+    skip_players: list[int]  # min~max 之间不支持的人数
     duration_min: int
     cover_url: str | None
     listed: bool

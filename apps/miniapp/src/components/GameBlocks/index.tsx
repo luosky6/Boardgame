@@ -2,7 +2,7 @@ import { Image, Text, View } from '@tarojs/components'
 import { clipboard, nav, toast } from '@/adapters'
 import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
-import type { TitleDetail } from '@/services/games'
+import { span, type TitleDetail } from '@/services/games'
 import './index.scss'
 
 /**
@@ -50,8 +50,9 @@ export function GameHero({ title }: Props) {
 /** 三格数据（定稿：三张小卡，标签在上、数值在下；难度用 ●○） */
 export function GameStats({ title }: Props) {
   const { t } = useT()
-  const playersText =
-    title.min_players === title.max_players
+  const playersText = title.skip_players.length
+    ? t('{{n}} 人', { n: span(title) })
+    : title.min_players === title.max_players
       ? t('{{count}} 人', { count: title.min_players })
       : t('{{min}}–{{max}} 人', { min: title.min_players, max: title.max_players, count: title.max_players })
   const dots = '●'.repeat(title.difficulty) + '○'.repeat(5 - title.difficulty)
@@ -59,7 +60,7 @@ export function GameStats({ title }: Props) {
     <View className='game-block'>
       <View className='game-stats'>
         <View className='game-stats__cell'>
-          <Text className='game-stats__label'>{t('人数')}</Text>
+          <Text className='game-stats__label'>{title.best_players.length ? t('人数（最佳 {{list}}）', { list: title.best_players.join(t('、')) }) : t('人数')}</Text>
           <Text className='game-stats__value'>{playersText}</Text>
         </View>
         <View className='game-stats__cell'>

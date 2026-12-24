@@ -383,7 +383,11 @@ async def search_titles(
             )
         )
     if players:
-        stmt = stmt.where(GameTitle.min_players <= players, GameTitle.max_players >= players)
+        stmt = stmt.where(
+            GameTitle.min_players <= players,
+            GameTitle.max_players >= players,
+            GameTitle.skip_players.any(players).is_(False),
+        )
     if max_difficulty:
         stmt = stmt.where(GameTitle.difficulty <= max_difficulty)
     if max_duration:
@@ -494,18 +498,28 @@ async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, 
     return (row[0], row[1]) if row else None
 
 
-async def players_range(
+@dataclass(frozen=True)
+class PlayerCounts:
+    counts: frozenset[int]
+    best: tuple[int, ...] = ()
+
+
+async def player_counts(
     session: AsyncSession, edition_ids: list[uuid.UUID]
-) -> tuple[int, int] | None:
-    """这几个版本合起来支持的人数（基础版加上在用的扩展，RUL 讲解用，S31）。"""
-    row = (
-        await session.execute(
-            select(func.min(GameTitle.min_players), func.max(GameTitle.max_players))
-            .join(GameEdition, GameEdition.title_id == GameTitle.id)
-            .where(GameEdition.id.in_(edition_ids), GameTitle.store_id == current_store_id())
+) -> dict[uuid.UUID, PlayerCounts]:
+    """版本 ID → 支持的人数和最佳人数（RUL 讲解用，S31）。"""
+    rows = await session.execute(
+        select(GameEdition.id, GameTitle)
+        .join(GameTitle, GameEdition.title_id == GameTitle.id)
+        .where(GameEdition.id.in_(edition_ids), GameTitle.store_id == current_store_id())
+    )
+    return {
+        i: PlayerCounts(
+            frozenset(range(t.min_players, t.max_players + 1)) - frozenset(t.skip_players),
+            tuple(t.best_players),
         )
-    ).one()
-    return (row[0], row[1]) if row[0] is not None else None
+        for i, t in rows.all()
+    }
 
 
 async def title_covers(

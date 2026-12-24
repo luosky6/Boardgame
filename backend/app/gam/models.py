@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -122,6 +123,13 @@ class GameTitle(Base):
     difficulty: Mapped[int]
     min_players: Mapped[int]
     max_players: Mapped[int]
+    # 最佳人数；min~max 之间不支持的人数（如只能 2 或 4 人）。都从小到大
+    best_players: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), server_default=text("'{}'::integer[]")
+    )
+    skip_players: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), server_default=text("'{}'::integer[]")
+    )
     duration_min: Mapped[int]
     cover_url: Mapped[str | None] = mapped_column(String(500))
     rules_summary: Mapped[str | None] = mapped_column(Text)

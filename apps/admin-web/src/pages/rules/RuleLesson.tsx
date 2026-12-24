@@ -2,13 +2,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Alert, Button, Input, InputNumber, Popconfirm, Select, Space, Textarea, Typography } from 'tdesign-react'
-import { dictLabel } from '@boardgame/labels'
+import { dictLabel, lessonLength } from '@boardgame/labels'
 import { api, unwrap, type Schemas } from '../../api'
 import { Empty, Pill, Section } from '../../components/Detail'
 import { DictPill } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { Refs, useKbJob, useKbWrite, type Kb } from './RuleLibrary'
 import { Field, Form, KindPicker, RefPicker } from './RuleLibraryForms'
+import LessonText from './LessonText'
 import { gaps, moved, playersOf } from './lessonView'
 
 type Unit = Schemas['KbLessonOut']
@@ -251,7 +252,7 @@ function UnitRow(props: { kb: Kb; x: Unit; can: boolean; stat?: Check['stats'][n
         {x.confirmed ? <Pill tone='green'>{t('已确认')}</Pill> : <Pill tone='orange'>{t('待确认')}</Pill>}
       </div>
       {x.trigger && <Typography.Text theme='secondary'>{t('什么时候看：{{text}}', { text: x.trigger })}</Typography.Text>}
-      <div className='kb-lesson'>{x.text}</div>
+      <LessonText text={x.text} />
       {x.example && <div className='kb-text'>{t('例子：{{text}}', { text: x.example })}</div>}
       {!x.confirmed && x.note && <div className='kb-warn'>{t('请留意：{{text}}', { text: NOTE[x.note] ? t(NOTE[x.note]) : x.note })}</div>}
       {stat && (
@@ -321,7 +322,7 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
     onClose
   )
   const ok =
-    !!f.title.trim() && !!f.text.trim() && f.text.length <= max && f.refs.length > 0 && (stage !== 'LATER' || !!f.trigger?.trim()) && (stage !== 'ROLE' || !!w.roles?.length)
+    !!f.title.trim() && !!f.text.trim() && lessonLength(f.text) > 0 && lessonLength(f.text) <= max && f.refs.length > 0 && (stage !== 'LATER' || !!f.trigger?.trim()) && (stage !== 'ROLE' || !!w.roles?.length)
   const exts = kb.includes.map((x) => ({ value: x.key, label: x.name }))
   return (
     <Form title={unit ? t('修改讲解单元') : t('加一个讲解单元')} busy={save.isPending} ok={ok} onSave={() => save.mutate(undefined)} onClose={onClose} width={720}>
@@ -344,11 +345,13 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
       <Field label={t('标题')}>
         <Input value={f.title} maxlength={30} onChange={(title) => setF({ ...f, title })} />
       </Field>
-      <Field label={t('内容（{{n}}/{{max}} 字），先说做什么，再说为什么', { n: f.text.length, max })}>
-        <Textarea value={f.text} maxlength={300} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
+      <Field label={t('内容（{{n}}/{{max}} 字），先说做什么，再说为什么', { n: lessonLength(f.text), max })}>
+        <Textarea value={f.text} maxlength={500} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
+        <Typography.Text theme='secondary'>{t('行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的。显示效果：')}</Typography.Text>
+        <LessonText text={f.text} />
       </Field>
       <Field label={t('例子（可不填）：涉及计算、位置或连锁步骤时要有')}>
-        <Textarea value={f.example ?? ''} maxlength={150} autosize={{ minRows: 2, maxRows: 6 }} onChange={(example) => setF({ ...f, example })} />
+        <Textarea value={f.example ?? ''} maxlength={200} autosize={{ minRows: 2, maxRows: 6 }} onChange={(example) => setF({ ...f, example })} />
       </Field>
       <Field label={t('适用人数（不填表示都适用）')}>
         <div className='kb-row'>

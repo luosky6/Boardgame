@@ -3,6 +3,7 @@
 from app.gam.schemas import PlaceIn, TitleBrief
 from app.gam.service.aliases import load_defaults as load_default_aliases
 from app.gam.service.catalog import (
+    PlayerCounts,
     available_counts,
     copy_labels,
     create_edition,
@@ -16,7 +17,7 @@ from app.gam.service.catalog import (
     expansion_ref,
     get_title,
     list_terms,
-    players_range,
+    player_counts,
     search_titles,
     title_covers,
     title_names,
@@ -90,7 +91,8 @@ __all__ = [
     "edition_ref",
     "expansion_editions",
     "expansion_ref",
-    "players_range",
+    "PlayerCounts",
+    "player_counts",
     "title_covers",
     "played_titles",
     "rated_count",

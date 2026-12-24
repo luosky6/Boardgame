@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
+from app.rul.layout import spoken
+
 OPENING, LATER, ROLE = "OPENING", "LATER", "ROLE"
 
 REQUIRED = ("GOAL", "SETUP", "TURN", "END")
@@ -83,7 +85,7 @@ def route(steps: Iterable[Step], at: Situation) -> Route:
     have = {x.kind for x in found}
     return Route(
         units=len(found),
-        chars=sum(len(x.text) for x in found),
+        chars=sum(len(spoken(x.text)) for x in found),
         missing=tuple(k for k in REQUIRED if k not in have),
         waiting=sum(not confirmed(x) for x in found),
         # 单人有单独的玩法，不能套用多人的内容

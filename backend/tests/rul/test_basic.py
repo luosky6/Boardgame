@@ -281,3 +281,15 @@ async def test_other_table_can_ask():
     carol = await seat("carol", st.tables, "T002")
     async with UnitOfWork() as s:
         assert (await basic.home(s, carol)).can_ask
+
+
+async def test_pick_by_best_and_missing_counts():
+    """GAM-01：不支持这个人数的不列；同样在架时，最佳人数对得上的在前。"""
+    await make_tables()
+    w = await make_world()
+    base = {"min_players": 2, "max_players": 5, "duration_min": 60, "difficulty": 2}
+    await add(w, "也能玩", **base)
+    await add(w, "四人最好", **base | {"best_players": [4]})
+    await add(w, "不能四人", **base | {"skip_players": [4]})
+    out = (await q(topic="GAMES", players=4, minutes=60, level="BEGINNER")).games
+    assert [g.name for g in out.items] == ["四人最好", "也能玩"]
