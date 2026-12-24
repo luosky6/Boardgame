@@ -76,7 +76,10 @@ def kb_file(edition_code: str, **kw: Any) -> KbFile:
         "sources": [
             {"doc": "book", "name": "规则书", "origin": "测试自编", "license_note": "自编"}
         ],
-        "sections": [{"doc": "book", "page": i + 1, **s} for i, s in enumerate(SECTIONS)],
+        "sections": [
+            {"doc": "book", "page": i + 1, "origin": "ORIGINAL", **s}
+            for i, s in enumerate(SECTIONS)
+        ],
         "patches": [{"source_level": "A", "status": "AUTO", **p} for p in PATCHES],
         "synonyms": [{"aliases": ["过路钱", "买路钱"], "term": "停靠费"}],
         "questions": QUESTIONS,

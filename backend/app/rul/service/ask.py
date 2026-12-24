@@ -46,8 +46,10 @@ from app.rul.models import (
     QaMessage,
     QaSession,
     RuleKb,
+    RuleSection,
 )
 from app.rul.schemas import (
+    LessonLink,
     RulDay,
     RuleAskIn,
     RuleChatOut,
@@ -61,6 +63,7 @@ from app.rul.schemas import (
     RulStatus,
 )
 from app.rul.service import kb as kbs
+from app.rul.service import lesson as lessons
 from app.rul.service import whole
 from app.rul.service.answer import (
     PROMPT_VERSION,
@@ -74,6 +77,7 @@ from app.rul.service.answer import (
     wants_teaching,
 )
 from app.rul.service.budget import BudgetExceeded, ledger
+from app.rul.service.lesson_path import Situation
 from app.rul.service.retrieval import CONTEXT_MAX_CHARS, KbIndex, load_index
 from app.rul.service.settings import get_settings
 from app.rul.service.texts import chinese, display, mark, question_hash, redact, squash
@@ -133,6 +137,7 @@ def message_out(m: QaMessage) -> RuleMessageOut:
         cites=list(labels.values()),
         inferred=m.inferred,
         suggest_ticket=ticket,  # type: ignore[arg-type]
+        explain=LessonLink(**m.explain) if m.explain else None,
         helpful=m.helpful,
         feedback_reason=m.feedback_reason,  # type: ignore[arg-type]
         created_at=m.created_at,
@@ -151,6 +156,8 @@ class _Job:
     question: str
     history: tuple[Turn, ...]
     table: whole.Table | None = None  # 桌上在用的扩展，只有新格式才查
+    at: Situation | None = None  # 本桌情况，用来找"这一步的讲解"（S31）
+    lead: str = ""  # 正在看的讲解单元
 
 
 async def _history(session: AsyncSession, session_id: uuid.UUID, turns: int) -> tuple[Turn, ...]:
@@ -292,6 +299,8 @@ async def _prepare(
         found_exts = await gam.expansions_on_table(session, table_id, kb.title_id)
         placed = {str(k): name for k, name in found_exts.items()}
     exts = sorted(placed)
+    at = await lessons.situation(session, kb, table_id, data.lesson, staff=principal.has("rul.ask"))
+    viewing = await lessons.watching(session, kb, data.lesson.unit_id if data.lesson else None, at)
 
     msg = QaMessage(
         id=new_id(),
@@ -306,7 +315,8 @@ async def _prepare(
         question=question,
         question_hash=digest,
         engine=engine_name(kb.format),
-        follow_up=bool(history),
+        follow_up=bool(history) or viewing is not None,
+        unit_id=viewing.id if viewing else None,
         details=[],
         related=[],
         cites=[],
@@ -325,23 +335,26 @@ async def _prepare(
         await session.flush()
     except IntegrityError as e:
         raise Conflict("RUL_IN_PROGRESS", "这个问题还在处理") from e
+    if viewing is not None:
+        await lessons.count(session, viewing.id, "asked")
     # 不需要调用模型的两种情况：要完整教学、同样的问题刚答过
     if teach:
         await _complete(session, msg, Checked(TEACH))
         return message_out(msg)
-    if not history and (old := await _reusable(session, kb, digest, exts)) is not None:
+    if not msg.follow_up and (old := await _reusable(session, kb, digest, exts)) is not None:
         msg.reused = True
-        await _complete(session, msg, _restore(old), related=old.related)
+        await _complete(session, msg, _restore(old), related=old.related, at=at)
         return message_out(msg)
 
     index = await load_index(session, kb)
     price = await get_price(session)
     table = whole.on_table(index, placed) if placed else None
+    lead = lessons.context(viewing) if viewing else ""
     if index.whole:
-        user = whole.user_prompt(question, history, table)
+        user = whole.user_prompt(question, history, table, lead)
         reserve = whole.max_cost(price, whole.system_prompt(index), user)
     else:
-        talk = len(user_prompt(question, history)) + len(SYSTEM)
+        talk = len(lead + user_prompt(question, history)) + len(SYSTEM)
         # 检索一次加整本一次；每条资料另有编号和出处，多留一些
         reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
         reserve += _max_cost(price, talk + max_tokens_in(index.full_text))
@@ -351,7 +364,7 @@ async def _prepare(
         raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429) from e
     msg.reserved_micro = reserve
     await session.flush()
-    return _Job(msg.id, s, price, index, question, history, table)
+    return _Job(msg.id, s, price, index, question, history, table, at, lead)
 
 
 # ---------- 第二步：检索和调用模型 ----------
@@ -371,7 +384,14 @@ class _Outcome:
 
 async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) -> _Outcome:
     r = await whole.answer(
-        model, job.price, job.index, job.question, job.history, job.table, seconds=seconds
+        model,
+        job.price,
+        job.index,
+        job.question,
+        job.history,
+        job.table,
+        lead=job.lead,
+        seconds=seconds,
     )
     out = _Outcome(
         r.checked,
@@ -398,7 +418,7 @@ async def _run(
         return await _run_whole(job, model or llms.rules_llm(), seconds=seconds)
     s, index, out = job.settings, job.index, _Outcome(Checked(NOT_IN_RULES))
     model = model or llms.rules_llm()
-    user = user_prompt(job.question, job.history)
+    user = job.lead + user_prompt(job.question, job.history)
     # 追问时带上一个问题一起检索（"那如果是 5 级呢"）
     query = " ".join([*(t.question for t in job.history[-1:]), job.question])
     found = await asyncio.to_thread(lambda: index.search(query, embedders.text_embedder()))
@@ -447,6 +467,7 @@ async def _complete(
     *,
     failed: bool = False,
     related: list[str] | None = None,
+    at: Situation | None = None,
 ) -> None:
     msg.status = FAILED if failed else DONE
     msg.result = ERROR if failed else c.reason
@@ -456,6 +477,9 @@ async def _complete(
     msg.related = related or []
     msg.cites = [asdict(x) for x in c.cites]
     msg.inferred = c.inferred
+    if msg.result == ANSWERED:
+        link = await lessons.explain(session, msg.kb_id, at, [x.code for x in c.cites], msg.unit_id)
+        msg.explain = link.model_dump(mode="json") if link else None
     msg.finished_at = clock.now()
     session.add(msg)
     await session.flush()
@@ -471,6 +495,7 @@ async def _complete(
             "inferred": msg.inferred,
             "duration_ms": msg.duration_ms,
             "review": msg.review,
+            "learning": msg.unit_id is not None,
         },
     )
 
@@ -492,7 +517,9 @@ async def _finish(job: _Job, out: _Outcome, duration_ms: int) -> RuleMessageOut:
             msg.review = out.review
             msg.tokens_in, msg.tokens_cached = out.tokens_in, out.tokens_cached
             await _settle(session, msg, out.cost)
-            await _complete(session, msg, out.checked, failed=out.failed, related=out.related)
+            await _complete(
+                session, msg, out.checked, failed=out.failed, related=out.related, at=job.at
+            )
         return message_out(msg)
 
 
@@ -584,6 +611,18 @@ async def entries(
     for d in docs.values():
         if not d.is_patch:
             texts[d.doc] = texts.get(d.doc, "") + d.text
+    # 来历单独取：补标来历不改内容版本号，缓存的索引里没有
+    origins = dict(
+        (
+            await session.execute(
+                select(RuleSection.code, RuleSection.origin).where(
+                    RuleSection.kb_id == kb.id, RuleSection.code.in_(shown)
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
     out = []
     for code in shown:
         d = docs[code]
@@ -595,6 +634,7 @@ async def entries(
                 label=d.label,
                 title="" if d.text.startswith(d.title) else d.title,  # 正文开头已有，不重复
                 original=_original(texts[d.doc], kb.language),
+                origin=origins.get(code),  # type: ignore[arg-type]
                 segments=[
                     RuleSegment(text=t, marked=m) for t, m in mark(d.text, quotes.get(code, []))
                 ],

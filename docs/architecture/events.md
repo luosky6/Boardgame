@@ -138,7 +138,7 @@ S5b 起，付清后的开通、入账、核销由 TXN 在付清事务里同步�
 
 | 事件 | 关键 payload | 订阅者 → 动作 |
 |---|---|---|
-| `TICKET_CREATED` / `_CLAIMED` / `_RELEASED` / `_COMPLETED` / `_CANCELLED` | ticket_id, type, source, table_id, table_code, assignee_staff_id；`_CLAIMED` 带 by（CLAIM/ASSIGN/HANDOVER，HANDOVER = 接班时处理中工单转给接班人，S8b） | PLT `plt.notify.ticket`：`TICKET_CREATED` → 全体店员站内通知（RESHELVE 不发），CALL / CHECKOUT_HELP / TEACH / RULES 同时发群机器人；`_CLAIMED` by=ASSIGN → 通知被指派人。PLT `plt.signal` → SSE 信号 `tickets`（S8a） |
+| `TICKET_CREATED` / `_CLAIMED` / `_NOTED`（顾客再次叫店员教学，备注换成新的一步，不再通知；S31） / `_RELEASED` / `_COMPLETED` / `_CANCELLED` | ticket_id, type, source, table_id, table_code, assignee_staff_id；`_CLAIMED` 带 by（CLAIM/ASSIGN/HANDOVER，HANDOVER = 接班时处理中工单转给接班人，S8b） | PLT `plt.notify.ticket`：`TICKET_CREATED` → 全体店员站内通知（RESHELVE 不发），CALL / CHECKOUT_HELP / TEACH / RULES 同时发群机器人；`_CLAIMED` by=ASSIGN → 通知被指派人。PLT `plt.signal` → SSE 信号 `tickets`（S8a） |
 | `EXCEPTION_RAISED` / `EXCEPTION_RESOLVED`（自动关闭和手工关闭都发，payload 带 status） | case_id, type, ref_type, ref_id, table_code, amount_fen | PLT `plt.notify.exception`：`EXCEPTION_RAISED` → 站内 + 群机器人；`plt.signal` → SSE 信号 `exceptions`（S8a） |
 | `HANDOVER_CREATED` / `HANDOVER_ACKNOWLEDGED` / `HANDOVER_CANCELLED` | handover_id, from_staff_id, to_staff_id；CREATED 带 tickets / exceptions / checklist（汇总条数）；ACKNOWLEDGED 带 moved_tickets | PLT `plt.notify.handover`：CREATED → 全体店员站内"交班：等待接班"；ACKNOWLEDGED → 通知交班人。`plt.signal` → SSE 信号 `handover`（S8b） |
 
@@ -149,7 +149,7 @@ PLT `plt.signal` 还把 SES 桌况类事件映射成 SSE 信号 `board`；站内
 
 | 事件 | payload | 订阅 |
 |---|---|---|
-| `RULES_ASKED` | message_id, kb_id, result, fallback, reused, inferred, duration_ms, review（S29：二次核对结果 SAME / DIFF / FAILED，空 = 不需要）；不带问答原文和提问人 | — |
+| `RULES_ASKED` | message_id, kb_id, result, fallback, reused, inferred, duration_ms, review（S29：二次核对结果 SAME / DIFF / FAILED，空 = 不需要）, learning（S31：是不是学规则途中问的）；不带问答原文和提问人 | — |
 | `RULES_FEEDBACK` | message_id, kb_id, helpful, reason（可空） | — |
 
 RUL 订阅：`rul.privacy`（`USER_DELETED` → 删除本人的问答记录）。

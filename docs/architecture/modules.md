@@ -176,7 +176,7 @@ OPS 依赖：SES `get_active_seat`（顾客是否在桌）、`billing_sessions` 
 | `parse`、`topics_in`、`Intent`、`Level` | 意图识别；`topics_in` 给分流判断"一句话问了几类" |
 | `CostLedger` / `set_ledger(ledger)` / `BudgetExceeded` | S27a：规则问答的费用账本协议，由 AGT 注册实现；RUL 不再有自己的每日费用表 |
 | `list_sources`、`gone_links`、`clean_url`、`blocked_site`、`site_of` | S27f：已保存的规则来源、探链接是否失效、网址检查，门店助手找规则用；保存由店长的浏览器调用 `/rul/sources` |
-| `saved_files`、`inspect_pdf`、`add_source_file`、`start_build`、`run_build`、`start_test`、`start_lesson`（S24b 起草讲稿）、`kb_name`、`BuildStop` | S24c：可用于建库的来源、检查 PDF、登记上传的规则书、开始和执行建库或测试；AGT 的后台任务 `RULE_KB`、`RULE_TEST`、`RULE_LESSON` 调用，RUL 不依赖 AGT |
+| `saved_files`、`inspect_pdf`、`add_source_file`、`start_build`、`run_build`、`start_test`、`start_lesson`（S24b 起草讲解，S31 也用于学完测试）、`kb_name`、`BuildStop` | S24c：可用于建库的来源、检查 PDF、登记上传的规则书、开始和执行建库或测试；AGT 的后台任务 `RULE_KB`、`RULE_TEST`、`RULE_LESSON`、`RULE_QUIZ` 调用，RUL 不依赖 AGT |
 
 ### AGT 门店助手（S27a）
 

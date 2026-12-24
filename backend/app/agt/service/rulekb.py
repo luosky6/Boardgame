@@ -193,14 +193,16 @@ async def start_test(session: AsyncSession, kb_id: uuid.UUID, principal: Princip
     return jobs.out(job)
 
 
-async def start_lesson(session: AsyncSession, kb_id: uuid.UUID, principal: Principal) -> WbJobOut:
+async def start_lesson(
+    session: AsyncSession, kb_id: uuid.UUID, principal: Principal, *, quiz: bool = False
+) -> WbJobOut:
     assert principal.staff_id is not None
-    build = await rul.start_lesson(session, kb_id, actor=principal)
+    build = await rul.start_lesson(session, kb_id, quiz=quiz, actor=principal)
     name = await rul.kb_name(session, kb_id)
     job = await jobs.create(
         session,
         owner=principal.staff_id,
-        kind="RULE_LESSON",
+        kind="RULE_QUIZ" if quiz else "RULE_LESSON",
         params=_params(build, name, principal),
         session_id=None,
     )

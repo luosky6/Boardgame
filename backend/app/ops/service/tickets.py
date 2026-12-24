@@ -16,6 +16,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.ids import new_id
+from app.core.logging import mask_text
 from app.core.store import current_store_id
 from app.gam import service as gam
 from app.iam import service as iam
@@ -236,16 +237,30 @@ def _set_status(r: ServiceTicket, status: str) -> None:
 async def _active_user_ticket(
     session: AsyncSession, table_id: uuid.UUID, type_: str
 ) -> ServiceTicket | None:
+    """锁住再判断：正好被店员完成的不算，顾客可以重新发起。"""
     return (
         await session.execute(
-            select(ServiceTicket).where(
+            select(ServiceTicket)
+            .where(
                 ServiceTicket.table_id == table_id,
                 ServiceTicket.type == type_,
                 ServiceTicket.source == SRC_USER,
                 ServiceTicket.status.in_(TICKET_ACTIVE),
             )
+            .with_for_update()
         )
     ).scalar_one_or_none()
+
+
+async def _again(
+    session: AsyncSession, r: ServiceTicket, note: str | None, actor: Principal
+) -> CustomerTicketResult:
+    """同桌又叫了一次：还是原来那条；学到别的地方了就换成新的备注，不重复通知。"""
+    if note and note != r.note:
+        r.note = note
+        r.version += 1
+        await publish(session, r, "TICKET_NOTED", actor)
+    return CustomerTicketResult(ticket=await _my_out(session, r), existing=True)
 
 
 async def customer_call(
@@ -256,10 +271,17 @@ async def customer_call(
     seat = await ses.get_active_seat(session, actor.user_id)
     if seat is None:
         raise Conflict("OPS_NOT_SEATED", "入桌后才能呼叫服务")
+    note = mask_text(data.note) if data.note else None  # 备注由顾客端带来，手机号等不留
     existing = await _active_user_ticket(session, seat.table_id, data.type)
     if existing is not None:
-        return CustomerTicketResult(ticket=await _my_out(session, existing), existing=True)
-    r = _new(type_=data.type, source=SRC_USER, table_id=seat.table_id, user_id=actor.user_id)
+        return await _again(session, existing, note, actor)
+    r = _new(
+        type_=data.type,
+        source=SRC_USER,
+        table_id=seat.table_id,
+        user_id=actor.user_id,
+        note=note,
+    )
     try:
         async with session.begin_nested():
             session.add(r)
@@ -267,8 +289,9 @@ async def customer_call(
     except IntegrityError:
         # 同桌另一位顾客同时呼叫了同一类型
         existing = await _active_user_ticket(session, seat.table_id, data.type)
-        assert existing is not None
-        return CustomerTicketResult(ticket=await _my_out(session, existing), existing=True)
+        if existing is None:  # 又正好被处理完
+            raise Conflict("OPS_TICKET_STATE", "请再试一次") from None
+        return await _again(session, existing, note, actor)
     await publish(session, r, "TICKET_CREATED", actor)
     return CustomerTicketResult(ticket=await _my_out(session, r), existing=False)
 

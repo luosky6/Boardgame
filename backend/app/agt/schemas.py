@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.rul.service import BasicOut, BuildExpansion, RuleMessageOut, SourceKind, Topic
+from app.rul.service import BasicOut, BuildExpansion, LessonAt, RuleMessageOut, SourceKind, Topic
 
 ToolName = Literal[
     "pick_games",
@@ -106,6 +106,8 @@ class TurnIn(BaseModel):
     chat_id: Annotated[str, StringConstraints(pattern=r"^[\w-]{1,64}$")] | None = None
     # S30：上一条是点按钮查的（不经过这个接口，后端没有记录），是哪一类
     last_topic: Topic | None = None
+    # S31：正在看讲解时带上本桌情况和单元编号，原样交给规则问答
+    lesson: LessonAt | None = None
 
 
 class Card(BaseModel):

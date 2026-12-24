@@ -27,7 +27,8 @@ export const STAFF_TYPES: TicketType[] = ['CALL', 'CHECKOUT_HELP', 'ORDER', 'TEA
 
 export const ops = {
   // 顾客
-  call: (type: CustomerTicketType, via?: Via) => call<CustomerTicketResult>(`${API}/me/tickets`, { method: 'POST', body: { type }, ...via }),
+  /** note：只有请店员教学时能带，写哪款桌游、学到哪一步（S31） */
+  call: (type: CustomerTicketType, via?: Via, note?: string) => call<CustomerTicketResult>(`${API}/me/tickets`, { method: 'POST', body: note ? { type, note } : { type }, ...via }),
   myTickets: () => call<MyTicket[]>(`${API}/me/tickets`),
   withdraw: (id: string) => call<MyTicket>(`${API}/me/tickets/${id}/cancel`, { method: 'POST' }),
   // 店员

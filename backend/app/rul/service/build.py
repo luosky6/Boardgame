@@ -11,7 +11,8 @@ import hashlib
 import json
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections import Counter
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -41,21 +42,25 @@ from app.rul.models import (
     RuleBuildCall,
     RuleFigure,
     RuleKb,
+    RuleLessonStep,
+    RuleLessonTest,
     RulePage,
     RulePatch,
     RuleSection,
     RuleSource,
     RuleTest,
 )
-from app.rul.schemas import BookChoice, BuildExpansion, KbFile, LessonFile, RulSettings
+from app.rul.schemas import BookChoice, BuildExpansion, KbFile, LessonFile, RoleFile, RulSettings
 from app.rul.service import compose as c
 from app.rul.service import drafting as d
 from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
+from app.rul.service import lesson_path as paths
 from app.rul.service import sources, whole
 from app.rul.service.answer import Checked
 from app.rul.service.ask import answer_once, engine_name
 from app.rul.service.budget import BudgetExceeded, ledger
+from app.rul.service.lesson_path import Situation
 from app.rul.service.retrieval import Doc, KbIndex, load_index
 from app.rul.service.settings import get_settings
 from app.rul.service.texts import squash
@@ -72,7 +77,8 @@ PACK_TOKENS = 200_000  # 整本规则的长度上限（spec §4，占位）
 WANTED = {"PITFALL": 12, "NORMAL": 14, "COMBO": 8, "NONE": 10}
 AT_LEAST = {"PITFALL": 10, "NORMAL": 12, "COMBO": 6, "NONE": 8}
 EXT_WANTED = 2  # 每个扩展出几题，至少 1 题
-VERIFY_EACH, JUDGE_EACH = 6, 5
+VERIFY_EACH, JUDGE_EACH, UNITS_EACH = 6, 5, 8
+QUIZ_PLAYERS = 4
 SPARE = 4  # "没写到"的题多出几道，核对时会去掉其实写了的
 STARTERS = 6  # 常问问题：易错点、普通各取几条
 ORDER = ("RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY")
@@ -84,7 +90,7 @@ Progress = Callable[[int, str], Awaitable[None]]
 class BuildStop(Exception):
     """不能继续。code 给界面翻译：
 
-    BUDGET、MODEL、OCR、NO_TEXT、BOOK_TOO_LONG、PICK_BOOK（中英文规则书要先选一份）、SOURCE_GONE、FEW_TESTS、NO_LESSON、KB_GONE、PDF_*。"""
+    BUDGET、MODEL、OCR、NO_TEXT、BOOK_TOO_LONG、PICK_BOOK（中英文规则书要先选一份）、SOURCE_GONE、FEW_TESTS、NO_LESSON、LESSON_CHANGED（起草期间店长确认过讲解）、KB_GONE、PDF_*。"""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -432,14 +438,16 @@ async def start_test(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principa
     return build.id
 
 
-async def start_lesson(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> uuid.UUID:
-    """给已有的规则库起草讲稿（S24b），草稿和已发布的都可以。"""
+async def start_lesson(
+    session: AsyncSession, kb_id: uuid.UUID, *, quiz: bool = False, actor: Principal
+) -> uuid.UUID:
+    """给已有的规则库起草讲解（S24b、S31），草稿和已发布的都可以。quiz：只做学完测试。"""
     assert actor.staff_id is not None
     kb = await lessons.own(session, kb_id)
     build = RuleBuild(
         id=new_id(),
         store_id=current_store_id(),
-        kind="LESSON",
+        kind="QUIZ" if quiz else "LESSON",
         title_id=kb.title_id,
         edition_id=kb.edition_id,
         source_ids=[],
@@ -486,8 +494,10 @@ async def run(build_id: uuid.UUID, actor: Principal, progress: Progress) -> dict
             raise BuildStop("KB_GONE")
         kb_id, counts = await _draft(build, meter, conf, actor, progress)
     if build.kind == "LESSON":
-        counts = await _lesson_only(kb_id, meter, actor, progress)
+        counts = await _lesson_only(kb_id, build_id, meter, actor, progress)
         result: dict[str, Any] = {}
+    elif build.kind == "QUIZ":
+        counts, result = await _quiz(kb_id, meter, progress), {}
     else:
         result = await _test(kb_id, build_id, meter, conf, price, progress)
     async with UnitOfWork() as s:
@@ -780,15 +790,15 @@ async def _draft(
     }
     tests = await _make_tests(meter, book, extra, codes, {exts[k]: v for k, v in of_ext.items()})
 
-    await progress(53, "起草讲稿")
+    await progress(53, "起草讲解")
     texts = {s.code: f"{s.title}\n{s.text}" for s in by_code.values()}
     texts |= {code: p.text for code, p in usable if p.ok}
     try:
-        steps = await _make_lesson(meter, book, extra, texts)
+        steps, roles = await _make_lesson(meter, book, extra, texts, exts)
     except BuildStop as e:
         if e.code != "MODEL":
             raise
-        steps = []  # 讲稿不是必需的，起草不出来不影响建库
+        steps, roles = [], []  # 讲解不是必需的，起草不出来不影响建库
 
     starters = [
         {"text": t.question, "kind": kind, "refs": t.refs}
@@ -824,7 +834,8 @@ async def _draft(
             ],
             "synonyms": [{"aliases": a, "term": t} for t, a in synonyms.items()],
             "questions": starters,
-            "lesson": [asdict(x) for x in steps],
+            "roles": [x.model_dump() for x in roles],
+            "lesson": [x.model_dump() for x in steps],
         }
     )
     of_src = {x.src.id: x.doc for x in official}
@@ -927,21 +938,34 @@ async def _make_tests(
     return out
 
 
-async def _make_lesson(meter: _Meter, book: str, extra: str, texts: dict[str, str]) -> list[d.Step]:
-    """起草讲稿并独立核对。有意见的也留着，写明原因，由店长决定。"""
-    reply = await meter.draft(book, d.LESSON + extra, "steps")
-    steps = d.lesson(reply, texts)
+async def _make_lesson(
+    meter: _Meter, book: str, extra: str, texts: dict[str, str], exts: dict[str, str]
+) -> tuple[list[LessonFile], list[RoleFile]]:
+    """先列角色和目录，再分批写单元，最后独立核对。有意见的也留着，写明原因，由店长决定。"""
+    keys = "\n\n扩展的 key：" + "；".join(f"{k} = {v}" for k, v in exts.items()) if exts else ""
+    plan, roles = d.outline(
+        await meter.draft(book, d.OUTLINE + keys + extra, "units"), texts, set(exts)
+    )
+    names = exts | {r.code: r.name for r in roles}
+    chunks = [plan[i : i + UNITS_EACH] for i in range(0, len(plan), UNITS_EACH)]
+    written = await _all(
+        [meter.draft(book, d.units_prompt(x, names) + extra, "steps") for x in chunks]
+    )
+    steps = [
+        x for got, items in zip(written, chunks, strict=True) for x in d.units(got, items, texts)
+    ]
     chunks = [steps[i : i + VERIFY_EACH] for i in range(0, len(steps), VERIFY_EACH)]
     replies = await _all(
         [
-            meter.draft(book, f"{c.VERIFY}\n\n{d.lesson_verify_prompt(x, texts)}", "results")
+            meter.draft(book, f"{c.VERIFY}\n\n{d.lesson_verify_prompt(x, texts, names)}", "results")
             for x in chunks
         ]
     )
     for chunk, got in zip(chunks, replies, strict=True):
         for x, why in zip(chunk, d.objections(got, len(chunk)), strict=True):
             x.note = x.note or why
-    return steps
+    used = {r for x in steps for r in x.when.roles}
+    return steps, [r for r in roles if r.code in used]
 
 
 def _saved_material(index: KbIndex) -> str:
@@ -952,26 +976,138 @@ def _saved_material(index: KbIndex) -> str:
 
 
 async def _lesson_only(
-    kb_id: uuid.UUID, meter: _Meter, actor: Principal, progress: Progress
+    kb_id: uuid.UUID, build_id: uuid.UUID, meter: _Meter, actor: Principal, progress: Progress
 ) -> dict[str, Any]:
-    await progress(10, "起草讲稿")
+    """写入和"已写入"的记号一起提交：重试时不再写一遍，店长已经改好的不会被草稿盖掉。"""
+    async with UnitOfWork() as s:
+        build = await s.get(RuleBuild, build_id)
+        written = build.lesson_written if build else None
+    count = written or await _write_lesson(kb_id, build_id, meter, actor, progress)
+    try:
+        return {"lesson": count, **await _quiz(kb_id, meter, progress)}
+    except BuildStop as e:
+        # 讲解已经写好了；测试没做完只提示，店长可以单独再测
+        return {"lesson": count, "quiz": {}, "quiz_stop": e.code}
+
+
+async def _not_confirmed_since(session: AsyncSession, kb_id: uuid.UUID, build: RuleBuild) -> None:
+    """旧任务失败后重试，或起草期间店长又改过：不盖掉，要换草稿就重新发起。"""
+    done = [x.confirmed_at for x in await lessons.steps_of(session, kb_id) if x.confirmed_at]
+    if any(at > build.created_at for at in done):
+        raise BuildStop("LESSON_CHANGED")
+
+
+async def _write_lesson(
+    kb_id: uuid.UUID, build_id: uuid.UUID, meter: _Meter, actor: Principal, progress: Progress
+) -> int:
+    await progress(10, "起草讲解")
+    async with UnitOfWork() as s:
+        kb, build = await s.get(RuleKb, kb_id), await s.get(RuleBuild, build_id)
+        if kb is None or build is None:
+            raise BuildStop("KB_GONE")
+        await _not_confirmed_since(s, kb_id, build)  # 先查一次，免得白花模型费用
+        index = await load_index(s, kb)
+        exts = {x["key"]: x["name"] for x in kb.includes}
+    texts = {code: f"{x.title}\n{x.text}" for code, x in index.docs.items()}
+    steps, roles = await _make_lesson(meter, _saved_material(index), "", texts, exts)
+    await progress(70, "写入讲解")
+    async with UnitOfWork() as s:
+        build = await s.get(RuleBuild, build_id)
+        if build is None or await s.get(RuleKb, kb_id, with_for_update=True) is None:
+            raise BuildStop("KB_GONE")
+        await _not_confirmed_since(s, kb_id, build)
+        try:
+            count = await lessons.replace(s, kb_id, steps, roles, actor=actor)
+        except AppError as e:  # 起草期间被删除或退役
+            raise BuildStop("KB_GONE") from e
+        if count:
+            build.lesson_written = count
+    if not count:
+        raise BuildStop("NO_LESSON")
+    return count
+
+
+async def _quiz(kb_id: uuid.UUID, meter: _Meter, progress: Progress) -> dict[str, Any]:
+    """学完会不会（S31 spec §8）：模型只看开局前的单元作答，再对照规则判分。
+
+    答错的，用到的单元退回待确认；答不出的只列给店长。和发布前测试分开，不影响发布。
+    """
+    await progress(75, "学完测试")
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)
         if kb is None:
             raise BuildStop("KB_GONE")
         index = await load_index(s, kb)
-    texts = {code: f"{x.title}\n{x.text}" for code, x in index.docs.items()}
-    steps = await _make_lesson(meter, _saved_material(index), "", texts)
-    await progress(95, "写入讲稿")
+        steps = await lessons.steps_of(s, kb_id)
+        tests = await lessons.quiz_of(s, kb_id)
+        low, high = await lessons.players_of(s, kb, frozenset())
+    if not tests:
+        # 没有现成的题：按基础版、人数最合适的一种来出
+        order = sorted(range(low, high + 1), key=lambda n: abs(n - QUIZ_PLAYERS))
+        at = next((x for n in order if not paths.route(steps, x := Situation(n)).missing), None)
+        if at is None:
+            return {"quiz": {}}  # 还没有一条完整的路线，后台的缺项检查会列出来
+        asked = f"{d.QUIZ}\n\n按 {at.players} 人、不带扩展来出。"
+        found = d.quiz(await meter.draft(_saved_material(index), asked, "quiz"), index.docs)
+        tests = [
+            RuleLessonTest(
+                id=new_id(),
+                kb_id=kb_id,
+                position=i,
+                question=q,
+                expect=expect,
+                refs=refs,
+                when={"players": at.players, "exts": []},
+            )
+            for i, (q, expect, refs) in enumerate(found, start=1)
+        ]
+    # 题目按桌况分组，每组只给那种桌况的开局前单元
+    groups: dict[tuple[int, tuple[str, ...]], list[RuleLessonTest]] = {}
+    for t in tests:
+        groups.setdefault((t.when["players"], tuple(t.when.get("exts") or ())), []).append(t)
+    said: dict[uuid.UUID, str | None] = {}
+    basis: dict[uuid.UUID, list[RuleLessonStep]] = {}
+    tag = "/".join(paths.rev(x) for x in steps)  # 讲解改过后重新测，不能用旧回答
+    model = meter.tagged(hashlib.sha256(tag.encode()).hexdigest()[:16])
+    for (players, exts), group in groups.items():
+        told = [
+            x
+            for x in paths.choose(steps, Situation(players, frozenset(exts)))
+            if x.stage == paths.OPENING
+        ]
+        user = d.learned_prompt(
+            [(x.title, x.text, x.example) for x in told], [t.question for t in group]
+        )
+        reply = await model.draft(d.LEARNED, user, "answers")
+        for t, (answer, used) in zip(group, d.learned(reply, len(group), len(told)), strict=True):
+            said[t.id] = answer
+            basis[t.id] = [told[i - 1] for i in used] or [
+                x for x in told if set(x.refs) & set(t.refs)
+            ]
+    await progress(88, "学完测试判分")
+    grades = {t.id: ("MISS", "讲解里没有写到") for t in tests if said[t.id] is None}
+    todo = [t for t in tests if t.id not in grades]
+    answers: dict[uuid.UUID, list[dict[str, Any]]] = {
+        t.id: [{"reason": ANSWERED, "conclusion": "", "answer": said[t.id], "details": []}]
+        for t in todo
+    }
+    chunks = [todo[i : i + JUDGE_EACH] for i in range(0, len(todo), JUDGE_EACH)]
+    replies = await _all(
+        [model.draft(*_judge_prompt(x, answers, index), "results") for x in chunks]
+    )
+    for chunk, reply in zip(chunks, replies, strict=True):
+        for t, g in zip(chunk, d.grades(reply, len(chunk)), strict=True):
+            grades[t.id] = g or ("MISS", "模型没有给出判定，请店长判断")
     async with UnitOfWork() as s:
-        try:
-            files = [LessonFile(**asdict(x)) for x in steps]
-            count = await lessons.replace(s, kb_id, files, actor=actor)
-        except AppError as e:  # 起草期间被删除或退役
-            raise BuildStop("KB_GONE") from e
-    if not count:
-        raise BuildStop("NO_LESSON")
-    return {"lesson": count}
+        # 锁住规则库，和店长同时改单元时按先后来
+        if await s.get(RuleKb, kb_id, with_for_update=True) is None:
+            raise BuildStop("KB_GONE")
+        wrong = {
+            x.id: paths.rev(x) for t in tests if grades[t.id][0] == "WRONG" for x in basis[t.id]
+        }
+        await lessons.save_quiz(s, kb_id, tests, said, grades, wrong)
+    counts = Counter(g for g, _ in grades.values())
+    return {"quiz": dict(counts)}
 
 
 # ---------- 测试 ----------
@@ -1074,7 +1210,9 @@ async def _test(
 
 
 def _judge_prompt(
-    tests: list[RuleTest], answers: dict[uuid.UUID, list[dict[str, Any]]], index: KbIndex
+    tests: Sequence[RuleTest | RuleLessonTest],
+    answers: dict[uuid.UUID, list[dict[str, Any]]],
+    index: KbIndex,
 ) -> tuple[str, str]:
     """(资料, 任务)。整本规则给整份资料；旧格式只给题目引用的小节。"""
     out = []

@@ -8,8 +8,9 @@ import { Detail, DetailHead, Empty, Pill, Section } from '../../components/Detai
 import { DictPill, DictTag } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { fmtTime, useWrite } from '../common'
+import { Lesson } from './RuleLesson'
 import { byPage, extraTitle, firstTab, isWhole, sectionName, splitBooks, splitNotes } from './kbView'
-import { FigureDialog, LessonDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
+import { FigureDialog, OriginDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
 
 export type Kb = Schemas['KbDetail']
 type KbListRow = Schemas['KbRow']
@@ -17,7 +18,6 @@ type Test = Schemas['KbTestOut']
 type Patch = Schemas['KbPatchOut']
 type Feedback = Schemas['FeedbackRow']
 type Figure = Kb['figures'][number]
-type LessonStep = Schemas['KbLessonOut']
 type Grade = NonNullable<Schemas['TestReview']['grade']>
 
 const LIST = ['rul-kbs']
@@ -28,13 +28,8 @@ const BLOCKER: Record<string, string> = {
   NOT_TESTED: N_('内容、模型或提示词变过，要重新测试'),
   BROKEN: N_('有测试题没有测出结果，要重新测试'),
   REVIEW: N_('还有必须复核的测试题没有看'),
+  ORIGIN: N_('还有段落没有标明来历'),
   NOT_PASSED: N_('没有达到发布标准：易错点题和没写到的题不能答错，普通题要答对九成以上')
-}
-/** 讲稿段落要店长留意的原因；其他值是独立核对写的说明 */
-const LESSON_NOTE: Record<string, string> = {
-  NUMBER: N_('有数字在依据里找不到'),
-  CHANGED: N_('依据的内容改过'),
-  UNSURE: N_('独立核对没有明确通过')
 }
 const REASON: Record<string, string> = {
   MISMATCH: N_('与规则书不符'),
@@ -245,7 +240,7 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
             <Figures kb={kb} draft={draft} />
           </Tabs.TabPanel>
         )}
-        <Tabs.TabPanel value='lesson' label={t('讲稿')}>
+        <Tabs.TabPanel value='lesson' label={t('讲解')}>
           <Lesson kb={kb} />
         </Tabs.TabPanel>
         <Tabs.TabPanel value='words' label={whole ? t('常问问题') : t('叫法和常问问题')}>
@@ -257,8 +252,8 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   )
 }
 
-/** 重新测试、起草讲稿是后台任务：跑完后刷新这份规则库 */
-function useKbJob(id: string, on: boolean, what: 'rule-tests' | 'rule-lessons') {
+/** 重新测试、起草讲解、学完测试是后台任务：跑完后刷新这份规则库 */
+export function useKbJob(id: string, on: boolean, what: 'rule-tests' | 'rule-lessons' | 'rule-quizzes', after?: () => void) {
   const { t } = useT()
   const qc = useQueryClient()
   const [job, setJob] = useState<string>()
@@ -271,12 +266,15 @@ function useKbJob(id: string, on: boolean, what: 'rule-tests' | 'rule-lessons') 
   const cur = jobs.find((j) => j.id === job)
   const over = !!cur && !['QUEUED', 'RUNNING'].includes(cur.status)
   const [failed, setFailed] = useState(false)
+  const done = useRef(after)
+  done.current = after
   useEffect(() => {
     if (!over) return
     setFailed(cur?.status !== 'DONE')
     setJob(undefined)
     void qc.invalidateQueries({ queryKey: ['rul-kb', id] })
     void qc.invalidateQueries({ queryKey: LIST })
+    done.current?.()
   }, [over, cur?.status, id, qc])
   const begin = useMutation({
     mutationFn: () => unwrap(api.POST(`/api/v1/agt/wb/${what}`, { body: { kb_id: id }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
@@ -425,7 +423,7 @@ function AnswerView({ a, times }: { a: Pick<AnswerOut, 'conclusion' | 'answer' |
 }
 
 /** 按编号显示小节或补丁卡的原文 */
-function Refs({ kb, refs }: { kb: Kb; refs: string[] }) {
+export function Refs({ kb, refs }: { kb: Kb; refs: string[] }) {
   return (
     <>
       {refs.map((code) => {
@@ -587,16 +585,34 @@ function Notes({ kb, list, draft }: { kb: Kb; list: Patch[]; draft: boolean }) {
 function Pages({ kb, rows, draft, title }: { kb: Kb; rows: Kb['sections']; draft: boolean; title: string }) {
   const { t } = useT()
   const [edit, setEdit] = useState<Kb['sections'][number]>()
+  const [origin, setOrigin] = useState<string[]>()
+  const can = kb.status !== 'RETIRED'
   const doc = new Map(kb.sources.map((s) => [s.doc, s.name]))
   const ext = new Map(kb.includes.map((x) => [x.key, x.name]))
+  const unmarked = rows.filter((s) => !s.origin).map((s) => s.code)
   return (
-    <Section title={title}>
-      <Typography.Text theme='secondary'>{t('文字从规则书里原样取出。做过文字识别的页请对照规则书核对，有错字就改。')}</Typography.Text>
+    <Section
+      title={title}
+      extra={
+        can &&
+        unmarked.length > 0 && (
+          <Button variant='text' theme='primary' onClick={() => setOrigin(unmarked)}>
+            {t('标明没标来历的 {{n}} 段', { n: unmarked.length })}
+          </Button>
+        )
+      }
+    >
+      <Typography.Text theme='secondary'>{t('做过文字识别的页请对照规则书核对，有错字就改。每段要标明来历：原文、照图转写，还是整理过；标来历不用重新测试。')}</Typography.Text>
       {byPage(rows).map((p) => (
         <div key={p.key} className='kb-item'>
           <div className='kb-item__head'>
             <b>{`${doc.get(p.doc) ?? p.doc} · ${t('第 {{n}} 页', { n: p.page })}`}</b>
             {p.ext && <Pill>{t('扩展：{{name}}', { name: ext.get(p.ext) ?? p.ext })}</Pill>}
+            {can && (
+              <Button size='small' variant='text' onClick={() => setOrigin(p.rows.map((s) => s.code))}>
+                {t('标本页来历')}
+              </Button>
+            )}
           </div>
           {p.rows.map((s) => (
             <div key={s.code} className='kb-seg'>
@@ -605,6 +621,7 @@ function Pages({ kb, rows, draft, title }: { kb: Kb; rows: Kb['sections']; draft
                 {extraTitle(s) && <b>{extraTitle(s)}</b>}
                 <div>{s.text}</div>
               </div>
+              <OriginTag s={s} onEdit={can ? () => setOrigin([s.code]) : undefined} />
               {draft && (
                 <Button size='small' variant='text' theme='primary' aria-label={t('修改 {{code}}', { code: s.code })} onClick={() => setEdit(s)}>
                   {t('修改')}
@@ -615,126 +632,45 @@ function Pages({ kb, rows, draft, title }: { kb: Kb; rows: Kb['sections']; draft
         </div>
       ))}
       {edit && <SectionDialog kb={kb} section={edit} onClose={() => setEdit(undefined)} />}
+      {origin && <OriginDialog kb={kb} codes={origin} onClose={() => setOrigin(undefined)} />}
     </Section>
   )
 }
 
-/** 教学讲稿（S24b）：不影响问答，已发布的也能改；全部确认后顾客才能用 */
-function Lesson({ kb }: { kb: Kb }) {
+function OriginTag({ s, onEdit }: { s: Kb['sections'][number]; onEdit?: () => void }) {
   const { t } = useT()
-  const can = kb.status !== 'RETIRED'
-  const [edit, setEdit] = useState<LessonStep | 'new'>()
-  const job = useKbJob(kb.id, can, 'rule-lessons')
-  const waiting = kb.lesson.filter((x) => !x.confirmed).length
-  const draftButton = (
-    <Button variant='text' theme='primary' loading={job.busy} onClick={kb.lesson.length ? undefined : job.start}>
-      {job.busy ? t('起草中 {{n}}%', { n: job.progress }) : kb.lesson.length ? t('重新起草') : t('起草讲稿')}
+  const text = s.origin ? dictLabel('rul.section_origin', s.origin) : t('没标来历')
+  if (!onEdit) return <Pill>{text}</Pill>
+  return (
+    <Button size='small' variant='text' theme={s.origin ? 'default' : 'warning'} aria-label={t('改 {{code}} 的来历', { code: s.code })} onClick={onEdit}>
+      {text}
     </Button>
-  )
-  return (
-    <Section
-      title={t('教学讲稿')}
-      extra={
-        can && (
-          <Space size={8}>
-            <Button variant='text' disabled={job.busy} onClick={() => setEdit('new')}>
-              {t('加一段')}
-            </Button>
-            {kb.lesson.length > 0 && !job.busy ? (
-              <Popconfirm content={t('重新起草会替换现在的全部段落，确认前顾客不能用。')} onConfirm={job.start}>
-                {draftButton}
-              </Popconfirm>
-            ) : (
-              draftButton
-            )}
-          </Space>
-        )
-      }
-    >
-      <Typography.Text theme='secondary'>
-        {t('顾客说"教我们玩"时，先建议请店员教学，也可以按讲稿自己一段一段学。讲稿不影响规则问答，改了不用重新测试。起草由 AI 完成，请对照原文逐段确认。')}
-      </Typography.Text>
-      {job.failed && <Alert className='kb-alert' theme='error' message={t('起草没有成功，可以在工作台的后台任务里查看原因')} />}
-      {kb.lesson.length > 0 &&
-        (kb.lesson_ready ? (
-          <Alert className='kb-alert' theme='success' message={kb.status === 'PUBLISHED' ? t('顾客现在可以用这份讲稿') : t('讲稿已齐，规则库发布后顾客可以用')} />
-        ) : (
-          <Alert
-            className='kb-alert'
-            theme='warning'
-            message={[
-              waiting > 0 && t('还有 {{n}} 段没有确认', { n: waiting }),
-              kb.lesson_missing.length > 0 && t('还缺：{{list}}', { list: kb.lesson_missing.map((k) => dictLabel('rul.lesson_part', k)).join('、') })
-            ]
-              .filter(Boolean)
-              .join(t('；'))}
-          />
-        ))}
-      {kb.lesson.length === 0 && <Empty>{t('还没有讲稿，顾客只能请店员教学')}</Empty>}
-      {kb.lesson.map((x) => (
-        <LessonRow key={x.id} kb={kb} x={x} can={can && !job.busy} onEdit={() => setEdit(x)} />
-      ))}
-      {edit && <LessonDialog kb={kb} step={edit === 'new' ? undefined : edit} onClose={() => setEdit(undefined)} />}
-    </Section>
-  )
-}
-
-function LessonRow({ kb, x, can, onEdit }: { kb: Kb; x: LessonStep; can: boolean; onEdit: () => void }) {
-  const { t } = useT()
-  const [open, setOpen] = useState(false)
-  const path = { params: { path: { kb_id: kb.id, step_id: x.id } } }
-  const confirm = useKbWrite(kb.id, () =>
-    unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', { ...path, body: { kind: x.kind, title: x.title, text: x.text, refs: x.refs } }))
-  )
-  const drop = useKbWrite(kb.id, () => unwrap(api.DELETE('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', path)))
-  return (
-    <div className='kb-item'>
-      <div className='kb-item__head'>
-        <b>{x.title}</b>
-        <Pill>{dictLabel('rul.lesson_part', x.kind)}</Pill>
-        {x.confirmed ? <Pill tone='green'>{t('已确认')}</Pill> : <Pill tone='orange'>{t('待确认')}</Pill>}
-      </div>
-      <div className='kb-lesson'>{x.text}</div>
-      {!x.confirmed && x.note && <div className='kb-warn'>{t('请留意：{{text}}', { text: t(LESSON_NOTE[x.note] ?? x.note) })}</div>}
-      <div className='kb-item__head'>
-        <Button size='small' variant='text' onClick={() => setOpen(!open)}>
-          {open ? t('收起原文') : t('看原文')}
-        </Button>
-        {can && !x.confirmed && (
-          <Button size='small' theme='primary' variant='outline' loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
-            {t('核对过，确认')}
-          </Button>
-        )}
-        {can && (
-          <Button size='small' variant='outline' onClick={onEdit}>
-            {t('修改')}
-          </Button>
-        )}
-        {can && (
-          <Popconfirm content={t('删除这一段？')} onConfirm={() => drop.mutate(undefined)}>
-            <Button size='small' variant='text' theme='danger'>
-              {t('删除')}
-            </Button>
-          </Popconfirm>
-        )}
-      </div>
-      {open && <Refs kb={kb} refs={x.refs} />}
-    </div>
   )
 }
 
 function Sections({ kb, draft }: { kb: Kb; draft: boolean }) {
   const { t } = useT()
   const [edit, setEdit] = useState<Kb['sections'][number]>()
+  const [origin, setOrigin] = useState<string[]>()
   const doc = new Map(kb.sources.map((s) => [s.doc, s.name]))
   return (
-    <Section title={t('规则书小节')}>
+    <Section
+      title={t('规则书小节')}
+      extra={
+        kb.status !== 'RETIRED' && (
+          <Button variant='text' onClick={() => setOrigin(kb.sections.map((s) => s.code))}>
+            {t('标全部来历')}
+          </Button>
+        )
+      }
+    >
       <Typography.Text theme='secondary'>{t('文字从规则书里原样取出。做过文字识别的页请对照规则书核对，有错字就改。')}</Typography.Text>
       {kb.sections.map((s) => (
         <div key={s.code} className='kb-item'>
           <div className='kb-item__head'>
             <b>{`${s.code} · ${sectionName(s)}`}</b>
             <Typography.Text theme='secondary'>{`${doc.get(s.doc) ?? s.doc} · ${t('第 {{n}} 页', { n: s.page })}`}</Typography.Text>
+            <OriginTag s={s} onEdit={kb.status === 'RETIRED' ? undefined : () => setOrigin([s.code])} />
             {draft && s.covers.length === 0 && (
               <Button size='small' variant='text' theme='primary' onClick={() => setEdit(s)}>
                 {t('修改')}
@@ -749,6 +685,7 @@ function Sections({ kb, draft }: { kb: Kb; draft: boolean }) {
         </div>
       ))}
       {edit && <SectionDialog kb={kb} section={edit} onClose={() => setEdit(undefined)} />}
+      {origin && <OriginDialog kb={kb} codes={origin} onClose={() => setOrigin(undefined)} />}
     </Section>
   )
 }

@@ -360,7 +360,7 @@ async def wb_rule_test(
 async def wb_rule_lesson(
     body: RuleTestIn, session: DbSession, principal: Bench, _: Admin, key: IdemKey
 ) -> JSONResponse:
-    """给一份规则库起草教学讲稿（后台任务，S24b）。"""
+    """给一份规则库起草讲解并做学完测试（后台任务，S24b、S31）。"""
 
     async def do() -> idempotency.Result:
         job = await rulekb.start_lesson(session, body.kb_id, principal)
@@ -369,6 +369,28 @@ async def wb_rule_lesson(
     out = await idempotency.respond(
         session,
         scope=f"agt.rule_lesson:{principal.staff_id}",
+        key=key,
+        body=body.model_dump(mode="json"),
+        fn=do,
+    )
+    await session.commit()
+    await jobs.kick()
+    return out
+
+
+@router.post("/wb/rule-quizzes", response_model=WbJobOut)
+async def wb_rule_quiz(
+    body: RuleTestIn, session: DbSession, principal: Bench, _: Admin, key: IdemKey
+) -> JSONResponse:
+    """学完会不会：只看开局前的讲解作答（后台任务，S31）。"""
+
+    async def do() -> idempotency.Result:
+        job = await rulekb.start_lesson(session, body.kb_id, principal, quiz=True)
+        return 200, job.model_dump(mode="json")
+
+    out = await idempotency.respond(
+        session,
+        scope=f"agt.rule_quiz:{principal.staff_id}",
         key=key,
         body=body.model_dump(mode="json"),
         fn=do,

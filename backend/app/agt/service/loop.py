@@ -37,7 +37,7 @@ from app.agt.models import (
 )
 from app.agt.schemas import AgentOut, AgtHome, AgtSettings, Card, TurnIn, TurnOut
 from app.agt.service import ledger, tools
-from app.agt.service.route import language_of, rule_follow_up, wants_agent
+from app.agt.service.route import about_store, language_of, rule_follow_up, wants_agent
 from app.agt.service.settings import get_settings
 from app.agt.service.subject import Subject, subject_of
 from app.core import clock
@@ -378,6 +378,7 @@ async def _rule_turn(p: Prepared, data: TurnIn, principal: Principal, *, network
             edition_id=data.edition_id,  # type: ignore[arg-type]
             question=data.text,
             session_id=data.rule_session_id,
+            lesson=data.lesson,
         ),
         principal=principal,
         key=f"agt:{p.turn_id}",
@@ -397,7 +398,9 @@ def _same_chat(user_id: uuid.UUID, chat_id: str | None) -> list[ColumnElement[bo
 
 
 async def _follows_rule(data: TurnIn, principal: Principal) -> bool:
-    """同一次对话的上一轮是这款桌游的规则问答，这句又是接着问的。"""
+    """正在看讲解时提问（S31）；或同一次对话的上一轮是这款桌游的规则问答，这句又是接着问的。"""
+    if principal.user_id and data.edition_id and data.lesson and data.lesson.unit_id:
+        return not about_store(data.text)
     if (
         principal.user_id is None
         or not (data.edition_id and data.rule_session_id)

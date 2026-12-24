@@ -76,6 +76,13 @@ class CustomerTicketIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: CustomerTicketType
+    note: Note | None = None  # 只有请店员教学时能带：哪款桌游、学到哪一步（S31）
+
+    @model_validator(mode="after")
+    def _check(self) -> CustomerTicketIn:
+        if self.note and self.type != "TEACH":
+            raise ValueError("只有教学能带备注")
+        return self
 
 
 class StaffTicketIn(BaseModel):

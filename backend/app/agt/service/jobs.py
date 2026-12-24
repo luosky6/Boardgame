@@ -101,12 +101,14 @@ HANDLERS: dict[str, Handler] = {
     "RULE_KB": _rule_build,
     "RULE_TEST": _rule_build,
     "RULE_LESSON": _rule_build,
+    "RULE_QUIZ": _rule_build,
 }
 KIND_TEXT = {
     "MONTH_SUMMARY": "月度经营小结",
     "RULE_KB": "规则书建库",
     "RULE_TEST": "规则库重新测试",
-    "RULE_LESSON": "起草讲稿",
+    "RULE_LESSON": "起草讲解",
+    "RULE_QUIZ": "讲解学完测试",
 }
 
 

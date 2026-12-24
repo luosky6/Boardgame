@@ -494,6 +494,20 @@ async def edition_by_code(session: AsyncSession, code: str) -> tuple[uuid.UUID, 
     return (row[0], row[1]) if row else None
 
 
+async def players_range(
+    session: AsyncSession, edition_ids: list[uuid.UUID]
+) -> tuple[int, int] | None:
+    """这几个版本合起来支持的人数（基础版加上在用的扩展，RUL 讲解用，S31）。"""
+    row = (
+        await session.execute(
+            select(func.min(GameTitle.min_players), func.max(GameTitle.max_players))
+            .join(GameEdition, GameEdition.title_id == GameTitle.id)
+            .where(GameEdition.id.in_(edition_ids), GameTitle.store_id == current_store_id())
+        )
+    ).one()
+    return (row[0], row[1]) if row[0] is not None else None
+
+
 async def title_covers(
     session: AsyncSession, title_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, str | None]:

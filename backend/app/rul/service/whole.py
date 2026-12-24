@@ -128,10 +128,13 @@ def on_table(index: KbIndex, placed: dict[str, str]) -> Table:
     )
 
 
-def user_prompt(question: str, history: Iterable[Turn], table: Table | None = None) -> str:
+def user_prompt(
+    question: str, history: Iterable[Turn], table: Table | None = None, lead: str = ""
+) -> str:
+    """lead：正在看的讲解单元（S31）。没有时和以前一字不差，发布前测试仍然有效。"""
     past = "\n".join(f"玩家：{t.question}\n回答：{t.answer}" for t in history)
     return (f"之前的对话：\n{past}\n\n" if past else "") + (
-        (table.text() if table else "") + f"玩家现在问：{question}"
+        (table.text() if table else "") + lead + f"玩家现在问：{question}"
     )
 
 
@@ -323,12 +326,13 @@ async def answer(
     history: tuple[Turn, ...],
     table: Table | None = None,
     *,
+    lead: str = "",
     seconds: float | None = TOTAL_SECONDS,
 ) -> Result:
     """seconds 为空 = 不设总时限（发布前测试要排队），每次调用仍各有时限。"""
     out = Result(Checked(UNSURE))
     call = _Calls(model, price, out, seconds)
-    system, user = system_prompt(index), user_prompt(question, history, table)
+    system, user = system_prompt(index), user_prompt(question, history, table, lead)
     try:
         text = await call(system, user, max_tokens=FIRST_TOKENS, effort="low")
     except llms.LlmError:

@@ -13,6 +13,7 @@ Code = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,32}$")]
 
 
 DEFAULT_NAME = "桌游助手"
+OPENING_TEXT = 150  # 开局前单元的正文上限（S31）
 
 
 class RulSettings(BaseModel):
@@ -53,7 +54,7 @@ class RuleGame(BaseModel):
     rulebook_version: str
     at_table: bool  # 正在这张桌上
     starters: list[str]  # 开场显示的常问问题，易错点在前
-    has_lesson: bool  # 有可以自己分步学的讲稿（S24b）
+    has_lesson: bool  # 有可以自己分步学的讲解：至少一种人数和扩展可用（S24b、S31）
 
 
 class RuleGames(BaseModel):
@@ -65,10 +66,25 @@ class RuleGames(BaseModel):
     games: list[RuleGame]
 
 
+class LessonAt(BaseModel):
+    """本桌情况（S31）。空的项由后端按这张桌的登记预填；人数和扩展都可以由玩家改。"""
+
+    players: int | None = Field(default=None, ge=1, le=20)
+    exts: list[Code] | None = Field(default=None, max_length=30)  # 规则库里扩展的 key
+    role: Code | None = None  # 空 = 还没定
+    unit_id: uuid.UUID | None = None  # 正在看的单元，只在提问时用
+
+
 class RuleAskIn(BaseModel):
     edition_id: uuid.UUID
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     session_id: uuid.UUID | None = None
+    lesson: LessonAt | None = None
+
+
+class LessonLink(BaseModel):
+    id: uuid.UUID
+    title: str
 
 
 ResultCode = Literal["ANSWERED", "NOT_IN_RULES", "UNCLEAR", "OFF_TOPIC", "TEACH", "UNSURE", "ERROR"]
@@ -96,6 +112,7 @@ class RuleMessageOut(BaseModel):
     cites: list[str]  # 例如"规则书第 8 页"
     inferred: bool  # 答案里有推算出的数字
     suggest_ticket: Literal["RULES", "TEACH"] | None  # 建议给出的叫店员按钮
+    explain: LessonLink | None  # 可以"看这一步的讲解"（S31）
     helpful: bool | None
     feedback_reason: FeedbackReason | None
     created_at: datetime
@@ -116,6 +133,9 @@ class RuleFeedbackIn(BaseModel):
         if self.helpful and self.reason:
             raise ValueError("回答有用时不需要原因")
         return self
+
+
+SectionOrigin = Literal["ORIGINAL", "TRANSCRIBED", "EDITED"]
 
 
 class RuleSegment(BaseModel):
@@ -139,24 +159,77 @@ class RuleEntry(BaseModel):
     label: str
     title: str
     original: Literal["EN", "OTHER"] | None  # 原文是外文时标明；空 = 中文（S29）
+    origin: SectionOrigin | None  # 来历：原文 / 照图转写 / 整理过（S31）；空 = 旧资料没标
     segments: list[RuleSegment]
     notes: list[RuleNote]
 
 
-LessonPart = Literal["GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL"]
+LessonPart = Literal["GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL", "ROLE"]
+LessonStage = Literal["OPENING", "LATER", "ROLE"]
 
 
-class LessonOut(BaseModel):
-    """讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。"""
+class LessonPathIn(LessonAt):
+    seen: dict[uuid.UUID, Annotated[str, StringConstraints(max_length=16)]] = Field(
+        default_factory=dict, max_length=80
+    )  # 看过的单元和当时的标识
+    table_id: uuid.UUID | None = None  # 只对店员有效
 
+
+class LessonExt(BaseModel):
+    key: str
+    name: str
+    on: bool
+
+
+class LessonRole(BaseModel):
+    code: str
+    name: str
+    trait: str
+    level: int | None  # 上手难度 1~3
+
+
+class LessonUnitRow(BaseModel):
+    """目录里的一项，不含正文。"""
+
+    id: uuid.UUID
+    stage: LessonStage
+    kind: LessonPart
+    title: str
+    trigger: str | None
+    roles: list[str]
+    has_example: bool
+    available: bool  # false = 这部分请店员讲
     rev: str
-    restarted: bool  # 讲稿已更新，从第 1 段重新开始
-    step: int
-    total: int
+    changed: bool  # 看过之后内容改了
+
+
+class LessonPathOut(BaseModel):
+    """本桌的讲解目录。ready=false 时只能请店员教学。"""
+
+    ready: bool
+    players: int | None  # 空 = 没有登记，要玩家选
+    min_players: int
+    max_players: int
+    solo: bool  # 有单人路线
+    exts: list[LessonExt]
+    missing_exts: list[str]  # 桌上在用、讲解不包含的扩展
+    roles: list[LessonRole]  # 空 = 没有角色差别
+    units: list[LessonUnitRow]
+
+
+class LessonUnitOut(BaseModel):
+    id: uuid.UUID
+    stage: LessonStage
     kind: LessonPart
     title: str
     text: str
+    example: str | None
     cites: list[str]  # 例如"规则书第 8 页"
+    rev: str
+
+
+class LessonEventIn(LessonPathIn):
+    event: Literal["EXAMPLE", "STAFF"]
 
 
 class RulDay(BaseModel):
@@ -213,6 +286,7 @@ class SectionFile(_Strict):
     text: Text
     covers: list[Code] = Field(default_factory=list)
     ext: Code | None = None  # 只属于哪个扩展
+    origin: SectionOrigin | None = None  # 没标的要店长补上才能发布（S31）
 
 
 class IncludeFile(_Strict):
@@ -250,12 +324,88 @@ class QuestionFile(_Strict):
     refs: list[Code] = Field(min_length=1)
 
 
-class LessonFile(_Strict):
+class RoleFile(_Strict):
+    """角色（派系）。level 是上手难度，1 最容易。"""
+
+    code: Code
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    ext: Code | None = None  # 只属于哪个扩展
+    trait: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    level: int | None = Field(default=None, ge=1, le=3)
+
+
+class LessonWhen(_Strict):
+    """什么时候适用；不填表示都适用。"""
+
+    min_players: int | None = Field(default=None, ge=1, le=20)
+    max_players: int | None = Field(default=None, ge=1, le=20)
+    exts: list[Code] = Field(default_factory=list, max_length=30)  # 都要有
+    not_exts: list[Code] = Field(default_factory=list, max_length=30)  # 有一个就不适用
+    roles: list[Code] = Field(default_factory=list, max_length=30)  # 其中之一
+
+    @model_validator(mode="after")
+    def _possible(self) -> LessonWhen:
+        if self.min_players and self.max_players and self.min_players > self.max_players:
+            raise ValueError("最少人数不能大于最多人数")
+        if set(self.exts) & set(self.not_exts):
+            raise ValueError("同一个扩展不能既需要又不适用")
+        return self
+
+
+class LessonEdit(_Strict):
+    """一个讲解单元（S31）。店长保存即确认。"""
+
     kind: LessonPart
+    stage: LessonStage = "OPENING"
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+    trigger: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] | None
+    ) = None
+    when: LessonWhen = Field(default_factory=LessonWhen)
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    example: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+        | None
+    ) = None
     refs: list[Code] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def _stage(self) -> LessonEdit:
+        if (self.stage == "LATER") != (self.trigger is not None):
+            raise ValueError("用到再看的单元要写触发提示，其他的不写")
+        if (self.stage == "ROLE") != bool(self.when.roles):
+            raise ValueError("角色单元要选角色，其他的不选")
+        if self.stage == "OPENING" and len(self.text) > OPENING_TEXT:
+            raise ValueError(f"开局前的单元最多 {OPENING_TEXT} 字")
+        return self
+
+
+class LessonFile(LessonEdit):
     note: Annotated[str, StringConstraints(max_length=300)] | None = None
+
+
+class QuizFile(_Strict):
+    """一道"学完会不会"的题（S31）：按这种人数和扩展，只看开局前的单元就该答得出。"""
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+    expect: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    refs: list[Code] = Field(min_length=1, max_length=10)
+    players: int = Field(ge=1, le=20)
+    exts: list[Code] = Field(default_factory=list, max_length=30)
+
+
+def check_lesson(steps: list[LessonEdit], roles: list[RoleFile], ext_keys: set[str]) -> None:
+    """条件里的扩展和角色都要存在；不对时抛 ValueError。"""
+    codes = [r.code for r in roles]
+    if len(set(codes)) != len(codes):
+        raise ValueError("角色编号有重复")
+    if bad := sorted({r.ext for r in roles if r.ext} - ext_keys):
+        raise ValueError(f"角色所属的扩展没有登记：{'、'.join(bad)}")
+    for x in steps:
+        if bad := sorted({*x.when.exts, *x.when.not_exts} - ext_keys):
+            raise ValueError(f"「{x.title}」的扩展没有登记：{'、'.join(bad)}")
+        if bad := sorted(set(x.when.roles) - set(codes)):
+            raise ValueError(f"「{x.title}」的角色没有登记：{'、'.join(bad)}")
 
 
 class KbFile(_Strict):
@@ -270,7 +420,9 @@ class KbFile(_Strict):
     patches: list[PatchFile] = Field(default_factory=list)
     synonyms: list[SynonymFile] = Field(default_factory=list)
     questions: list[QuestionFile] = Field(default_factory=list)
-    lesson: list[LessonFile] = Field(default_factory=list, max_length=15)  # 导入后要店长逐段确认
+    roles: list[RoleFile] = Field(default_factory=list, max_length=40)
+    lesson: list[LessonFile] = Field(default_factory=list, max_length=80)  # 导入后要店长逐个确认
+    quiz: list[QuizFile] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def _references(self) -> KbFile:
@@ -307,7 +459,11 @@ class KbFile(_Strict):
                 raise ValueError(f"常问问题「{q.text}」的答案编号不可用：{sorted(missing)}")
         for step in self.lesson:
             if missing := set(step.refs) - usable:
-                raise ValueError(f"讲稿「{step.title}」的依据编号不可用：{sorted(missing)}")
+                raise ValueError(f"讲解「{step.title}」的依据编号不可用：{sorted(missing)}")
+        check_lesson([*self.lesson], self.roles, set(keys))
+        for t in self.quiz:
+            if bad := (set(t.refs) - usable) | (set(t.exts) - set(keys)):
+                raise ValueError(f"学完测试「{t.question}」的编号不可用：{sorted(bad)}")
         return self
 
 
@@ -579,6 +735,7 @@ class KbSectionOut(BaseModel):
     text: str
     covers: list[str]
     ext: str | None  # 只属于哪个扩展
+    origin: SectionOrigin | None
 
 
 class KbIncludeOut(BaseModel):
@@ -624,8 +781,12 @@ class KbTestOut(BaseModel):
 class KbLessonOut(BaseModel):
     id: uuid.UUID
     kind: LessonPart
+    stage: LessonStage
     title: str
+    trigger: str | None
+    when: LessonWhen
     text: str
+    example: str | None
     refs: list[str]
     note: str | None  # NUMBER / CHANGED / 独立核对写的原因
     confirmed: bool
@@ -652,11 +813,12 @@ class KbDetail(KbRow):
     tests: list[KbTestOut]
     counts: dict[str, Any]
     to_review: int
-    blockers: list[str]  # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED / FIGURES
+    # 现在不能发布的原因：NOT_TESTED / BROKEN / REVIEW / NOT_PASSED / FIGURES / ORIGIN
+    blockers: list[str]
     figures: list[KbFigureOut]
+    roles: list[RoleFile]
     lesson: list[KbLessonOut]
-    lesson_ready: bool  # 顾客现在能不能用（还要这份规则库已发布）
-    lesson_missing: list[LessonPart]  # 必需但还没有的种类
+    lesson_ready: bool  # 至少有一种人数和扩展能学（还要这份规则库已发布）
 
 
 class SectionEdit(_Strict):
@@ -689,13 +851,60 @@ class FigureEdit(_Strict):
         return self
 
 
-class LessonEdit(_Strict):
-    """保存即店长确认。"""
+class RolesEdit(_Strict):
+    roles: list[RoleFile] = Field(max_length=40)
 
-    kind: LessonPart
-    title: Annotated[str, _line(30)]
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
-    refs: list[Code] = Field(min_length=1, max_length=10)
+
+class LessonOrder(_Strict):
+    ids: list[uuid.UUID] = Field(max_length=80)  # 全部单元，按新的顺序
+
+
+class OriginsEdit(_Strict):
+    codes: list[Code] = Field(min_length=1, max_length=2000)
+    origin: SectionOrigin
+
+
+class LessonPreview(BaseModel):
+    ready: bool
+    ids: list[uuid.UUID]  # 适用的单元，按显示顺序
+
+
+class LessonCheckRow(BaseModel):
+    """一种人数和扩展下的检查结果。issues 见 lesson_path.check。"""
+
+    players: int
+    exts: list[str]  # 扩展名
+    units: int
+    chars: int
+    ready: bool
+    issues: list[str]
+
+
+class LessonStatRow(BaseModel):
+    id: uuid.UUID
+    seen: int
+    example: int
+    asked: int
+    staff: int
+
+
+class LessonCheckOut(BaseModel):
+    rows: list[LessonCheckRow]
+    roles_waiting: list[str]  # 没有可用讲解的角色名
+    stats: list[LessonStatRow]  # 最近 30 天
+    tests: list[LessonTestOut]
+
+
+class LessonTestOut(BaseModel):
+    """一道"学完会不会"的题。MISS 漏讲 / WRONG 讲错或讲不清。"""
+
+    id: uuid.UUID
+    question: str
+    expect: str
+    refs: list[str]
+    answer: str | None
+    grade: Literal["RIGHT", "WRONG", "MISS"] | None
+    note: str | None
 
 
 class SynonymsEdit(_Strict):
@@ -757,3 +966,4 @@ class FeedbackHandled(BaseModel):
 
 
 SynonymsEdit.model_rebuild()
+LessonCheckOut.model_rebuild()

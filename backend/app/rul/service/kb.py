@@ -22,6 +22,7 @@ from app.rul.models import (
     WHOLE,
     RuleChunk,
     RuleKb,
+    RuleLessonTest,
     RulePatch,
     RuleQuestion,
     RuleSection,
@@ -89,6 +90,7 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         status=DRAFT,
         format=data.format,
         includes=includes,
+        roles=[r.model_dump() for r in data.roles],
         sources=[s.model_dump() for s in data.sources],
         embed_model=embedder.name if embedder else None,
         created_at=clock.now(),
@@ -103,6 +105,16 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         for i, q in enumerate(data.questions)
     )
     session.add_all(lessons.rows(kb.id, data.lesson))
+    session.add_all(
+        RuleLessonTest(
+            id=new_id(),
+            kb_id=kb.id,
+            position=i,
+            when={"players": q.players, "exts": q.exts},
+            **q.model_dump(exclude={"players", "exts"}),
+        )
+        for i, q in enumerate(data.quiz, start=1)
+    )
     if vectors is not None:
         session.add_all(
             RuleChunk(id=new_id(), kb_id=kb.id, ref_code=code, text=piece, vec=vec.tolist())
@@ -175,6 +187,10 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
     await session.refresh(kb)
     if kb.status != DRAFT:
         raise Conflict("RUL_KB_NOT_DRAFT", "只有草稿可以发布")
+    if await session.scalar(
+        select(func.count()).where(RuleSection.kb_id == kb.id, RuleSection.origin.is_(None))
+    ):
+        raise Conflict("RUL_KB_ORIGIN", "还有段落没有标明来历")
     result = kb.eval_result or {}
     if (
         not result.get("passed")
@@ -280,7 +296,7 @@ async def list_games(
             rulebook_version=k.rulebook_version,
             at_table=k.edition_id in here,
             starters=starters.get(k.id, [])[:STARTERS_MAX],
-            has_lesson=lessons.ready(taught.get(k.id, [])),
+            has_lesson=lessons.ready(k, taught.get(k.id, [])),
         )
         for k in kbs
     ]

@@ -4,9 +4,15 @@
 """
 
 import json
+from collections.abc import Collection
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import ValidationError
+
+from app.plt.service import dicts
+from app.rul.schemas import LessonFile, RoleFile, check_lesson
 from app.rul.service.texts import _layout, numbers, question_hash, squash
 
 BATCH_CHARS = 8000
@@ -93,17 +99,44 @@ grade 取最差的一次：
 {{"results":[{{"n":1,"grade":"RIGHT","note":"理由，40 字内"}}]}}"""
 
 
-LESSON = f"""你在为桌游店写一份新手教学讲稿，顾客照着一段一段学，学完就能开始玩。
+OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只列目录，不写正文。
 {GUARD}
-- steps 按这个顺序：GOAL 目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
-  END 何时结束和怎么算分、PITFALL 最容易玩错的几点。ACTION 1~4 段，没有特别的行动可以不写；
-  SETUP、TURN、END 各 1~2 段；GOAL、PITFALL 各 1 段。
-- title 是这一段的小标题，简体中文，15 字内。text 用简体中文，80~300 字，先说做什么再说细节，
-  语句短，可以分行；影响玩法的数量、条件、例外都要写对，次要的例外留给顾客提问。
-- 只能依据给出的资料，不能用自己的记忆，不能推测；资料里有补丁时以补丁为准。
-  资料没有写的种类就不要写。不写寒暄，不称"您"，不用俗语。
-- refs 是这一段所有依据的编号，1~10 个。
-{{"steps":[{{"kind":"GOAL","title":"……","text":"……","refs":["S001"]}}]}}"""
+- 每个单元只讲一件事。kind：GOAL 目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
+  END 何时结束和怎么算分、PITFALL 容易玩错、ROLE 某个角色或派系。
+- stage：OPENING 不懂就没法开始；LATER 玩到时才需要；ROLE 只给选了这个角色的人。
+  能放到 LATER 的不要放 OPENING。OPENING 必须有 GOAL、SETUP、TURN、END，每种人数最多 8 个。
+- 玩家人数或扩展使做法不同时，分成几个单元：min_players、max_players 写人数，
+  exts 写要有哪些扩展，not_exts 写有了哪些扩展就不适用；都一样时给 null 或空数组。
+  扩展替换了基础做法时，基础单元要写 not_exts。
+- trigger 只有 LATER 才写，写玩家看得见的情况，40 字内，例如“有人的标记走到头”；其他给 null。
+- roles：有角色或派系差别才列。code 用大写字母加数字，trait 是一句话特点，level 是上手难度
+  1~3，ext 是所属扩展的 key，基础版给 null。每个角色至少一个 ROLE 单元：怎么得分、
+  自己的回合怎么走、最容易错的一点。没有角色差别给空数组。
+- title 简体中文，15 字内。refs 是要用到的编号，1~10 个。按讲的顺序排，最多 80 个。
+{{"units":[{{"kind":"SETUP","stage":"OPENING","title":"……","trigger":null,"min_players":null,
+"max_players":null,"exts":[],"not_exts":[],"roles":[],"refs":["S001"]}}],
+"roles":[{{"code":"A1","name":"……","ext":null,"trait":"……","level":1}}]}}"""
+
+UNITS = f"""任务：按下面的目录写教学单元，给第一次玩的人看。每个单元只写目录里说的那一件事。
+{GUARD}
+- text 用简体中文，先说做什么，再说为什么，语句短，可以分行。开局前的最多 150 字，其余最多 300 字。
+  影响玩法的数量、条件、例外要写对；次要的例外不写，玩家可以提问。只写目录里那种人数和扩展的做法。
+- example：涉及计算、空间位置或连锁步骤时写一个例子，150 字内；不需要时给 null。
+- 只能依据给出的资料，不能用自己的记忆，不能推测。不写寒暄，不称"您"，不用俗语。
+- refs 是正文和例子的全部依据编号，1~10 个。n 是目录里的序号。
+{{"steps":[{{"n":1,"text":"……","example":null,"refs":["S001"]}}]}}"""
+
+QUIZ = f"""任务：出 10 道题，检查第一次玩的人学完开局讲解后会不会玩。
+{GUARD}
+- 只问开局必须会的：怎么算赢、怎么摆、一回合能做什么、什么时候结束、怎么算分。不问少见的例外。
+- question 用玩家的口语，每题只问一件事；expect 是标准答案，60 字内；refs 是依据编号，1~3 个。
+{{"quiz":[{{"question":"……","expect":"……","refs":["S001"]}}]}}"""
+
+LEARNED = f"""你是第一次玩这款桌游的人，刚看完下面的讲解，没有看过规则书。只根据讲解回答问题。
+{GUARD}
+- 讲解里没有写到、或看完还是不清楚的，answer 给 null，不要猜，也不要用自己知道的规则。
+- answer 60 字内。used 是用到的讲解序号。
+{{"answers":[{{"n":1,"answer":"……","used":[1]}}]}}"""
 
 
 class BadReply(Exception):
@@ -147,6 +180,7 @@ class Section:
     text: str
     covers: list[str] = field(default_factory=list)
     ext: str | None = None  # 只属于哪个扩展
+    origin: str = "ORIGINAL"  # 从文件提取或识别，没有改写（S31）
 
 
 def batches(pages: list[Page], limit: int = BATCH_CHARS) -> list[list[Page]]:
@@ -344,19 +378,10 @@ def synonyms(reply: dict[str, Any], text: str) -> list[tuple[list[str], str]]:
     return out
 
 
-# ---------- 教学讲稿（S24b）----------
+# ---------- 讲解单元（S24b、S31）----------
 
-LESSON_PARTS = ("GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL")
-LESSON_MAX, LESSON_TEXT, LESSON_TITLE, LESSON_REFS = 15, 400, 30, 10
-
-
-@dataclass
-class Step:
-    kind: str
-    title: str
-    text: str
-    refs: list[str]
-    note: str | None = None  # 要店长留意的；NUMBER = 数字在依据里找不到
+REFS_MAX, UNITS_MAX, ROLES_MAX, QUIZ_MAX = 10, 80, 40, 12
+STAGES = dicts.default_labels("rul.lesson_stage")
 
 
 def _lines(x: Any) -> str:
@@ -366,26 +391,87 @@ def _lines(x: Any) -> str:
     return "\n".join(y for y in (" ".join(line.split()) for line in x.splitlines()) if y)
 
 
-def lesson(reply: dict[str, Any], texts: dict[str, str]) -> list[Step]:
-    """texts：编号 → 可以引用的原文。太长的整段不要，截断会丢掉条件。"""
-    out = []
+def _refs(raw: Any, known: Collection[str]) -> list[str]:
+    found = [c for c in map(_str, raw) if c in known] if isinstance(raw, list) else []
+    return list(dict.fromkeys(found))[:REFS_MAX]
+
+
+def outline(
+    reply: dict[str, Any], texts: dict[str, str], exts: set[str]
+) -> tuple[list[LessonFile], list[RoleFile]]:
+    """目录和角色。条件里的扩展、角色不存在，或结构不对的不要。正文先放占位，由 units 填。"""
+    roles: list[RoleFile] = []
+    for r in rows(reply, "roles")[:ROLES_MAX]:
+        with suppress(ValidationError):
+            role = RoleFile.model_validate(r)
+            if (role.ext is None or role.ext in exts) and role.code not in {x.code for x in roles}:
+                roles.append(role)
+    out: list[LessonFile] = []
+    for r in rows(reply, "units"):
+        when = {k: r.get(k) or None for k in ("min_players", "max_players")}
+        when |= {k: r.get(k) or [] for k in ("exts", "not_exts", "roles")}
+        data = {k: r.get(k) for k in ("kind", "stage", "title")}
+        data |= {"trigger": r.get("trigger") or None, "when": when, "text": "-"}
+        try:
+            x = LessonFile.model_validate(data | {"refs": _refs(r.get("refs"), texts)})
+            check_lesson([x], roles, exts)
+        except ValueError:  # 包括 ValidationError
+            continue
+        out.append(x)
+    return out[:UNITS_MAX], roles
+
+
+def _when_text(x: LessonFile, names: dict[str, str]) -> str:
+    """names：扩展和角色的编号 → 名称。"""
+    w, out = x.when, [STAGES[x.stage]]
+    if w.min_players or w.max_players:
+        out.append(f"{w.min_players or 1}~{w.max_players or '最多'} 人")
+    for label, codes in (("要有扩展", w.exts), ("没有扩展", w.not_exts), ("角色", w.roles)):
+        if codes:
+            out.append(f"{label} {'、'.join(names.get(c, c) for c in codes)}")
+    return "，".join(out)
+
+
+def units_prompt(items: list[LessonFile], names: dict[str, str]) -> str:
+    return f"{UNITS}\n\n目录：\n" + "\n".join(
+        f"第 {n} 个（{x.kind}，{_when_text(x, names)}）：{x.title}（{'、'.join(x.refs)}）"
+        for n, x in enumerate(items, start=1)
+    )
+
+
+def units(
+    reply: dict[str, Any], items: list[LessonFile], texts: dict[str, str]
+) -> list[LessonFile]:
+    """填上正文和例子。太长的整个不要，截断会丢掉条件。数字在依据里找不到的写明。"""
+    out: dict[int, LessonFile] = {}  # 按目录的编号，重复的只要第一个
     for r in rows(reply, "steps"):
-        kind, title, text = _str(r.get("kind")), _str(r.get("title")), _lines(r.get("text"))
-        raw = r.get("refs")
-        refs = [c for c in map(_str, raw) if c in texts] if isinstance(raw, list) else []
-        refs = list(dict.fromkeys(refs))[:LESSON_REFS]
-        if kind not in LESSON_PARTS or not title or not refs or not 0 < len(text) <= LESSON_TEXT:
+        n = r.get("n")
+        if not isinstance(n, int) or not 1 <= n <= len(items) or n in out:
+            continue
+        text, example = _lines(r.get("text")), _lines(r.get("example")) or None
+        refs = _refs(r.get("refs"), texts)
+        try:
+            x = LessonFile.model_validate(
+                items[n - 1].model_dump() | {"text": text, "example": example, "refs": refs}
+            )
+        except ValidationError:
             continue
         known = numbers("\n".join(texts[c] for c in refs))
-        note = "NUMBER" if numbers(text) - known else None
-        out.append(Step(kind, title[:LESSON_TITLE], text, refs, note))
-    out.sort(key=lambda x: LESSON_PARTS.index(x.kind))
-    return out[:LESSON_MAX]
+        # 人数写在条件里，正文提到它不算对不上
+        known |= {v for v in (x.when.min_players, x.when.max_players) if v}
+        # 例子里算出来的数不在原文里，由独立核对重新算
+        x.note = "NUMBER" if numbers(text) - known else None
+        out[n] = x
+    return [out[n] for n in sorted(out)]
 
 
-def lesson_verify_prompt(steps: list[Step], texts: dict[str, str]) -> str:
+def lesson_verify_prompt(
+    steps: list[LessonFile], texts: dict[str, str], names: dict[str, str]
+) -> str:
     return "\n\n".join(
-        f"第 {n} 条说明：{x.title}\n{x.text}\n依据的原文：\n"
+        f"第 {n} 条说明：{x.title}（{_when_text(x, names)}）\n{x.text}"
+        + (f"\n例子：{x.example}" if x.example else "")
+        + "\n依据的原文：\n"
         + "\n\n".join(f"[{c}]\n{texts[c]}" for c in x.refs)
         for n, x in enumerate(steps, start=1)
     )
@@ -396,6 +482,39 @@ def objections(reply: dict[str, Any], count: int) -> list[str | None]:
     ok = verdicts(reply, count)
     why = {r.get("n"): _str(r.get("reason"))[:300] for r in rows(reply, "results")}
     return [None if ok[n - 1] else why.get(n) or "UNSURE" for n in range(1, count + 1)]
+
+
+# ---------- 学完会不会（S31）----------
+
+
+def quiz(reply: dict[str, Any], codes: Collection[str]) -> list[tuple[str, str, list[str]]]:
+    out: dict[str, tuple[str, str, list[str]]] = {}
+    for r in rows(reply, "quiz"):
+        q, expect = _str(r.get("question")), _str(r.get("expect"))[:500]
+        refs = _refs(r.get("refs"), codes)
+        if 2 <= len(q) <= 100 and expect and refs:
+            out.setdefault(question_hash(q), (q, expect, refs))
+    return list(out.values())[:QUIZ_MAX]
+
+
+def learned_prompt(lessons: list[tuple[str, str, str | None]], questions: list[str]) -> str:
+    told = "\n\n".join(
+        f"讲解 {n}：{title}\n{text}" + (f"\n例子：{example}" if example else "")
+        for n, (title, text, example) in enumerate(lessons, start=1)
+    )
+    asked = "\n".join(f"第 {n} 题：{q}" for n, q in enumerate(questions, start=1))
+    return f"{told}\n\n———\n\n{asked}"
+
+
+def learned(reply: dict[str, Any], count: int, units: int) -> list[tuple[str | None, list[int]]]:
+    """每题的 (回答, 用到的讲解序号)；没有回答的为 None。"""
+    got: dict[Any, tuple[str | None, list[int]]] = {}
+    for r in rows(reply, "answers"):
+        raw = r.get("used")
+        used = raw if isinstance(raw, list) else []
+        used = [x for x in used if isinstance(x, int) and 1 <= x <= units]
+        got.setdefault(r.get("n"), (_str(r.get("answer"))[:500] or None, used))
+    return [got.get(n, (None, [])) for n in range(1, count + 1)]
 
 
 # ---------- 测试题和判分 ----------

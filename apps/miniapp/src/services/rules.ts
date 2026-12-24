@@ -2,13 +2,15 @@ import { t } from '@boardgame/i18n'
 import type { components } from '@boardgame/api-client'
 import { storage } from '@/adapters'
 import { call } from '@/services/api'
+import type { Learning, LessonPath } from '@/services/lessonFlow'
 
 export type RuleGames = components['schemas']['RuleGames']
 export type RuleGame = components['schemas']['RuleGame']
 export type RuleMessage = components['schemas']['RuleMessageOut']
 export type RuleEntry = components['schemas']['RuleEntry']
 export type FeedbackReason = NonNullable<RuleMessage['feedback_reason']>
-export type RuleLesson = components['schemas']['LessonOut']
+export type LessonUnit = components['schemas']['LessonUnitOut']
+export type LessonQuery = Partial<components['schemas']['LessonPathIn']>
 export type RuleChat = components['schemas']['RuleChatOut']
 
 const API = '/api/v1/rul'
@@ -23,8 +25,12 @@ export const rules = {
     call<RuleMessage>(`${API}/messages/${id}/feedback`, { method: 'POST', body: { helpful, reason: reason ?? null } }),
   /** 这条回答依据的规则条目原文 */
   entries: (id: string) => call<RuleEntry[]>(`${API}/messages/${id}/entries`),
-  /** 讲稿的一段（S24b）。带上之前的 rev，讲稿改过时服务端会从第 1 段给起 */
-  lesson: (editionId: string, step: number, rev?: string) => call<RuleLesson>(`${API}/lessons/${editionId}?step=${step}${rev ? `&rev=${rev}` : ''}`)
+  /** 适合本桌的讲解目录，不含正文（S31）。没给人数和扩展时按这张桌的登记 */
+  lessonPath: (editionId: string, q: LessonQuery) => call<LessonPath>(`${API}/lessons/${editionId}/path`, { method: 'POST', body: q }),
+  lessonUnit: (editionId: string, unitId: string, q: LessonQuery) => call<LessonUnit>(`${API}/lessons/${editionId}/units/${unitId}`, { method: 'POST', body: q }),
+  /** 看了例子、请了店员：只计次数 */
+  lessonEvent: (editionId: string, unitId: string, q: LessonQuery, event: 'EXAMPLE' | 'STAFF') =>
+    call<void>(`${API}/lessons/${editionId}/units/${unitId}/events`, { method: 'POST', body: { ...q, event } })
 }
 
 const DEFAULT_NAME = '桌游助手' // i18n-exempt 与后端默认值一致，用来判断店长有没有改名
@@ -52,23 +58,21 @@ export const keptChat = {
   }
 }
 
-/** 分步教学学到哪一段：只记在本机，和对话一样保留 6 小时（S24b） */
-const LESSON_KEY = 'rules.lessons'
-export interface LessonAt {
-  step: number
-  total: number
-  rev: string
-}
-type KeptLessons = Record<string, LessonAt & { at: number }>
+/** 初次教学的进度：只记在本机，和对话一样保留 6 小时（S31） */
+const LESSON_KEY = 'rules.learning'
+type KeptLessons = Record<string, Learning & { on: number }>
 const loadLessons = (): KeptLessons =>
-  Object.fromEntries(Object.entries(storage.get<KeptLessons>(LESSON_KEY) || {}).filter(([, k]) => Date.now() - k.at < CHAT_TTL_MS))
+  Object.fromEntries(Object.entries(storage.get<KeptLessons>(LESSON_KEY) || {}).filter(([, k]) => k.seen && Date.now() - k.on < CHAT_TTL_MS))
+
+/** 店员可能同时给几桌讲同一款，各桌各记各的 */
+export const lessonKey = (edition: string, tableId?: string) => (tableId ? `${edition}@${tableId}` : edition)
 
 export const keptLesson = {
-  get: (edition: string): LessonAt | undefined => loadLessons()[edition],
-  set: (edition: string, { step, total, rev }: LessonAt) => storage.set<KeptLessons>(LESSON_KEY, { ...loadLessons(), [edition]: { step, total, rev, at: Date.now() } }),
-  clear: (edition: string) => {
+  get: (key: string): Learning | undefined => loadLessons()[key],
+  set: (key: string, me: Learning) => storage.set<KeptLessons>(LESSON_KEY, { ...loadLessons(), [key]: { ...me, on: Date.now() } }),
+  clear: (key: string) => {
     const all = loadLessons()
-    delete all[edition]
+    delete all[key]
     storage.set<KeptLessons>(LESSON_KEY, all)
   }
 }

@@ -34,6 +34,7 @@ from app.rul.models import (
     RuleFigure,
     RuleKb,
     RuleLessonStep,
+    RuleLessonTest,
     RulePatch,
     RuleQuestion,
     RuleSection,
@@ -55,9 +56,12 @@ from app.rul.schemas import (
     KbSectionOut,
     KbSourceOut,
     KbTestOut,
+    LessonWhen,
+    OriginsEdit,
     PatchEdit,
     QuestionFile,
     QuestionsEdit,
+    RoleFile,
     RuleDetail,
     SectionEdit,
     SynonymFile,
@@ -131,9 +135,12 @@ def _must_review(t: RuleTest) -> bool:
     return t.model_grade is not None and (t.kind == PITFALL or t.model_grade != "RIGHT")
 
 
-def _blockers(kb: RuleKb, tests: list[RuleTest], figures: list[RuleFigure]) -> list[str]:
+def _blockers(
+    kb: RuleKb, tests: list[RuleTest], figures: list[RuleFigure], unmarked: bool
+) -> list[str]:
     # 图表先处理：补录会让测试作废
     out = ["FIGURES"] if any(x.status is None for x in figures) else []
+    out += ["ORIGIN"] if unmarked else []  # 有段落没标来历（S31）
     if not _tested(kb):
         return [*out, "NOT_TESTED"]
     if any(t.model_grade in (None, "BROKEN") for t in tests):
@@ -168,8 +175,10 @@ def _in_order(kb: RuleKb, rows: Iterable[RuleSection]) -> list[RuleSection]:
 
 async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
     kb = await _get(session, kb_id)
-    sections = await session.scalars(
-        select(RuleSection).where(RuleSection.kb_id == kb.id).order_by(RuleSection.id)
+    sections = list(
+        await session.scalars(
+            select(RuleSection).where(RuleSection.kb_id == kb.id).order_by(RuleSection.id)
+        )
     )
     patches = await session.scalars(
         select(RulePatch).where(RulePatch.kb_id == kb.id).order_by(RulePatch.code)
@@ -227,22 +236,28 @@ async def detail(session: AsyncSession, kb_id: uuid.UUID) -> KbDetail:
         ],
         counts=(kb.eval_result or {}).get("counts", {}),
         to_review=sum(_must_review(t) and t.reviewed_at is None for t in tests),
-        blockers=_blockers(kb, tests, figures) if kb.status == DRAFT else [],
+        blockers=_blockers(kb, tests, figures, any(s.origin is None for s in sections))
+        if kb.status == DRAFT
+        else [],
         figures=[KbFigureOut.model_validate(x, from_attributes=True) for x in figures],
+        roles=[RoleFile(**r) for r in kb.roles],
         lesson=[
             KbLessonOut(
                 id=x.id,
                 kind=x.kind,  # type: ignore[arg-type]
+                stage=x.stage,  # type: ignore[arg-type]
                 title=x.title,
+                trigger=x.trigger,
+                when=LessonWhen(**x.when),
                 text=x.text,
+                example=x.example,
                 refs=x.refs,
                 note=x.note,
                 confirmed=x.confirmed_at is not None,
             )
             for x in steps
         ],
-        lesson_ready=lessons.ready(steps),
-        lesson_missing=lessons.missing(steps),  # type: ignore[arg-type]
+        lesson_ready=lessons.ready(kb, steps),
     )
 
 
@@ -311,7 +326,7 @@ async def edit_section(
     for p in await session.scalars(select(RulePatch).where(RulePatch.kb_id == kb.id)):
         if any(o["section"] == code and o["text"] not in data.text for o in p.supersedes):
             raise Bad("RUL_KB_SUPERSEDED", f"补丁卡 {p.code} 取代了这一节里的一句，这句不能改")
-    row.title, row.text = data.title, data.text
+    row.title, row.text, row.origin = data.title, data.text, "EDITED"  # 店长可以改正（S31）
     await _rechunk(session, kb, code, data.title, data.text)
     await lessons.stale(session, kb.id, code)
     # 合并版跟着更新
@@ -326,9 +341,35 @@ async def edit_section(
                 )
             }
             whole.text = "\n".join(parts[c] for c in whole.covers)
+            whole.origin = "EDITED"
             await _rechunk(session, kb, whole.code, whole.title, whole.text)
             await lessons.stale(session, kb.id, whole.code)
     await _touch(session, kb, actor, "section", code=code)
+
+
+async def put_origins(
+    session: AsyncSession, kb_id: uuid.UUID, data: OriginsEdit, *, actor: Principal
+) -> None:
+    """标来历：只用于显示，不增加内容版本号，测试结果仍有效；已发布的也能标（S31）。"""
+    kb = await lessons.own(session, kb_id)
+    codes = set(data.codes)
+    rows = list(
+        await session.scalars(
+            select(RuleSection).where(RuleSection.kb_id == kb.id, RuleSection.code.in_(codes))
+        )
+    )
+    _check_refs(data.codes, {x.code for x in rows})
+    for x in rows:
+        x.origin = data.origin
+    await audit.record(
+        session,
+        actor=actor,
+        action="rul.kb.origin",
+        target_type="rule_kb",
+        target_id=str(kb.id),
+        after={"origin": data.origin, "count": len(rows)},
+    )
+    await session.flush()
 
 
 async def _figure(session: AsyncSession, kb: RuleKb, figure_id: uuid.UUID) -> RuleFigure:
@@ -476,6 +517,7 @@ async def handle_figure(
             text=data.text,
             covers=[],
             ext=ext,
+            origin="TRANSCRIBED",
         )
     )
     row.status = "ADDED"
@@ -649,9 +691,15 @@ async def review(
 
 async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> None:
     kb = await kbs.own_draft(session, kb_id)
-    why = _blockers(kb, await kbs.tests_of(session, kb.id), await _figures(session, kb.id))
+    unmarked = await session.scalar(
+        select(func.count()).where(RuleSection.kb_id == kb.id, RuleSection.origin.is_(None))
+    )
+    tests, figures = await kbs.tests_of(session, kb.id), await _figures(session, kb.id)
+    why = _blockers(kb, tests, figures, bool(unmarked))
     if "FIGURES" in why:
         raise Conflict("RUL_KB_FIGURES", "还有没读到的图表没有处理")
+    if "ORIGIN" in why:
+        raise Conflict("RUL_KB_ORIGIN", "还有段落没有标明来历")
     if "REVIEW" in why:
         raise Conflict("RUL_KB_REVIEW", "还有必须复核的测试题没有看")
     if why:
@@ -677,6 +725,7 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
         "rulebook_version",
         "format",
         "includes",
+        "roles",
     )
     kb = RuleKb(
         id=new_id(),
@@ -690,6 +739,7 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
     session.add(kb)
     await session.flush()
     reset = {"answers", "model_grade", "model_note", "staff_grade", "reviewed_at"}
+    reset |= {"answer", "grade"}  # 学完测试（S31）
     for model in (
         RuleSection,
         RulePatch,
@@ -698,9 +748,11 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
         RuleChunk,
         RuleTest,
         RuleLessonStep,
+        RuleLessonTest,
         RuleFigure,
     ):
-        cols = [c.key for c in model.__table__.columns if c.key not in {"id", "kb_id", *reset}]
+        skip = {"id", "kb_id", *reset, *(("note",) if model is RuleLessonTest else ())}
+        cols = [c.key for c in model.__table__.columns if c.key not in skip]
         rows = await session.scalars(select(model).where(model.kb_id == old.id).order_by(model.id))
         session.add_all(
             [model(id=new_id(), kb_id=kb.id, **{c: getattr(r, c) for c in cols}) for r in rows]

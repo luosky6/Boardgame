@@ -50,6 +50,8 @@ export interface TurnQuery {
   chat_id?: string
   /** 上一条是点按钮查的：告诉后端是哪一类 */
   last_topic?: Topic
+  /** 正在初次教学时带上本桌情况和正在看的单元（S31） */
+  lesson?: components['schemas']['LessonAt']
   edition_id?: string
   rule_session_id?: string
   table_id?: string
@@ -64,7 +66,7 @@ export const agt = {
   turn: (q: TurnQuery) =>
     call<TurnOut>(`${API}/turns`, {
       method: 'POST',
-      body: { text: q.text, edition_id: q.edition_id ?? null, rule_session_id: q.rule_session_id ?? null, table_id: q.table_id ?? null, visitor: visitor(), chat_id: q.chat_id ?? null, last_topic: q.last_topic ?? null },
+      body: { text: q.text, edition_id: q.edition_id ?? null, rule_session_id: q.rule_session_id ?? null, table_id: q.table_id ?? null, visitor: visitor(), chat_id: q.chat_id ?? null, last_topic: q.last_topic ?? null, lesson: q.lesson ?? null },
       public: true,
       timeout: 90_000
     }),

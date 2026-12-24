@@ -1,0 +1,154 @@
+"""按本桌情况选讲解单元（S31 spec §4~§7）。都是纯函数，不碰数据库。
+
+目录、取正文、提问带的单元、"看这一步的讲解"、后台预览和缺项检查都用这里，结果才一致。
+"""
+
+import hashlib
+import json
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Protocol
+
+OPENING, LATER, ROLE = "OPENING", "LATER", "ROLE"
+
+REQUIRED = ("GOAL", "SETUP", "TURN", "END")
+OPENING_MAX, OPENING_CHARS = 8, 1000  # 每条路线开局前的单元数和正文合计
+PLAYERS_MAX = 20
+
+
+class Step(Protocol):
+    """RuleLessonStep 里用到的字段。"""
+
+    id: Any
+    kind: Any
+    stage: Any
+    when: Any
+    title: Any
+    text: Any
+    example: Any
+    refs: Any
+    trigger: Any
+    confirmed_at: Any
+
+
+@dataclass(frozen=True)
+class Situation:
+    """一桌的情况。roles 为空 = 还没定；店员看全部角色时放全部编号。"""
+
+    players: int
+    exts: frozenset[str] = frozenset()  # 扩展的 key
+    roles: frozenset[str] = frozenset()
+
+
+def fits(step: Step, at: Situation) -> bool:
+    w: dict[str, Any] = step.when
+    return (
+        (w.get("min_players") or 1) <= at.players <= (w.get("max_players") or PLAYERS_MAX)
+        and set(w.get("exts") or ()) <= at.exts
+        and not set(w.get("not_exts") or ()) & at.exts
+        and (not w.get("roles") or bool(set(w["roles"]) & at.roles))
+    )
+
+
+def confirmed(step: Step) -> bool:
+    at: datetime | None = step.confirmed_at
+    return at is not None
+
+
+def _solo(step: Step) -> bool:
+    return step.when.get("max_players") == 1
+
+
+@dataclass(frozen=True)
+class Route:
+    """本桌适用的开局前单元够不够用。"""
+
+    units: int
+    chars: int
+    missing: tuple[str, ...]  # 缺的必需种类
+    waiting: int  # 没确认的
+    solo: bool  # 单人时有没有写给单人的内容
+
+    @property
+    def ready(self) -> bool:
+        return not self.missing and not self.waiting and self.solo
+
+
+def route(steps: Iterable[Step], at: Situation) -> Route:
+    found = [x for x in steps if x.stage == OPENING and fits(x, at)]
+    have = {x.kind for x in found}
+    return Route(
+        units=len(found),
+        chars=sum(len(x.text) for x in found),
+        missing=tuple(k for k in REQUIRED if k not in have),
+        waiting=sum(not confirmed(x) for x in found),
+        # 单人有单独的玩法，不能套用多人的内容
+        solo=at.players > 1 or any(_solo(x) for x in found),
+    )
+
+
+def choose[S: Step](steps: Sequence[S], at: Situation) -> list[S]:
+    """本桌适用的单元，按店长排的顺序；开局前、角色、用到再看依次排。包括没确认的。"""
+    order = (OPENING, ROLE, LATER)
+    return sorted((x for x in steps if fits(x, at)), key=lambda x: order.index(x.stage))
+
+
+def rev(step: Step) -> str:
+    """单元的短标识：内容或依据改了就变，改顺序不变。"""
+    body = json.dumps(
+        [step.title, step.text, step.example, step.trigger, step.refs], ensure_ascii=False
+    )
+    return hashlib.sha256(body.encode()).hexdigest()[:12]
+
+
+def combos(keys: Sequence[str]) -> list[frozenset[str]]:
+    """要检查的扩展组合：不带、带单个、带全部。"""
+    out = [frozenset[str](), *(frozenset([k]) for k in keys)]
+    if len(keys) > 1:
+        out.append(frozenset(keys))
+    return out
+
+
+def any_ready(steps: Sequence[Step], ext_keys: Sequence[str]) -> bool:
+    """有没有哪一种人数和扩展能学。"""
+    return any(
+        route(steps, Situation(n, exts)).ready
+        for exts in combos(ext_keys)
+        for n in range(1, PLAYERS_MAX + 1)
+    )
+
+
+@dataclass(frozen=True)
+class Check:
+    players: int
+    exts: frozenset[str]
+    route: Route
+    issues: tuple[str, ...] = field(default=())
+
+
+def check(steps: Sequence[Step], exts: frozenset[str], players: Iterable[int]) -> list[Check]:
+    """各种人数的缺项。没有写单人内容的，单人不算缺，只是不提供。"""
+    out = []
+    for n in players:
+        r = route(steps, Situation(n, exts))
+        if not r.solo:
+            out.append(Check(n, exts, r, ("NO_SOLO",)))
+            continue
+        issues = [f"MISSING_{k}" for k in r.missing]
+        issues += ["WAITING"] if r.waiting else []
+        issues += ["TOO_MANY"] if r.units > OPENING_MAX else []
+        issues += ["TOO_LONG"] if r.chars > OPENING_CHARS else []
+        out.append(Check(n, exts, r, tuple(issues)))
+    return out
+
+
+def explain[S: Step](
+    steps: Sequence[S], at: Situation, cited: Iterable[str], skip: Any = None
+) -> S | None:
+    """回答的引用正好是某个单元的依据：给重合最多的那个，一样多时给依据最少的（最专门）。"""
+    codes = set(cited)
+    if not codes or not route(steps, at).ready:
+        return None
+    found = [x for x in choose(steps, at) if confirmed(x) and x.id != skip and codes & set(x.refs)]
+    return min(found, key=lambda x: (-len(codes & set(x.refs)), len(x.refs)), default=None)

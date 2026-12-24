@@ -2,7 +2,9 @@
 
 import asyncio
 import uuid
+from typing import Any
 
+from app.core import clock
 from app.core.auth import Principal
 from app.core.config import Settings
 from app.core.db import UnitOfWork
@@ -10,6 +12,7 @@ from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅 TABLE_RELEASED
 from app.gam import service as gam
 from app.gam.schemas import PlaceIn, ReshelveIn
 from app.ops import hooks as _ops_hooks  # noqa: F401 — 归位工单
+from app.ops.models import ServiceTicket
 from app.ops.schemas import CustomerTicketIn, OpsSettings, StaffTicketIn
 from app.ops.service import settings as ops_settings
 from app.ops.service import tickets
@@ -227,3 +230,64 @@ async def test_reshelve_tickets_follow_copies():
     assert await listed("open") == []
     done = {x.copy_id: x.status for x in await listed("all")}
     assert done == {a.id: "DONE", b.id: "CANCELLED"}
+
+
+async def test_customer_teach_note():
+    """S31：请店员教学时带上桌游和学到哪一步，店员能看到；其他呼叫不能带。"""
+    t = await make_tables()
+    alice = await seated("alice", t.ids["T001"])
+    async with client(alice) as c:
+        r = await c.post(
+            "/api/v1/ops/me/tickets",
+            json={"type": "TEACH", "note": "并购 · 布置"},
+            headers={"Idempotency-Key": "teach"},
+        )
+        assert r.status_code == 200, r.text
+        tid = r.json()["ticket"]["id"]
+        r = await c.post(
+            "/api/v1/ops/me/tickets",
+            json={"type": "CALL", "note": "并购"},
+            headers={"Idempotency-Key": "call"},
+        )
+        assert r.status_code == 422
+    async with UnitOfWork() as s:
+        row = await s.get(ServiceTicket, uuid.UUID(tid))
+        assert row is not None and row.note == "并购 · 布置"
+    # 没处理完时又学到别的地方：还是同一条，备注换成新的；手机号不留
+    async with client(alice) as c:
+        r = await c.post(
+            "/api/v1/ops/me/tickets",
+            json={"type": "TEACH", "note": "并购 · 分红 13800138000"},
+            headers={"Idempotency-Key": "teach-2"},
+        )
+        assert r.json()["existing"] and r.json()["ticket"]["id"] == tid
+    async with UnitOfWork() as s:
+        again = await s.get(ServiceTicket, uuid.UUID(tid))
+        assert again is not None and again.note == "并购 · 分红 138****8000"
+        assert again.version == row.version + 1
+
+
+async def test_call_again_while_staff_completes():
+    """复审 S31-3：再次呼叫时原工单正好被完成，要新建一条，不能说"已在处理"。"""
+    t = await make_tables()
+    alice = await seated("alice", t.ids["T001"])
+
+    async def call(key: str) -> Any:
+        async with client(alice) as c:
+            return await c.post(
+                "/api/v1/ops/me/tickets",
+                json={"type": "TEACH", "note": f"并购 · {key}"},
+                headers={"Idempotency-Key": key},
+            )
+
+    first = (await call("one")).json()["ticket"]["id"]
+    async with UnitOfWork() as s:
+        row = await s.get(ServiceTicket, uuid.UUID(first), with_for_update=True)
+        waiting = asyncio.create_task(call("two"))
+        await asyncio.sleep(0.5)
+        assert row is not None and not waiting.done()
+        row.status = "DONE"
+        row.done_at = clock.now()
+    r = await waiting
+    assert r.status_code == 200, r.text
+    assert not r.json()["existing"] and r.json()["ticket"]["id"] != first

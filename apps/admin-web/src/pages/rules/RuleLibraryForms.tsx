@@ -15,7 +15,7 @@ type Question = Kb['questions'][number]
 
 const pathOf = (kb: Kb) => ({ params: { path: { kb_id: kb.id } } })
 
-function Form(props: { title: string; busy: boolean; ok: boolean; onSave: () => void; onClose: () => void; children: ReactNode; width?: number }) {
+export function Form(props: { title: string; busy: boolean; ok: boolean; onSave: () => void; onClose: () => void; children: ReactNode; width?: number }) {
   const { t } = useT()
   return (
     <Dialog
@@ -33,7 +33,7 @@ function Form(props: { title: string; busy: boolean; ok: boolean; onSave: () => 
   )
 }
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+export const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className='kb-field'>
     <Typography.Text theme='secondary'>{label}</Typography.Text>
     {children}
@@ -41,7 +41,7 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 )
 
 /** 选依据：小节或段落，需要时加上补丁卡 */
-function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb: Kb; value: string[]; onChange: (v: string[]) => void; patches?: boolean; max?: number }) {
+export function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb: Kb; value: string[]; onChange: (v: string[]) => void; patches?: boolean; max?: number }) {
   const options = [
     ...kb.sections.map((s) => ({ value: s.code, label: `${s.code} ${sectionName(s)}` })),
     ...(patches ? kb.patches.map((p) => ({ value: p.code, label: `${p.code} ${p.text.slice(0, 24)}` })) : [])
@@ -49,7 +49,7 @@ function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb: Kb; v
   return <Select multiple filterable max={max} options={options} value={value} onChange={(v) => onChange(v as string[])} />
 }
 
-const KindPicker = <K extends string>({ type, value, onChange, hide }: { type: DictType; value: K; onChange: (v: K) => void; hide?: K }) => (
+export const KindPicker = <K extends string>({ type, value, onChange, hide }: { type: DictType; value: K; onChange: (v: K) => void; hide?: K }) => (
   <Select value={value} options={dictOptions(type, value).filter((o) => o.value !== hide).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
 )
 
@@ -194,32 +194,15 @@ export function TestDialog({ kb, feedback, onClose, onAdded }: { kb: Kb; feedbac
   )
 }
 
-export function LessonDialog({ kb, step, onClose }: { kb: Kb; step?: Schemas['KbLessonOut']; onClose: () => void }) {
+/** 标明来历（S31）：只用于显示，不用重新测试 */
+export function OriginDialog({ kb, codes, onClose }: { kb: Kb; codes: string[]; onClose: () => void }) {
   const { t } = useT()
-  const [f, setF] = useState<Schemas['LessonEdit']>({ kind: step?.kind ?? kb.lesson_missing[0] ?? 'ACTION', title: step?.title ?? '', text: step?.text ?? '', refs: step?.refs ?? [] })
-  const save = useKbWrite(
-    kb.id,
-    () =>
-      step
-        ? unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', { params: { path: { kb_id: kb.id, step_id: step.id } }, body: f }))
-        : unwrap(api.POST('/api/v1/rul/kbs/{kb_id}/lesson', { ...pathOf(kb), body: f })),
-    onClose
-  )
+  const [origin, setOrigin] = useState<Schemas['OriginsEdit']['origin']>('ORIGINAL')
+  const save = useKbWrite(kb.id, () => unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/origins', { ...pathOf(kb), body: { codes, origin } })), onClose)
   return (
-    <Form title={step ? t('修改讲稿') : t('加一段讲稿')} busy={save.isPending} ok={!!f.title.trim() && !!f.text.trim() && f.refs.length > 0} onSave={() => save.mutate(undefined)} onClose={onClose}>
-      <Field label={t('种类')}>
-        <KindPicker type='rul.lesson_part' value={f.kind} onChange={(kind) => setF({ ...f, kind })} />
-      </Field>
-      <Field label={t('标题')}>
-        <Input value={f.title} maxlength={30} onChange={(title) => setF({ ...f, title })} />
-      </Field>
-      <Field label={t('内容')}>
-        <Textarea value={f.text} maxlength={400} autosize={{ minRows: 5, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
-      </Field>
-      <Field label={t('依据')}>
-        <RefPicker kb={kb} max={10} value={f.refs} onChange={(refs) => setF({ ...f, refs })} />
-      </Field>
-      <Typography.Text theme='secondary'>{t('保存就表示您已核对过。')}</Typography.Text>
+    <Form title={t('标明 {{n}} 段的来历', { n: codes.length })} busy={save.isPending} ok onSave={() => save.mutate(undefined)} onClose={onClose} width={480}>
+      <KindPicker type='rul.section_origin' value={origin} onChange={setOrigin} />
+      <Typography.Text theme='secondary'>{t('原文：从规则书提取或识别，没有改写。照图转写：图标、图表由人写成文字。整理过：改过用词、合并或翻译。')}</Typography.Text>
     </Form>
   )
 }

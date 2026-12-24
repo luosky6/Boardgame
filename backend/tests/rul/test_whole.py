@@ -481,7 +481,7 @@ async def expansion(st: Setup, name: str, *, place: bool = True) -> Any:
 async def with_expansions(st: Setup, *codes: tuple[str, str | None]) -> RuleKb:
     """发布一份新格式的规则；有扩展时 S05 属于第一个。另有一条本店约定。"""
     sections = [
-        {"doc": "book", "page": i + 1, **x}
+        {"doc": "book", "page": i + 1, "origin": "ORIGINAL", **x}
         | ({"ext": "E0"} if codes and x["code"] == "S05" else {})
         for i, x in enumerate(SECTIONS)
         if not x.get("covers")

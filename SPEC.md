@@ -453,7 +453,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
 | S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
 | S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 已完成（2026-12-24，未部署）（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
-| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 规格已冻结，未开始（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
+| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，真实模型测试和店内试用未做，未部署（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，未部署（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
@@ -608,6 +608,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
+| v1.93-draft | 2026-12-24 | S31 规则讲解重新设计和规则库分层开发完成（RUL-02、RUL-04、RUL-06、RUL-07）：用户把讲法改为只有"初次教学"一个入口，可选边玩边学或完整教学，布置一定包含，其他问题由规则问答回答；迁移 0073；真实模型测试和店内试用待用户安排 |
 | v1.92-draft | 2026-12-24 | S32 修复全项目审核发现的问题（PLT-04、DAT-01、TXN-05、TXN-08、DAT-06）：事件连续分发；微信退款先提交记录再调平台，明确拒绝改为留下失败记录并报异常（[state-machines.md](docs/domain/state-machines.md) §10b）；过期的旧支付先向平台关单；备份包含上传的文件 |
 | v1.91-draft | 2026-12-24 | ★ 用户确认规则讲解和规则库分层（RUL-02、RUL-04，[rules-assistant.md](docs/domain/rules-assistant.md) §3、§5、§8，ADR 0018）：默认边玩边学，按人数、扩展、角色变化，个别单元没确认只停用该项；规则库分档案、依据、解释、讲解四层；S31 规格冻结 |
 | v1.90-draft | 2026-12-24 | 审核门店助手后登记两个切片：S30 修复对话上下文、出错收尾、个人信息、参数错误和输出不完整（AGT-01、AGT-02、AGT-06、RUL-01），规格自审冻结；S31 重新设计规则讲解并把规则库按用途分四层（RUL-02、RUL-04、RUL-06、RUL-07，ADR 0018 提议中），等用户确认 |

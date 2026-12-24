@@ -84,14 +84,44 @@ def _tests(system: str, user: str) -> dict[str, Any]:
     return {"tests": rows}
 
 
-def _lesson(system: str) -> dict[str, Any]:
-    found = [(c, x) for c, text in _found(system) for x in _sentences(text)]
-    parts = ("GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL")
+def _outline(system: str) -> dict[str, Any]:
+    codes = [c for c, text in _found(system) for _ in _sentences(text)]
+    parts: list[tuple[str, str, str | None]] = [
+        (k, "OPENING", None) for k in ("GOAL", "SETUP", "TURN", "ACTION", "END")
+    ]
+    parts.append(("PITFALL", "LATER", "示例情况"))
+    return {
+        "roles": [],
+        "units": [
+            {
+                "kind": kind,
+                "stage": stage,
+                "title": f"示例讲解 {i + 1}",
+                "trigger": trigger,
+                "refs": [codes[i % len(codes)]],
+            }
+            for i, (kind, stage, trigger) in enumerate(parts if codes else ())
+        ],
+    }
+
+
+def _units(system: str, user: str) -> dict[str, Any]:
+    texts = dict(_found(system))
     return {
         "steps": [
-            {"kind": k, "title": f"示例讲稿 {i + 1}", "text": x[:200], "refs": [c]}
-            for i, k in enumerate(parts if found else ())
-            for c, x in [found[i % len(found)]]
+            {"n": int(n), "text": _sentences(texts[c])[0][:150], "example": None, "refs": [c]}
+            for n, c in re.findall(r"^第 (\d+) 个（.*（([A-Z0-9-]+)）$", user, re.M)
+            if _sentences(texts.get(c, ""))
+        ]
+    }
+
+
+def _quiz(system: str) -> dict[str, Any]:
+    found = [(c, x) for c, text in _found(system) for x in _sentences(text)[:1]][:3]
+    return {
+        "quiz": [
+            {"question": f"学完示例 {i + 1}", "expect": x[:60], "refs": [c]}
+            for i, (c, x) in enumerate(found)
         ]
     }
 
@@ -137,8 +167,14 @@ def reply(system: str, user: str) -> dict[str, Any] | None:
         return {"synonyms": []}
     if '{"patches":[' in user:
         return _notes(system, user) if '"source"' in user else _pitfalls(system)
+    if '{"units":[' in user:
+        return _outline(system)
     if '{"steps":[' in user:
-        return _lesson(system)
+        return _units(system, user)
+    if '{"quiz":[' in user:
+        return _quiz(system)
+    if '{"answers":[' in system:
+        return _numbered("answers", user, {"answer": "示例回答", "used": [1]})
     if '{"tests":[' in user:
         return _tests(system, user)
     if '"grade"' in system + user:

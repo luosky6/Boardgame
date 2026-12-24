@@ -825,7 +825,7 @@ TYPES: tuple[DictType, ...] = (
     ),
     _T(
         "rul.lesson_part",
-        "讲稿段落种类",
+        "讲解单元种类",
         NONE,
         (
             _I("GOAL", "目标", "Goal", "目的"),
@@ -834,6 +834,27 @@ TYPES: tuple[DictType, ...] = (
             _I("ACTION", "关键行动", "Key actions", "主なアクション"),
             _I("END", "结束和算分", "End and scoring", "終了と得点計算"),
             _I("PITFALL", "容易玩错", "Common mistakes", "間違えやすい点"),
+            _I("ROLE", "角色", "Role", "役割"),
+        ),
+    ),
+    _T(
+        "rul.lesson_stage",
+        "讲解单元时机",
+        NONE,
+        (
+            _I("OPENING", "开局前", "Before you start", "開始前"),
+            _I("LATER", "用到再看", "When it comes up", "必要になったら"),
+            _I("ROLE", "角色", "Role", "役割"),
+        ),
+    ),
+    _T(
+        "rul.section_origin",
+        "规则段落来历",
+        NONE,
+        (
+            _I("ORIGINAL", "原文", "Original text", "原文"),
+            _I("TRANSCRIBED", "照图转写", "Transcribed from images", "図から書き起こし"),
+            _I("EDITED", "整理过", "Edited", "編集済み"),
         ),
     ),
     _T(

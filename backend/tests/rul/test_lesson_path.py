@@ -1,0 +1,101 @@
+"""S31 按本桌情况选讲解单元：纯函数（S31-AC-01~03、09、10、12）。"""
+
+from types import SimpleNamespace
+from typing import Any
+
+from app.rul.service import lesson_path as paths
+from app.rul.service.lesson_path import Situation
+
+
+def unit(title: str, kind: str, stage: str = "OPENING", **kw: Any) -> Any:
+    base = {"text": title, "example": None, "trigger": None, "refs": ["S01"], "confirmed_at": 1}
+    when = {k: kw.pop(k) for k in list(kw) if k not in base}
+    return SimpleNamespace(id=title, title=title, kind=kind, stage=stage, when=when, **(base | kw))
+
+
+STEPS = [
+    unit("目标", "GOAL"),
+    unit("两人布置", "SETUP", max_players=2, min_players=2),
+    unit("多人布置", "SETUP", min_players=3),
+    unit("基础回合", "TURN", not_exts=["SEA"]),
+    unit("海洋回合", "TURN", exts=["SEA"]),
+    unit("休息", "ACTION", "LATER", trigger="标记走到头"),
+    unit("猫族", "ROLE", "ROLE", roles=["CAT"]),
+    unit("鹰族", "ROLE", "ROLE", roles=["EAGLE"], exts=["SEA"]),
+    unit("容易错", "PITFALL", "LATER", trigger="停靠时"),
+    unit("结束", "END"),
+]
+
+
+def names(at: Situation) -> list[str]:
+    return [x.title for x in paths.choose(STEPS, at)]
+
+
+def test_players_and_expansions():
+    """AC-01、02：只有本桌人数的布置；扩展替换的做法不会同时出现。"""
+    assert names(Situation(2)) == ["目标", "两人布置", "基础回合", "结束", "休息", "容易错"]
+    sea = names(Situation(4, frozenset({"SEA"})))
+    assert sea[:4] == ["目标", "多人布置", "海洋回合", "结束"] and "基础回合" not in sea
+
+
+def test_roles():
+    """AC-03：只有选的角色；没定时没有；换角色不影响其他单元。"""
+    cat = names(Situation(4, roles=frozenset({"CAT"})))
+    assert "猫族" in cat and "鹰族" not in cat
+    both = frozenset({"CAT", "EAGLE"})
+    assert "鹰族" not in names(Situation(4, roles=both))  # 要有扩展
+    assert "鹰族" in names(Situation(4, frozenset({"SEA"}), both))
+    assert [x for x in cat if x != "猫族"] == names(Situation(4))
+
+
+def test_route_ready():
+    """AC-09：开局前有一个没确认就不能用；用到再看、角色没确认不影响。单人要有单人内容。"""
+    assert paths.route(STEPS, Situation(2)).ready
+    alone = paths.route(STEPS, Situation(1))
+    assert not alone.ready and not alone.solo
+    waiting = [unit("目标", "GOAL", confirmed_at=None), *STEPS[1:]]
+    assert not paths.route(waiting, Situation(2)).ready
+    later = [*STEPS[:5], unit("休息", "ACTION", "LATER", trigger="x", confirmed_at=None), STEPS[-1]]
+    assert paths.route(later, Situation(2)).ready
+    solo = [*STEPS, unit("单人布置", "SETUP", max_players=1)]
+    assert paths.route(solo, Situation(1)).ready
+
+
+def test_check_lists_gaps():
+    """AC-12：缺的种类按人数和扩展分别列出，没写单人内容的只说明不提供。"""
+    steps = [x for x in STEPS if x.title != "两人布置"]
+    rows = paths.check(steps, frozenset(), range(1, 5))
+    assert [x.issues for x in rows] == [("NO_SOLO",), ("MISSING_SETUP",), (), ()]
+    assert paths.combos(["A", "B"]) == [
+        frozenset(),
+        frozenset({"A"}),
+        frozenset({"B"}),
+        frozenset({"A", "B"}),
+    ]
+    many = [*STEPS, *(unit(f"多{i}", "ACTION", text="字" * 150) for i in range(8))]
+    assert paths.check(many, frozenset(), [3])[0].issues == ("TOO_MANY", "TOO_LONG")
+    assert paths.any_ready(STEPS, ["SEA"]) and not paths.any_ready(STEPS[1:], ["SEA"])
+
+
+def test_rev():
+    """AC-10：正文、例子、依据改了标识就变；条件和顺序不影响。"""
+    a = unit("目标", "GOAL")
+    assert paths.rev(a) == paths.rev(unit("目标", "GOAL", min_players=2))
+    for change in ({"text": "改"}, {"example": "例"}, {"refs": ["S02"]}):
+        assert paths.rev(unit("目标", "GOAL", **change)) != paths.rev(a)
+
+
+def test_explain():
+    """AC-08：依据对得上、适合本桌、已确认的才给；正在看的不给。"""
+    steps = [*STEPS, unit("停靠", "ACTION", "LATER", trigger="x", refs=["S03"])]
+    at = Situation(2)
+    found = paths.explain(steps, at, ["S03"])
+    assert found is not None and found.title == "停靠"
+    assert paths.explain(steps, at, ["S03"], skip="停靠") is None
+    assert paths.explain(steps, at, []) is None and paths.explain(steps, at, ["S99"]) is None
+    assert paths.explain(steps, Situation(1), ["S03"]) is None
+    # 都对得上时给更专门的
+    steps.append(unit("细讲停靠", "ACTION", "LATER", trigger="x", refs=["S03"], min_players=2))
+    wide = unit("一大段", "ACTION", "LATER", trigger="x", refs=["S03", "S02"])
+    got = paths.explain([wide, *steps], at, ["S03"])
+    assert got is not None and got.title == "停靠"

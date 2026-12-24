@@ -87,13 +87,21 @@ class RuleKb(Base):
     includes: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=sql("'[]'"), default=list
     )
+    # 角色（派系）名单（S31）：[{"code", "name", "ext"（扩展的 key，可空）, "trait", "level"}]
+    roles: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=sql("'[]'"), default=list
+    )
 
 
 class RuleSection(Base):
     """规则小节：原文按标题切出的一段。covers 不为空表示它是成组步骤的合并版。"""
 
     __tablename__ = "rule_section"
-    __table_args__ = (UniqueConstraint("kb_id", "code"), {"schema": SCHEMA})
+    __table_args__ = (
+        UniqueConstraint("kb_id", "code"),
+        CheckConstraint("origin IN ('ORIGINAL', 'TRANSCRIBED', 'EDITED')", name="origin"),
+        {"schema": SCHEMA},
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id"))
@@ -104,6 +112,8 @@ class RuleSection(Base):
     text: Mapped[str] = mapped_column(Text)
     covers: Mapped[list[str]] = mapped_column(JSONB, server_default=sql("'[]'"))
     ext: Mapped[str | None] = mapped_column(String(32))  # 只属于哪个扩展（includes 的 key）
+    # 来历（S31），字典 rul.section_origin；只用于显示，不交给模型。空 = 没标，不能发布
+    origin: Mapped[str | None] = mapped_column(String(12))
 
 
 class RulePatch(Base):
@@ -267,6 +277,10 @@ class QaMessage(Base):
     # S29：输入用量，用来算缓存命中率
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_cached: Mapped[int | None] = mapped_column(Integer)
+    # S31：提问时正在看的讲解单元；带单元的提问不和别人互相复用
+    unit_id: Mapped[uuid.UUID | None]
+    # S31：回答依据对得上的讲解单元 {"id", "title"}，由程序匹配
+    explain: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
     # "答得不对"的处理（S24c）：TEST 加入测试题 / DISMISSED 没有问题
@@ -292,11 +306,11 @@ class RulePage(Base):
 
 
 class RuleBuild(Base):
-    """一次建库（BUILD）或重新测试（TEST）。由 AGT 的后台任务执行。"""
+    """一次建库 BUILD、重新测试 TEST、起草讲解 LESSON 或学完测试 QUIZ。由 AGT 的后台任务执行。"""
 
     __tablename__ = "rule_build"
     __table_args__ = (
-        CheckConstraint("kind IN ('BUILD', 'TEST', 'LESSON')", name="kind"),
+        CheckConstraint("kind IN ('BUILD', 'TEST', 'LESSON', 'QUIZ')", name="kind"),
         CheckConstraint("book IN ('ZH', 'OTHER')", name="book"),
         {"schema": SCHEMA},
     )
@@ -319,6 +333,8 @@ class RuleBuild(Base):
     )
     cost_micro: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"), default=0)
     report: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # 只有数量
+    # S31：起草讲解时已经写入的单元数；重试时不再写，免得盖掉店长改过的
+    lesson_written: Mapped[int | None]
     created_by: Mapped[uuid.UUID]
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
@@ -372,27 +388,77 @@ class RuleTest(Base):
 
 
 class RuleLessonStep(Base):
-    """教学讲稿的一段（S24b）。全部由店长确认过、必需的种类齐了才给顾客用；取用时不调用模型。"""
+    """讲解单元（S24b、S31）：只讲一件事，附条件和出现时机。取用时不调用模型。
+
+    哪些单元适合哪一桌、什么时候能用，见 service/lesson_path.py。
+    """
 
     __tablename__ = "rule_lesson_step"
     __table_args__ = (
         UniqueConstraint("kb_id", "position"),
         CheckConstraint(
-            "kind IN ('GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL')", name="kind"
+            "kind IN ('GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL', 'ROLE')", name="kind"
         ),
+        CheckConstraint("stage IN ('OPENING', 'LATER', 'ROLE')", name="stage"),
+        CheckConstraint("(stage = 'LATER') = (trigger IS NOT NULL)", name="trigger"),
         {"schema": SCHEMA},
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="CASCADE"))
-    position: Mapped[int]  # 添加的先后；显示时先按种类排
+    position: Mapped[int]  # 显示的顺序，由店长调整
     kind: Mapped[str] = mapped_column(String(8))  # 字典 rul.lesson_part
+    # 字典 rul.lesson_stage
+    stage: Mapped[str] = mapped_column(String(8), server_default="OPENING", default="OPENING")
+    trigger: Mapped[str | None] = mapped_column(String(40))  # "用到再看"：看见什么情况时看
+    # 条件（schemas.LessonWhen），缺的键表示不限
+    when: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql("'{}'"), default=dict)
     title: Mapped[str] = mapped_column(String(30))
     text: Mapped[str] = mapped_column(Text)
+    example: Mapped[str | None] = mapped_column(Text)
     refs: Mapped[list[str]] = mapped_column(JSONB)  # 小节或补丁卡编号
-    # 要店长留意的：NUMBER 数字对不上 / CHANGED 依据改过 / 其他为独立核对写的原因
+    # 要店长留意的：NUMBER 数字对不上 / CHANGED 依据改过 / TEST 学完测试答错 / 其他为核对写的原因
     note: Mapped[str | None] = mapped_column(String(300))
     confirmed_at: Mapped[datetime | None]
+
+
+class RuleLessonStat(Base):
+    """每个单元每个营业日的次数（S31），不记是谁。"""
+
+    __tablename__ = "rule_lesson_stat"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    step_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.rule_lesson_step.id", ondelete="CASCADE"), primary_key=True
+    )
+    business_day: Mapped[date] = mapped_column(primary_key=True)
+    seen: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
+    example: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
+    asked: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
+    staff: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
+
+
+class RuleLessonTest(Base):
+    """学完会不会：测试题和最近一次结果（S31）。和发布前测试分开，不影响发布。"""
+
+    __tablename__ = "rule_lesson_test"
+    __table_args__ = (
+        UniqueConstraint("kb_id", "position"),
+        CheckConstraint("grade IN ('RIGHT', 'WRONG', 'MISS')", name="grade"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id", ondelete="CASCADE"))
+    position: Mapped[int]
+    question: Mapped[str] = mapped_column(String(200))
+    expect: Mapped[str] = mapped_column(Text)
+    refs: Mapped[list[str]] = mapped_column(JSONB)
+    # 按哪一种桌况作答：{"players": 4, "exts": [...]}
+    when: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql("'{}'"), default=dict)
+    answer: Mapped[str | None] = mapped_column(Text)
+    grade: Mapped[str | None] = mapped_column(String(8))
+    note: Mapped[str | None] = mapped_column(String(300))
 
 
 class RuleFigure(Base):

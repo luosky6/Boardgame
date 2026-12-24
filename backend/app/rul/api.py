@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
@@ -20,10 +20,19 @@ from app.rul.schemas import (
     FigureEdit,
     KbDetail,
     KbRow,
+    LessonAt,
+    LessonCheckOut,
     LessonEdit,
-    LessonOut,
+    LessonEventIn,
+    LessonOrder,
+    LessonPathIn,
+    LessonPathOut,
+    LessonPreview,
+    LessonUnitOut,
+    OriginsEdit,
     PatchEdit,
     QuestionsEdit,
+    RolesEdit,
     RuleAskIn,
     RuleChatOut,
     RuleEntry,
@@ -96,16 +105,36 @@ async def entries(
     return await service.entries(session, message_id, principal=principal)
 
 
-@router.get("/lessons/{edition_id}")
-async def get_lesson(
+@router.post("/lessons/{edition_id}/path")
+async def lesson_path(
+    edition_id: uuid.UUID, body: LessonPathIn, session: DbSession, principal: CurrentPrincipal
+) -> LessonPathOut:
+    """本桌的讲解目录（S31），不含正文、不调用模型。players 为空时按这张桌的登记预填。"""
+    return await lesson.path(session, edition_id, body, principal=principal)
+
+
+@router.post("/lessons/{edition_id}/units/{unit_id}")
+async def lesson_unit(
     edition_id: uuid.UUID,
+    unit_id: uuid.UUID,
+    body: LessonPathIn,
     session: DbSession,
     principal: CurrentPrincipal,
-    step: Annotated[int, Query(ge=1, le=100)] = 1,
-    rev: Annotated[str | None, Query(max_length=32)] = None,
-) -> LessonOut:
-    """讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。"""
-    return await lesson.read(session, edition_id, step, rev, principal=principal)
+) -> LessonUnitOut:
+    """一个单元的正文；条件和确认状态重新检查。"""
+    return await lesson.unit(session, edition_id, unit_id, body, principal=principal)
+
+
+@router.post("/lessons/{edition_id}/units/{unit_id}/events", status_code=204)
+async def lesson_event(
+    edition_id: uuid.UUID,
+    unit_id: uuid.UUID,
+    body: LessonEventIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+) -> None:
+    """看了例子、请了店员：只加次数，不记是谁。"""
+    await lesson.record(session, edition_id, unit_id, body, body.event, principal=principal)
 
 
 @router.get("/settings")
@@ -302,7 +331,7 @@ async def kb_lesson_add(
 async def kb_lesson_save(
     kb_id: uuid.UUID, step_id: uuid.UUID, body: LessonEdit, session: DbSession, principal: Admin
 ) -> KbDetail:
-    """改一段讲稿；保存即确认，内容不变也可以用来确认。"""
+    """改一个讲解单元；保存即确认，内容不变也可以用来确认。"""
     await lesson.save(session, kb_id, step_id, body, actor=principal)
     return await library.detail(session, kb_id)
 
@@ -312,6 +341,45 @@ async def kb_lesson_delete(
     kb_id: uuid.UUID, step_id: uuid.UUID, session: DbSession, principal: Admin
 ) -> KbDetail:
     await lesson.drop(session, kb_id, step_id, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/lesson-order")
+async def kb_lesson_order(
+    kb_id: uuid.UUID, body: LessonOrder, session: DbSession, principal: Admin
+) -> KbDetail:
+    await lesson.put_order(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/roles")
+async def kb_roles(
+    kb_id: uuid.UUID, body: RolesEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    await lesson.put_roles(session, kb_id, body, actor=principal)
+    return await library.detail(session, kb_id)
+
+
+@router.post("/kbs/{kb_id}/lesson-preview")
+async def kb_lesson_preview(
+    kb_id: uuid.UUID, body: LessonAt, session: DbSession, _: Admin
+) -> LessonPreview:
+    """按人数、扩展和角色预览：和顾客端用同一个函数选单元，包括没确认的。"""
+    return await lesson.preview(session, kb_id, body)
+
+
+@router.get("/kbs/{kb_id}/lesson-check")
+async def kb_lesson_check(kb_id: uuid.UUID, session: DbSession, _: Admin) -> LessonCheckOut:
+    """各种人数和扩展的缺项、使用次数、学完测试。"""
+    return await lesson.check(session, kb_id)
+
+
+@router.put("/kbs/{kb_id}/origins")
+async def kb_origins(
+    kb_id: uuid.UUID, body: OriginsEdit, session: DbSession, principal: Admin
+) -> KbDetail:
+    """给一批段落标来历；测试结果仍有效。"""
+    await library.put_origins(session, kb_id, body, actor=principal)
     return await library.detail(session, kb_id)
 
 

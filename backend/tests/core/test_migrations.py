@@ -130,3 +130,63 @@ def test_layout_floors_upgrade_keeps_existing_map():
     assert [tuple(f) for f in floors] == [("1F", "一楼")]
     assert tuple(el) == ("1F", None, 0, 1, 2, 3, 4)
     assert version == 3
+
+
+def test_lesson_units_upgrade_keeps_old_lesson():
+    """S31-AC-17：旧讲稿升级后都在，按原来显示的顺序排好、退回待确认；降级删掉角色单元。"""
+    cfg = alembic_config()
+    command.downgrade(cfg, "0072")
+    engine = _sync_engine()
+    kb = "00000000-0000-0000-0000-00000000a031"
+    rows = [("TURN", 1), ("GOAL", 2), ("SETUP", 3)]
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO rul.rule_kb (id, store_id, edition_id, title_id, name, language,"
+                    " rulebook_version, version_no, status, sources, created_at)"
+                    " VALUES (:kb, :kb, :kb, :kb, '示例', 'zh', '1', 1, 'DRAFT', '[]', now())"
+                ),
+                {"kb": kb},
+            )
+            for n, (kind, position) in enumerate(rows, start=1):
+                conn.execute(
+                    text(
+                        "INSERT INTO rul.rule_lesson_step"
+                        " (id, kb_id, position, kind, title, text, refs, confirmed_at)"
+                        " VALUES (:id, :kb, :p, :k, :k, '正文', '[\"S01\"]', now())"
+                    ),
+                    {"id": f"00000000-0000-0000-0000-0000000031{n:02}", "kb": kb}
+                    | {"p": position, "k": kind},
+                )
+        command.upgrade(cfg, "head")
+        got = (
+            "SELECT kind, position, text, confirmed_at FROM rul.rule_lesson_step"
+            " WHERE kb_id = :kb ORDER BY position"
+        )
+        with engine.begin() as conn:
+            up = [tuple(x) for x in conn.execute(text(got), {"kb": kb})]
+            stages = set(
+                conn.scalars(text('SELECT stage || "when"::text FROM rul.rule_lesson_step'))
+            )
+            conn.execute(
+                text("UPDATE rul.rule_lesson_step SET confirmed_at = now() WHERE kb_id = :kb"),
+                {"kb": kb},
+            )
+            conn.execute(
+                text(
+                    "UPDATE rul.rule_lesson_step SET kind = 'ROLE', stage = 'ROLE'"
+                    " WHERE kb_id = :kb AND kind = 'TURN'"
+                ),
+                {"kb": kb},
+            )
+        command.downgrade(cfg, "0072")
+        with engine.begin() as conn:
+            down = [tuple(x) for x in conn.execute(text(got), {"kb": kb})]
+            conn.execute(text("DELETE FROM rul.rule_kb WHERE id = :kb"), {"kb": kb})
+    finally:
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    assert up == [(k, i, "正文", None) for i, k in enumerate(("GOAL", "SETUP", "TURN"), start=1)]
+    assert stages == {"OPENING{}"}
+    assert [(k, at) for k, _, _, at in down] == [("GOAL", None), ("SETUP", None)]

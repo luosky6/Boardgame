@@ -5268,6 +5268,18 @@
       "CustomerTicketIn": {
         "additionalProperties": false,
         "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "type": {
             "enum": [
               "CALL",
@@ -9095,21 +9107,6 @@
             "title": "Lesson",
             "type": "array"
           },
-          "lesson_missing": {
-            "items": {
-              "enum": [
-                "GOAL",
-                "SETUP",
-                "TURN",
-                "ACTION",
-                "END",
-                "PITFALL"
-              ],
-              "type": "string"
-            },
-            "title": "Lesson Missing",
-            "type": "array"
-          },
           "lesson_ready": {
             "title": "Lesson Ready",
             "type": "boolean"
@@ -9146,6 +9143,13 @@
               "$ref": "#/components/schemas/QuestionFile"
             },
             "title": "Questions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleFile"
+            },
+            "title": "Roles",
             "type": "array"
           },
           "rulebook_version": {
@@ -9232,9 +9236,9 @@
           "to_review",
           "blockers",
           "figures",
+          "roles",
           "lesson",
-          "lesson_ready",
-          "lesson_missing"
+          "lesson_ready"
         ],
         "title": "KbDetail",
         "type": "object"
@@ -9327,6 +9331,17 @@
             "title": "Confirmed",
             "type": "boolean"
           },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -9339,7 +9354,8 @@
               "TURN",
               "ACTION",
               "END",
-              "PITFALL"
+              "PITFALL",
+              "ROLE"
             ],
             "title": "Kind",
             "type": "string"
@@ -9362,6 +9378,15 @@
             "title": "Refs",
             "type": "array"
           },
+          "stage": {
+            "enum": [
+              "OPENING",
+              "LATER",
+              "ROLE"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -9369,13 +9394,31 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "when": {
+            "$ref": "#/components/schemas/LessonWhen"
           }
         },
         "required": [
           "id",
           "kind",
+          "stage",
           "title",
+          "trigger",
+          "when",
           "text",
+          "example",
           "refs",
           "note",
           "confirmed"
@@ -9572,6 +9615,22 @@
             ],
             "title": "Ext"
           },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ORIGINAL",
+                  "TRANSCRIBED",
+                  "EDITED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
@@ -9592,7 +9651,8 @@
           "title",
           "text",
           "covers",
-          "ext"
+          "ext",
+          "origin"
         ],
         "title": "KbSectionOut",
         "type": "object"
@@ -10166,10 +10226,168 @@
         "title": "LedgerOut",
         "type": "object"
       },
+      "LessonAt": {
+        "description": "本桌情况（S31）。空的项由后端按这张桌的登记预填；人数和扩展都可以由玩家改。",
+        "properties": {
+          "exts": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exts"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "title": "LessonAt",
+        "type": "object"
+      },
+      "LessonCheckOut": {
+        "properties": {
+          "roles_waiting": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles Waiting",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCheckRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/LessonStatRow"
+            },
+            "title": "Stats",
+            "type": "array"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/LessonTestOut"
+            },
+            "title": "Tests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "roles_waiting",
+          "stats",
+          "tests"
+        ],
+        "title": "LessonCheckOut",
+        "type": "object"
+      },
+      "LessonCheckRow": {
+        "description": "一种人数和扩展下的检查结果。issues 见 lesson_path.check。",
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "exts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exts",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "players",
+          "exts",
+          "units",
+          "chars",
+          "ready",
+          "issues"
+        ],
+        "title": "LessonCheckRow",
+        "type": "object"
+      },
       "LessonEdit": {
         "additionalProperties": false,
-        "description": "保存即店长确认。",
+        "description": "一个讲解单元（S31）。店长保存即确认。",
         "properties": {
+          "example": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
           "kind": {
             "enum": [
               "GOAL",
@@ -10177,7 +10395,8 @@
               "TURN",
               "ACTION",
               "END",
-              "PITFALL"
+              "PITFALL",
+              "ROLE"
             ],
             "title": "Kind",
             "type": "string"
@@ -10192,8 +10411,18 @@
             "title": "Refs",
             "type": "array"
           },
+          "stage": {
+            "default": "OPENING",
+            "enum": [
+              "OPENING",
+              "LATER",
+              "ROLE"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
           "text": {
-            "maxLength": 400,
+            "maxLength": 300,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -10203,6 +10432,22 @@
             "minLength": 1,
             "title": "Title",
             "type": "string"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "when": {
+            "$ref": "#/components/schemas/LessonWhen"
           }
         },
         "required": [
@@ -10214,8 +10459,483 @@
         "title": "LessonEdit",
         "type": "object"
       },
-      "LessonOut": {
-        "description": "讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。",
+      "LessonEventIn": {
+        "properties": {
+          "event": {
+            "enum": [
+              "EXAMPLE",
+              "STAFF"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "exts": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exts"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "seen": {
+            "additionalProperties": {
+              "maxLength": 16,
+              "type": "string"
+            },
+            "maxProperties": 80,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Seen",
+            "type": "object"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "title": "LessonEventIn",
+        "type": "object"
+      },
+      "LessonExt": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "on"
+        ],
+        "title": "LessonExt",
+        "type": "object"
+      },
+      "LessonLink": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "LessonLink",
+        "type": "object"
+      },
+      "LessonOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 80,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "LessonOrder",
+        "type": "object"
+      },
+      "LessonPathIn": {
+        "properties": {
+          "exts": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exts"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "seen": {
+            "additionalProperties": {
+              "maxLength": 16,
+              "type": "string"
+            },
+            "maxProperties": 80,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Seen",
+            "type": "object"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "title": "LessonPathIn",
+        "type": "object"
+      },
+      "LessonPathOut": {
+        "description": "本桌的讲解目录。ready=false 时只能请店员教学。",
+        "properties": {
+          "exts": {
+            "items": {
+              "$ref": "#/components/schemas/LessonExt"
+            },
+            "title": "Exts",
+            "type": "array"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "missing_exts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Exts",
+            "type": "array"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/LessonRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "solo": {
+            "title": "Solo",
+            "type": "boolean"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/LessonUnitRow"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ready",
+          "players",
+          "min_players",
+          "max_players",
+          "solo",
+          "exts",
+          "missing_exts",
+          "roles",
+          "units"
+        ],
+        "title": "LessonPathOut",
+        "type": "object"
+      },
+      "LessonPreview": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "ids"
+        ],
+        "title": "LessonPreview",
+        "type": "object"
+      },
+      "LessonRole": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "trait": {
+            "title": "Trait",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "trait",
+          "level"
+        ],
+        "title": "LessonRole",
+        "type": "object"
+      },
+      "LessonStatRow": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "example": {
+            "title": "Example",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "staff": {
+            "title": "Staff",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "seen",
+          "example",
+          "asked",
+          "staff"
+        ],
+        "title": "LessonStatRow",
+        "type": "object"
+      },
+      "LessonTestOut": {
+        "description": "一道\"学完会不会\"的题。MISS 漏讲 / WRONG 讲错或讲不清。",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "expect": {
+            "title": "Expect",
+            "type": "string"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RIGHT",
+                  "WRONG",
+                  "MISS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "expect",
+          "refs",
+          "answer",
+          "grade",
+          "note"
+        ],
+        "title": "LessonTestOut",
+        "type": "object"
+      },
+      "LessonUnitOut": {
         "properties": {
           "cites": {
             "items": {
@@ -10224,6 +10944,22 @@
             "title": "Cites",
             "type": "array"
           },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "GOAL",
@@ -10231,22 +10967,24 @@
               "TURN",
               "ACTION",
               "END",
-              "PITFALL"
+              "PITFALL",
+              "ROLE"
             ],
             "title": "Kind",
             "type": "string"
-          },
-          "restarted": {
-            "title": "Restarted",
-            "type": "boolean"
           },
           "rev": {
             "title": "Rev",
             "type": "string"
           },
-          "step": {
-            "title": "Step",
-            "type": "integer"
+          "stage": {
+            "enum": [
+              "OPENING",
+              "LATER",
+              "ROLE"
+            ],
+            "title": "Stage",
+            "type": "string"
           },
           "text": {
             "title": "Text",
@@ -10255,23 +10993,164 @@
           "title": {
             "title": "Title",
             "type": "string"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
           }
         },
         "required": [
-          "rev",
-          "restarted",
-          "step",
-          "total",
+          "id",
+          "stage",
           "kind",
           "title",
           "text",
-          "cites"
+          "example",
+          "cites",
+          "rev"
         ],
-        "title": "LessonOut",
+        "title": "LessonUnitOut",
+        "type": "object"
+      },
+      "LessonUnitRow": {
+        "description": "目录里的一项，不含正文。",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "has_example": {
+            "title": "Has Example",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL",
+              "SETUP",
+              "TURN",
+              "ACTION",
+              "END",
+              "PITFALL",
+              "ROLE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "rev": {
+            "title": "Rev",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "OPENING",
+              "LATER",
+              "ROLE"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "kind",
+          "title",
+          "trigger",
+          "roles",
+          "has_example",
+          "available",
+          "rev",
+          "changed"
+        ],
+        "title": "LessonUnitRow",
+        "type": "object"
+      },
+      "LessonWhen": {
+        "additionalProperties": false,
+        "description": "什么时候适用；不填表示都适用。",
+        "properties": {
+          "exts": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Exts",
+            "type": "array"
+          },
+          "max_players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Players"
+          },
+          "min_players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Players"
+          },
+          "not_exts": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Not Exts",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "title": "LessonWhen",
         "type": "object"
       },
       "LibraryHome": {
@@ -12813,6 +13692,36 @@
           "server_time"
         ],
         "title": "OrderOut",
+        "type": "object"
+      },
+      "OriginsEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "codes": {
+            "items": {
+              "pattern": "^[A-Za-z0-9._-]{1,32}$",
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Codes",
+            "type": "array"
+          },
+          "origin": {
+            "enum": [
+              "ORIGINAL",
+              "TRANSCRIBED",
+              "EDITED"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codes",
+          "origin"
+        ],
+        "title": "OriginsEdit",
         "type": "object"
       },
       "OutboxOut": {
@@ -18837,6 +19746,60 @@
         "title": "RfCell",
         "type": "object"
       },
+      "RoleFile": {
+        "additionalProperties": false,
+        "description": "角色（派系）。level 是上手难度，1 最容易。",
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9._-]{1,32}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "ext": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "trait": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Trait",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "RoleFile",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "code": {
@@ -18934,6 +19897,24 @@
           "version"
         ],
         "title": "RoleUpdate",
+        "type": "object"
+      },
+      "RolesEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleFile"
+            },
+            "maxItems": 40,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles"
+        ],
+        "title": "RolesEdit",
         "type": "object"
       },
       "Rounding": {
@@ -19268,6 +20249,16 @@
             "title": "Edition Id",
             "type": "string"
           },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonAt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "question": {
             "maxLength": 500,
             "minLength": 1,
@@ -19472,6 +20463,22 @@
             "title": "Notes",
             "type": "array"
           },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ORIGINAL",
+                  "TRANSCRIBED",
+                  "EDITED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
           "original": {
             "anyOf": [
               {
@@ -19503,6 +20510,7 @@
           "label",
           "title",
           "original",
+          "origin",
           "segments",
           "notes"
         ],
@@ -19680,6 +20688,16 @@
             "title": "Details",
             "type": "array"
           },
+          "explain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "feedback_reason": {
             "anyOf": [
               {
@@ -19780,6 +20798,7 @@
           "cites",
           "inferred",
           "suggest_ticket",
+          "explain",
           "helpful",
           "feedback_reason",
           "created_at"
@@ -24663,6 +25682,16 @@
             ],
             "title": "Last Topic"
           },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonAt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rule_session_id": {
             "anyOf": [
               {
@@ -27398,7 +28427,7 @@
     },
     "/api/v1/agt/wb/rule-lessons": {
       "post": {
-        "description": "给一份规则库起草教学讲稿（后台任务，S24b）。",
+        "description": "给一份规则库起草讲解并做学完测试（后台任务，S24b、S31）。",
         "operationId": "wb_rule_lesson_api_v1_agt_wb_rule_lessons_post",
         "parameters": [
           {
@@ -27452,6 +28481,67 @@
           }
         },
         "summary": "Wb Rule Lesson",
+        "tags": [
+          "agt"
+        ]
+      }
+    },
+    "/api/v1/agt/wb/rule-quizzes": {
+      "post": {
+        "description": "学完会不会：只看开局前的讲解作答（后台任务，S31）。",
+        "operationId": "wb_rule_quiz_api_v1_agt_wb_rule_quizzes_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WbJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wb Rule Quiz",
         "tags": [
           "agt"
         ]
@@ -42436,6 +43526,157 @@
         ]
       }
     },
+    "/api/v1/rul/kbs/{kb_id}/lesson-check": {
+      "get": {
+        "description": "各种人数和扩展的缺项、使用次数、学完测试。",
+        "operationId": "kb_lesson_check_api_v1_rul_kbs__kb_id__lesson_check_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Check",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/lesson-order": {
+      "put": {
+        "operationId": "kb_lesson_order_api_v1_rul_kbs__kb_id__lesson_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Order",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/lesson-preview": {
+      "post": {
+        "description": "按人数、扩展和角色预览：和顾客端用同一个函数选单元，包括没确认的。",
+        "operationId": "kb_lesson_preview_api_v1_rul_kbs__kb_id__lesson_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonAt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Lesson Preview",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/rul/kbs/{kb_id}/lesson/{step_id}": {
       "delete": {
         "operationId": "kb_lesson_delete_api_v1_rul_kbs__kb_id__lesson__step_id__delete",
@@ -42489,7 +43730,7 @@
         ]
       },
       "put": {
-        "description": "改一段讲稿；保存即确认，内容不变也可以用来确认。",
+        "description": "改一个讲解单元；保存即确认，内容不变也可以用来确认。",
         "operationId": "kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put",
         "parameters": [
           {
@@ -42546,6 +43787,60 @@
           }
         },
         "summary": "Kb Lesson Save",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/origins": {
+      "put": {
+        "description": "给一批段落标来历；测试结果仍有效。",
+        "operationId": "kb_origins_api_v1_rul_kbs__kb_id__origins_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OriginsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Origins",
         "tags": [
           "rul"
         ]
@@ -42809,6 +44104,59 @@
           }
         },
         "summary": "Kb Questions",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/roles": {
+      "put": {
+        "operationId": "kb_roles_api_v1_rul_kbs__kb_id__roles_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolesEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Roles",
         "tags": [
           "rul"
         ]
@@ -43099,10 +44447,10 @@
         ]
       }
     },
-    "/api/v1/rul/lessons/{edition_id}": {
-      "get": {
-        "description": "讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。",
-        "operationId": "get_lesson_api_v1_rul_lessons__edition_id__get",
+    "/api/v1/rul/lessons/{edition_id}/path": {
+      "post": {
+        "description": "本桌的讲解目录（S31），不含正文、不调用模型。players 为空时按这张桌的登记预填。",
+        "operationId": "lesson_path_api_v1_rul_lessons__edition_id__path_post",
         "parameters": [
           {
             "in": "path",
@@ -43113,43 +44461,24 @@
               "title": "Edition Id",
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "step",
-            "required": false,
-            "schema": {
-              "default": 1,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Step",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "rev",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 32,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Rev"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonPathIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LessonOut"
+                  "$ref": "#/components/schemas/LessonPathOut"
                 }
               }
             },
@@ -43166,7 +44495,128 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Get Lesson",
+        "summary": "Lesson Path",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/lessons/{edition_id}/units/{unit_id}": {
+      "post": {
+        "description": "一个单元的正文；条件和确认状态重新检查。",
+        "operationId": "lesson_unit_api_v1_rul_lessons__edition_id__units__unit_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonPathIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonUnitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lesson Unit",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/lessons/{edition_id}/units/{unit_id}/events": {
+      "post": {
+        "description": "看了例子、请了店员：只加次数，不记是谁。",
+        "operationId": "lesson_event_api_v1_rul_lessons__edition_id__units__unit_id__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lesson Event",
         "tags": [
           "rul"
         ]

@@ -283,9 +283,29 @@ export interface paths {
         put?: never;
         /**
          * Wb Rule Lesson
-         * @description 给一份规则库起草教学讲稿（后台任务，S24b）。
+         * @description 给一份规则库起草讲解并做学完测试（后台任务，S24b、S31）。
          */
         post: operations["wb_rule_lesson_api_v1_agt_wb_rule_lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agt/wb/rule-quizzes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wb Rule Quiz
+         * @description 学完会不会：只看开局前的讲解作答（后台任务，S31）。
+         */
+        post: operations["wb_rule_quiz_api_v1_agt_wb_rule_quizzes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4972,6 +4992,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/kbs/{kb_id}/lesson-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kb Lesson Check
+         * @description 各种人数和扩展的缺项、使用次数、学完测试。
+         */
+        get: operations["kb_lesson_check_api_v1_rul_kbs__kb_id__lesson_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/lesson-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kb Lesson Order */
+        put: operations["kb_lesson_order_api_v1_rul_kbs__kb_id__lesson_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/lesson-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kb Lesson Preview
+         * @description 按人数、扩展和角色预览：和顾客端用同一个函数选单元，包括没确认的。
+         */
+        post: operations["kb_lesson_preview_api_v1_rul_kbs__kb_id__lesson_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/kbs/{kb_id}/lesson/{step_id}": {
         parameters: {
             query?: never;
@@ -4982,12 +5059,32 @@ export interface paths {
         get?: never;
         /**
          * Kb Lesson Save
-         * @description 改一段讲稿；保存即确认，内容不变也可以用来确认。
+         * @description 改一个讲解单元；保存即确认，内容不变也可以用来确认。
          */
         put: operations["kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put"];
         post?: never;
         /** Kb Lesson Delete */
         delete: operations["kb_lesson_delete_api_v1_rul_kbs__kb_id__lesson__step_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kb Origins
+         * @description 给一批段落标来历；测试结果仍有效。
+         */
+        put: operations["kb_origins_api_v1_rul_kbs__kb_id__origins_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5061,6 +5158,23 @@ export interface paths {
         get?: never;
         /** Kb Questions */
         put: operations["kb_questions_api_v1_rul_kbs__kb_id__questions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/kbs/{kb_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kb Roles */
+        put: operations["kb_roles_api_v1_rul_kbs__kb_id__roles_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5156,20 +5270,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rul/lessons/{edition_id}": {
+    "/api/v1/rul/lessons/{edition_id}/path": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Lesson
-         * @description 讲稿的一段（S24b）。不调用模型。rev 对不上说明讲稿改过，返回第 1 段。
-         */
-        get: operations["get_lesson_api_v1_rul_lessons__edition_id__get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Lesson Path
+         * @description 本桌的讲解目录（S31），不含正文、不调用模型。players 为空时按这张桌的登记预填。
+         */
+        post: operations["lesson_path_api_v1_rul_lessons__edition_id__path_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/lessons/{edition_id}/units/{unit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lesson Unit
+         * @description 一个单元的正文；条件和确认状态重新检查。
+         */
+        post: operations["lesson_unit_api_v1_rul_lessons__edition_id__units__unit_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/lessons/{edition_id}/units/{unit_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lesson Event
+         * @description 看了例子、请了店员：只加次数，不记是谁。
+         */
+        post: operations["lesson_event_api_v1_rul_lessons__edition_id__units__unit_id__events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9069,6 +9223,8 @@ export interface components {
         };
         /** CustomerTicketIn */
         CustomerTicketIn: {
+            /** Note */
+            note?: string | null;
             /**
              * Type
              * @enum {string}
@@ -10587,8 +10743,6 @@ export interface components {
             language: string;
             /** Lesson */
             lesson: components["schemas"]["KbLessonOut"][];
-            /** Lesson Missing */
-            lesson_missing: ("GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL")[];
             /** Lesson Ready */
             lesson_ready: boolean;
             /** Name */
@@ -10601,6 +10755,8 @@ export interface components {
             published_at: string | null;
             /** Questions */
             questions: components["schemas"]["QuestionFile"][];
+            /** Roles */
+            roles: components["schemas"]["RoleFile"][];
             /** Rulebook Version */
             rulebook_version: string;
             /** Sections */
@@ -10662,6 +10818,8 @@ export interface components {
         KbLessonOut: {
             /** Confirmed */
             confirmed: boolean;
+            /** Example */
+            example: string | null;
             /**
              * Id
              * Format: uuid
@@ -10671,15 +10829,23 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
             /** Note */
             note: string | null;
             /** Refs */
             refs: string[];
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "OPENING" | "LATER" | "ROLE";
             /** Text */
             text: string;
             /** Title */
             title: string;
+            /** Trigger */
+            trigger: string | null;
+            when: components["schemas"]["LessonWhen"];
         };
         /** KbPatchOut */
         KbPatchOut: {
@@ -10763,6 +10929,8 @@ export interface components {
             doc: string;
             /** Ext */
             ext: string | null;
+            /** Origin */
+            origin: ("ORIGINAL" | "TRANSCRIBED" | "EDITED") | null;
             /** Page */
             page: number;
             /** Text */
@@ -10967,46 +11135,298 @@ export interface components {
             type: string;
         };
         /**
+         * LessonAt
+         * @description 本桌情况（S31）。空的项由后端按这张桌的登记预填；人数和扩展都可以由玩家改。
+         */
+        LessonAt: {
+            /** Exts */
+            exts?: string[] | null;
+            /** Players */
+            players?: number | null;
+            /** Role */
+            role?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
+        /** LessonCheckOut */
+        LessonCheckOut: {
+            /** Roles Waiting */
+            roles_waiting: string[];
+            /** Rows */
+            rows: components["schemas"]["LessonCheckRow"][];
+            /** Stats */
+            stats: components["schemas"]["LessonStatRow"][];
+            /** Tests */
+            tests: components["schemas"]["LessonTestOut"][];
+        };
+        /**
+         * LessonCheckRow
+         * @description 一种人数和扩展下的检查结果。issues 见 lesson_path.check。
+         */
+        LessonCheckRow: {
+            /** Chars */
+            chars: number;
+            /** Exts */
+            exts: string[];
+            /** Issues */
+            issues: string[];
+            /** Players */
+            players: number;
+            /** Ready */
+            ready: boolean;
+            /** Units */
+            units: number;
+        };
+        /**
          * LessonEdit
-         * @description 保存即店长确认。
+         * @description 一个讲解单元（S31）。店长保存即确认。
          */
         LessonEdit: {
+            /** Example */
+            example?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
             /** Refs */
             refs: string[];
+            /**
+             * Stage
+             * @default OPENING
+             * @enum {string}
+             */
+            stage: "OPENING" | "LATER" | "ROLE";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Trigger */
+            trigger?: string | null;
+            when?: components["schemas"]["LessonWhen"];
+        };
+        /** LessonEventIn */
+        LessonEventIn: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "EXAMPLE" | "STAFF";
+            /** Exts */
+            exts?: string[] | null;
+            /** Players */
+            players?: number | null;
+            /** Role */
+            role?: string | null;
+            /** Seen */
+            seen?: {
+                [key: string]: string;
+            };
+            /** Table Id */
+            table_id?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
+        /** LessonExt */
+        LessonExt: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+        };
+        /** LessonLink */
+        LessonLink: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** LessonOrder */
+        LessonOrder: {
+            /** Ids */
+            ids: string[];
+        };
+        /** LessonPathIn */
+        LessonPathIn: {
+            /** Exts */
+            exts?: string[] | null;
+            /** Players */
+            players?: number | null;
+            /** Role */
+            role?: string | null;
+            /** Seen */
+            seen?: {
+                [key: string]: string;
+            };
+            /** Table Id */
+            table_id?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
+        /**
+         * LessonPathOut
+         * @description 本桌的讲解目录。ready=false 时只能请店员教学。
+         */
+        LessonPathOut: {
+            /** Exts */
+            exts: components["schemas"]["LessonExt"][];
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Missing Exts */
+            missing_exts: string[];
+            /** Players */
+            players: number | null;
+            /** Ready */
+            ready: boolean;
+            /** Roles */
+            roles: components["schemas"]["LessonRole"][];
+            /** Solo */
+            solo: boolean;
+            /** Units */
+            units: components["schemas"]["LessonUnitRow"][];
+        };
+        /** LessonPreview */
+        LessonPreview: {
+            /** Ids */
+            ids: string[];
+            /** Ready */
+            ready: boolean;
+        };
+        /** LessonRole */
+        LessonRole: {
+            /** Code */
+            code: string;
+            /** Level */
+            level: number | null;
+            /** Name */
+            name: string;
+            /** Trait */
+            trait: string;
+        };
+        /** LessonStatRow */
+        LessonStatRow: {
+            /** Asked */
+            asked: number;
+            /** Example */
+            example: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Seen */
+            seen: number;
+            /** Staff */
+            staff: number;
+        };
+        /**
+         * LessonTestOut
+         * @description 一道"学完会不会"的题。MISS 漏讲 / WRONG 讲错或讲不清。
+         */
+        LessonTestOut: {
+            /** Answer */
+            answer: string | null;
+            /** Expect */
+            expect: string;
+            /** Grade */
+            grade: ("RIGHT" | "WRONG" | "MISS") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Question */
+            question: string;
+            /** Refs */
+            refs: string[];
+        };
+        /** LessonUnitOut */
+        LessonUnitOut: {
+            /** Cites */
+            cites: string[];
+            /** Example */
+            example: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
+            /** Rev */
+            rev: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "OPENING" | "LATER" | "ROLE";
             /** Text */
             text: string;
             /** Title */
             title: string;
         };
         /**
-         * LessonOut
-         * @description 讲稿的一段（S24b）。rev 随讲稿内容变化，取下一段时带回来。
+         * LessonUnitRow
+         * @description 目录里的一项，不含正文。
          */
-        LessonOut: {
-            /** Cites */
-            cites: string[];
+        LessonUnitRow: {
+            /** Available */
+            available: boolean;
+            /** Changed */
+            changed: boolean;
+            /** Has Example */
+            has_example: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL";
-            /** Restarted */
-            restarted: boolean;
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
             /** Rev */
             rev: string;
-            /** Step */
-            step: number;
-            /** Text */
-            text: string;
+            /** Roles */
+            roles: string[];
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "OPENING" | "LATER" | "ROLE";
             /** Title */
             title: string;
-            /** Total */
-            total: number;
+            /** Trigger */
+            trigger: string | null;
+        };
+        /**
+         * LessonWhen
+         * @description 什么时候适用；不填表示都适用。
+         */
+        LessonWhen: {
+            /** Exts */
+            exts?: string[];
+            /** Max Players */
+            max_players?: number | null;
+            /** Min Players */
+            min_players?: number | null;
+            /** Not Exts */
+            not_exts?: string[];
+            /** Roles */
+            roles?: string[];
         };
         /** LibraryHome */
         LibraryHome: {
@@ -12027,6 +12447,16 @@ export interface components {
             wallet_discountable_fen: number;
             /** Wallet Price Fen */
             wallet_price_fen: number;
+        };
+        /** OriginsEdit */
+        OriginsEdit: {
+            /** Codes */
+            codes: string[];
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "ORIGINAL" | "TRANSCRIBED" | "EDITED";
         };
         /** OutboxOut */
         OutboxOut: {
@@ -14359,6 +14789,25 @@ export interface components {
             /** Users */
             users: number;
         };
+        /**
+         * RoleFile
+         * @description 角色（派系）。level 是上手难度，1 最容易。
+         */
+        RoleFile: {
+            /** Code */
+            code: string;
+            /** Ext */
+            ext?: string | null;
+            /** Level */
+            level?: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Trait
+             * @default
+             */
+            trait: string;
+        };
         /** RoleIn */
         RoleIn: {
             /** Code */
@@ -14394,6 +14843,11 @@ export interface components {
             permissions: string[];
             /** Version */
             version: number;
+        };
+        /** RolesEdit */
+        RolesEdit: {
+            /** Roles */
+            roles: components["schemas"]["RoleFile"][];
         };
         /**
          * Rounding
@@ -14616,6 +15070,7 @@ export interface components {
              * Format: uuid
              */
             edition_id: string;
+            lesson?: components["schemas"]["LessonAt"] | null;
             /** Question */
             question: string;
             /** Session Id */
@@ -14694,6 +15149,8 @@ export interface components {
             label: string;
             /** Notes */
             notes: components["schemas"]["RuleNote"][];
+            /** Origin */
+            origin: ("ORIGINAL" | "TRANSCRIBED" | "EDITED") | null;
             /** Original */
             original: ("EN" | "OTHER") | null;
             /** Segments */
@@ -14766,6 +15223,7 @@ export interface components {
             created_at: string;
             /** Details */
             details: components["schemas"]["RuleDetail"][];
+            explain: components["schemas"]["LessonLink"] | null;
             /** Feedback Reason */
             feedback_reason: ("MISMATCH" | "OFF_POINT" | "UNCLEAR") | null;
             /** Helpful */
@@ -16621,6 +17079,7 @@ export interface components {
             edition_id?: string | null;
             /** Last Topic */
             last_topic?: ("GAMES" | "TABLES" | "PRICES" | "HOURS") | null;
+            lesson?: components["schemas"]["LessonAt"] | null;
             /** Rule Session Id */
             rule_session_id?: string | null;
             /** Table Id */
@@ -17902,6 +18361,41 @@ export interface operations {
         };
     };
     wb_rule_lesson_api_v1_agt_wb_rule_lessons_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleTestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WbJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wb_rule_quiz_api_v1_agt_wb_rule_quizzes_post: {
         parameters: {
             query?: never;
             header?: {
@@ -27125,6 +27619,107 @@ export interface operations {
             };
         };
     };
+    kb_lesson_check_api_v1_rul_kbs__kb_id__lesson_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_lesson_order_api_v1_rul_kbs__kb_id__lesson_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_lesson_preview_api_v1_rul_kbs__kb_id__lesson_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonAt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     kb_lesson_save_api_v1_rul_kbs__kb_id__lesson__step_id__put: {
         parameters: {
             query?: never;
@@ -27172,6 +27767,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_origins_api_v1_rul_kbs__kb_id__origins_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OriginsEdit"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -27339,6 +27969,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuestionsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_roles_api_v1_rul_kbs__kb_id__roles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolesEdit"];
             };
         };
         responses: {
@@ -27536,19 +28201,20 @@ export interface operations {
             };
         };
     };
-    get_lesson_api_v1_rul_lessons__edition_id__get: {
+    lesson_path_api_v1_rul_lessons__edition_id__path_post: {
         parameters: {
-            query?: {
-                step?: number;
-                rev?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 edition_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonPathIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -27556,8 +28222,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LessonOut"];
+                    "application/json": components["schemas"]["LessonPathOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_unit_api_v1_rul_lessons__edition_id__units__unit_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonPathIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonUnitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_event_api_v1_rul_lessons__edition_id__units__unit_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonEventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

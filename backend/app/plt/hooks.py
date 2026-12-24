@@ -90,6 +90,7 @@ async def on_handover(session: AsyncSession, event: Event) -> None:
     *BOARD_EVENTS,
     "TICKET_CREATED",
     "TICKET_CLAIMED",
+    "TICKET_NOTED",
     "TICKET_RELEASED",
     "TICKET_COMPLETED",
     "TICKET_CANCELLED",

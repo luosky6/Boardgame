@@ -102,7 +102,7 @@ async def test_build_makes_tested_draft(st: Setup):
     res = job.result
     assert res["tests"] == 44 and res["passed"] is True, res
     assert res["ocr_pages"] == []
-    assert res["lesson"] == 6  # S24b：顺带起草讲稿
+    assert res["lesson"] == 6  # S24b、S31：顺带起草讲解
     kb_id = uuid.UUID(res["kb_id"])
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)
@@ -387,7 +387,7 @@ async def test_link_only_source_refused(st: Setup):
 
 
 async def test_lesson_failure_keeps_build(st: Setup, monkeypatch):
-    """S24b-AC-08：讲稿起草不出来，规则库照样建好，只是没有讲稿。"""
+    """S24b-AC-08：讲解起草不出来，规则库照样建好，只是没有讲解。"""
     real = mock_build.reply
 
     def script(system: str, user: str) -> Any:

@@ -29,7 +29,7 @@ from app.agt.models import (
 from app.agt.schemas import AgtSettings, TurnIn, TurnOut
 from app.agt.service import jobs, ledger, loop, tools, upkeep
 from app.agt.service import settings as agt_settings
-from app.agt.service.route import language_of, wants_agent
+from app.agt.service.route import about_store, language_of, wants_agent
 from app.agt.service.subject import subject_of
 from app.core import clock
 from app.core.auth import Principal
@@ -95,6 +95,22 @@ async def st() -> Setup:
 
 
 # ---------- 分流 ----------
+
+
+def test_facility_words_do_not_catch_rules():
+    """S31：学规则途中问店里的事能分出来；规则里的"赚""充电"等不受影响。"""
+    for q in (
+        "WiFi密码是多少",
+        "有空调吗",
+        "上个月赚了多少",
+        "谁今天上班",
+        "哪里能充电",
+        "停车费多少",
+    ):
+        assert about_store(q), q
+    rules = ("怎么赚钱", "这张牌能赚多少金币", "赚到的钱怎么算", "机器人怎么充电")
+    for q in (*rules, "工人上班后能收回吗", "停车场格子有什么用"):
+        assert not about_store(q) and not wants_agent(q), q
 
 
 def test_route_words():

@@ -772,7 +772,8 @@ const JOB_ERROR: Record<string, string> = {
   PICK_BOOK: N_('同时选了中文和外文规则书，要先选定用哪一份'),
   SOURCE_GONE: N_('规则书文件已经删除，请重新生成卡片'),
   FEW_TESTS: N_('测试题没有出够，可能规则书内容太少；可以重试'),
-  NO_LESSON: N_('没有起草出可用的讲稿，可以重试'),
+  LESSON_CHANGED: N_('发起之后店长又确认过讲解，草稿没有写入；要换成新草稿请重新发起'),
+  NO_LESSON: N_('没有起草出可用的讲解，可以重试'),
   KB_GONE: N_('草稿或桌游版本已经删除'),
   CHANGED: N_('测试期间草稿改过，请重新测试'),
   PDF_PASSWORD: N_('这份 PDF 有打开密码，不能建库'),
@@ -790,13 +791,19 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
   const c = (r.counts ?? {}) as Record<string, Record<string, number>>
   const of = (g: string) => ['PITFALL', 'NORMAL', 'NONE'].reduce((s, k) => s + (c[k]?.[g] ?? 0), 0)
   const cost = <span className='wb-xs wb-muted'>{t('费用约 {{yuan}} 元', { yuan: (n('cost_micro') / 1_000_000).toFixed(4) })}</span>
-  // 单独起草讲稿（S24b）
+  // 单独起草讲解、学完测试（S24b、S31）
+  const quiz = (r.quiz ?? {}) as Record<string, number>
   if (!('tests' in r))
     return (
       <div className='wb-po'>
-        <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>
+        {'lesson' in r && <span className='wb-sm'>{t('讲解起草了 {{n}} 个单元', { n: n('lesson') })}</span>}
+        {'quiz_stop' in r ? (
+          <span className='wb-sm'>{t('学完测试没有做完，可以在讲解页签单独再测')}</span>
+        ) : (
+          <span className='wb-sm'>{t('学完测试：答对 {{a}}，漏讲 {{b}}，讲错或讲不清 {{c}}', { a: quiz.RIGHT ?? 0, b: quiz.MISS ?? 0, c: quiz.WRONG ?? 0 })}</span>
+        )}
         {cost}
-        <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"的讲稿页签逐段确认')}</span>
+        <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"的讲解页签逐个确认')}</span>
       </div>
     )
   return (
@@ -813,7 +820,7 @@ function KbResult({ r }: { r: Record<string, unknown> }) {
       {pages('ocr_pages').length > 0 && <span className='wb-xs wb-muted'>{t('做过文字识别的页，请重点核对：{{list}}', { list: pages('ocr_pages').join('、') })}</span>}
       {pages('cut_pages').length > 0 && <span className='wb-xs down'>{t('这些页文字太多，识别不完整：{{list}}', { list: pages('cut_pages').join('、') })}</span>}
       {n('figures') > 0 && <span className='wb-sm'>{t('有 {{n}} 处图表要在规则库里核对，没核对完不能发布', { n: n('figures') })}</span>}
-      {n('lesson') > 0 && <span className='wb-sm'>{t('讲稿起草了 {{n}} 段', { n: n('lesson') })}</span>}
+      {n('lesson') > 0 && <span className='wb-sm'>{t('讲解起草了 {{n}} 个单元', { n: n('lesson') })}</span>}
       {cost}
       <span className='wb-sm'>{t('下一步：到"规则配置 → 桌游助手 → 规则库"核对、复核测试，再发布')}</span>
     </div>

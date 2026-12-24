@@ -432,7 +432,18 @@ export const DEFAULTS = {
     ['TURN', '回合流程', 'Turn', '手番の流れ', null],
     ['ACTION', '关键行动', 'Key actions', '主なアクション', null],
     ['END', '结束和算分', 'End and scoring', '終了と得点計算', null],
-    ['PITFALL', '容易玩错', 'Common mistakes', '間違えやすい点', null]
+    ['PITFALL', '容易玩错', 'Common mistakes', '間違えやすい点', null],
+    ['ROLE', '角色', 'Role', '役割', null]
+  ],
+  'rul.lesson_stage': [
+    ['OPENING', '开局前', 'Before you start', '開始前', null],
+    ['LATER', '用到再看', 'When it comes up', '必要になったら', null],
+    ['ROLE', '角色', 'Role', '役割', null]
+  ],
+  'rul.section_origin': [
+    ['ORIGINAL', '原文', 'Original text', '原文', null],
+    ['TRANSCRIBED', '照图转写', 'Transcribed from images', '図から書き起こし', null],
+    ['EDITED', '整理过', 'Edited', '編集済み', null]
   ],
   'plt.audit_module': [
     ['iam.', '身份与员工', 'Identity & staff', 'IDとスタッフ', null],

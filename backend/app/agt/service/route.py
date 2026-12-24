@@ -15,6 +15,14 @@ _STORE = re.compile(
     r"生意|营业额|收入|经营|补货|采购|回本|渠道|预测|人次|利用率|环比|同比|客流"
 )
 
+# 学规则途中也会问的店内设施和人员（S31）。只用来判断"是不是在问店里"，不影响平时的分流；
+# "赚""充电""停车""上班"在桌游规则里也常见，要带上店里的说法才算
+_FACILITY = re.compile(
+    r"wi-?fi|无线网|空调|厕所|卫生间|洗手间|充电(?:宝|器|线)|(?:哪里|哪儿|店里).{0,4}充电|"
+    r"(?:哪里|哪儿|附近|店里).{0,4}停车|停车费|(?:谁|店员|店长).{0,6}(?:上班|值班)|"
+    r"(?:今天|昨天|本周|上周|本月|这个月|上个月|店里).{0,6}赚",
+    re.IGNORECASE,
+)
 
 # 接着上一句问的（"那 8 人桌呢"）：基础查询没有上下文，答不对
 _FOLLOW_UP = re.compile(r"^\s*(?:那|那么|还有|另外|然后|再)")
@@ -43,6 +51,11 @@ def wants_agent(text: str) -> bool:
         or _questions(text) >= 2
         or language_of(text) != "zh"
     )
+
+
+def about_store(text: str) -> bool:
+    """明显在问店里的事：空桌、价格、预约等。"""
+    return bool(_STORE.search(text) or _FACILITY.search(text)) or len(topics_in(text)) > 0
 
 
 def rule_follow_up(text: str) -> bool:
