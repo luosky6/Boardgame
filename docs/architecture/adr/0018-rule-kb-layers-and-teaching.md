@@ -1,6 +1,6 @@
 # 0018 规则库按用途分四层，讲解改为按本桌情况组合的讲解单元
 
-- 状态：提议中（等用户确认 [S31 规格](../../slices/S31/spec.md)）
+- 状态：已采纳（用户 2026-12-24 确认；实现见 [S31](../../slices/S31/spec.md)）
 - 日期：2026-12-24
 - 关联：SPEC §5.12 RUL-02、RUL-04，[rules-assistant.md](../../domain/rules-assistant.md) §3、§5，[ADR 0017](0017-rules-agent-whole-book.md)（继续有效，本文只补充分层和讲解）
 
