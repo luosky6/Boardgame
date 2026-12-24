@@ -14,7 +14,7 @@ make verify
 
 | 步骤 | 内容 | 单独执行 |
 |---|---|---|
-| lint | ruff、ruff format、import-linter（后端模块边界）；ESLint（含"页面不能直接调用平台接口"）和 tsc；文档相对链接；CLAUDE.md、AGENTS.md 的行数；AC 追溯 | `make lint` |
+| lint | ruff、ruff format、import-linter（后端模块边界）；ESLint（含"页面不能直接调用平台接口"）和 tsc；文档相对链接；CLAUDE.md、AGENTS.md 的行数；高风险切片的审查记录；AC 追溯 | `make lint` |
 | test | 后端 pytest（真实 PostgreSQL）；前端 `node --test` 单元测试 | `make test` |
 | API 类型 | 重新导出 OpenAPI 并生成 `packages/api-client`，与仓库里的结果比较 | `./scripts/check-api-client.sh` |
 | 小程序构建 | Taro 编译微信小程序产物 | `make weapp` |

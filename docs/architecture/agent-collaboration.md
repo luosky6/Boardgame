@@ -1,6 +1,6 @@
 # 编码 Agent 协作架构
 
-> 状态：草稿 · 更新：2026-12-17 · 关联：全部切片的开发流程、前端验收（§7）、按需求分会话（§8） · SPEC §14（开发管线）· 角色定义见 `.claude/agents/`
+> 状态：草稿 · 更新：2026-12-24 · 关联：全部切片的开发流程、前端验收（§7）、按需求分会话（§8） · SPEC §14（开发管线）· 角色定义见 `.claude/agents/`
 
 一个主 agent 负责协调和验收，各职责的 subagent 在自己的上下文里干活。目标有三个：
 - 上下文隔离：每个 agent 只读自己任务需要的文件。
@@ -11,18 +11,24 @@
 
 | 角色 | 定义文件 | 默认模型 | 能写 | 职责 |
 |---|---|---|---|---|
-| 主 agent（协调者） | 会话本身 | Opus | 全部 | 和用户确认需求与业务规则；拆任务、派任务、合并结果；按 DoD 验收；提交、推送、看 CI |
-| 切片规划 `slice-planner` | `slice-planner.md` | Opus | `docs/slices/` | 根据 SPEC 和 `docs/domain/` 起草 spec / plan / tasks。业务规则空白不自己定，列进"待确认" |
+| 主 agent（协调者） | 会话本身 | Opus | 全部 | 和用户确认需求与业务规则；写 spec / plan / tasks；同步文档；拆任务、派任务、合并结果；按 DoD 验收；提交、推送、看 CI |
 | 后端开发 `backend-dev` | `backend-dev.md` | Sonnet | `backend/`、`packages/api-client/` | 一个模块内的模型、迁移、service、路由和 pytest；接口改了就跑 `make api` |
 | 前端开发 `frontend-dev` | `frontend-dev.md` | Sonnet | `apps/`、`packages/`（api-client 除外） | 小程序和后台页面、组件、前端测试 |
-| 验收测试 `test-author` | `test-author.md` | Sonnet | `backend/tests/`、`apps/*/test/`、`tests/` | 先于实现，把 AC 写成测试（预期是红的）；不看实现代码 |
-| 审查 `reviewer` | `reviewer.md` | Sonnet；资金、计费、并发相关升 Opus | 只读 | 对照硬性规则和 spec 审查 diff，输出分级问题清单 |
+| 审查 `reviewer` | `reviewer.md` | Sonnet；高风险项（§5.1）用 Opus | 只读 | 对照硬性规则和 spec 审查 diff，输出分级问题清单 |
 | 界面核验 `ui-checker` | `ui-checker.md` | Sonnet | 只读（可截图） | 在浏览器里走 spec 里的界面流程，对照 UI 定稿，报告差异和截图位置 |
 | 运行与日志 `runner` | `runner.md` | Haiku | 只读 | 跑 `make lint`、`make test`、`make smoke`、查 CI，把长日志压缩成失败摘要 |
-| 文档同步 `doc-keeper` | `doc-keeper.md` | Haiku | `docs/`、`SPEC.md`、`CHANGELOG.md` | 勾选 tasks、更新路线表、CHANGELOG、erd / events 里的机械性改动 |
 | 代码检索 | 内置 `Explore` | Haiku | 只读 | "X 在哪儿实现 / 谁调用 Y"这类查找，只回结论 |
 
+**什么时候用哪种**：
+
+| 情况 | 用什么 |
+|---|---|
+| 几个文件的改动，要和用户来回确认 | 主会话直接做 |
+| 输出很长的检查、大范围查找、独立审查、边界清楚的实现 | subagent |
+| 一个完整切片，用户可能想单独看 | 独立会话，加 worktree（§8） |
+
 **几条约束**：
+- 角色只在反复需要时才加，长期没派过的就删。规划、写验收测试、同步文档原来各有一个角色，从没派过，2026-12-24 删除，改由主 agent 和实现的 agent 做。
 - subagent 不能再派 subagent，也不能直接对话。协作全部经过主 agent（见 §3）。
 - 能写的目录是约定，不是硬隔离。主 agent 派任务时写明文件范围，验收时用 `git diff --stat` 核对有没有越界。
 
@@ -50,6 +56,7 @@ subagent 不会看到主会话的上下文，任务单必须能独立看懂，�
 
 ```
 任务：<切片>-T<编号> <一句话>
+模型：<opus / sonnet / haiku；派工和开会话时都要在参数里明确传，不传会沿用主会话的 Opus>
 要读：<具体文件，最多 5 个；只给到 §节>
 可改：<目录或文件清单>
 不可改：<明确排除的，例如 packages/api-client 由后端负责>
@@ -73,7 +80,7 @@ subagent 不会看到主会话的上下文，任务单必须能独立看懂，�
 ### 3.3 衔接
 
 - **契约先行**：`backend-dev` 先把 schema 和路由签名落地并跑 `make api`，生成的类型就是前后端之间的契约。之后前端和后端剩余部分才并行。
-- **测试和实现分开**：`test-author` 只看 spec 和接口契约写测试，`backend-dev` / `frontend-dev` 让测试变绿。同一个人写测试又写实现，容易让测试迁就实现。
+- **测试对着 AC 写**：实现的 agent 按 spec 的 AC 写测试，测试说明里带 AC 编号。高风险项先写会失败的测试，再写实现。`reviewer` 要核对测试断言的是 AC，而不是迁就实现。
 - **返工找原来的人**：审查或核验发现问题时，用 `SendMessage` 发回原来那个 subagent（它还记得上下文），不另开新的。
 - **并行上限 3 个**，而且只并行互不依赖、文件不重叠的任务。可能改到同一批文件时，给后派的那个加 `isolation: "worktree"`，或者干脆串行。
 
@@ -82,23 +89,22 @@ subagent 不会看到主会话的上下文，任务单必须能独立看懂，�
 ```mermaid
 flowchart TD
   U[用户提需求] --> M1[主 agent：确认范围、业务规则]
-  M1 --> P[slice-planner：起草 spec / plan / tasks]
-  P --> M2[主 agent：自审、冻结；待定项记 open-questions 或问用户]
-  M2 --> B1[backend-dev：schema + 路由签名 + make api]
-  B1 --> T[test-author：AC 测试（红）]
-  B1 --> B2[backend-dev：实现]
+  M1 --> P[主 agent：写 spec / plan / tasks，自审后冻结]
+  P --> B1[后端：schema + 路由签名 + make api]
+  B1 --> B2[后端：实现和 AC 测试]
   B1 --> F[frontend-dev：页面]
-  T --> R1[runner：lint + test]
-  B2 --> R1
+  B2 --> R1[runner：lint + test]
   F --> R1
-  R1 -->|失败| X[发回原 agent 修]
+  R1 -->|失败| X[发回原来的 agent 修]
   X --> R1
-  R1 -->|通过| RV[reviewer：审 diff]
-  RV --> UI[ui-checker：走界面流程]
-  RV -->|有问题| X
+  R1 -->|通过| Q{有高风险项？}
+  Q -->|有| RV[reviewer：审 diff，结论记进 tasks.md]
+  Q -->|没有| S[主 agent 自查 diff]
+  RV -->|有必须改| X
+  RV --> UI[有界面改动：ui-checker 走流程]
+  S --> UI
   UI -->|有前端可改| X
-  UI --> D[doc-keeper：tasks / 路线表 / CHANGELOG]
-  D --> A[主 agent：DoD 验收、提交、推送、runner 看 CI]
+  UI --> A[主 agent：更新文档、DoD 验收、提交、推送、看 CI]
 ```
 
 小改动（一两个文件、没有新业务规则）不走全流程：主 agent 直接改，派 `runner` 跑检查，自己验收。
@@ -110,9 +116,24 @@ flowchart TD
 1. `git diff --stat`：改动的文件都在任务单允许的范围内。
 2. `make lint` 和相关测试的**退出码**。主 agent 自己跑；输出长的话交给 `runner` 摘要。
 3. 每个 AC 都能对上至少一个测试（看测试名或注释里的 AC 编号）。
-4. `reviewer` 的问题清单里没有未处理的"必须改"。
+4. 有高风险项的切片，`reviewer` 已审过，"必须改"为 0，并按 §5.1 写了审查记录。
 5. 有界面改动时，按 §7 逐页对照定稿，"前端可改"一类为 0。
 6. 对照 CLAUDE.md 的 DoD 逐项勾。
+
+### 5.1 审查记录
+
+**高风险项**：资金、计费、权限、并发、删除数据、数据库迁移、对外发送。切片碰到任何一项，都必须派 `reviewer`（用 Opus）。
+
+S30 起，每个切片的 `tasks.md` 状态卡里要有这两行：
+
+```
+- 高风险项：数据库迁移、并发
+- 审查：reviewer，审到 1a2b3c4，必须改 0
+```
+
+没有高风险项时写 `- 高风险项：无` 和 `- 审查：不需要`。审完又改了高风险部分的代码，要重新审，并更新提交号。
+
+SPEC 路线表标"已完成"而记录缺失或不完整时，`make lint-docs` 和 CI 会失败（`scripts/check_review.py`）。脚本只能查有没有记录，记录是否属实由主 agent 负责。
 
 ## 6. 控制费用
 
@@ -234,7 +255,7 @@ subagent 适合一个切片内部的分工，结果当轮就回到主 agent。�
 
 1. 该提交的提交并推送；没提交的改动写进对应切片状态卡的「未提交改动」。
 2. 进行中切片的状态卡和 SPEC 路线表都是最新的。
-3. 不属于任何切片的事项写进 [主会话交接卡](../handover/main-session.md)：服务器部署到哪个提交、等用户决定的可选项、还在运行的子会话（会话 ID 和在做什么）、服务器上待清理的东西。写完后删掉已经处理掉的条目，卡片保持一屏以内。
+3. 不属于任何切片、git 里又查不到的事项写进 [主会话交接卡](../handover/main-session.md)：服务器部署到哪个提交、等用户决定的可选项、还在运行的子会话（会话 ID 和在做什么）、服务器上待清理的东西。最新提交、未提交文件、worktree 有没有改动、CI 结果不写进卡片，会话开始时由钩子 `.claude/hooks/session-start.sh` 现查现报。写完后删掉已经处理掉的条目，卡片保持一屏以内。
 4. 用户的长期偏好（回复语言、提交署名等）写进记忆，不写进交接卡；新会话会自动加载记忆。
 
 **新主会话的开场白**（粘贴即可）：
@@ -250,7 +271,7 @@ subagent 适合一个切片内部的分工，结果当轮就回到主 agent。�
 
 ### 8.5 并行会话互不干扰
 
-- **代码**：改代码的会话各开一个 git worktree，各在自己的分支上；或者串行，一个提交了再开下一个。两个会话不在同一个工作目录里改同一批文件。确实要共用工作目录时，提交时只暂存自己的行，并用消息告知对方。
+- **代码**：主目录只归主会话写。其他会话要改文件（包括文档），先开自己的 git worktree 和分支；原本只读、后来变成要改文件的会话也一样。删 worktree 前先在里面跑 `git status`。
 - **测试库**：每个 worktree 用自己的测试库。在该 worktree 的 `.env` 里把 `TEST_DATABASE_URL` 的库名改成独立的（例如 `boardgame_test_s23`），先建库再跑测试。多个会话同时用同一个测试库，会出现互相清表导致的偶发失败。
 - **本机开发环境**：`make dev` 的端口只能有一套。只有一个会话做浏览器验证，其他会话先用接口测试和单元测试，需要看页面时排队。
 - **合并**：worktree 分支由主会话合并到 main 后跑全量检查，再推送。
