@@ -179,11 +179,59 @@ async def test_crash_after_commit_is_picked_up(
         r = await _post_refund(o.id, pid)
     assert r.json()["refunds"][0]["status"] == "PENDING"
     assert provider.refunds == []
+    clock.set_clock(clock.FrozenClock(clock.now() + timedelta(minutes=2)))
     await _run("txn.refund.sweep")
     assert [rid for rid, _ in provider.refunds] == [r.json()["refunds"][0]["id"]]
     again = await _post_refund(o.id, pid)  # 重放返回最新结果
     assert again.json()["refunds"][0]["status"] == "SUCCEEDED"
     assert again.json()["refunded_fen"] == 1000 and len(provider.refunds) == 1
+
+
+async def test_sweep_skips_refund_settled_after_listing(
+    provider: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """定时任务读出列表之后，前面一笔还在问平台时，后面一笔已判失败：不能再提交给平台。"""
+    o, pid = await _paid()
+
+    async def crash(*_: object) -> None:
+        return None
+
+    with monkeypatch.context() as m:
+        m.setattr(refunds, "_submit", crash)
+        await _post_refund(o.id, pid, "a", 1000)
+        clock.set_clock(clock.FrozenClock(clock.now() + timedelta(seconds=1)))
+        r = await _post_refund(o.id, pid, "b", 500)
+    first, second = (x["id"] for x in sorted(r.json()["refunds"], key=lambda x: -x["amount_fen"]))
+    clock.set_clock(clock.FrozenClock(clock.now() + timedelta(minutes=3)))
+    ask = refunds._ask
+    asked: list[str] = []
+
+    async def slow(req: RefundRequest) -> RefundResult:
+        asked.append(req.refund_id)
+        async with UnitOfWork() as s:
+            await refunds.settle_pending(s, uuid.UUID(second), RefundResult("FAILED", None))
+        return await ask(req)
+
+    monkeypatch.setattr(refunds, "_ask", slow)
+    await _run("txn.refund.sweep")
+    assert asked == [first]
+    assert [rid for rid, _ in provider.refunds] == [first]
+    # 万一平台后来说成功：不改账，但要留下错误日志
+    errors: list[str] = []
+    monkeypatch.setattr(refunds.logger, "error", lambda msg, **_: errors.append(msg))
+    async with UnitOfWork() as s:
+        await refunds.settle_pending(s, uuid.UUID(second), RefundResult("SUCCEEDED", None))
+        assert (await s.get(Refund, uuid.UUID(second))).status == "FAILED"  # type: ignore[union-attr]
+    assert len(errors) == 1 and "需人工核对" in errors[0]
+
+
+async def test_concurrent_same_key(provider: Provider) -> None:
+    """同一个幂等键同时来两个请求：只有一笔退款，平台只被调用一次。"""
+    o, pid = await _paid()
+    rs = await asyncio.gather(_post_refund(o.id, pid), _post_refund(o.id, pid))
+    assert [r.status_code for r in rs] == [200, 200]
+    assert len({r.json()["refunds"][0]["id"] for r in rs}) == 1
+    assert len(provider.refunds) == 1
 
 
 async def test_replay_of_old_idempotency_record(provider: Provider) -> None:
@@ -262,6 +310,23 @@ async def test_expired_payment_settled_first(provider: Provider, case: str) -> N
     else:
         assert (r.status_code, r.json()["code"]) == (409, "TXN_PAYMENT_UNSETTLED")
         assert status == {uuid.UUID(old): "INITIATED"} and len(provider.created) == 1
+
+
+async def test_stranger_cannot_settle(provider: Provider) -> None:
+    """不是付款人：按订单不存在处理，不触发查单、关单。"""
+    await setup_pricing()
+    alice, bob = await customer("alice"), await customer("bob")
+    await set_wallet(tiers=[{"amount_fen": 10000, "bonus_fen": 0}])
+    async with UnitOfWork() as s:
+        o = await sales.create_topup_order(s, 10000, user_id=None, actor=alice)
+    async with UnitOfWork() as s:
+        await pay.initiate(s, o.pay_code, user=alice)
+    async with UnitOfWork() as s:
+        (await s.scalars(select(Payment))).one().expires_at = clock.now() - timedelta(seconds=1)
+    provider.broken = True
+    async with client(bob) as c:
+        r = await c.post(f"/api/v1/txn/pay/{o.pay_code}/wechat", headers={"Idempotency-Key": "z"})
+    assert r.status_code == 404 and provider.closed == []
 
 
 async def test_initiate_alone_never_closes_locally(provider: Provider) -> None:

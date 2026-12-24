@@ -6,24 +6,32 @@
 set -u
 INTERVAL=$(( ${BACKUP_INTERVAL_HOURS:-24} * 3600 ))
 KEEP=${BACKUP_KEEP:-14}
-DIR=/backups
+DIR=${BACKUPS:-/backups}
+# 作为 1 号进程要自己响应停止信号，不然要等到被强制结束
+trap 'exit 0' TERM INT
 umask 027
 chmod 750 "$DIR" 2>/dev/null || true
 
 while true; do
+  # 中途被强制结束留下的半份；正在写的不会超过几小时
+  find "$DIR" -maxdepth 1 -name "${PGDATABASE}-*.partial" -mmin +360 -exec rm -rf {} +
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   out="$DIR/${PGDATABASE}-${stamp}.dump"
   if pg_dump --format=custom --no-owner --no-privileges -f "$out.partial" && pg_restore --list "$out.partial" >/dev/null; then
     mv "$out.partial" "$out"
     echo "备份完成：$(basename "$out")"
-    sh /backup-files.sh "$(basename "$out" .dump)" || echo "文件备份失败，只有数据库备份：$(basename "$out")" >&2
+    sh "$(dirname "$0")/backup-files.sh" "$(basename "$out" .dump)" || echo "文件备份失败，只有数据库备份：$(basename "$out")" >&2
     # 只清理本库的备份，按修改时间保留最新 KEEP 份
+    # 文件备份一直失败时，最新一份完整的（带 .files）不能删
+    complete=$(ls -1dt "$DIR/${PGDATABASE}-"*.files 2>/dev/null | head -n 1)
     ls -1t "$DIR/${PGDATABASE}-"*.dump 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r f; do
+      [ "${f%.dump}.files" != "$complete" ] || continue
       rm -rf "$f" "${f%.dump}.files" && echo "清理旧备份：$(basename "$f")"
     done
   else
     rm -f "$out.partial"
     echo "备份失败，下个周期重试" >&2
   fi
-  sleep "$INTERVAL"
+  sleep "$INTERVAL" &
+  wait $!
 done

@@ -10,7 +10,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -189,22 +189,24 @@ async def pay_wallet(session: AsyncSession, pay_code: str, *, user: Principal) -
     return await pay_view(session, pay_code, user=user)
 
 
-async def settle_stale(pay_code: str) -> None:
+async def settle_stale(session: AsyncSession, pay_code: str, *, user: Principal) -> None:
     """发起支付之前：处理这张订单过期的旧支付（S32 §4），免得顾客两笔都付。
 
-    和定时任务同一套：先查单、关单再改本地。用自己的事务，在 initiate 锁订单之前做完。
+    和定时任务同一套：先查单、关单再改本地。用自己的事务，在 initiate 锁订单之前做完；
+    没有过期支付时（绝大多数）只用请求自己的连接。只查列，不在 session 里留下订单的旧值。
     """
-    async with UnitOfWork() as own:
-        stale = await own.scalar(
-            select(Payment.id)
-            .join(SalesOrder, SalesOrder.id == Payment.order_id)
-            .where(
-                SalesOrder.pay_code == pay_code,
-                SalesOrder.store_id == current_store_id(),
-                Payment.status == INITIATED,
-                Payment.expires_at <= clock.now(),
-            )
+    stale = await session.scalar(
+        select(Payment.id)
+        .join(SalesOrder, SalesOrder.id == Payment.order_id)
+        .where(
+            SalesOrder.pay_code == pay_code,
+            SalesOrder.store_id == current_store_id(),
+            # 不是付款人的不处理，由 initiate 按"订单不存在"拒绝
+            or_(SalesOrder.bill_to_user_id.is_(None), SalesOrder.bill_to_user_id == user.user_id),
+            Payment.status == INITIATED,
+            Payment.expires_at <= clock.now(),
         )
+    )
     if stale is None:
         return
     try:

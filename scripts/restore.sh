@@ -36,21 +36,27 @@ if [ "$MODE" = "--into-live" ]; then
     echo "已取消" >&2
     exit 1
   fi
-  ./scripts/backup.sh
+  # 数据库没备份成就停；只有文件没备份成（退出码 3）时继续，不然文件卷坏了反而没法恢复
+  ./scripts/backup.sh || [ $? -eq 3 ]
   $COMPOSE stop backend
   $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner --no-privileges --single-transaction <"$FILE"
   # 上传的文件（S32）：只补充和覆盖，不删除卷里多出的文件。权限放开到可读，备份容器才读得到
   FILES="${FILE%.dump}.files"
+  status=0
   if [ -d "$FILES" ]; then
-    tar --mode='u=rwX,go=rX' -C "$FILES" -cf - . |
-      $COMPOSE run --rm --no-deps -T backend tar --no-overwrite-dir -xf - -C /data/agt-files
-    echo "已放回上传的文件"
+    if tar --mode='u=rwX,go=rX' -C "$FILES" -cf - . |
+      $COMPOSE run --rm --no-deps -T backend tar --no-overwrite-dir -xf - -C /data/agt-files; then
+      echo "已放回上传的文件"
+    else
+      status=1
+      echo "数据库已恢复，但上传的文件没有放回。解决上面的错误后重新执行同一条命令" >&2
+    fi
   else
     echo "注意：这份备份没有上传的文件（$(basename "$FILES")），只恢复了数据库" >&2
   fi
   $COMPOSE start backend
   echo "已恢复到 $DB_NAME"
-  exit 0
+  exit "$status"
 fi
 if [ -n "$MODE" ]; then
   echo "未知参数：$MODE" >&2

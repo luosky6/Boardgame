@@ -23,6 +23,10 @@ if [ -z "$latest" ]; then
 fi
 echo "演练使用备份：$(basename "$latest")"
 
+# 中途出错也要删掉临时库（里面有个人资料）
+drop_target() { $COMPOSE exec -T db psql -U "$DB_USER" -d postgres -q -c "DROP DATABASE IF EXISTS \"$TARGET\" WITH (FORCE)"; }
+trap drop_target EXIT
+
 RESTORE_DB="$TARGET" ./scripts/restore.sh "$latest"
 
 status=0
@@ -53,7 +57,6 @@ else
   status=1
 fi
 
-$COMPOSE exec -T db psql -U "$DB_USER" -d postgres -q -c "DROP DATABASE IF EXISTS \"$TARGET\" WITH (FORCE)"
 if [ "$status" -ne 0 ]; then
   echo "恢复演练失败" >&2
   exit "$status"

@@ -32,7 +32,11 @@ $COMPOSE exec -T db pg_restore --list <"$OUT_FILE" >/dev/null
 
 echo "备份完成：$OUT_FILE"
 
-# 上传的文件（agt-files 卷）备份到同名的 .files/（S32）。make dev 直接跑后端时文件在 backend/var/，不在卷里
+# 上传的文件（agt-files 卷）备份到同名的 .files/（S32）。make dev 直接跑后端时文件在 backend/var/，不在卷里。
+# 只有这一步失败时退出码是 3，restore.sh 据此继续
 BACKUP_UID="${BACKUP_UID:-$(id -u)}" BACKUP_GID="${BACKUP_GID:-$(id -g)}" \
   $COMPOSE run --rm --no-deps -T -v "$OUT_DIR:/backups" --entrypoint sh backup \
-  /backup-files.sh "$(basename "$OUT_FILE" .dump)" </dev/null
+  /backup-files.sh "$(basename "$OUT_FILE" .dump)" </dev/null || {
+  echo "文件备份失败，只有数据库备份：$OUT_FILE" >&2
+  exit 3
+}

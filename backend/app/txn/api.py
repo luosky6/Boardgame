@@ -442,7 +442,7 @@ async def pay_wallet(
 async def pay_wechat(
     pay_code: str, session: DbSession, principal: CurrentPrincipal, key: IdemKey
 ) -> JSONResponse:
-    await pay.settle_stale(pay_code)
+    await pay.settle_stale(session, pay_code, user=principal)
     return await _idem(
         session,
         "pay",

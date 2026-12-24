@@ -122,6 +122,10 @@ async def test_pending_then_succeeded(provider: FakeProvider):
     assert (await error(do_refund(oid, pid, total))).code == "TXN_REFUND_TOO_MUCH"
     assert await _events("REFUND_ISSUED") == 0
 
+    provider.queried.clear()
+    await _run_job()  # 刚发起的由提交流程处理，定时任务不碰（S32）
+    assert provider.queried == []
+    _later(2)
     await _run_job()  # 平台还在处理
     assert (await _refund(r.id)).status == "PENDING"
     provider.results[str(r.id)] = "SUCCEEDED"
@@ -142,6 +146,7 @@ async def test_timeout_resubmits_with_same_id(provider: FakeProvider):
     r = (await do_refund(oid, pid, 1000)).refunds[0]
     assert r.status == "PENDING"
     provider.timeout = False
+    _later(2)
     await _run_job()
     assert provider.submitted == [str(r.id), str(r.id)]
     provider.results[str(r.id)] = "SUCCEEDED"
@@ -184,6 +189,7 @@ async def test_topup_refund_failed_restores_wallet(provider: FakeProvider):
         before = set(await s.scalars(select(WalletLedger.id)))
 
     provider.results[str(r.id)] = "FAILED"
+    _later(2)
     await _run_job()
     assert (await _refund(r.id)).status == "FAILED"
     assert await balance() == (30000, 3000)
@@ -225,7 +231,7 @@ async def test_membership_ends_only_when_refunded(provider: FakeProvider):
         r = next(x for x in out.refunds if x.status == "PENDING")
         assert await status() == "ACTIVE"
         provider.results[str(r.id)] = result
-        _later(1)
+        _later(2)
         await _run_job()
         assert await status() == expect
 
@@ -237,6 +243,7 @@ async def test_old_ones_are_checked_less_often(provider: FakeProvider):
     good = next(x for x in (await do_refund(oid, pid, 500)).refunds if x.id != bad.id)
     provider.broken = {str(bad.id)}
     provider.results[str(good.id)] = "SUCCEEDED"
+    _later(2)
     await _run_job()
     assert (await _refund(good.id)).status == "SUCCEEDED"
     assert (await _refund(bad.id)).status == "PENDING"

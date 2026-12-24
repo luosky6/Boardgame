@@ -47,6 +47,7 @@ logger = logging.getLogger(__name__)
 
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="refund-sweep")
 SWEEP_BATCH = 50
+SUBMIT_GRACE = timedelta(minutes=2)  # 刚发起的由 _submit 处理，定时任务先不碰
 FRESH = timedelta(hours=1)  # 发起不到 1 小时的每分钟查一次
 SLOW_EVERY = timedelta(minutes=30)  # 更早的隔 30 分钟查一次
 
@@ -212,7 +213,8 @@ async def refund(
             )
     elif payment.channel == WECHAT:
         status = REFUND_PENDING
-        on_commit(session, lambda: _submit(r.id, actor))
+        refund_id = r.id
+        on_commit(session, lambda: _submit(refund_id, actor))
     if status == REFUND_SUCCEEDED:
         await _succeed(session, order, r, actor=actor)
     await session.flush()
@@ -349,6 +351,9 @@ async def settle_pending(
         )
     ).scalar_one()
     if r.status != REFUND_PENDING:
+        if r.status == REFUND_FAILED and result.status == REFUND_SUCCEEDED:
+            # 本地已按失败恢复了可退金额，平台却说退成了：不能自动改账，要人工核对
+            logger.error("退款本地失败、平台成功，需人工核对", extra={"refund_id": str(refund_id)})
         return
     r.provider_refund_id = result.provider_refund_id or r.provider_refund_id
     if result.status == REFUND_SUCCEEDED:
@@ -371,6 +376,7 @@ async def sweep_pending(session: AsyncSession) -> int:
             .where(
                 Refund.store_id == current_store_id(),
                 Refund.status == REFUND_PENDING,
+                Refund.created_at <= now - SUBMIT_GRACE,
                 or_(
                     Refund.checked_at.is_(None),
                     Refund.created_at > now - FRESH,
@@ -386,9 +392,14 @@ async def sweep_pending(session: AsyncSession) -> int:
         refund_id = uuid.UUID(req.refund_id)
         try:
             async with UnitOfWork() as own:
-                await own.execute(
-                    update(Refund).where(Refund.id == refund_id).values(checked_at=now)
+                claimed = await own.scalar(
+                    update(Refund)
+                    .where(Refund.id == refund_id, Refund.status == REFUND_PENDING)
+                    .values(checked_at=now)
+                    .returning(Refund.id)
                 )
+            if claimed is None:
+                continue  # 读出列表之后已经有了结果，不能再向平台提交
             result = await _ask(req)
             async with UnitOfWork() as own:
                 await settle_pending(own, refund_id, result)

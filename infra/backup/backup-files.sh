@@ -5,8 +5,8 @@
 # 用法：backup-files.sh <库名>-<时间>
 set -eu
 umask 027
-SRC=/agt-files
-DIR=/backups
+SRC=${FILES_SRC:-/agt-files}
+DIR=${BACKUPS:-/backups}
 name=$1
 out="$DIR/$name.files"
 tmp="$out.partial"
