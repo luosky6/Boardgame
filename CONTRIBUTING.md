@@ -17,7 +17,7 @@
 4. **接口变更**：后端接口改了以后执行 `make api`，提交生成的 `packages/api-client`。前端 API 类型不手写。
 5. **数据库变更**：`make migration module=<模块> name=<说明>` 生成迁移，人工审查后提交；不手动改表。
 6. **提交前**：`make verify` 全部通过；涉及页面的改动在完整环境跑一遍 `make smoke`。
-7. **提交信息**：引用需求 ID 或切片编号，例如 `SES-04: 顾客按编号绑定接口`。
+7. **提交信息**：用中文写，引用需求 ID 或切片编号，例如 `SES-04: 顾客按编号绑定接口`。
 8. **完成**：`tasks.md` 全部勾选，受影响的文档（erd、events、modules、state-machines 等）已更新，SPEC 路线表状态已改，[CHANGELOG.md](CHANGELOG.md) 已记录，CI 全绿。
 
 ## 代码在哪里

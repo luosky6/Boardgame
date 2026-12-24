@@ -109,8 +109,9 @@ test-frontend:
 
 lint: lint-backend lint-frontend lint-i18n lint-docs ## 运行全部检查（代码风格、模块边界、前端规则、多语言、文档链接与验收追溯）
 
-lint-docs: ## 文档相对链接有效；每条 MVP 验收场景都有自动化测试（S11）
+lint-docs: ## 文档相对链接有效；CLAUDE.md、AGENTS.md 不超长；每条 MVP 验收场景都有自动化测试（S11）
 	python3 scripts/check_links.py
+	python3 scripts/check_doc_size.py
 	python3 scripts/ac_trace.py
 
 verify: ## 交付前本机全部检查：lint、全部测试、API 类型是否最新、微信小程序构建（S11）

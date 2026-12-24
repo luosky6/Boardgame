@@ -10,7 +10,7 @@
 
 技术选型和理由见 `docs/architecture/adr/`
 
-当前阶段：S11 交接包已完成，MVP（S1~S11）交付，交接入口见 `docs/handover/README.md`；等位（S12a）已按用户决定撤销；S12b 租借、S13a 运营报表与获客渠道、S13b 会员分群与自动化运营、S13c 对局记录与配件检查、S13d 外部数据已完成；S13 路线完成；S16 桌游库首页（到店状态、顾客评分）、S17 采购成本与回本、S18 积分与徽章已完成；IoT 轨道 I0（模拟输入与影子模式）已完成，I1 起需要真实硬件；后续见 SPEC 路线表（OPS-08 暂不排期、DAT-10 预测与实验）（进度见 SPEC 路线表）。
+进度看 `SPEC.md` §12，范围和不做的事看 §2.3，部署位置和待决定事项看 `docs/handover/main-session.md`。这些内容不写在本文件里。
 
 ## 开工前必读（按顺序）
 
@@ -25,7 +25,7 @@
 
 - **spec 未冻结的切片不能开始实现。** plan 未审核前，不能大规模写代码。
 - **严格按 `tasks.md` 的顺序执行。** 每完成一项就立即勾选；遇到计划外的改动，记录在"计划外改动"一节。
-- **遇到规格没覆盖、或者与规格冲突的情况，先停下来问用户，不要自己决定业务规则。** 带 ？ 或 ◐ 标记的规则只能做成可配置的占位。
+- **与规格冲突时，先停下来问用户。** 规格没覆盖的细节，以及谁可以自审冻结规格，按 `SPEC.md` §13.4 处理。
 - **技术选型的变化要写 ADR**（模板在 `docs/templates/adr.md`）。业务规则的变化要写进 `docs/domain/`，并在 SPEC 的第 14 节登记。
 - **提交信息必须引用需求 ID 或切片编号**，例如 `SES-04: 顾客按编号绑定接口`。
 - **多 agent 协作**：主 agent 负责协调和验收，按职责派 subagent（`.claude/agents/`），按任务难度选模型。任务单和回执格式、切片流程、验收证据见 `docs/architecture/agent-collaboration.md`。小改动由主 agent 直接做。
@@ -49,6 +49,7 @@
 - 子文档开头要写明：状态、更新日期、关联的需求 ID、对应的 SPEC 章节。
 - 文件名用英文 kebab-case，正文用中文。
 - 文件按需创建，不预先建空文件。
+- **本文件和 `AGENTS.md` 只写长期有效的规则和指向**，不写进度、范围、业务规则和一次性的决定；改这两份前先看 `SPEC.md` §13.2 第 8 条。
 
 ## 完成定义（DoD）
 
@@ -59,6 +60,7 @@
 - [ ] 权限和审计记录正确，日志里没有个人资料
 - [ ] erd、events 等受影响的文档已更新，`tasks.md` 已勾选，SPEC 路线表中的状态已更新
 - [ ] 没有用 UI 演示代替后端实现，也没有用模拟代替硬件实测
+- [ ] 推送后 CI 全绿；CI 是红的，切片不能标为已完成
 
 ## 常用命令
 
@@ -80,4 +82,4 @@
 | `make backup` | 备份数据库到 `backups/`（`make up` 另有每天自动备份） |
 | `make restore-drill` | 恢复演练：备份 → 恢复到临时库 → 核验；覆盖正在用的库用 `scripts/restore.sh <文件> --into-live` |
 
-代码位置：后端模块在 `backend/app/<模块>/`（公开接口只放在 `service/`）；小程序页面在 `apps/miniapp/src/{customer,staff}/`，平台能力只在 `apps/miniapp/src/adapters/`；接口约定见 `docs/architecture/api-conventions.md`。
+代码位置：后端模块在 `backend/app/<模块>/`（公开接口只放在 `service/`）；小程序页面在 `apps/miniapp/src/{customer,staff}/`，平台能力只在 `apps/miniapp/src/adapters/`；接口约定见 `docs/architecture/api-conventions.md`，后端写法见 `docs/architecture/backend-guide.md`，前端写法见 `docs/ui/frontend-guide.md`。
