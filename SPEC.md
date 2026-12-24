@@ -452,7 +452,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
 | S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
-| S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 代码已完成，待真实模型小测，未部署（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
+| S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 代码和小测已完成，待 CI，未部署（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
 | S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 规格已冻结，等 S30 完成后开始（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
