@@ -454,7 +454,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
 | S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
 | S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 已完成（2026-12-24，未部署）（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
-| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，真实模型测试和店内试用未做，未部署（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
+| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，已用真实模型初筛（每题 1 遍），发布前正式测试和店内试用未做，未部署（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，未部署（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
