@@ -26,8 +26,8 @@ const NOTE: Record<string, string> = {
 const ISSUE: Record<string, string> = {
   NO_SOLO: N_('没有写单人玩法，单人时只能请店员'),
   WAITING: N_('有开局前的单元没确认'),
-  TOO_MANY: N_('开局前超过 8 个单元，建议减少'),
-  TOO_LONG: N_('开局前合计超过 1000 字，建议精简')
+  TOO_MANY: N_('开局前超过 16 个单元，建议合并'),
+  TOO_LONG: N_('开局前合计超过 2500 字，建议精简')
 }
 
 const path = (kb: Kb) => ({ params: { path: { kb_id: kb.id } } })
@@ -307,7 +307,7 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
   const w = f.when ?? {}
   const when = (p: Partial<typeof w>) => setF({ ...f, when: { ...w, ...p } })
   const stage = f.stage ?? 'OPENING'
-  const max = stage === 'OPENING' ? 150 : 300
+  const max = stage === 'OPENING' ? 200 : 300
   // 换时机时去掉不该有的字段，和后端的检查一致
   const setStage = (s: NonNullable<Edit['stage']>) =>
     setF({ ...f, stage: s, kind: s === 'ROLE' ? (f.kind === 'DEMO' ? 'DEMO' : 'ROLE') : f.kind === 'ROLE' ? 'ACTION' : f.kind, trigger: s === 'LATER' ? (f.trigger ?? '') : null, when: { ...w, roles: s === 'ROLE' ? w.roles : [] } })
@@ -325,7 +325,7 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
   const exts = kb.includes.map((x) => ({ value: x.key, label: x.name }))
   return (
     <Form title={unit ? t('修改讲解单元') : t('加一个讲解单元')} busy={save.isPending} ok={ok} onSave={() => save.mutate(undefined)} onClose={onClose} width={720}>
-      <Field label={t('时机：开局前只放不懂就没法开始的内容')}>
+      <Field label={t('时机：主要机制都放开局前，少见的例外放用到再看')}>
         <KindPicker type='rul.lesson_stage' value={stage} hide={kb.roles.length ? undefined : 'ROLE'} onChange={setStage} />
       </Field>
       {stage === 'ROLE' ? (

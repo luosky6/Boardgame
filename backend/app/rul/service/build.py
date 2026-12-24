@@ -1073,7 +1073,7 @@ async def _quiz(kb_id: uuid.UUID, meter: _Meter, progress: Progress) -> dict[str
         told = [
             x
             for x in paths.choose(steps, Situation(players, frozenset(exts)))
-            if x.stage == paths.OPENING
+            if x.stage == paths.OPENING and x.kind != "DEMO"  # 第一回合可以不看
         ]
         user = d.learned_prompt(
             [(x.title, x.text, x.example) for x in told], [t.question for t in group]

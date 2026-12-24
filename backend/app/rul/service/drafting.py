@@ -4,6 +4,7 @@
 """
 
 import json
+import re
 from collections.abc import Collection
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -104,20 +105,25 @@ OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只
 {GUARD}
 - 每个单元只讲一件事。kind：GOAL 背景和目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
   END 何时结束和怎么算分、DEMO 跟着走第一回合、PITFALL 容易玩错、ROLE 某个角色或派系。
-- OPENING 按这个顺序：背景和目标 → 摆公共区域 → 摆自己的东西 → 一个回合的框架 → 开局就会用到的
-  1~3 种行动 → 何时结束和怎么算分 → 跟着走第一回合。行动很多时，先用一个单元说每种行动做什么，
-  细节放到 LATER，等玩家用到再看。规则少的游戏可以合并，不要凑数。
+- 开局前要把主要机制讲明白，学完就能自己玩完一局。OPENING 按这个顺序：背景和目标 → 摆公共区域 →
+  摆自己的东西 → 一轮和一个回合的框架 → 主要机制（每种行动、通常每局都会发生的事件和结算都要讲）→
+  何时结束和怎么算分 → 跟着走第一回合。主要机制按“怎样得分”的先后串起来，有关联的放在一起；
+  行动有 4 种以上时，先用一个单元说每种做什么，再一种一种讲。规则少的游戏可以合并，不要凑数。
 - 默认所有玩家共用一套回合规则，讲解写一份：标明各步骤是必做、可选还是几选一，结果随局面变化的
   先讲最常见的一种。只有各角色的回合步骤和得分方式自成一套时（少数游戏），才给每个角色写布置、
   得分和回合、第一回合（kind 为 DEMO、stage 为 ROLE，代替共用的）、最容易错的一点，
   别的角色怎么影响自己放到 LATER。
 - 按游戏特点加内容：要计算价格或分数，用带数字的例子；合作游戏先说怎样会输；
   隐藏身份的游戏先提醒什么不能给别人看；有剧本的游戏不透露后面的内容。
-- stage：OPENING 不懂就没法开始；LATER 玩到时才需要；ROLE 只给选了这个角色的人。
-  能放到 LATER 的不要放 OPENING。OPENING 必须有 GOAL、SETUP、TURN、END，每种人数最多 8 个。
+- stage：OPENING 开局前讲；LATER 只放少见的例外、个别卡牌的特殊效果和很晚才出现的情况；
+  ROLE 只给选了这个角色的人。通常每局都会遇到的机制不能放 LATER。
+  OPENING 必须有 GOAL、SETUP、TURN、END，每种人数最多 16 个，正文合计不超过 2500 字；
+  规则少的游戏 3~7 个就够。DEMO 是可选的，讲完后玩家自己决定看不看。
 - 玩家人数或扩展使做法不同时，分成几个单元：min_players、max_players 写人数，
   exts 写要有哪些扩展，not_exts 写有了哪些扩展就不适用；都一样时给 null 或空数组。
   扩展替换了基础做法时，基础单元要写 not_exts。
+- stage 为 ROLE 时才写 roles，kind 只用 ROLE 或 DEMO；其他 stage 的 roles 给空数组，kind 不用 ROLE。
+  LATER 的内容全桌都看得到，讲到某个角色时写明是谁。
 - trigger 只有 LATER 才写，写玩家看得见的情况，40 字内，例如“有人的标记走到头”；其他给 null。
 - roles：有角色或派系差别才列。code 用大写字母加数字，trait 是一句话特点，level 是上手难度
   1~3，ext 是所属扩展的 key，基础版给 null。每个角色至少一个 ROLE 单元。没有角色差别给空数组。
@@ -128,11 +134,14 @@ OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只
 
 UNITS = f"""任务：按下面的目录写教学单元，给第一次玩的人看。每个单元只写目录里说的那一件事。
 {GUARD}
-- GOAL 先用一两句话说背景：大家是谁、在做什么；再说怎么算赢。背景要短，只写资料里有的。
-- DEMO 带着玩家动手：依次说拿什么、放哪里、结果是什么，走完一个完整回合，用开局时真会遇到的情况。
+- GOAL 先用一两句话说背景：大家是谁、在做什么；再说怎么算赢、主要靠什么得分。
+  背景要短，只写资料里有的。
+- 讲一种行动或机制，依次说清：有什么用、怎么做、要付什么、得到什么、有什么限制。
+- DEMO 玩家可以选择不看，不能把别处没讲的规则只写在这里。带着玩家动手：
+  依次说拿什么、放哪里、结果是什么，走完一个完整回合，用开局时真会遇到的情况。
   每个动作写一行，用 ①②③ 编号。
 - 游戏里的专用词第一次出现时，用几个字说明它是什么、在哪里。
-- text 用简体中文，先说做什么，再说为什么，语句短，可以分行。开局前的最多 150 字，其余最多 300 字。
+- text 用简体中文，先说做什么，再说为什么，语句短，可以分行。开局前的最多 200 字，其余最多 300 字。
   影响玩法的数量、条件、例外要写对；次要的例外不写，玩家可以提问。只写目录里那种人数和扩展的做法。
 - example：涉及计算、空间位置或连锁步骤时写一个例子，150 字内；不需要时给 null。
 - 只能依据给出的资料，不能用自己的记忆，不能推测。不写寒暄，不称"您"，不用俗语。
@@ -141,7 +150,8 @@ UNITS = f"""任务：按下面的目录写教学单元，给第一次玩的人�
 
 QUIZ = f"""任务：出 10 道题，检查第一次玩的人学完开局讲解后会不会玩。
 {GUARD}
-- 只问开局必须会的：怎么算赢、怎么摆、一回合能做什么、什么时候结束、怎么算分。不问少见的例外。
+- 只问主要规则：怎么算赢、怎么摆、一回合能做什么、主要机制怎么做、什么时候结束、怎么算分。
+  不问少见的例外。
 - question 用玩家的口语，每题只问一件事；expect 是标准答案，60 字内；refs 是依据编号，1~3 个。
 {{"quiz":[{{"question":"……","expect":"……","refs":["S001"]}}]}}"""
 
@@ -397,6 +407,9 @@ REFS_MAX, UNITS_MAX, ROLES_MAX, QUIZ_MAX = 10, 80, 40, 12
 STAGES = dicts.default_labels("rul.lesson_stage")
 
 
+_MARKS = re.compile(r"[①-⑳]")  # 步骤编号，不是规则里的数字
+
+
 def _lines(x: Any) -> str:
     """保留分行，其余空白合并。"""
     if not isinstance(x, str):
@@ -424,6 +437,11 @@ def outline(
         when = {k: r.get(k) or None for k in ("min_players", "max_players")}
         when |= {k: r.get(k) or [] for k in ("exts", "not_exts", "roles")}
         data = {k: r.get(k) for k in ("kind", "stage", "title")}
+        # 角色单元只分"角色"和"第一回合"，其他时机没有"角色"这一种
+        if data["stage"] == "ROLE":
+            data["kind"] = "DEMO" if data["kind"] == "DEMO" else "ROLE"
+        elif data["kind"] == "ROLE":
+            data["kind"] = "ACTION"
         data |= {"trigger": r.get("trigger") or None, "when": when, "text": "-"}
         try:
             x = LessonFile.model_validate(data | {"refs": _refs(r.get("refs"), texts)})
@@ -476,7 +494,7 @@ def units(
         # 人数写在条件里，正文提到它不算对不上
         known |= {v for v in (x.when.min_players, x.when.max_players) if v}
         # 例子里算出来的数不在原文里，由独立核对重新算
-        x.note = "NUMBER" if numbers(text) - known else None
+        x.note = "NUMBER" if numbers(_MARKS.sub(" ", text)) - known else None
         out[n] = x
     return [out[n] for n in sorted(out)]
 

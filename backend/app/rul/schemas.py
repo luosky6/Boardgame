@@ -13,7 +13,7 @@ Code = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,32}$")]
 
 
 DEFAULT_NAME = "桌游助手"
-OPENING_TEXT = 150  # 开局前单元的正文上限（S31）
+OPENING_TEXT = 200  # 开局前单元的正文上限（S31）
 
 
 class RulSettings(BaseModel):

@@ -1,47 +1,80 @@
 // S31 初次教学走到哪一步（S31-AC-03、04、05、10）
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adopt, current, move, next, queue } from '../src/services/lessonFlow.ts'
+import { adopt, back, current, demo, move, next, offer, queue } from '../src/services/lessonFlow.ts'
 
 const u = (id, stage = 'OPENING', o = {}) => ({ id, stage, kind: 'GOAL', title: id, trigger: null, roles: [], has_example: false, available: true, rev: '1', changed: false, ...o })
 const units = [u('目标'), u('布置'), u('回合'), u('猫族', 'ROLE'), u('休息', 'LATER')]
 const ids = (list) => list.map((x) => x.id)
 
-test('边玩边学讲完开局前和角色就停；完整教学接着讲用到再看', () => {
-  assert.deepEqual(ids(queue(units, false)), ['目标', '布置', '回合', '猫族'])
-  assert.deepEqual(ids(queue(units, true)), ['目标', '布置', '回合', '猫族', '休息'])
-  assert.equal(move(units, { full: false, seen: {} }, '猫族', 1), undefined)
-  assert.equal(move(units, { full: true, seen: {} }, '猫族', 1).unit.id, '休息')
+test('讲完主要机制和自己的角色就停，不含用到再看和第一回合', () => {
+  const list = [...units, u('第一回合', 'OPENING', { kind: 'DEMO' })]
+  assert.deepEqual(ids(queue(list)), ['目标', '布置', '回合', '猫族'])
+  assert.equal(move(list, { seen: {} }, '猫族', 1), undefined)
+})
+
+test('讲完后可选的第一回合：有自己角色的用角色那份，没确认的不提供', () => {
+  const common = u('第一回合', 'OPENING', { kind: 'DEMO' })
+  const cat = u('猫族第一回合', 'ROLE', { kind: 'DEMO' })
+  assert.equal(demo(units), undefined)
+  assert.equal(demo([...units, common]).id, '第一回合')
+  assert.equal(demo([common, cat], 'CAT').id, '猫族第一回合')
+  assert.equal(demo([common], 'CAT').id, '第一回合')
+  assert.equal(demo([{ ...common, available: false }]), undefined)
+  // 没选角色（店员看全部角色）：只用共用的，角色的在列表里选
+  assert.equal(demo([cat]), undefined)
+  assert.equal(demo([cat, common]).id, '第一回合')
+})
+
+test('跳过第一回合后，看少见情况再回来不再问；换角色或内容改过才再问', () => {
+  const first = u('第一回合', 'OPENING', { kind: 'DEMO', rev: 'd1' })
+  const list = [u('目标'), first, u('休息', 'LATER')]
+  const me = { seen: { 目标: '1' } }
+  assert.ok(offer(first, me))
+  const skipped = adopt({ ...me, skipped: 'd1', at: '休息', seen: { 目标: '1', 休息: '1' } }, list)
+  assert.equal(back(list, skipped), undefined)
+  assert.equal(offer(first, skipped), false)
+  assert.equal(offer(first, { seen: { 第一回合: 'd1' } }), false)
+  assert.ok(offer({ ...first, id: '猫族第一回合', rev: 'c1' }, skipped))
+  assert.equal(offer(undefined, me), false)
+})
+
+test('走第一回合时插问，回到第一回合；学到一半点开别的，看完回到那一步', () => {
+  const list = [...units, u('第一回合', 'OPENING', { kind: 'DEMO' })]
+  const seen = { 目标: '1', 布置: '1', 回合: '1', 猫族: '1' }
+  assert.equal(current(list, { seen, at: '第一回合' }).id, '第一回合')
+  assert.equal(current(list, { seen, at: '休息' }).id, '休息')
+  assert.equal(back(list, { seen, at: '第一回合' }), undefined)
+  assert.equal(back(list, { seen: { 目标: '1', 布置: '1' }, at: '布置' }).unit.id, '布置')
 })
 
 test('没确认的单元跳过', () => {
   const list = [u('目标'), u('猫族', 'ROLE', { available: false }), u('休息', 'LATER')]
-  assert.deepEqual(ids(queue(list, true)), ['目标', '休息'])
+  assert.deepEqual(ids(queue(list)), ['目标'])
 })
 
-test('换讲法、换角色后保留进度，从没看过的接着学', () => {
+test('换角色后保留进度，从没看过的接着学', () => {
   const seen = { 目标: '1', 布置: '1', 回合: '1', 猫族: '1' }
-  assert.equal(next(units, { full: false, seen }), undefined)
-  assert.deepEqual([next(units, { full: true, seen }).unit.id, next(units, { full: true, seen }).n], ['休息', 5])
+  assert.equal(next(units, { seen }), undefined)
   const eagle = [...units.slice(0, 3), u('鹰族', 'ROLE'), units[4]]
-  assert.equal(next(eagle, { full: false, seen }).unit.id, '鹰族')
+  assert.equal(next(eagle, { seen }).unit.id, '鹰族')
 })
 
 test('看过的改了先重看那一步，不从头开始；删掉的跳过', () => {
   const list = [u('目标'), u('布置', 'OPENING', { changed: true }), u('回合'), u('结束')]
-  const got = move(list, { full: false, seen: { 目标: '1', 布置: '0', 回合: '1' } }, '回合', 1)
+  const got = move(list, { seen: { 目标: '1', 布置: '0', 回合: '1' } }, '回合', 1)
   assert.deepEqual([got.unit.id, got.updated], ['布置', true])
   // 正在看的被删掉：接着看没看过的
-  assert.equal(current([u('目标'), u('结束')], { full: false, seen: { 目标: '1' }, at: '回合' }).unit.id, '结束')
-  assert.equal(move(list, { full: false, seen: {} }, '回合', -1).unit.id, '布置')
+  assert.equal(current([u('目标'), u('结束')], { seen: { 目标: '1' }, at: '回合' }).unit.id, '结束')
+  assert.equal(move(list, { seen: {} }, '回合', -1).unit.id, '布置')
 })
 
 test('规则库换了新版：编号变了、内容没变的按标识接上，正在看的也接上', () => {
   const list = [u('n1', 'OPENING', { rev: 'a' }), u('n2', 'OPENING', { rev: 'b' }), u('n3', 'OPENING', { rev: 'c' })]
-  const me = adopt({ full: false, seen: { o1: 'a', o2: 'b', 别的角色: 'z' }, at: 'o2' }, list)
+  const me = adopt({ seen: { o1: 'a', o2: 'b', 别的角色: 'z' }, at: 'o2' }, list)
   assert.deepEqual([me.seen, me.at], [{ n1: 'a', n2: 'b', 别的角色: 'z' }, 'n2'])
   assert.equal(next(list, me).unit.id, 'n3')
   // 旧记录再多也不超过接口的上限
   const old = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`x${i}`, `r${i}`]))
-  assert.ok(Object.keys(adopt({ full: false, seen: old }, list).seen).length <= 80)
+  assert.ok(Object.keys(adopt({ seen: old }, list).seen).length <= 80)
 })

@@ -3,7 +3,7 @@ import { dictLabel } from '@boardgame/labels'
 import { useEffect, useState } from 'react'
 import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
-import { started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
+import { demo, offer, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
 import './index.scss'
 
@@ -18,7 +18,7 @@ interface SetupProps {
   called?: boolean
 }
 
-/** 初次教学的第一步：确认人数、扩展、角色，选边玩边学或完整教学 */
+/** 初次教学的第一步：确认人数、扩展和角色 */
 export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, called }: SetupProps) {
   const { t } = useT()
   const [f, setF] = useState<Learning>(me)
@@ -57,7 +57,7 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
   const can = !busy && got.ready && got.players != null && !out
   const counts = Array.from({ length: got.max_players - got.min_players + 1 }, (_, i) => got.min_players + i).filter((n) => n > 1 || got.solo)
   // 预填的人数和扩展在开始时记下来，之后换桌面登记也不会悄悄变
-  const begin = (seen: Learning['seen']) => onStart({ ...f, players: players ?? undefined, exts: on, seen, at: undefined })
+  const begin = (seen: Learning['seen']) => onStart({ ...f, players: players ?? undefined, exts: on, seen, at: undefined, skipped: started({ seen }) ? f.skipped : undefined })
   const chip = (id: string, text: string, active: boolean, go: () => void) => (
     <Text key={id} className={`chip ${active ? 'chip--on' : ''}`} onClick={go}>
       {text}
@@ -95,16 +95,6 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
             ))}
         </>
       )}
-      <Text className='rules__label'>{t('怎么学')}</Text>
-      {[
-        { full: false, name: t('边玩边学'), hint: t('先讲布置和基本玩法就开局，其余玩到时再看') },
-        { full: true, name: t('完整教学'), hint: t('开局前把全部内容讲完') }
-      ].map((x) => (
-        <View key={x.name} className={`lesson__way ${f.full === x.full ? 'lesson__way--on' : ''}`} onClick={() => setF({ ...f, full: x.full })}>
-          <Text className='lesson__way-name'>{x.name}</Text>
-          <Text className='rules__from'>{x.hint}</Text>
-        </View>
-      ))}
       {!busy && got.players != null && !out && !got.ready && <Text className='rules__infer'>{t('这种人数和扩展的讲解还没有准备好，请店员讲解。')}</Text>}
       {busy && (failed ? retry : <Text className='rules__from'>{t('加载中…')}</Text>)}
       <View className='rules__ops'>
@@ -144,10 +134,12 @@ interface UnitProps {
   /** 已经叫过店员 */
   called?: boolean
   onBack?: () => void
+  /** 正在学的就是这个单元，不是从回答里点开的 */
+  walked?: boolean
 }
 
 /** 一个讲解单元：内容固定，不是模型现写的 */
-export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, onPrev, onExample, onCall, called, onBack }: UnitProps) {
+export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, onPrev, onExample, onCall, called, onBack, walked }: UnitProps) {
   const { t } = useT()
   const [shown, setShown] = useState(false)
   const kind = dictLabel('rul.lesson_part', unit.kind)
@@ -175,7 +167,7 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, on
           <View className='rules__ops'>
             {onNext && (
               <View className={`btn btn--primary btn--small ${busy ? 'btn--disabled' : ''}`} onClick={onNext}>
-                {n && n === total ? t('讲完了，开始玩') : t('继续')}
+                {n && n === total ? t('讲完了') : t('继续')}
               </View>
             )}
             {onPrev && (
@@ -185,7 +177,7 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, on
             )}
             {onBack && (
               <View className={`btn btn--ghost btn--small ${busy ? 'btn--disabled' : ''}`} onClick={onBack}>
-                {t('看其他内容')}
+                {unit.kind === 'DEMO' && walked ? t('走完了，开始玩') : t('看其他内容')}
               </View>
             )}
             {unit.example && !shown && (
@@ -215,15 +207,34 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, on
 interface ReadyProps {
   units: UnitRow[]
   hasRoles: boolean
+  me: Learning
   live: boolean
   busy: boolean
   onOpen: (u: UnitRow) => void
+  /** 不走第一回合，直接开始玩 */
+  onSkip: (first: UnitRow) => void
   onSetup: () => void
 }
 
-/** 开局前的讲完了：列出玩到时再看的内容 */
-export function LessonReady({ units, hasRoles, live, busy, onOpen, onSetup }: ReadyProps) {
+/** 讲完了：先问要不要跟着走一回合，再列出少见情况 */
+export function LessonReady({ units, hasRoles, me, live, busy, onOpen, onSkip, onSetup }: ReadyProps) {
   const { t } = useT()
+  const first = demo(units, me.role)
+  if (first && live && offer(first, me))
+    return (
+      <>
+        <Text className='rules__conclusion'>{t('讲完了，要跟着走一回合吗？')}</Text>
+        <Text className='rules__text'>{t('照着说明动手走完第一回合，不会漏掉步骤；也可以直接开始玩。')}</Text>
+        <View className='rules__ops'>
+          <View className={`btn btn--primary btn--small ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && onOpen(first)}>
+            {t('跟着走一回合')}
+          </View>
+          <View className='btn btn--ghost btn--small' onClick={() => onSkip(first)}>
+            {t('直接开始玩')}
+          </View>
+        </View>
+      </>
+    )
   const row = (u: UnitRow) => (
     <View key={u.id} className={`rules__link ${live && u.available && !busy ? '' : 'lesson__off'}`} onClick={() => live && !busy && u.available && onOpen(u)}>
       <View className='list__main'>
@@ -232,7 +243,7 @@ export function LessonReady({ units, hasRoles, live, busy, onOpen, onSetup }: Re
       </View>
     </View>
   )
-  const roles = units.filter((u) => u.stage === 'ROLE')
+  const roles = units.filter((u) => u.stage === 'ROLE' && u.id !== first?.id)
   const later = units.filter((u) => u.stage === 'LATER')
   return (
     <>
@@ -252,8 +263,13 @@ export function LessonReady({ units, hasRoles, live, busy, onOpen, onSetup }: Re
       )}
       {live && (
         <View className='rules__ops'>
+          {first && (
+            <View className={`btn btn--ghost btn--small ${busy ? 'btn--disabled' : ''}`} onClick={() => !busy && onOpen(first)}>
+              {t('跟着走一回合')}
+            </View>
+          )}
           <View className='btn btn--ghost btn--small' onClick={onSetup}>
-            {hasRoles ? t('改人数、角色或讲法') : t('改人数或讲法')}
+            {hasRoles ? t('改人数或角色') : t('改人数')}
           </View>
         </View>
       )}

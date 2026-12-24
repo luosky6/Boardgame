@@ -18,27 +18,6 @@
   padding: 14px 28px;
 }
 
-.lesson__way {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-3) var(--space-4);
-  border: 1PX solid var(--color-border);
-  border-radius: 24px;
-}
-
-.lesson__way--on {
-  border-color: var(--color-brand);
-  background: var(--color-brand-light);
-}
-
-.lesson__way-name {
-  font-weight: 600;
-}
-
-.lesson__way .rules__from {
-  margin-top: 4px;
-}
-
 .lesson__off {
   opacity: 0.6;
 }

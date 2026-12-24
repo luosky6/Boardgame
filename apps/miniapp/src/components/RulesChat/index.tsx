@@ -16,7 +16,7 @@ import { ApiError, errorText } from '@/services/api'
 import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
 import { ops } from '@/services/ops'
 import { hasToken } from '@/services/session'
-import { adopt, current as currentStep, move, next, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
+import { adopt, back, current as currentStep, move, next, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
 import { hasEntries, originalText, originText, ruleText, waitText } from '@/services/ruleText'
 import { assistantName, keptChat, keptLesson, lessonKey, rules, type FeedbackReason, type LessonUnit, type RuleEntry, type RuleGame, type RuleGames, type RuleMessage } from '@/services/rules'
 import './index.scss'
@@ -324,7 +324,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     setLearning(me)
   }
   const addLesson = (lesson: LessonTurn['lesson']) => setItems((xs) => [...xs, { id: `lesson-${++seq.current}`, lesson }])
-  /** 确认人数、扩展、角色和讲法；已经在学的保留进度 */
+  /** 确认人数、扩展和角色；已经在学的保留进度 */
   const setupLesson = () => !turning && !asking && addLesson({ kind: 'setup' })
   /** 初次教学的每一步都重新取目录：内容改过、单元删掉时能接上，不从头开始 */
   const go = async (was: Learning, pick: (units: UnitRow[], me: Learning) => Step | UnitRow | undefined) => {
@@ -538,7 +538,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                 editionId={game.edition_id}
                 tableId={staff ? tableId : undefined}
                 staff={staff}
-                me={me ?? { full: false, seen: {} }}
+                me={me ?? { seen: {} }}
                 onStart={(now) => void go(now, next)}
                 onCall={teach && (() => void teach())}
                 called={called[x.id]}
@@ -558,7 +558,8 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
             busy={turning}
             onNext={me && l.step ? () => void go(me, (units, now) => move(units, now, l.unit.id, 1)) : undefined}
             onPrev={me && l.step && l.step.n > 1 ? () => void go(me, (units, now) => move(units, now, l.unit.id, -1)) : undefined}
-            onBack={me && !l.step ? () => void go(me, () => undefined) : undefined}
+            onBack={me && !l.step ? () => void go(me, back) : undefined}
+            walked={me?.at === l.unit.id}
             onExample={() => unitEvent(l.unit, 'EXAMPLE')}
             onCall={teach && (() => void teach(l.unit))}
             called={called[`unit-${l.unit.id}`]}
@@ -568,9 +569,11 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
           <LessonReady
             units={l.path.units}
             hasRoles={l.path.roles.length > 0}
+            me={me ?? { seen: {} }}
             live={live && !!me}
             busy={turning}
             onOpen={(u) => me && void go(me, (units) => units.find((y) => y.id === u.id && y.available))}
+            onSkip={(u) => me && game && keep(game.edition_id, { ...me, skipped: u.rev })}
             onSetup={setupLesson}
           />
         )}

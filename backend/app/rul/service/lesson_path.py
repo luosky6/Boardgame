@@ -15,7 +15,7 @@ OPENING, LATER, ROLE = "OPENING", "LATER", "ROLE"
 REQUIRED = ("GOAL", "SETUP", "TURN", "END")
 # 开局前按这个顺序起草（docs/domain/teaching-template.md），店长可以再调
 TEMPLATE = ("GOAL", "SETUP", "TURN", "ACTION", "PITFALL", "ROLE", "END", "DEMO")
-OPENING_MAX, OPENING_CHARS = 8, 1000  # 每条路线开局前的单元数和正文合计
+OPENING_MAX, OPENING_CHARS = 16, 2500  # 每条路线开局前的单元数和正文合计
 PLAYERS_MAX = 20
 
 
@@ -78,7 +78,8 @@ class Route:
 
 
 def route(steps: Iterable[Step], at: Situation) -> Route:
-    found = [x for x in steps if x.stage == OPENING and fits(x, at)]
+    # 第一回合是可选的，没确认也不影响整条路线
+    found = [x for x in steps if x.stage == OPENING and x.kind != "DEMO" and fits(x, at)]
     have = {x.kind for x in found}
     return Route(
         units=len(found),

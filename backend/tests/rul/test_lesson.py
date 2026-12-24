@@ -332,7 +332,7 @@ async def test_who_and_what_can_be_edited(st: Setup):
         r = await call("POST", path_, STEPS[0] | {"refs": [ref]})
         assert (r.status_code, r.json()["code"]) == (422, "RUL_KB_REF")
     for bad in (
-        {"text": "字" * 151},
+        {"text": "字" * 201},
         {"stage": "LATER"},
         {"trigger": "多余的提示"},
         {"stage": "ROLE"},
@@ -778,6 +778,29 @@ async def test_draft_notes_and_failure(st: Setup, monkeypatch):
     assert (await run())["lesson"] == 7
     out = (await call("GET", f"/kbs/{st.kb.id}")).json()["lesson"]
     assert out[0]["note"] == "漏了例外" and out[1]["note"] == "UNSURE"
+
+
+def test_step_marks_are_not_rule_numbers():
+    """复核 S31：①②③ 是步骤编号，不算规则里的数字；紧跟着的真数字仍要核对。"""
+    texts = {"S01": "拿 2 箱货。"}
+    item = LessonFile(kind="DEMO", stage="OPENING", title="第一回合", text="-", refs=["S01"])
+
+    def note(text: str) -> str | None:
+        reply = {"steps": [{"n": 1, "text": text, "refs": ["S01"]}]}
+        return drafting.units(reply, [item], texts)[0].note
+
+    assert note("①上船\n②2 箱货装上\n③结束") is None
+    assert note("①上船\n②3 箱货装上") == "NUMBER"
+
+
+def test_outline_kind_matches_stage():
+    """复核 S31：种类和时机对不上的改成合法的，后台编辑时才有对应选项。"""
+    base = {"title": "一步", "refs": ["S01"]}
+    rows = [{"kind": k, "stage": "ROLE", "roles": ["A1"], **base} for k in ("TURN", "DEMO", "ROLE")]
+    rows.append({"kind": "ROLE", "stage": "LATER", "trigger": "玩到时", **base})
+    reply = {"units": rows, "roles": [{"code": "A1", "name": "船长"}]}
+    found, _ = drafting.outline(reply, {"S01": "规则"}, set())
+    assert [x.kind for x in found] == ["ROLE", "DEMO", "ROLE", "ACTION"]
 
 
 def test_outline_follows_template():

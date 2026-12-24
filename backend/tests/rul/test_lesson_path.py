@@ -76,9 +76,15 @@ def test_check_lists_gaps():
         frozenset({"B"}),
         frozenset({"A", "B"}),
     ]
-    many = [*STEPS, *(unit(f"多{i}", "ACTION", text="字" * 150) for i in range(8))]
+    many = [*STEPS, *(unit(f"多{i}", "ACTION", text="字" * 200) for i in range(16))]
     assert paths.check(many, frozenset(), [3])[0].issues == ("MISSING_DEMO", "TOO_MANY", "TOO_LONG")
     assert paths.any_ready(STEPS, ["SEA"]) and not paths.any_ready(STEPS[1:], ["SEA"])
+
+
+def test_first_turn_is_optional():
+    """AC-04：第一回合可以不看，没确认不影响整条路线，也不算进步数和字数。"""
+    waiting = unit("第一回合", "DEMO", text="字" * 200, confirmed_at=None)
+    assert paths.route([*STEPS, waiting], Situation(3)) == paths.route(STEPS, Situation(3))
 
 
 def test_check_first_turn():
