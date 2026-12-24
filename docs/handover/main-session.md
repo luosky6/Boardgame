@@ -6,8 +6,8 @@
 
 ## 当前进度
 
-- **S31 规则讲解重新设计与规则库分层**：已合并推送，未部署；剩发布前正式测试和店内试用，见 [tasks](../slices/S31/tasks.md)。
-- **S29 规则助手重构**：剩 T09 删除旧代码，见 [tasks](../slices/S29/tasks.md)。S28a~S28e、S30、S32 等此前的切片都已完成并推送，未部署的清单见下面"服务器"一节。
+- **S31 规则讲解重新设计与规则库分层**：已合并推送，2026-12-24 部署到 dev；剩发布前正式测试和店内试用，见 [tasks](../slices/S31/tasks.md)。
+- **S29 规则助手重构**：剩 T09 删除旧代码，见 [tasks](../slices/S29/tasks.md)。S28a~S28e、S30、S32 等此前的切片都已完成并推送，2026-12-24 一起部署到 dev。
 - 下一步候选：S31 发布前正式测试；S33 店员学习讲规（RUL-09，规格未写）；采购录入识别图片和 PDF（用户 2026-12-22 暂不做）。
 - **三款规则库只在本机**，都没有发布到店里：《并购》Renegade 2023 版、《茂林源记》（官网资料，只能在本机用）、《方舟动物园》英文 1.2 版。
   - 正式草稿在 `boardgame-db-1` 的临时库 `bg_t07`（停在迁移 0071），备份 `backend/seeds/data/gstone/rules/_eval-s29/t07/bg_t07.dump`，都别删。
@@ -18,19 +18,19 @@
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `2b9ed6a`（2026-12-22），迁移到 0054；S27a~S28e、S27f、S24c、S24b、S29、S30、S31、S32 未部署（迁移 0055~0074、环境变量 `PAY_TIMEOUT_MINUTES` 停用、新卷 `agt-files`、Nginx 新配置） |
+| dev | `~/boardgame` | 8090 | `f310a4e`（2026-12-24），迁移到 0074；助手的模型都是 mock，没有配置 DeepSeek 密钥 |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
-- dev 部署前备份：`backups/boardgame-20261222T010655Z.dump`。回滚到上一版用代码 `~/boardgame.rollback-1012c19` 和镜像标签 `1012c19`（`boardgame-backend`、`boardgame-web`），这次没有迁移；更早的 `~/boardgame.rollback-2bd5119` 和标签 `2bd5119` 仍在。迁移不自动降级，跨迁移回滚要连备份一起恢复。
+- dev 部署前备份：`backups/boardgame-20261224T094806Z.dump`（迁移 0054）。回滚到上一版用代码 `~/boardgame.rollback-2b9ed6a` 和镜像标签 `2b9ed6a`（`boardgame-backend`、`boardgame-web`），这次跨了迁移 0055~0074，**必须连这份备份一起恢复**。更早的 `~/boardgame.rollback-1012c19`、`~/boardgame.rollback-2bd5119` 和同名镜像标签仍在。
 - **test 的每日备份写错了目录**：12-17 换目录后备份容器没有重建，一直写进 `~/boardgame-test.old-202612171012/backups/test/`。修正前**不能删这个旧目录**；修法是在 `~/boardgame-test` 执行 `make compose env=test args="up -d --force-recreate --no-deps backup"`，再把旧目录里 12-17 之后的备份拷过来。dev 已这样修好（2026-12-21），`~/boardgame.old-202612171016` 确认后可删（需用户同意）。
-- 磁盘：2026-12-22 清掉全部构建缓存（23 GB，`docker builder prune -a`，用户同意）后为 44%，剩 27 GB；下次构建要重新下载依赖，会慢一些。旧镜像标签 `2bd5119`、`1012c19` 留作回滚，约 1.9 GB。
+- 磁盘：2026-12-22 清掉全部构建缓存（23 GB，`docker builder prune -a`，用户同意）后为 44%，剩 27 GB；2026-12-24 部署后为 51%，剩 24 GB。
 - 手工部署方法：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md) 第 253 行一节。
 
 ## 等用户决定的可选项
 
 - S31 发布前正式测试：每题问 3 遍，要先估价（2026-12-24 初筛每题 1 遍记账约 5 元），放低谷时段。
-- 什么时候部署到 dev（用户 2026-12-22：先不部署）。部署时如果店里保存过门店助手的费用设置，要在后台把每位顾客每日上限改成 1 元；`backup` 容器要重建（多挂了 `agt-files` 卷）。
+- dev 要不要接真实模型（要在服务器 `.env` 填 DeepSeek 密钥，由用户自己填）；test 什么时候升级。
 - S29 T09：什么时候删旧的检索代码、`rule_chunk` 表和向量模型配置（清单见 [tasks](../slices/S29/tasks.md)）。
 - S33 什么时候写规格；建库时联网核对规则要不要写进规格。
 - 很长的规则书和每日上限冲突：超过约 11 万 token 时，每位顾客每日 1 元预留不下一次提问。目前三款都没碰到。

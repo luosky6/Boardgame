@@ -801,6 +801,10 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
   }
   await admin.page.goto(`${BASE}/admin/analytics`)
   await admin.page.getByText('埋点', { exact: true }).first().click(TIMEOUT)
+  // 数据多的环境里搜索事件可能不在第一页
+  await admin.page.getByText('page_view').first().waitFor(TIMEOUT)
+  const next = admin.page.locator('.t-pagination__btn-next:not(.t-is-disabled):visible').first()
+  while (!(await admin.page.getByText('game_search').first().isVisible()) && (await next.count())) await next.click(TIMEOUT)
   await admin.page.getByText('game_search').first().waitFor(TIMEOUT)
   await admin.page.getByText('指标字典', { exact: true }).first().click(TIMEOUT)
   await admin.page.getByText('桌位利用率').first().waitFor(TIMEOUT)
@@ -927,7 +931,8 @@ test('门店地图与想玩清单：C-01 地图；C-03 加入想玩 → C-04；�
   await admin.page.goto(`${BASE}/admin/store`)
   await admin.page.getByText('地图编辑器', { exact: true }).click(TIMEOUT)
   await admin.page.getByText('保存地图').first().waitFor(TIMEOUT)
-  await admin.page.getByText(/个元素 · 版本 \d+/).first().waitFor(TIMEOUT)
+  // 版本 0 是还没加载完；这时加的楼层会被加载结果盖掉
+  await admin.page.getByText(/个元素 · 版本 [1-9]\d*/).first().waitFor(TIMEOUT)
   // S14b-AC-05：加一层、保存、刷新后还在；再删掉这层恢复原样
   const before = (await api('/api/v1/str/layout')).data.floors.map((f) => f.code)
   let n = before.length + 1
