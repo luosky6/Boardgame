@@ -41,6 +41,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 pythonpath = ["."]
+markers = ["real_peak: 按真实的高峰时段记价（其他用例一律按高峰价）"]
 
 [tool.ruff]
 line-length = 100

@@ -179,7 +179,7 @@ function PriceRules() {
   useEffect(() => {
     if (data) setForm(data)
   }, [data])
-  const save = useWrite(() => unwrap(api.PUT('/api/v1/plt/llm-price', { body: form! })), [['llm-price']], t('已保存'))
+  const save = useWrite(() => unwrap(api.PUT('/api/v1/plt/llm-price', { body: { ...form!, peak_hours: form!.peak_hours?.filter(Boolean) } })), [['llm-price']], t('已保存'))
   if (!form) return null
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
@@ -199,6 +199,25 @@ function PriceRules() {
           />
         </Row>
       ))}
+      <Row label={t('高峰时段')} help={t('周一到周五，如 09:00-12:00；多段用逗号隔开')}>
+        <Input
+          style={{ width: 320 }}
+          value={(form.peak_hours ?? []).join(',')}
+          onChange={(v) => setForm({ ...form, peak_hours: v.split(/[,，]/).map((x) => x.trim()) })}
+        />
+      </Row>
+      <Row label={t('非高峰价')} help={t('占高峰价的百分比；不分时段计价的填 100')}>
+        <InputNumber
+          style={{ width: 200 }}
+          theme='normal'
+          min={0}
+          max={100}
+          decimalPlaces={0}
+          suffix='%'
+          value={form.off_peak_percent ?? 100}
+          onChange={(v) => setForm({ ...form, off_peak_percent: Number(v) })}
+        />
+      </Row>
       <Row label={t('每次网页搜索或读取')} help={t('门店助手找规则时用')}>
         <InputNumber
           style={{ width: 200 }}

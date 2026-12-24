@@ -22,6 +22,7 @@ from app.core import clock, db
 from app.core.config import get_settings, runtime_url
 from app.dbtools import grant_runtime
 from app.dbtools import reset as reset_schemas
+from app.plt.service.llm_price import LlmPrice
 from app.registry import metadata
 
 TEST_URL = get_settings().test_database_url
@@ -62,6 +63,13 @@ async def migrated_database() -> AsyncIterator[None]:
     yield
     await db.dispose_engine()
     await _owner_engine().dispose()
+
+
+@pytest.fixture(autouse=True)
+def peak_price(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
+    """费用不随测试在几点跑而变：一律按高峰价。测时段的用例加 real_peak 标记。"""
+    if request.node.get_closest_marker("real_peak") is None:
+        monkeypatch.setattr(LlmPrice, "peak", lambda self, at: True)
 
 
 @pytest.fixture(autouse=True)

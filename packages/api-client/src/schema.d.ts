@@ -11497,9 +11497,16 @@ export interface components {
         };
         /**
          * LlmPrice
-         * @description 默认值按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高。
+         * @description 默认值按 DeepSeek 2026-12-24 公布的价格：单价填高峰价，非高峰打五折（S34）。
          */
         LlmPrice: {
+            /**
+             * Off Peak Percent
+             * @default 50
+             */
+            off_peak_percent: number;
+            /** Peak Hours */
+            peak_hours?: string[];
             /**
              * Price Cached
              * @default 40

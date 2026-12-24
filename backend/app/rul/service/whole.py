@@ -143,9 +143,14 @@ def user_prompt(
     )
 
 
-def max_cost(price: LlmPrice, system: str, user: str) -> int:
+def input_size(system: str, user: str, known: int | None = None) -> int:
+    """一次输入最多多少 token。known：以前实际读过的规则包长度（S34），没有就按字数估。"""
+    return known + max_tokens_in(user) if known else max_tokens_in(system, user)
+
+
+def max_cost(price: LlmPrice, system: str, user: str, known: int | None = None) -> int:
     """三次调用都没命中缓存时的费用，提问前一次留足。"""
-    size = max_tokens_in(system, user)
+    size = input_size(system, user, known)
     small = max_tokens_in(COMPARE, user) + 4 * COMPARE_CHARS
     return (
         price.cost_micro(size, 0, FIRST_TOKENS)
@@ -261,9 +266,14 @@ class _Calls:
     """一次提问的几次调用：共用总时限，累计费用，限流时等一会儿再试。"""
 
     def __init__(
-        self, model: llms.RulesLlm, price: LlmPrice, out: Result, seconds: float | None
+        self,
+        model: llms.RulesLlm,
+        price: LlmPrice,
+        out: Result,
+        seconds: float | None,
+        known: int | None = None,
     ) -> None:
-        self.model, self.price, self.out = model, price, out
+        self.model, self.price, self.out, self.known = model, price, out, known
         self.end = time.monotonic() + seconds if seconds else None
 
     def _left(self) -> float:
@@ -282,7 +292,8 @@ class _Calls:
                 )
             except llms.LlmError as e:
                 if e.billable:
-                    size = max_tokens_in(system, user)
+                    book = self.known if system != COMPARE else None
+                    size = input_size(system, user, book)
                     self.out.cost += self.price.cost_micro(size, 0, max_tokens)
                 if not e.busy or wait is None:
                     raise
@@ -333,10 +344,11 @@ async def answer(
     *,
     lead: str = "",
     seconds: float | None = TOTAL_SECONDS,
+    known: int | None = None,
 ) -> Result:
     """seconds 为空 = 不设总时限（发布前测试要排队），每次调用仍各有时限。"""
     out = Result(Checked(UNSURE))
-    call = _Calls(model, price, out, seconds)
+    call = _Calls(model, price, out, seconds, known)
     system, user = system_prompt(index), user_prompt(question, history, table, lead)
     try:
         text = await call(system, user, max_tokens=FIRST_TOKENS, effort="low")

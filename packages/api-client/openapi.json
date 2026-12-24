@@ -11340,8 +11340,24 @@
       },
       "LlmPrice": {
         "additionalProperties": false,
-        "description": "默认值按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高。",
+        "description": "默认值按 DeepSeek 2026-12-24 公布的价格：单价填高峰价，非高峰打五折（S34）。",
         "properties": {
+          "off_peak_percent": {
+            "default": 50,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Off Peak Percent",
+            "type": "integer"
+          },
+          "peak_hours": {
+            "items": {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d-([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Peak Hours",
+            "type": "array"
+          },
           "price_cached": {
             "default": 40,
             "maximum": 1000000.0,

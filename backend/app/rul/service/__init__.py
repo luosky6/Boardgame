@@ -27,6 +27,7 @@ from app.rul.service.build import start as start_build
 from app.rul.service.intent import Intent, parse, topics_in
 from app.rul.service.kb import edition_name, list_games
 from app.rul.service.library import name_of as kb_name
+from app.rul.service.prefill import run as prefill_common
 from app.rul.service.settings import get_settings as get_rul_settings
 from app.rul.service.sources import add_file as add_source_file
 from app.rul.service.sources import (
@@ -57,6 +58,7 @@ __all__ = [
     "add_source_file",
     "inspect_pdf",
     "kb_name",
+    "prefill_common",
     "run_build",
     "saved_files",
     "start_build",

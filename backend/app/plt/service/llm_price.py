@@ -3,7 +3,10 @@
 单位是微元 / 千 token（1 元 = 1,000,000 微元）。改单价不影响已经记账的费用。
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime, time, timedelta
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -12,10 +15,20 @@ from app.core.store import current_store_id
 from app.plt.service import audit, config
 
 SETTINGS_KEY = "plt.llm_price"
+# 离高峰不到这么久也按高峰价：预留和结算之间可能跨过分界
+PEAK_MARGIN = timedelta(minutes=5)
+
+_HM = r"([01]\d|2[0-3]):[0-5]\d"
+PeakSpan = Annotated[str, StringConstraints(pattern=rf"^{_HM}-{_HM}$")]
+
+
+def _span(text: str) -> tuple[time, time]:
+    start, end = text.split("-")
+    return time.fromisoformat(start), time.fromisoformat(end)
 
 
 class LlmPrice(BaseModel):
-    """默认值按 DeepSeek 2026-12-21 公布的高峰价（空闲时段是一半），所以估算只会偏高。"""
+    """默认值按 DeepSeek 2026-12-24 公布的价格：单价填高峰价，非高峰打五折（S34）。"""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -28,14 +41,40 @@ class LlmPrice(BaseModel):
     # 建规则库（S24c）：识别一页扫描件，单位微元 / 页（1500 = 每千页 1.5 元）
     price_ocr: int = Field(default=1500, ge=0, le=1_000_000)
 
+    # 高峰时段（周一到周五，Asia/Shanghai）；其余时间三种 token 单价按百分比算
+    peak_hours: list[PeakSpan] = Field(
+        default_factory=lambda: ["09:00-12:00", "14:00-18:00"], max_length=6
+    )
+    off_peak_percent: int = Field(default=50, ge=0, le=100)
+
+    @field_validator("peak_hours")
+    @classmethod
+    def _ordered(cls, spans: list[str]) -> list[str]:
+        for x in spans:
+            start, end = _span(x)
+            if start >= end:
+                raise ValueError("高峰时段的开始要早于结束")
+        return spans
+
+    def peak(self, at: datetime) -> bool:
+        """法定节假日不判断，按高峰算，只会偏高。"""
+        for shift in (-PEAK_MARGIN, timedelta(0), PEAK_MARGIN):
+            local = (at + shift).astimezone(clock.DISPLAY_TZ)
+            if local.weekday() < 5 and any(
+                start <= local.time() < end for start, end in map(_span, self.peak_hours)
+            ):
+                return True
+        return False
+
     def cost_micro(self, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
-        """费用（微元），不足 1 微元按 1 算。"""
+        """按现在的时段算费用（微元），不足 1 微元按 1 算。"""
         total = (
             tokens_in * self.price_in
             + tokens_cached * self.price_cached
             + tokens_out * self.price_out
         )
-        return -(-total // 1000)
+        percent = 100 if self.peak(clock.now()) else self.off_peak_percent
+        return -(-total * percent // 100_000)
 
 
 def max_tokens_in(*texts: str) -> int:

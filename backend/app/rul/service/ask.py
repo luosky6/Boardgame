@@ -46,6 +46,7 @@ from app.rul.models import (
     QaMessage,
     QaSession,
     RuleKb,
+    RuleQuestion,
     RuleSection,
 )
 from app.rul.schemas import (
@@ -158,6 +159,7 @@ class _Job:
     table: whole.Table | None = None  # 桌上在用的扩展，只有新格式才查
     at: Situation | None = None  # 本桌情况，用来找"这一步的讲解"（S31）
     lead: str = ""  # 正在看的讲解单元
+    book_tokens: int | None = None  # 规则包的实际长度（S34），没有记录时为空
 
 
 async def _history(session: AsyncSession, session_id: uuid.UUID, turns: int) -> tuple[Turn, ...]:
@@ -199,6 +201,35 @@ async def _reusable(
         .order_by(QaMessage.created_at.desc())
         .limit(1)
     )
+
+
+async def _is_common(session: AsyncSession, kb: RuleKb, digest: str) -> bool:
+    """是不是这份规则库的常问问题。它们单独就能看懂，不需要之前的对话（S34）。"""
+    texts = await session.scalars(select(RuleQuestion.text).where(RuleQuestion.kb_id == kb.id))
+    return any(question_hash(redact(x)) == digest for x in texts)
+
+
+async def book_tokens(session: AsyncSession, kb_id: uuid.UUID) -> int | None:
+    """最近一次成功提问实际读了多少 token；核对过的读了两遍，取一半（S34）。
+
+    里面还含当时的问题和对话，所以只会比规则包本身略长。
+    """
+    m = await session.scalar(
+        select(QaMessage)
+        .where(
+            QaMessage.kb_id == kb_id,
+            QaMessage.engine == engine_name(WHOLE),
+            QaMessage.status == DONE,
+            QaMessage.tokens_in.is_not(None),
+            QaMessage.review.is_distinct_from(whole.BROKEN),
+        )
+        .order_by(QaMessage.created_at.desc())
+        .limit(1)
+    )
+    if m is None:
+        return None
+    total = (m.tokens_in or 0) + (m.tokens_cached or 0)
+    return total if m.review is None else -(-total // 2)
 
 
 def _restore(m: QaMessage) -> Checked:
@@ -273,7 +304,8 @@ async def _prepare(
         raise NotFound("RUL_NO_KB", "这款桌游还没有规则资料")
     # 要完整教学的不调用模型，本桌次数用完也能问（S24b）
     teach = wants_teaching(question)
-    await _check_limits(session, s, user_id, None if teach else table_id, day)
+    if principal.actor_type != "SYSTEM":  # 预先答题（S34）不限频率，另有费用上限
+        await _check_limits(session, s, user_id, None if teach else table_id, day)
 
     now = clock.now()
     if data.session_id is None:
@@ -302,6 +334,11 @@ async def _prepare(
     at = await lessons.situation(session, kb, table_id, data.lesson, staff=principal.has("rul.ask"))
     viewing = await lessons.watching(session, kb, data.lesson.unit_id if data.lesson else None, at)
 
+    lead = lessons.context(viewing) if viewing else ""
+    # 常问问题单独回答：不带对话和讲解，才能互相复用
+    if common := await _is_common(session, kb, digest):
+        history, lead = (), ""
+
     msg = QaMessage(
         id=new_id(),
         store_id=current_store_id(),
@@ -315,7 +352,7 @@ async def _prepare(
         question=question,
         question_hash=digest,
         engine=engine_name(kb.format),
-        follow_up=bool(history) or viewing is not None,
+        follow_up=bool(history) or (viewing is not None and not common),
         unit_id=viewing.id if viewing else None,
         details=[],
         related=[],
@@ -349,10 +386,10 @@ async def _prepare(
     index = await load_index(session, kb)
     price = await get_price(session)
     table = whole.on_table(index, placed) if placed else None
-    lead = lessons.context(viewing) if viewing else ""
+    book = await book_tokens(session, kb.id) if index.whole else None
     if index.whole:
         user = whole.user_prompt(question, history, table, lead)
-        reserve = whole.max_cost(price, whole.system_prompt(index), user)
+        reserve = whole.max_cost(price, whole.system_prompt(index), user, book)
     else:
         talk = len(lead + user_prompt(question, history)) + len(SYSTEM)
         # 检索一次加整本一次；每条资料另有编号和出处，多留一些
@@ -364,7 +401,7 @@ async def _prepare(
         raise AppError("RUL_BUDGET", "桌游助手今天的额度用完了，请找店员", status_code=429) from e
     msg.reserved_micro = reserve
     await session.flush()
-    return _Job(msg.id, s, price, index, question, history, table, at, lead)
+    return _Job(msg.id, s, price, index, question, history, table, at, lead, book)
 
 
 # ---------- 第二步：检索和调用模型 ----------
@@ -392,6 +429,7 @@ async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) 
         job.table,
         lead=job.lead,
         seconds=seconds,
+        known=job.book_tokens,
     )
     out = _Outcome(
         r.checked,
@@ -548,6 +586,12 @@ async def _abandon(message_id: uuid.UUID) -> None:
                 await _complete(session, msg, Checked(ERROR), failed=True)
     except Exception:
         log.exception("rul_abandon_failed")  # 留给每分钟的清理；不能盖住原来的错误
+
+
+async def cost_of(message_id: uuid.UUID) -> int:
+    async with UnitOfWork() as session:
+        msg = await session.get(QaMessage, message_id)
+        return msg.cost_micro if msg else 0
 
 
 # ---------- 查看、反馈、清理 ----------
