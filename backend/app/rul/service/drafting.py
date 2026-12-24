@@ -16,6 +16,7 @@ from app.plt.service import dicts
 from app.rul.schemas import LessonFile, RoleFile, check_lesson
 from app.rul.service import lesson_path as paths
 from app.rul.service.texts import _layout, numbers, question_hash, squash
+from app.rul.wording import WORDING
 
 BATCH_CHARS = 8000
 CARRY_CHARS = 400  # 页首接着上一页的文字少于这么多字，就并进上一节
@@ -142,12 +143,13 @@ UNITS = f"""任务：按下面的目录写教学单元，给第一次玩的人�
   每个动作写一行，用 ①②③ 编号。
 - 排版要一眼看清：有先后的写成「① 名称：说明」，一行一步；并列的写成「· 名称：说明」，一行一件；
   最容易做错的一条限制单独一行，用「！」开头；几项对几项的数字写成表格，每行用「｜」分列，第一行是表头。
-  说明用口语，像当面讲给朋友听。同一件事只说一遍。
+  同一件事只说一遍。
+- {WORDING}
 - 游戏里的专用词第一次出现时，用几个字说明它是什么、在哪里。
 - text 用简体中文，先说做什么，再说为什么，语句短，可以分行。开局前的最多 200 字，其余最多 300 字。
   影响玩法的数量、条件、例外要写对；次要的例外不写，玩家可以提问。只写目录里那种人数和扩展的做法。
 - example：涉及计算、空间位置或连锁步骤时写一个例子，150 字内；不需要时给 null。
-- 只能依据给出的资料，不能用自己的记忆，不能推测。不写寒暄，不称"您"，不用俗语。
+- 只能依据给出的资料，不能用自己的记忆，不能推测。
 - refs 是正文和例子的全部依据编号，1~10 个。n 是目录里的序号。
 {{"steps":[{{"n":1,"text":"……","example":null,"refs":["S001"]}}]}}"""
 
