@@ -28,7 +28,7 @@
 
 ## 等用户决定的可选项
 
-- 本机 `.claude/worktrees/` 下的 `eager-kapitsa-dbe911`、`funny-zhukovsky-2fa7b6` 没有改动、停在已进 main 的旧提交上，可删（需用户同意）。**`gallant-cannon-1e2b1b` 不能删**：2026-12-24 查到它在分支 `claude/heuristic-mcnulty-b7ac6c` 上有 18 个文件没提交（S24c、S29 规则书建库）。删任何 worktree 前先在里面跑 `git status`。
+- 本机旧 worktree `eager-kapitsa-dbe911`、`funny-zhukovsky-2fa7b6` 可不可以删（需用户同意；有没有改动看会话开始时的状态报告）。
 - S27a~S28e、S27f、S24c、S24b、S29 什么时候部署到 dev（用户 2026-12-22：先不部署）。部署时如果店里保存过门店助手的费用设置，要在后台把每位顾客每日上限改成 1 元。
 - S29 T09：什么时候删旧的检索代码、`rule_chunk` 表和向量模型配置（清单见 [tasks](../slices/S29/tasks.md)）。
 - 很长的规则书和每日上限冲突：超过约 11 万 token 时，每位顾客每日 1 元预留不下一次提问。目前三款都没碰到。

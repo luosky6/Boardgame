@@ -56,6 +56,7 @@ jobs:
         run: |
           python3 ../scripts/check_links.py
           python3 ../scripts/check_doc_size.py
+          python3 ../scripts/check_review.py
           python3 ../scripts/ac_trace.py
       - name: 测试（S1-AC-02~06、10、11、13）
         run: uv run pytest

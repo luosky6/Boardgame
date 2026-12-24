@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: 只读审查一次改动的 diff，对照 CLAUDE.md 硬性规则、切片 spec 和接口约定，输出分级问题清单。不改代码。涉及资金、计费、并发时由主 agent 用 opus 调用。
+description: 只读审查一次改动的 diff，对照 CLAUDE.md 硬性规则、切片 spec 和接口约定，输出分级问题清单。不改代码。碰到资金、计费、权限、并发、删除数据、数据库迁移、对外发送时必须派，并用 opus 调用。
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -22,6 +22,7 @@ model: sonnet
 
 ```
 结果：通过 / 有必须改 / 受阻
+审到：<最后一个提交号；未提交的改动写"工作区">
 必须改：<文件:行 — 问题 — 违反哪条规则或 AC>
 建议改：<文件:行 — 问题>
 待定：<需要用户决定的业务问题>
