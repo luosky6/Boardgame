@@ -8,11 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agt.models import (
     FAILED,
-    REF_AGT,
-    RESERVE,
     RUNNING,
-    SETTLE,
-    AgtCostLedger,
     AgtMessage,
     AgtTurn,
 )
@@ -41,25 +37,8 @@ async def sweep(session: AsyncSession) -> int:
         )
     )
     for t in turns:
-        held = await session.scalars(
-            select(AgtCostLedger).where(
-                AgtCostLedger.turn_id == t.id,
-                AgtCostLedger.ref_type == REF_AGT,
-                AgtCostLedger.entry == RESERVE,
-            )
-        )
-        for h in list(held):
-            done = await session.scalar(
-                select(AgtCostLedger.id).where(
-                    AgtCostLedger.ref_type == REF_AGT,
-                    AgtCostLedger.ref_id == h.ref_id,
-                    AgtCostLedger.entry == SETTLE,
-                )
-            )
-            if done is None:
-                await ledger.settle(
-                    session, ref_type=REF_AGT, ref_id=h.ref_id, actual=h.amount_micro
-                )
+        await ledger.settle_turn(session, t.id)
+        t.cost_micro = await ledger.turn_cost(session, t.id)
         t.status = FAILED
         t.stop_reason = "INTERRUPTED"
         t.finished_at = clock.now()

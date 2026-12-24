@@ -84,7 +84,10 @@ const STOP: Record<string, string> = {
   STEPS: N_('步数上限'),
   TIME: N_('时间上限'),
   BUDGET: N_('费用上限'),
+  LENGTH: N_('回答太长'),
   ERROR: N_('模型出错'),
+  INTERNAL: N_('程序出错'),
+  CANCELLED: N_('连接断开'),
   INTERRUPTED: N_('中断'),
   USER: N_('用户停止')
 }
@@ -203,7 +206,7 @@ export function AgentRuns() {
           {
             colKey: 'stop_reason',
             title: t('结束原因'),
-            cell: ({ row }: { row: Run }) => (row.stop_reason ? t(STOP[row.stop_reason] ?? row.stop_reason) : row.status === 'RUNNING' ? t('进行中') : t('正常'))
+            cell: ({ row }: { row: Run }) => (row.stop_reason ? (STOP[row.stop_reason] ? t(STOP[row.stop_reason]) : `${t('没有问成')} (${row.stop_reason})`) : row.status === 'RUNNING' ? t('进行中') : t('正常'))
           },
           { colKey: 'cost_micro', title: t('费用（元）'), width: 110, cell: ({ row }: { row: Run }) => microText(row.cost_micro) },
           { colKey: 'duration_ms', title: t('用时（秒）'), width: 110, cell: ({ row }: { row: Run }) => (row.duration_ms === null ? '—' : (row.duration_ms / 1000).toFixed(1)) }

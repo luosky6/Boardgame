@@ -10,7 +10,7 @@ import Icon from '@/components/Icon'
 import Sheet from '@/components/Sheet'
 import { usePageView } from '@/hooks/usePageView'
 import { N_, useT } from '@/i18n'
-import { agt, type AgentOut } from '@/services/agt'
+import { agentChat, agt, type AgentOut } from '@/services/agt'
 import { ApiError, errorText } from '@/services/api'
 import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
 import { ops } from '@/services/ops'
@@ -36,7 +36,8 @@ interface Props {
  * 一问一答：规则回答、基础查询的结果，或门店助手的回答（S27a；agent 为 null 表示今天的额度用完了）。
  * 基础查询和门店助手的回答只留在本页，不保存。
  */
-type BasicTurn = { id: string; q: string; out?: BasicOut }
+/** topic：点按钮查的，不经过门店助手；接着提问时要告诉后端（S30） */
+type BasicTurn = { id: string; q: string; out?: BasicOut; topic?: Topic }
 type AgentTurn = { id: string; q: string; agent: AgentOut | null }
 /** 讲稿的一段（S24b）：内容固定，不是模型现写的；不保存在对话里 */
 type LessonTurn = { id: string; lesson: RuleLesson }
@@ -225,7 +226,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 429)) throw e // 429：没有 out，显示"查询过于频繁"
     }
-    setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q, out }])
+    setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q, out, topic: out && query.topic ? query.topic : undefined }])
     return true
   }
   const ask = async (kind: Topic, q = t(TOPICS[kind].ask)) => {
@@ -243,7 +244,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   const refineAgent = async (_id: string, query: BasicQuery) => {
     try {
       const out = await basic.query(query)
-      setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q: t(TOPICS.GAMES.ask), out }])
+      setItems((xs) => [...xs, { id: `basic-${++seq.current}`, q: t(TOPICS.GAMES.ask), out, topic: 'GAMES' }])
     } catch (e) {
       toast(errorText(e))
     }
@@ -267,8 +268,10 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     const mine = () => !id || current.current === id
     setText('')
     setAsking(question)
+    const prev = items[items.length - 1]
+    const last_topic = prev && 'topic' in prev ? prev.topic : undefined
     try {
-      const out = await agt.turn({ text: question, edition_id: id, rule_session_id: id ? session.current : undefined, table_id: staff ? tableId : undefined })
+      const out = await agt.turn({ text: question, chat_id: agentChat.touch(id, !items.length), last_topic, edition_id: id, rule_session_id: id ? session.current : undefined, table_id: staff ? tableId : undefined })
       if (!mine()) return
       const key = `turn-${++seq.current}`
       if (out.route === 'RULE' && out.rule && id) {
@@ -336,6 +339,7 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
       keptChat.clear(edition)
       keptLesson.clear(edition)
     }
+    agentChat.clear(edition)
     setLearning(undefined)
     session.current = undefined
     setItems([])

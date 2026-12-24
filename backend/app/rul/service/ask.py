@@ -6,6 +6,7 @@
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -78,6 +79,8 @@ from app.rul.service.settings import get_settings
 from app.rul.service.texts import chinese, display, mark, question_hash, redact, squash
 from app.ses import service as ses
 from app.str import service as str_service
+
+log = logging.getLogger(__name__)
 
 PENDING_TIMEOUT = timedelta(minutes=5)
 STATUS_DAYS = 7  # 后台运行状态显示最近几个营业日
@@ -500,8 +503,24 @@ async def ask(data: RuleAskIn, *, principal: Principal, key: str) -> RuleMessage
     if isinstance(job, RuleMessageOut):
         return job
     started = time.perf_counter()
-    out = await _run(job)
-    return await _finish(job, out, int((time.perf_counter() - started) * 1000))
+    try:
+        out = await _run(job)
+        return await _finish(job, out, int((time.perf_counter() - started) * 1000))
+    except BaseException:
+        # 没有预料到的错误或被取消：马上收尾，不等定时清理（S30）
+        await asyncio.shield(_abandon(job.message_id))
+        raise
+
+
+async def _abandon(message_id: uuid.UUID) -> None:
+    try:
+        async with UnitOfWork() as session:
+            msg = await session.get(QaMessage, message_id, with_for_update=True)
+            if msg is not None and msg.status == PENDING:
+                await _settle(session, msg, msg.reserved_micro)
+                await _complete(session, msg, Checked(ERROR), failed=True)
+    except Exception:
+        log.exception("rul_abandon_failed")  # 留给每分钟的清理；不能盖住原来的错误
 
 
 # ---------- 查看、反馈、清理 ----------

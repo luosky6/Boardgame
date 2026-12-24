@@ -6,7 +6,8 @@
 - mock（默认）：不联网，测试里用 `mock.script` 排好每一步返回什么。
 - deepseek：OpenAI 兼容接口的函数调用，关闭思考。密钥只放环境变量 DEEPSEEK_API_KEY。
 
-不自动重试；日志只记状态和用量，不记提问、回答和工具内容。
+适配器自己不重试；`LlmError.retry` 说明能不能由循环重试（S30）。
+日志只记状态和用量，不记提问、回答和工具内容。
 """
 
 import asyncio
@@ -27,6 +28,8 @@ TIMEOUT_SECONDS = 30
 MAX_OUTPUT_TOKENS = 1000
 WB_OUTPUT_TOKENS = 5000  # 工作台：回答带表格（S27d）；采购录入一次列 40 行（S27e）
 STREAM_SECONDS = 120  # 流式输出整段的上限；两段数据之间仍按 TIMEOUT_SECONDS
+
+BUSY_STATUS = (429, 503)  # 服务商没有受理，可以重试
 
 OnText = Callable[[str], Awaitable[None]]
 
@@ -75,6 +78,8 @@ class StepReply:
     tokens_in: int  # 不含命中缓存的
     tokens_cached: int
     tokens_out: int
+    # STOP 正常结束；LENGTH 达到长度上限，内容不完整；BLOCKED 被服务商拦截或中断（S30）
+    finish: Literal["STOP", "LENGTH", "BLOCKED"] = "STOP"
 
     @property
     def calls(self) -> list[ToolCall]:
@@ -86,12 +91,14 @@ class StepReply:
 
 
 class LlmError(Exception):
-    """billable=True：对方可能已经计费（超时、返回内容不完整），按预留的最大值计入。"""
+    """billable=True：对方可能已经计费（超时、返回内容不完整），按预留的最大值计入。
+    retry=True：对方明确没有受理（连不上、限流），可以重试。"""
 
-    def __init__(self, reason: str, *, billable: bool) -> None:
+    def __init__(self, reason: str, *, billable: bool, retry: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
         self.billable = billable
+        self.retry = retry
 
 
 class AgentLlm(Protocol):
@@ -112,7 +119,7 @@ class AgentLlm(Protocol):
 
 # ---------- 模拟 ----------
 
-Scripted = str | ToolCall | list[ToolCall] | Exception | Callable[..., Any]
+Scripted = str | ToolCall | list[ToolCall] | StepReply | Exception | Callable[..., Any]
 
 
 @dataclass
@@ -148,6 +155,8 @@ class MockAgentLlm:
             item = item(system, messages, tools)
         if isinstance(item, Exception):
             raise item
+        if isinstance(item, StepReply):
+            return item
         if isinstance(item, ToolCall):
             item = [item]
         blocks: tuple[Text | ToolCall, ...] = (
@@ -306,8 +315,16 @@ def tools_openai(tools: list[ToolSpec]) -> list[dict[str, Any]]:
     ]
 
 
+_FINISH: dict[Any, Literal["STOP", "LENGTH", "BLOCKED"]] = {
+    "length": "LENGTH",
+    "content_filter": "BLOCKED",
+    "insufficient_system_resource": "BLOCKED",
+}
+
+
 def from_openai(data: dict[str, Any]) -> StepReply:
-    msg = data["choices"][0]["message"]
+    choice = data["choices"][0]
+    msg = choice["message"]
     blocks: list[Text | ToolCall] = []
     if msg.get("content"):
         blocks.append(Text(msg["content"]))
@@ -326,7 +343,12 @@ def from_openai(data: dict[str, Any]) -> StepReply:
         tokens_in=max(0, int(usage["prompt_tokens"]) - cached),
         tokens_cached=cached,
         tokens_out=int(usage["completion_tokens"]),
+        finish=_FINISH.get(choice.get("finish_reason"), "STOP"),
     )
+
+
+def _refused(status: int) -> LlmError:
+    return LlmError(f"模型服务返回 {status}", billable=False, retry=status in BUSY_STATUS)
 
 
 class DeepSeekAgentLlm:
@@ -366,12 +388,12 @@ class DeepSeekAgentLlm:
             ):
                 r = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {key}"})
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
-            raise LlmError("连不上模型服务", billable=False) from e
+            raise LlmError("连不上模型服务", billable=False, retry=True) from e
         except (TimeoutError, httpx.HTTPError) as e:
             raise LlmError("模型服务超时或中断", billable=True) from e
         if r.status_code != 200:
             log.warning("agent_llm status=%s", r.status_code)
-            raise LlmError(f"模型服务返回 {r.status_code}", billable=False)
+            raise _refused(r.status_code)
         try:
             return from_openai(r.json())
         except (ValueError, KeyError, IndexError, TypeError) as e:
@@ -383,6 +405,7 @@ class DeepSeekAgentLlm:
         texts: list[str] = []
         calls: dict[int, dict[str, str]] = {}
         usage: dict[str, Any] | None = None
+        finish: str | None = None
         try:
             async with (
                 asyncio.timeout(STREAM_SECONDS),
@@ -393,7 +416,7 @@ class DeepSeekAgentLlm:
             ):
                 if r.status_code != 200:
                     log.warning("agent_llm status=%s", r.status_code)
-                    raise LlmError(f"模型服务返回 {r.status_code}", billable=False)
+                    raise _refused(r.status_code)
                 async for line in r.aiter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -403,6 +426,7 @@ class DeepSeekAgentLlm:
                     chunk = json.loads(raw)
                     usage = chunk.get("usage") or usage
                     for choice in chunk.get("choices") or []:
+                        finish = choice.get("finish_reason") or finish
                         delta = choice.get("delta") or {}
                         if delta.get("content"):
                             texts.append(delta["content"])
@@ -418,7 +442,7 @@ class DeepSeekAgentLlm:
         except LlmError:
             raise
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
-            raise LlmError("连不上模型服务", billable=False) from e
+            raise LlmError("连不上模型服务", billable=False, retry=True) from e
         except (TimeoutError, httpx.HTTPError, ValueError) as e:
             raise LlmError("模型服务超时或中断", billable=True) from e
         if usage is None:
@@ -431,7 +455,8 @@ class DeepSeekAgentLlm:
             ],
         }
         try:
-            return from_openai({"choices": [{"message": message}], "usage": usage})
+            choice = {"message": message, "finish_reason": finish}
+            return from_openai({"choices": [choice], "usage": usage})
         except (ValueError, KeyError, TypeError) as e:
             raise LlmError("模型服务返回的格式不对", billable=True) from e
 

@@ -36,6 +36,7 @@ const dict: Dict = {
   ],
   '查询用时太长，先停在这里，请稍后再试。': ['This took too long, so I stopped here. Please try again later.', '時間がかかりすぎたため、ここで止めました。しばらくしてからお試しください。'],
   '今天的助手额度用完了，需要的话请找店员。': ["Today's assistant allowance is used up. Please ask a staff member if needed.", '本日のアシスタント利用枠を使い切りました。必要な場合はスタッフにお声がけください。'],
+  '回答没有写完，可以分开问。': ['The answer was cut short. Try asking one thing at a time.', '回答が途中で終わりました。分けて質問してください。'],
   '助手暂时出了点问题，请稍后再试，或者找店员。': ['The assistant ran into a problem. Please try again later or ask a staff member.', 'アシスタントに問題が発生しました。しばらくしてから再度お試しいただくか、スタッフにお声がけください。'],
   '文字说明由 AI 生成，卡片内容来自门店数据；请勿输入个人信息': [
     'The text is AI-generated; the cards come from store data. Do not enter personal information.',

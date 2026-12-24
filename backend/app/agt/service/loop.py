@@ -8,12 +8,14 @@
 import asyncio
 import json
 import logging
+import random
 import time
 import uuid
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,7 +37,7 @@ from app.agt.models import (
 )
 from app.agt.schemas import AgentOut, AgtHome, AgtSettings, Card, TurnIn, TurnOut
 from app.agt.service import ledger, tools
-from app.agt.service.route import language_of, wants_agent
+from app.agt.service.route import language_of, rule_follow_up, wants_agent
 from app.agt.service.settings import get_settings
 from app.agt.service.subject import Subject, subject_of
 from app.core import clock
@@ -55,8 +57,22 @@ STOP_TEXT = {
     "STEPS": "这个问题步骤太多，我先停在这里。可以换个说法，或者分开问。",
     "TIME": "查询用时太长，我先停在这里，请稍后再试。",
     "BUDGET": "今天的助手额度用完了，先停在这里。需要的话请找店员。",
+    "LENGTH": "回答没有写完，可以分开问。",
     "ERROR": "助手暂时出了点问题，请稍后再试，或者找店员。",
     "USER": "已停止。",
+}
+
+# 只带同一次对话、最近这么久的历史；和页面保留对话的时间一致（占位，open-questions 195）
+HISTORY_TTL = timedelta(hours=6)
+RETRY_WAITS = (1.0, 2.0)  # 服务商限流、连不上时的等待秒数（占位，open-questions 196）
+# 基础查询在历史里只写类别，不写空桌数等会变的结果
+SHOWN = {
+    "GAME_FORM": "选桌游要先选的条件",
+    "GAMES": "可以玩的桌游",
+    "TABLES": "空桌",
+    "HOURS": "营业时间",
+    "PRICES": "价格",
+    "TITLE": "桌游",
 }
 
 SYSTEM = "\n".join(
@@ -223,36 +239,90 @@ async def _finish(
     status: str = DONE,
     stop: str | None = None,
     trace: Trace | None = None,
-    question: str | None = None,
+    asked: TurnIn | None = None,
 ) -> TurnOut:
     trace = trace or Trace()
     async with UnitOfWork() as session:
         turn = await session.get(AgtTurn, p.turn_id, with_for_update=True)
         assert turn is not None
         turn.route = route
-        turn.status = status
-        turn.stop_reason = stop
+        # 已经被定时清理标为失败的，不改回来
+        if route == BASIC or turn.status == RUNNING:
+            turn.status = status
+            turn.stop_reason = stop
+        await ledger.settle_turn(session, turn.id)  # 兜底：结算时恰好超时等，不留下预留
         turn.steps = trace.model_steps
         turn.tokens_in, turn.tokens_cached, turn.tokens_out = trace.tokens
-        turn.cost_micro = trace.cost
+        turn.cost_micro = await ledger.turn_cost(session, turn.id)  # 以账本为准
         turn.cards = trace.cards
         turn.result = out.model_dump(mode="json")
         turn.finished_at = clock.now()
         for st in trace.steps:
             st.turn_id = p.turn_id
             session.add(st)
-        if question and out.agent and p.who.user_id is not None:
+        if asked is not None and p.who.user_id is not None:
             session.add(
                 AgtMessage(
                     id=new_id(),
                     store_id=current_store_id(),
                     user_id=p.who.user_id,
-                    question=question,
-                    answer_text=out.agent.text,
+                    question=rul.redact(asked.text),
+                    answer_text=await _remembered(session, out, asked),
+                    chat_id=asked.chat_id,
+                    route=route,
+                    edition_id=asked.edition_id,
                     created_at=clock.now(),
                 )
             )
     return out
+
+
+async def _remembered(session: AsyncSession, out: TurnOut, asked: TurnIn) -> str:
+    """下一轮给模型看的"上一轮回答"：不带实时结果，也不带规则内容（防止助手自己讲规则）。"""
+    if out.agent is not None:
+        if out.agent.stopped:
+            return f"（没有答完：{STOP_TEXT[out.agent.stopped]}）"
+        return out.agent.text or "（已用卡片显示结果）"
+    if out.rule is not None and out.rule.result == "ERROR":
+        return f"（没有答完：{STOP_TEXT['ERROR']}）"
+    if out.rule is not None:
+        name = await rul.edition_name(session, asked.edition_id) if asked.edition_id else None
+        return f"（{f'《{name}》' if name else ''}的规则问题，已原样显示回答）"
+    if out.basic is not None:
+        title = f"《{out.basic.title.name}》" if out.basic.title else ""
+        return f"（已用卡片显示：{SHOWN.get(out.basic.kind, '说明')}{title}）"
+    return f"（没有答完：{STOP_TEXT['BUDGET']}）"
+
+
+async def _abort(p: Prepared, reason: str) -> None:
+    """没有预料到的错误或连接断开：立即收尾，不等定时清理（S30）。已经收尾的不动。"""
+    try:
+        async with UnitOfWork() as session:
+            turn = await session.get(AgtTurn, p.turn_id, with_for_update=True)
+            if turn is None or turn.status != RUNNING:
+                return
+            await ledger.settle_turn(session, turn.id)
+            turn.cost_micro = await ledger.turn_cost(session, turn.id)
+            turn.status = FAILED
+            turn.stop_reason = reason[:32]
+            turn.finished_at = clock.now()
+    except Exception:
+        # 收尾也失败（例如数据库断开）：留给每分钟的清理；不能盖住原来的错误
+        log.exception("agt_abort_failed")
+
+
+async def _guarded(p: Prepared, work: Awaitable[TurnOut]) -> TurnOut:
+    try:
+        return await work
+    except AppError as e:
+        await asyncio.shield(_abort(p, e.code))
+        raise
+    except Exception:
+        await asyncio.shield(_abort(p, "INTERNAL"))
+        raise
+    except BaseException:
+        await asyncio.shield(_abort(p, "CANCELLED"))
+        raise
 
 
 # ---------- 一轮 ----------
@@ -261,6 +331,10 @@ async def _finish(
 async def turn(data: TurnIn, principal: Principal | None, *, network: str, key: str) -> TurnOut:
     """自己管理事务；调用方不能把它包在另一个事务里。"""
     text = data.text
+    if principal and await _follows_rule(data, principal):
+        # 接着上一个规则问题问：直接回到规则问答，它有自己的历史（S30）
+        p = await _prepare(data, principal, network=network, key=key, route=RULE)
+        return p.replay or await _guarded(p, _rule_turn(p, data, principal, network=network))
     async with UnitOfWork() as session:
         who = await subject_of(session, principal, network=network, visitor=data.visitor or "")
         free = await _free_form(session, who, await get_settings(session))
@@ -282,60 +356,74 @@ async def turn(data: TurnIn, principal: Principal | None, *, network: str, key: 
         basic = None  # 店员、在桌顾客没选桌游就问规则：交给助手按桌游名查
     if basic is not None and basic.kind not in ("ASK_RULES", "UNKNOWN"):
         p = await _prepare(data, principal, network=network, key=key, route=BASIC)
-        return p.replay or await _finish(p, TurnOut(route="BASIC", basic=basic), route=BASIC)
+        out = TurnOut(route="BASIC", basic=basic)
+        return p.replay or await _finish(p, out, route=BASIC, asked=data)
     if basic is not None and basic.kind == "ASK_RULES" and data.edition_id and principal:
         p = await _prepare(data, principal, network=network, key=key, route=RULE)
-        if p.replay:
-            return p.replay
-        msg = await _ask_rules(p, data, principal)
-        if not (msg.result == "OFF_TOPIC" and p.free_form):
-            return await _finish(p, TurnOut(route="RULE", rule=msg), route=RULE)
-        return await _agent(p, data, network=network)
+        return p.replay or await _guarded(p, _rule_turn(p, data, principal, network=network))
     if not free:
         listed = basic or rul.BasicOut(kind="UNKNOWN")
         if listed.kind == "ASK_RULES":  # 能问规则但没选桌游：前端让用户先选
             p = await _prepare(data, principal, network=network, key=key, route=BASIC)
-            return p.replay or await _finish(p, TurnOut(route="BASIC", basic=listed), route=BASIC)
+            out = TurnOut(route="BASIC", basic=listed)
+            return p.replay or await _finish(p, out, route=BASIC, asked=data)
         return TurnOut(route="LIST", basic=rul.BasicOut(kind="UNKNOWN"))
     p = await _prepare(data, principal, network=network, key=key, route=AGENT)
-    if p.replay:
-        return p.replay
-    return await _agent(p, data, network=network)
+    return p.replay or await _guarded(p, _agent(p, data, network=network))
 
 
-async def _ask_rules(p: Prepared, data: TurnIn, principal: Principal) -> rul.RuleMessageOut:
-    try:
-        return await rul.ask_rules(
-            rul.RuleAskIn(
-                edition_id=data.edition_id,  # type: ignore[arg-type]
-                question=data.text,
-                session_id=data.rule_session_id,
-            ),
-            principal=principal,
-            key=f"agt:{p.turn_id}",
+async def _rule_turn(p: Prepared, data: TurnIn, principal: Principal, *, network: str) -> TurnOut:
+    msg = await rul.ask_rules(
+        rul.RuleAskIn(
+            edition_id=data.edition_id,  # type: ignore[arg-type]
+            question=data.text,
+            session_id=data.rule_session_id,
+        ),
+        principal=principal,
+        key=f"agt:{p.turn_id}",
+    )
+    if msg.result == "OFF_TOPIC" and p.free_form:
+        return await _agent(p, data, network=network)
+    return await _finish(p, TurnOut(route="RULE", rule=msg), route=RULE, asked=data)
+
+
+def _same_chat(user_id: uuid.UUID, chat_id: str | None) -> list[ColumnElement[bool]]:
+    return [
+        AgtMessage.store_id == current_store_id(),
+        AgtMessage.user_id == user_id,
+        AgtMessage.chat_id == chat_id if chat_id else AgtMessage.chat_id.is_(None),
+        AgtMessage.created_at > clock.now() - HISTORY_TTL,
+    ]
+
+
+async def _follows_rule(data: TurnIn, principal: Principal) -> bool:
+    """同一次对话的上一轮是这款桌游的规则问答，这句又是接着问的。"""
+    if (
+        principal.user_id is None
+        or not (data.edition_id and data.rule_session_id)
+        or data.last_topic
+        or not rule_follow_up(data.text)
+    ):
+        return False
+    async with UnitOfWork() as session:
+        last = await session.scalar(
+            select(AgtMessage)
+            .where(*_same_chat(principal.user_id, data.chat_id))
+            .order_by(AgtMessage.created_at.desc(), AgtMessage.id.desc())
+            .limit(1)
         )
-    except AppError as e:
-        async with UnitOfWork() as session:
-            turn = await session.get(AgtTurn, p.turn_id, with_for_update=True)
-            assert turn is not None
-            turn.status = FAILED
-            turn.stop_reason = e.code[:32]
-            turn.finished_at = clock.now()
-        raise
+    return last is not None and last.route == RULE and last.edition_id == data.edition_id
 
 
-async def _history(p: Prepared) -> list[llms.Message]:
+async def _history(p: Prepared, chat_id: str | None) -> list[llms.Message]:
     if p.who.user_id is None or p.settings.history_turns == 0:
         return []
     async with UnitOfWork() as session:
         rows = list(
             await session.scalars(
                 select(AgtMessage)
-                .where(
-                    AgtMessage.store_id == current_store_id(),
-                    AgtMessage.user_id == p.who.user_id,
-                )
-                .order_by(AgtMessage.created_at.desc())
+                .where(*_same_chat(p.who.user_id, chat_id))
+                .order_by(AgtMessage.created_at.desc(), AgtMessage.id.desc())
                 .limit(p.settings.history_turns)
             )
         )
@@ -344,9 +432,9 @@ async def _history(p: Prepared) -> list[llms.Message]:
         at = r.created_at.astimezone(clock.DISPLAY_TZ)
         # 标上提问时间：真实模型会沿用旧回答里的空桌数等实时信息；标在回答上它会照抄进新回答
         # （2026-12-22 实测）
-        asked = f"（{at:%m-%d %H:%M} 问的，之前的对话）{r.question}"
+        asked = f"（{at:%m-%d %H:%M} 问的，之前的对话）{rul.redact(r.question)}"
         out.append(llms.Message("user", (llms.Text(asked),)))
-        out.append(llms.Message("assistant", (llms.Text(r.answer_text),)))
+        out.append(llms.Message("assistant", (llms.Text(rul.redact(r.answer_text)),)))
     return out
 
 
@@ -354,7 +442,7 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
     async with UnitOfWork() as session:
         spent = await ledger.exhausted(session, p.who, p.day)
     if spent:
-        return await _finish(p, TurnOut(route="LIMIT", limit="SUBJECT"), route=LIMIT)
+        return await _finish(p, TurnOut(route="LIMIT", limit="SUBJECT"), route=LIMIT, asked=data)
 
     s = p.settings
     ctx = tools.Ctx(
@@ -369,9 +457,12 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         card_limit=s.turn_cards,
     )
     offered = tools.available(p.who, list(s.disabled_tools))
+    text = rul.redact(data.text)  # 手机号等不发给模型（store-assistant §7）
+    if data.last_topic:
+        text = f"（刚才点按钮查了：{SHOWN[data.last_topic]}）{text}"
     msgs = [
-        *await _history(p),
-        llms.Message("user", (llms.Text(await intro(p.who, data.text) + data.text),)),
+        *await _history(p, data.chat_id),
+        llms.Message("user", (llms.Text(await intro(p.who, data.text) + text),)),
     ]
     trace = Trace()
     run = await run_loop(
@@ -390,7 +481,7 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         status=run.status,
         stop=run.stop,
         trace=trace,
-        question=data.text if run.stop is None else None,
+        asked=data,
     )
 
 
@@ -444,7 +535,7 @@ class Events:
 class LoopRun:
     texts: list[str]
     cards: list[Card]
-    stop: str | None  # STEPS / TIME / BUDGET / ERROR / USER
+    stop: str | None  # STEPS / TIME / BUDGET / LENGTH / ERROR / USER
 
     @property
     def status(self) -> str:
@@ -491,7 +582,13 @@ async def run_loop(
                     await ev.model_text(reply.text)
                 msgs.append(llms.Message("assistant", reply.blocks))
                 if not reply.calls:
+                    if reply.finish == "LENGTH":
+                        stop = "LENGTH"
                     break
+                if reply.finish == "LENGTH":
+                    # 最后一个调用可能只写了一半：一个都不执行，让模型重新发出（S30）
+                    msgs.append(llms.Message("user", _not_run(reply.calls, trace)))
+                    continue
                 results: list[llms.ToolResult] = []
                 for call in reply.calls:
                     if ev.stopped():
@@ -518,9 +615,26 @@ async def run_loop(
     return LoopRun(texts, cards, stop)
 
 
+def _not_run(calls: list[llms.ToolCall], trace: Trace) -> tuple[llms.ToolResult, ...]:
+    why = {"error": "TRUNCATED", "message": "上一步太长，工具都没有执行；请分几次重新发出"}
+    for c in calls:
+        trace.add("TOOL", tool=c.name[:48], outcome="INVALID", reason="TRUNCATED")
+    return tuple(llms.ToolResult(c.id, json.dumps(why, ensure_ascii=False), True) for c in calls)
+
+
 async def _settle(step_id: uuid.UUID, amount: int) -> int:
-    async with UnitOfWork() as session:
-        return await ledger.settle(session, ref_type=REF_AGT, ref_id=step_id, actual=amount)
+    """结算一步。中途被取消或超时也要先做完，再把取消传出去（S30）。"""
+
+    async def work() -> int:
+        async with UnitOfWork() as session:
+            return await ledger.settle(session, ref_type=REF_AGT, ref_id=step_id, actual=amount)
+
+    task = asyncio.create_task(work())
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await task
+        raise
 
 
 async def _model_step(
@@ -546,20 +660,30 @@ async def _model_step(
     trace.model_steps += 1
     started = time.perf_counter()
     ev.model_busy(True)
+    sent = True  # 请求可能已经被受理；只是在等着重试时为 False，取消了也没有费用
     try:
-        reply = await llm.step(
-            limits.system, msgs, specs, on_text=ev.on_text, max_tokens=limits.max_tokens
-        )
+        for wait in (*RETRY_WAITS, None):
+            sent = True
+            try:
+                reply = await llm.step(
+                    limits.system, msgs, specs, on_text=ev.on_text, max_tokens=limits.max_tokens
+                )
+                break
+            except llms.LlmError as e:
+                if not e.retry or e.billable or wait is None:
+                    raise
+                sent = False
+                await asyncio.sleep(wait * (1 + random.random() / 2))  # noqa: S311
     except llms.LlmError as e:
         ev.model_busy(False)
-        cost = await asyncio.shield(_settle(step_id, hold if e.billable else 0))
+        cost = await _settle(step_id, hold if e.billable else 0)
         trace.add("MODEL", outcome="ERROR", reason="LLM", ms=_ms(started), cost=cost)
         log.warning("agt_model_error billable=%s", e.billable)
         raise
     except BaseException:
         ev.model_busy(False)
         # 超时或停止被取消：对方可能已经计费，按预留值结算
-        cost = await asyncio.shield(_settle(step_id, hold))
+        cost = await _settle(step_id, hold if sent else 0)
         trace.add("MODEL", outcome="ERROR", reason="TIMEOUT", ms=_ms(started), cost=cost)
         raise
     ev.model_busy(False)
@@ -568,7 +692,15 @@ async def _model_step(
     trace.tokens[0] += reply.tokens_in
     trace.tokens[1] += reply.tokens_cached
     trace.tokens[2] += reply.tokens_out
-    trace.add("MODEL", ms=_ms(started), cost=actual)
+    if reply.finish == "BLOCKED":
+        trace.add("MODEL", outcome="ERROR", reason="BLOCKED", ms=_ms(started), cost=actual)
+        raise llms.LlmError("被模型服务拦截或中断", billable=False)
+    trace.add(
+        "MODEL",
+        reason="LENGTH" if reply.finish == "LENGTH" else None,
+        ms=_ms(started),
+        cost=actual,
+    )
     return reply
 
 
@@ -598,8 +730,15 @@ async def _tool_step(
         cost=ctx.spent - before,
     )
     if res.result is None:
-        why = {"DENIED": "没有这个工具或无权使用", "INVALID": "参数不对"}.get(res.outcome, "出错了")
-        shown = json.dumps({"error": res.reason, "message": why}, ensure_ascii=False)
+        why = {"DENIED": "没有这个工具或无权使用", "INVALID": "参数不对，请改正后重新调用"}.get(
+            res.outcome, "出错了"
+        )
+        if res.reason == "INTERNAL":
+            why = "这一项暂时查不到"
+        err: dict[str, object] = {"error": res.reason, "message": why}
+        if res.problems:
+            err["problems"] = res.problems
+        shown = json.dumps(err, ensure_ascii=False)
         await ev.tool_finished(call, res, ms, shown)
         return llms.ToolResult(call.id, shown, True)
     if res.result.card is not None:

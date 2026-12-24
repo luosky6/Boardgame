@@ -24622,6 +24622,18 @@
       },
       "TurnIn": {
         "properties": {
+          "chat_id": {
+            "anyOf": [
+              {
+                "pattern": "^[\\w-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
           "edition_id": {
             "anyOf": [
               {
@@ -24633,6 +24645,23 @@
               }
             ],
             "title": "Edition Id"
+          },
+          "last_topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "GAMES",
+                  "TABLES",
+                  "PRICES",
+                  "HOURS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Topic"
           },
           "rule_session_id": {
             "anyOf": [

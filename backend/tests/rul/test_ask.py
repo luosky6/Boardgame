@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import uuid
 
 import pytest
 from sqlalchemy import func, select
@@ -354,8 +355,13 @@ async def test_failure_settles_cost_and_offers_staff():
     assert (await ask(st, "风暴会怎样")).result == "ANSWERED"
 
 
-async def test_interrupted_question_is_swept():
+async def test_interrupted_question_is_swept(monkeypatch: pytest.MonkeyPatch):
     st = await setup()
+
+    async def killed(_: uuid.UUID) -> None:
+        """进程突然中断时来不及收尾（普通异常会马上收尾，S30-AC-07）。"""
+
+    monkeypatch.setattr(service, "_abandon", killed)
 
     async def crash() -> None:
         raise RuntimeError("进程中断")

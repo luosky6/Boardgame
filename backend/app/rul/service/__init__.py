@@ -13,6 +13,7 @@ from app.rul.schemas import (
     RuleUploadIn,
     RulSettings,
     SourceKind,
+    Topic,
 )
 from app.rul.service.ask import ask as ask_rules
 from app.rul.service.basic import get_basic_settings
@@ -23,7 +24,7 @@ from app.rul.service.build import inspect as inspect_pdf
 from app.rul.service.build import run as run_build
 from app.rul.service.build import start as start_build
 from app.rul.service.intent import Intent, parse, topics_in
-from app.rul.service.kb import list_games
+from app.rul.service.kb import edition_name, list_games
 from app.rul.service.library import name_of as kb_name
 from app.rul.service.settings import get_settings as get_rul_settings
 from app.rul.service.sources import add_file as add_source_file
@@ -35,8 +36,12 @@ from app.rul.service.sources import (
     saved_files,
     site_of,
 )
+from app.rul.service.texts import redact
 
 __all__ = [
+    "edition_name",
+    "redact",
+    "Topic",
     "BookChoice",
     "BuildExpansion",
     "book_choice",

@@ -16612,8 +16612,12 @@ export interface components {
         };
         /** TurnIn */
         TurnIn: {
+            /** Chat Id */
+            chat_id?: string | null;
             /** Edition Id */
             edition_id?: string | null;
+            /** Last Topic */
+            last_topic?: ("GAMES" | "TABLES" | "PRICES" | "HOURS") | null;
             /** Rule Session Id */
             rule_session_id?: string | null;
             /** Table Id */

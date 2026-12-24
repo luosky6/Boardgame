@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.rul.service import BasicOut, BuildExpansion, RuleMessageOut, SourceKind
+from app.rul.service import BasicOut, BuildExpansion, RuleMessageOut, SourceKind, Topic
 
 ToolName = Literal[
     "pick_games",
@@ -102,6 +102,10 @@ class TurnIn(BaseModel):
     rule_session_id: uuid.UUID | None = None
     table_id: uuid.UUID | None = None
     visitor: Annotated[str, StringConstraints(max_length=64)] | None = None
+    # S30：同一次对话的编号；点"新对话"或换桌游时页面换一个
+    chat_id: Annotated[str, StringConstraints(pattern=r"^[\w-]{1,64}$")] | None = None
+    # S30：上一条是点按钮查的（不经过这个接口，后端没有记录），是哪一类
+    last_topic: Topic | None = None
 
 
 class Card(BaseModel):
@@ -116,7 +120,7 @@ class Card(BaseModel):
 class AgentOut(BaseModel):
     text: str
     cards: list[Card]
-    stopped: str | None = None  # STEPS / TIME / BUDGET / ERROR
+    stopped: str | None = None  # STEPS / TIME / BUDGET / LENGTH / ERROR
 
 
 class TurnOut(BaseModel):

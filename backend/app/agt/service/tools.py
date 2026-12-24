@@ -7,6 +7,8 @@ run 返回给界面的卡片和给模型的精简结果；给模型的结果由�
 "我的"类工具不接受任何用户编号参数，一律用当前登录人（AC-05）。
 """
 
+import json
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -33,6 +35,8 @@ from app.rsv import service as rsv
 from app.rul import service as rul
 from app.ses import service as ses
 from app.str import service as str_service
+
+log = logging.getLogger(__name__)
 
 ALL = frozenset({VISITOR, SEATED, STAFF, MANAGER})
 WORKERS = frozenset({STAFF, MANAGER})
@@ -1028,6 +1032,7 @@ class Outcome:
     outcome: str  # OK / DENIED / INVALID / ERROR
     reason: str | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    problems: list[str] = field(default_factory=list)  # 参数哪里不对，交给模型改（S30）
 
 
 def available(who: Subject, disabled: list[str], *, workbench: bool = False) -> list[Tool]:
@@ -1036,6 +1041,35 @@ def available(who: Subject, disabled: list[str], *, workbench: bool = False) -> 
         for t in TOOLS.values()
         if t.name not in disabled and t.allowed(who) and (workbench or not t.workbench)
     ]
+
+
+PROBLEMS_MAX = 5
+# 这几类错误的说明里可能带着填错的内容，换成固定说法
+_ECHOES = ("value_error", "assertion_error", "_parsing", "_invalid", "string_pattern_mismatch")
+_ECHO_FREE = ("int_parsing", "float_parsing", "bool_parsing", "decimal_parsing")
+
+
+def arg_problems(tool: Tool, args: dict[str, Any], e: ValidationError) -> list[str]:
+    """告诉模型哪一项不对、允许什么；不回传填错的内容。"""
+    if "__invalid__" in args:
+        return ["参数不是完整的 JSON 对象，请重新发出"]
+    out = []
+    fields = tool.schema().get("properties", {})
+    for x in e.errors(include_input=False, include_url=False)[:PROBLEMS_MAX]:
+        where = ".".join(str(p)[:40] for p in x["loc"]) or "参数"
+        kind = x["type"]
+        if kind == "extra_forbidden":
+            why = "不接受这个参数"
+        elif kind == "missing":
+            why = "必填，没有填"
+        elif kind not in _ECHO_FREE and any(w in kind for w in _ECHOES):
+            spec = fields.get(str(x["loc"][0]) if x["loc"] else "")
+            want = f"，应为 {json.dumps(spec, ensure_ascii=False)[:300]}" if spec else ""
+            why = f"格式或取值不符合要求{want}"
+        else:
+            why = x["msg"]
+        out.append(f"{where}：{why}")
+    return out
 
 
 async def call(ctx: Ctx, name: str, args: dict[str, Any], disabled: list[str]) -> Outcome:
@@ -1050,13 +1084,21 @@ async def call(ctx: Ctx, name: str, args: dict[str, Any], disabled: list[str]) -
         return Outcome(None, "DENIED", "NO_SUCH_TOOL")
     try:
         parsed = tool.args.model_validate(args)
-    except ValidationError:
-        return Outcome(None, "INVALID", "BAD_ARGS")
+    except ValidationError as e:
+        return Outcome(None, "INVALID", "BAD_ARGS", problems=arg_problems(tool, args, e))
     try:
         res = await tool.run(ctx, parsed)
+        res = Result(res.card, scrub(res.for_model), res.error)
     except AppError as e:
         return Outcome(None, "ERROR", e.code)
-    res = Result(res.card, scrub(res.for_model), res.error)
+    except Exception as e:
+        # 一个工具出错不影响这一轮（S30）。错误正文可能带参数或资料，只记类型和位置
+        tb = e.__traceback__
+        while tb is not None and tb.tb_next is not None:
+            tb = tb.tb_next
+        where = f"{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}" if tb else ""
+        log.error("agt_tool_crashed tool=%s error=%s at=%s", name, type(e).__name__, where)
+        return Outcome(None, "ERROR", "INTERNAL")
     return Outcome(res, "OK" if res.error is None else "ERROR", res.error)
 
 

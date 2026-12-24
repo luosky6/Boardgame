@@ -45,6 +45,11 @@ def wants_agent(text: str) -> bool:
     )
 
 
+def rule_follow_up(text: str) -> bool:
+    """接着上一个规则问题问的，没有问到门店的事（S30）。上一轮是不是规则问答由调用方判断。"""
+    return bool(_FOLLOW_UP.search(text)) and not _STORE.search(text) and len(topics_in(text)) == 0
+
+
 def language_of(text: str) -> str:
     """zh / en / ja：有假名算日文，拉丁字母比汉字多一倍以上算英文。"""
     if _KANA.search(text):

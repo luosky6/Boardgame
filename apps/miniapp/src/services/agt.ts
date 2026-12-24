@@ -1,6 +1,7 @@
 import type { components } from '@boardgame/api-client'
 import { storage } from '@/adapters'
 import { call, newIdempotencyKey } from '@/services/api'
+import type { Topic } from '@/services/basic'
 
 type S = components['schemas']
 export type TurnOut = S['TurnOut']
@@ -19,8 +20,36 @@ function visitor(): string {
   return id
 }
 
+/**
+ * 一次对话的编号（S30）：后端只把同一编号的历史交给助手。每款桌游各记一个，过 6 小时或点"新对话"换新的。
+ */
+const CHAT_KEY = 'assistant.chats'
+const CHAT_TTL_MS = 6 * 3600 * 1000
+type Chats = Record<string, { id: string; at: number }>
+const loadChats = (): Chats =>
+  Object.fromEntries(Object.entries(storage.get<Chats>(CHAT_KEY) || {}).filter(([, c]) => Date.now() - c.at < CHAT_TTL_MS))
+const NO_GAME = '-'
+
+export const agentChat = {
+  /** 取这次对话的编号，没有就生成；每次提问都会延长。页面上没有对话时换新的，免得带上看不到的旧对话 */
+  touch: (edition?: string, empty = false): string => {
+    const all = loadChats()
+    const id = (!empty && all[edition ?? NO_GAME]?.id) || newIdempotencyKey()
+    storage.set<Chats>(CHAT_KEY, { ...all, [edition ?? NO_GAME]: { id, at: Date.now() } })
+    return id
+  },
+  clear: (edition?: string) => {
+    const all = loadChats()
+    delete all[edition ?? NO_GAME]
+    storage.set<Chats>(CHAT_KEY, all)
+  }
+}
+
 export interface TurnQuery {
   text: string
+  chat_id?: string
+  /** 上一条是点按钮查的：告诉后端是哪一类 */
+  last_topic?: Topic
   edition_id?: string
   rule_session_id?: string
   table_id?: string
@@ -35,7 +64,7 @@ export const agt = {
   turn: (q: TurnQuery) =>
     call<TurnOut>(`${API}/turns`, {
       method: 'POST',
-      body: { text: q.text, edition_id: q.edition_id ?? null, rule_session_id: q.rule_session_id ?? null, table_id: q.table_id ?? null, visitor: visitor() },
+      body: { text: q.text, edition_id: q.edition_id ?? null, rule_session_id: q.rule_session_id ?? null, table_id: q.table_id ?? null, visitor: visitor(), chat_id: q.chat_id ?? null, last_topic: q.last_topic ?? null },
       public: true,
       timeout: 90_000
     }),

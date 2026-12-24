@@ -10,9 +10,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.agt.models import (
     MANAGER,
@@ -131,24 +132,33 @@ async def reserve(
         turn.used += amount
 
 
+async def _entry(
+    session: AsyncSession, ref_type: str, ref_id: uuid.UUID, entry: str
+) -> AgtCostLedger | None:
+    return await session.scalar(
+        select(AgtCostLedger).where(
+            AgtCostLedger.ref_type == ref_type,
+            AgtCostLedger.ref_id == ref_id,
+            AgtCostLedger.entry == entry,
+        )
+    )
+
+
 async def settle(session: AsyncSession, *, ref_type: str, ref_id: uuid.UUID, actual: int) -> int:
     """结算并释放预留，返回实际费用。没有预留或已经结算过的，不再记账。"""
-    rows = {
-        r.entry: r
-        for r in await session.scalars(
-            select(AgtCostLedger).where(
-                AgtCostLedger.ref_type == ref_type, AgtCostLedger.ref_id == ref_id
-            )
-        )
-    }
-    held = rows.get(RESERVE)
-    if held is None or SETTLE in rows:
+    held = await _entry(session, ref_type, ref_id, RESERVE)
+    if held is None:
         return 0
+    store = None
     if held.subject_kind != MANAGER:
         store = await _lock(session, held.business_day, STORE_KEY, "STORE")
+    mine = await _lock(session, held.business_day, held.subject_key, held.subject_kind)
+    # 拿到锁再查：收尾和定时清理同时结算同一笔时，后到的看得到先到的（S30）
+    if await _entry(session, ref_type, ref_id, SETTLE) is not None:
+        return 0
+    if store is not None:
         store.reserved_micro -= held.amount_micro
         store.settled_micro += actual
-    mine = await _lock(session, held.business_day, held.subject_key, held.subject_kind)
     mine.reserved_micro -= held.amount_micro
     mine.settled_micro += actual
     session.add(
@@ -171,6 +181,37 @@ async def settle(session: AsyncSession, *, ref_type: str, ref_id: uuid.UUID, act
     if turn is not None and ref_type == REF_AGT and held.turn_id == turn.turn_id:
         turn.used += actual - held.amount_micro
     return actual
+
+
+async def settle_turn(session: AsyncSession, turn_id: uuid.UUID) -> None:
+    """这一轮里还没结算的模型和搜索调用，按预留值结算（可能已经计费）。"""
+    done = aliased(AgtCostLedger)
+    held = await session.scalars(
+        select(AgtCostLedger).where(
+            AgtCostLedger.turn_id == turn_id,
+            AgtCostLedger.ref_type == REF_AGT,
+            AgtCostLedger.entry == RESERVE,
+            ~exists().where(
+                done.ref_type == AgtCostLedger.ref_type,
+                done.ref_id == AgtCostLedger.ref_id,
+                done.entry == SETTLE,
+            ),
+        )
+    )
+    for h in list(held):
+        await settle(session, ref_type=REF_AGT, ref_id=h.ref_id, actual=h.amount_micro)
+
+
+async def turn_cost(session: AsyncSession, turn_id: uuid.UUID) -> int:
+    """这一轮已经结算的模型和搜索费用。"""
+    total = await session.scalar(
+        select(func.sum(AgtCostLedger.amount_micro)).where(
+            AgtCostLedger.turn_id == turn_id,
+            AgtCostLedger.ref_type == REF_AGT,
+            AgtCostLedger.entry == SETTLE,
+        )
+    )
+    return int(total or 0)
 
 
 async def totals(session: AsyncSession, day: date) -> tuple[int, int]:

@@ -217,6 +217,12 @@ async def published(session: AsyncSession, edition_id: uuid.UUID) -> RuleKb | No
     )
 
 
+async def edition_name(session: AsyncSession, edition_id: uuid.UUID) -> str | None:
+    """这个版本在用的规则库显示的桌游名；没有规则库时为空（S30）。"""
+    kb = await published(session, edition_id)
+    return kb.name if kb else None
+
+
 async def list_games(
     session: AsyncSession, principal: Principal, table_id: uuid.UUID | None = None
 ) -> RuleGames:

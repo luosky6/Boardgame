@@ -477,6 +477,9 @@ async def _run(p: loop.Prepared, sid: uuid.UUID, text: str) -> None:
             await append(sid, p.turn_id, NOTE, {"text": loop.STOP_TEXT["ERROR"], "stop": "ERROR"})
         except Exception:
             log.exception("agt_wb_note_failed")
+    except BaseException:
+        status, stop = "FAILED", "CANCELLED"  # 不是用户点的停止，例如服务关闭（S30）
+        raise
     finally:
         try:
             await asyncio.shield(loop.finish(p, out, status=status, stop=stop, trace=trace))

@@ -116,6 +116,7 @@ class AgtCostLedger(Base):
         UniqueConstraint("ref_type", "ref_id", "entry"),
         CheckConstraint("amount_micro >= 0", name="non_negative"),
         Index("ix_agt_cost_ledger_day", "store_id", "business_day"),
+        Index("ix_agt_cost_ledger_turn", "turn_id"),  # S30：每轮收尾时查
         {"schema": SCHEMA},
     )
 
@@ -156,13 +157,19 @@ class AgtMessage(Base):
     """
 
     __tablename__ = "agt_message"
-    __table_args__ = (Index("ix_agt_message_user", "user_id", "created_at"), {"schema": SCHEMA})
+    __table_args__ = (
+        Index("ix_agt_message_chat", "user_id", "chat_id", "created_at"),
+        {"schema": SCHEMA},
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     store_id: Mapped[uuid.UUID]
     user_id: Mapped[uuid.UUID]
-    question: Mapped[str] = mapped_column(Text)
+    question: Mapped[str] = mapped_column(Text)  # 已去掉手机号等（S30）
     answer_text: Mapped[str] = mapped_column(Text)
+    chat_id: Mapped[str | None] = mapped_column(String(64))  # S30：同一次对话的编号
+    route: Mapped[str | None] = mapped_column(String(8))  # S30：BASIC / RULE / AGENT / LIMIT
+    edition_id: Mapped[uuid.UUID | None]  # S30：当时选的桌游版本，不建外键
     created_at: Mapped[datetime]
 
 
