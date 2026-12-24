@@ -19182,6 +19182,20 @@
             "title": "Per User 10Min",
             "type": "integer"
           },
+          "picture_max_percent": {
+            "default": 90,
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Picture Max Percent",
+            "type": "integer"
+          },
+          "picture_min_percent": {
+            "default": 10,
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Picture Min Percent",
+            "type": "integer"
+          },
           "question_max_chars": {
             "default": 200,
             "maximum": 500.0,

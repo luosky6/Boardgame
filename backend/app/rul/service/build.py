@@ -484,7 +484,7 @@ async def run(build_id: uuid.UUID, actor: Principal, progress: Progress) -> dict
     if kb_id is None:
         if build.kind != "BUILD":
             raise BuildStop("KB_GONE")
-        kb_id, counts = await _draft(build, meter, actor, progress)
+        kb_id, counts = await _draft(build, meter, conf, actor, progress)
     if build.kind == "LESSON":
         counts = await _lesson_only(kb_id, meter, actor, progress)
         result: dict[str, Any] = {}
@@ -561,14 +561,22 @@ async def _pages(src: RuleSource, meter: _Meter) -> list[RulePage]:
     return [RulePage(**r) for r in rows]
 
 
-async def _pictures(src: RuleSource, rows: list[RulePage]) -> dict[int, list[dict[str, Any]]]:
+async def _pictures(
+    src: RuleSource, rows: list[RulePage], conf: RulSettings
+) -> dict[int, list[dict[str, Any]]]:
     """有文字的页里面积较大的图片，格式同 RulePage.regions。每次建库重新找，不花钱；
     以前读过的规则书也能补上。不自动识别，由店长决定（S29）。"""
     path = sources.path_of(src)
     if path is None:
         raise BuildStop("SOURCE_GONE")
     try:
-        found = await asyncio.to_thread(pdf.pictures, path, [p.page for p in rows if not p.ocr])
+        found = await asyncio.to_thread(
+            pdf.pictures,
+            path,
+            [p.page for p in rows if not p.ocr],
+            conf.picture_min_percent,
+            conf.picture_max_percent,
+        )
     except pdf.PdfError as e:
         raise BuildStop(f"PDF_{e.reason}") from e
     return {
@@ -657,7 +665,11 @@ async def _choose(
 
 
 async def _read(
-    ids: list[uuid.UUID], build: RuleBuild, meter: _Meter, progress: Progress
+    ids: list[uuid.UUID],
+    build: RuleBuild,
+    meter: _Meter,
+    conf: RulSettings,
+    progress: Progress,
 ) -> tuple[list[_Doc], dict[str, Any], list[dict[str, Any]]]:
     async with UnitOfWork() as s:
         found = {r.id: r for r in await s.scalars(select(RuleSource).where(RuleSource.id.in_(ids)))}
@@ -671,7 +683,7 @@ async def _read(
         src = found[x]
         await progress(2 + 13 * i // len(ids), f"读取文字：{src.name}"[:80])
         rows = await _pages(src, meter)
-        pictures = await _pictures(src, rows)
+        pictures = await _pictures(src, rows, conf)
         pages = [d.Page(p.page, p.text) for p in rows if p.text.strip()]
         docs.append(_Doc(src, pages, owner.get(x)))
         ocr_pages += [f"{src.name} 第 {p.page} 页" for p in rows if p.ocr and p.text.strip()]
@@ -691,7 +703,7 @@ async def _read(
 
 
 async def _draft(
-    build: RuleBuild, meter: _Meter, actor: Principal, progress: Progress
+    build: RuleBuild, meter: _Meter, conf: RulSettings, actor: Principal, progress: Progress
 ) -> tuple[uuid.UUID, dict[str, Any]]:
     async with UnitOfWork() as s:
         ref = await gam.edition_ref(s, build.edition_id)
@@ -699,7 +711,7 @@ async def _draft(
     if ref is None or game is None:
         raise BuildStop("KB_GONE")
     ids = [uuid.UUID(x) for x in build.source_ids]
-    docs, pages, figures = await _read(ids, build, meter, progress)
+    docs, pages, figures = await _read(ids, build, meter, conf, progress)
     exts = {e["key"]: e["name"] for e in build.exts}
     if not any(x.pages for x in docs if x.src.kind == "RULEBOOK" and x.ext is None):
         raise BuildStop("NO_TEXT")

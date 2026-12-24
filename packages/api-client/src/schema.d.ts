@@ -14563,6 +14563,16 @@ export interface components {
              */
             per_user_10min: number;
             /**
+             * Picture Max Percent
+             * @default 90
+             */
+            picture_max_percent: number;
+            /**
+             * Picture Min Percent
+             * @default 10
+             */
+            picture_min_percent: number;
+            /**
              * Question Max Chars
              * @default 200
              */

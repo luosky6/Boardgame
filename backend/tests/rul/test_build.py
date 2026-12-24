@@ -214,7 +214,7 @@ async def test_figures_must_be_handled(st: Setup):
 def test_large_pictures(tmp_path, spot, found):
     path = tmp_path / "a.pdf"
     path.write_bytes(pdfs.make(pdfs.BOOK, images={2: [spot]}))
-    assert list(pdf.pictures(path, [1, 2])) == ([2] if found else [])
+    assert list(pdf.pictures(path, [1, 2], 10, 90)) == ([2] if found else [])
 
 
 def test_picture_places(tmp_path):
@@ -227,13 +227,13 @@ def test_picture_places(tmp_path):
     # 左下角，宽一半、高四分之一
     spot = (0, 0, 298, 210)
     path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [spot, (10, 10, 250, 190)]}))
-    [box] = pdf.pictures(path, [1])[1]
+    [box] = pdf.pictures(path, [1], 10, 90)[1]
     assert near(box, [0, 750, 500, 1000])
     path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [spot]}, rotate=90))
-    [box] = pdf.pictures(path, [1])[1]
+    [box] = pdf.pictures(path, [1], 10, 90)[1]
     assert near(box, [0, 0, 250, 500])
     path.write_bytes(pdfs.make(pdfs.BOOK, images={1: [(0, 0, 149, 105)]}, form="2 0 0 2 0 0"))
-    [box] = pdf.pictures(path, [1])[1]
+    [box] = pdf.pictures(path, [1], 10, 90)[1]
     assert near(box, [0, 750, 500, 1000])
 
 
@@ -261,6 +261,20 @@ async def test_pictures_on_text_pages(st: Setup):
     # 已经读过文字的规则书再次建库，也会列出来
     job = await job_of(await post(st, [upload(fid)]))
     assert job.result["figures"] == 1 and ocr.mock.calls == [1]
+
+
+async def test_picture_limits_are_settings(st: Setup):
+    """S29-AC-20：面积界线可以在后台改，之后的建库按新的算；下限要小于上限。"""
+    _, fid = await session_with(pdfs.make(pdfs.BOOK, images={2: [(50, 100, 500, 300)]}))
+    await configure(picture_min_percent=40)  # 这张约 30%
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.status == "DONE" and job.result["figures"] == 0
+    await configure(picture_min_percent=5)
+    job = await job_of(await post(st, [upload(fid)]))
+    assert job.result["figures"] == 1
+    old = (await call("GET", "/settings")).json()
+    bad = old | {"picture_min_percent": 50, "picture_max_percent": 50}
+    assert (await call("PUT", "/settings", bad)).status_code == 422
 
 
 async def test_read_figure_on_demand(st: Setup):

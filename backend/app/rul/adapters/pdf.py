@@ -17,9 +17,7 @@ from PIL import Image
 
 MIN_CHARS = 20  # 少于这么多字的页按扫描页处理（占位）
 MAX_PAGES = 200
-# 有文字的页里，占整页 10% 以上、90% 以下的图片要店长核对（占位，用户 2026-12-24 确认）；
-# 再小的多是图标和示意图，再大的是铺满整页的底图。坐标是千分比，所以整页是 1,000,000
-MIN_PICTURE, MAX_PICTURE = 100_000, 900_000
+PERCENT = 10_000  # 坐标是千分比，整页是 1,000,000
 COPY_BIT = 1 << 4  # PDF 规范的第 5 位：复制文字和图片
 
 _lock = threading.Lock()
@@ -114,8 +112,9 @@ def _inside(a: list[int], b: list[int]) -> bool:
     return a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
 
 
-def pictures(path: Path, pages: list[int]) -> dict[int, list[list[int]]]:
-    """这些页里面积较大的图片：表格可能是图片，文字层里读不到。整个落在另一张里的不重复列。"""
+def pictures(path: Path, pages: list[int], low: int, high: int) -> dict[int, list[list[int]]]:
+    """这些页里占整页 low% 以上、high% 以下的图片：表格可能是图片，文字层里读不到。
+    整个落在另一张里的不重复列。"""
     out: dict[int, list[list[int]]] = {}
     with _lock:
         doc = _open(path)
@@ -128,7 +127,7 @@ def pictures(path: Path, pages: list[int]) -> dict[int, list[list[int]]]:
                     page.close()
                 kept: list[list[int]] = []
                 for b in sorted(boxes, key=_size, reverse=True):
-                    if MIN_PICTURE <= _size(b) < MAX_PICTURE and not any(
+                    if low * PERCENT <= _size(b) < high * PERCENT and not any(
                         _inside(b, k) for k in kept
                     ):
                         kept.append(b)

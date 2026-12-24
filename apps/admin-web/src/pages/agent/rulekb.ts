@@ -36,6 +36,7 @@ export interface KbDisplay {
   pick: number | null
   docs: KbDoc[]
   max_micro: number
+  pictures?: [number, number] // 占整页百分之几到几的图片会列出来核对；S29 T10 之前出的卡片没有
 }
 export interface KbRow {
   keep: boolean
