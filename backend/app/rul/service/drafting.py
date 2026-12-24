@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from app.plt.service import dicts
 from app.rul.schemas import LessonFile, RoleFile, check_lesson
+from app.rul.service import lesson_path as paths
 from app.rul.service.texts import _layout, numbers, question_hash, squash
 
 BATCH_CHARS = 8000
@@ -101,8 +102,17 @@ grade 取最差的一次：
 
 OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只列目录，不写正文。
 {GUARD}
-- 每个单元只讲一件事。kind：GOAL 目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
-  END 何时结束和怎么算分、PITFALL 容易玩错、ROLE 某个角色或派系。
+- 每个单元只讲一件事。kind：GOAL 背景和目标、SETUP 准备、TURN 一个回合怎么走、ACTION 关键行动、
+  END 何时结束和怎么算分、DEMO 跟着走第一回合、PITFALL 容易玩错、ROLE 某个角色或派系。
+- OPENING 按这个顺序：背景和目标 → 摆公共区域 → 摆自己的东西 → 一个回合的框架 → 开局就会用到的
+  1~3 种行动 → 何时结束和怎么算分 → 跟着走第一回合。行动很多时，先用一个单元说每种行动做什么，
+  细节放到 LATER，等玩家用到再看。规则少的游戏可以合并，不要凑数。
+- 默认所有玩家共用一套回合规则，讲解写一份：标明各步骤是必做、可选还是几选一，结果随局面变化的
+  先讲最常见的一种。只有各角色的回合步骤和得分方式自成一套时（少数游戏），才给每个角色写布置、
+  得分和回合、第一回合（kind 为 DEMO、stage 为 ROLE，代替共用的）、最容易错的一点，
+  别的角色怎么影响自己放到 LATER。
+- 按游戏特点加内容：要计算价格或分数，用带数字的例子；合作游戏先说怎样会输；
+  隐藏身份的游戏先提醒什么不能给别人看；有剧本的游戏不透露后面的内容。
 - stage：OPENING 不懂就没法开始；LATER 玩到时才需要；ROLE 只给选了这个角色的人。
   能放到 LATER 的不要放 OPENING。OPENING 必须有 GOAL、SETUP、TURN、END，每种人数最多 8 个。
 - 玩家人数或扩展使做法不同时，分成几个单元：min_players、max_players 写人数，
@@ -110,8 +120,7 @@ OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只
   扩展替换了基础做法时，基础单元要写 not_exts。
 - trigger 只有 LATER 才写，写玩家看得见的情况，40 字内，例如“有人的标记走到头”；其他给 null。
 - roles：有角色或派系差别才列。code 用大写字母加数字，trait 是一句话特点，level 是上手难度
-  1~3，ext 是所属扩展的 key，基础版给 null。每个角色至少一个 ROLE 单元：怎么得分、
-  自己的回合怎么走、最容易错的一点。没有角色差别给空数组。
+  1~3，ext 是所属扩展的 key，基础版给 null。每个角色至少一个 ROLE 单元。没有角色差别给空数组。
 - title 简体中文，15 字内。refs 是要用到的编号，1~10 个。按讲的顺序排，最多 80 个。
 {{"units":[{{"kind":"SETUP","stage":"OPENING","title":"……","trigger":null,"min_players":null,
 "max_players":null,"exts":[],"not_exts":[],"roles":[],"refs":["S001"]}}],
@@ -119,6 +128,10 @@ OUTLINE = f"""任务：给第一次玩的一桌人列教学目录。这一步只
 
 UNITS = f"""任务：按下面的目录写教学单元，给第一次玩的人看。每个单元只写目录里说的那一件事。
 {GUARD}
+- GOAL 先用一两句话说背景：大家是谁、在做什么；再说怎么算赢。背景要短，只写资料里有的。
+- DEMO 带着玩家动手：依次说拿什么、放哪里、结果是什么，走完一个完整回合，用开局时真会遇到的情况。
+  每个动作写一行，用 ①②③ 编号。
+- 游戏里的专用词第一次出现时，用几个字说明它是什么、在哪里。
 - text 用简体中文，先说做什么，再说为什么，语句短，可以分行。开局前的最多 150 字，其余最多 300 字。
   影响玩法的数量、条件、例外要写对；次要的例外不写，玩家可以提问。只写目录里那种人数和扩展的做法。
 - example：涉及计算、空间位置或连锁步骤时写一个例子，150 字内；不需要时给 null。
@@ -418,7 +431,10 @@ def outline(
         except ValueError:  # 包括 ValidationError
             continue
         out.append(x)
-    return out[:UNITS_MAX], roles
+    # 开局前的按通用模板排，其余保持原来的顺序
+    first = [x for x in out if x.stage == paths.OPENING]
+    first.sort(key=lambda x: paths.TEMPLATE.index(x.kind))
+    return (first + [x for x in out if x.stage != paths.OPENING])[:UNITS_MAX], roles
 
 
 def _when_text(x: LessonFile, names: dict[str, str]) -> str:

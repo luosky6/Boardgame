@@ -397,7 +397,8 @@ class RuleLessonStep(Base):
     __table_args__ = (
         UniqueConstraint("kb_id", "position"),
         CheckConstraint(
-            "kind IN ('GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL', 'ROLE')", name="kind"
+            "kind IN ('GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL', 'ROLE', 'DEMO')",
+            name="kind",
         ),
         CheckConstraint("stage IN ('OPENING', 'LATER', 'ROLE')", name="stage"),
         CheckConstraint("(stage = 'LATER') = (trigger IS NOT NULL)", name="trigger"),

@@ -49,8 +49,8 @@ export function RefPicker({ kb, value, onChange, patches = true, max = 5 }: { kb
   return <Select multiple filterable max={max} options={options} value={value} onChange={(v) => onChange(v as string[])} />
 }
 
-export const KindPicker = <K extends string>({ type, value, onChange, hide }: { type: DictType; value: K; onChange: (v: K) => void; hide?: K }) => (
-  <Select value={value} options={dictOptions(type, value).filter((o) => o.value !== hide).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
+export const KindPicker = <K extends string>({ type, value, onChange, hide }: { type: DictType; value: K; onChange: (v: K) => void; hide?: K | K[] }) => (
+  <Select value={value} options={dictOptions(type, value).filter((o) => !([] as string[]).concat(hide ?? []).includes(o.value)).map((o) => ({ value: o.value, label: dictLabel(type, o.value) }))} onChange={(v) => onChange(v as K)} />
 )
 
 /** 竖线表格转成每格带表头的写法，由程序转，不经过模型 */

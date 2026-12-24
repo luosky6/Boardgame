@@ -271,7 +271,10 @@ async def test_expansions(st: Setup):
     assert got["ready"] and titles(got) == ["目标", "布置", "基础回合", "基础结束"]
     rows = (await call("GET", f"/kbs/{kb.id}/lesson-check")).json()["rows"]
     found = {(x["players"], *x["exts"]): x["issues"] for x in rows}
-    assert found[(2,)] == [] and found[(2, "风暴海扩展")] == ["MISSING_END"]
+    assert found[(2,)] == ["MISSING_DEMO"] and found[(2, "风暴海扩展")] == [
+        "MISSING_END",
+        "MISSING_DEMO",
+    ]
     end = {"kind": "END", "title": "风暴结束", "text": "弃牌。", "refs": ["S05"]}
     await add(kb.id, [end | {"when": {"exts": ["E0"]}}])
     assert titles(await path(st))[2:] == ["风暴回合", "风暴结束"]
@@ -567,10 +570,10 @@ async def test_draft_for_published_kb(st: Setup):
     """给线上版起草：全部待确认，确认完即可用；测试结果不作废；审计没有原文。"""
     job = await job_of(st, "rule-lessons")
     assert (job.status, job.error) == ("DONE", None)
-    assert job.result["lesson"] == 6 and job.result["cost_micro"] > 0
+    assert job.result["lesson"] == 7 and job.result["cost_micro"] > 0
     assert job.result["quiz"] == {"RIGHT": 3}
     out = (await call("GET", f"/kbs/{st.kb.id}")).json()
-    assert len(out["lesson"]) == 6 and not any(x["confirmed"] for x in out["lesson"])
+    assert len(out["lesson"]) == 7 and not any(x["confirmed"] for x in out["lesson"])
     assert out["lesson"][-1]["trigger"] == "示例情况" and not (await path(st))["ready"]
     for x in out["lesson"]:
         out = (await call("PUT", f"/kbs/{st.kb.id}/lesson/{x['id']}", body(x))).json()
@@ -603,7 +606,7 @@ async def test_retry_keeps_confirmed_units(st: Setup, monkeypatch):
 
     async with UnitOfWork() as s:
         found = await s.scalar(select(RuleBuild).where(RuleBuild.kind == "LESSON"))
-    assert found is not None and found.lesson_written == 6
+    assert found is not None and found.lesson_written == 7
     calls = mock_build.reply
     monkeypatch.setattr(mock_build, "reply", lambda *_: pytest.fail("不该再调用模型"))
 
@@ -611,7 +614,7 @@ async def test_retry_keeps_confirmed_units(st: Setup, monkeypatch):
 
     monkeypatch.setattr(build, "_quiz", stopped)
     got = await build.run(found.id, MANAGER, progress)
-    assert (got["lesson"], got["quiz_stop"]) == (6, "BUDGET")
+    assert (got["lesson"], got["quiz_stop"]) == (7, "BUDGET")
     monkeypatch.setattr(mock_build, "reply", calls)
     monkeypatch.setattr(build, "_quiz", real)
     again = (await call("GET", f"/kbs/{st.kb.id}")).json()["lesson"]
@@ -772,9 +775,20 @@ async def test_draft_notes_and_failure(st: Setup, monkeypatch):
         return real(system, user)
 
     monkeypatch.setattr(mock_build, "reply", doubt)
-    assert (await run())["lesson"] == 6
+    assert (await run())["lesson"] == 7
     out = (await call("GET", f"/kbs/{st.kb.id}")).json()["lesson"]
     assert out[0]["note"] == "漏了例外" and out[1]["note"] == "UNSURE"
+
+
+def test_outline_follows_template():
+    """开局前的按通用模板排：模型给乱了也一样；用到再看的不动。"""
+    texts = {"S01": "集齐 3 座灯塔获胜。"}
+    kinds = ("DEMO", "END", "ACTION", "GOAL", "SETUP", "TURN")
+    base = {"title": "一步", "refs": ["S01"]}
+    rows = [{"kind": k, "stage": "OPENING", **base} for k in kinds]
+    late = {"kind": "GOAL", "stage": "LATER", "trigger": "玩到时", **base}
+    found, _ = drafting.outline({"units": [late, *rows]}, texts, set())
+    assert [x.kind for x in found] == ["GOAL", "SETUP", "TURN", "ACTION", "END", "DEMO", "GOAL"]
 
 
 def test_units_keep_outline_order():

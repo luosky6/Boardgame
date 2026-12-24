@@ -13,6 +13,8 @@ from typing import Any, Protocol
 OPENING, LATER, ROLE = "OPENING", "LATER", "ROLE"
 
 REQUIRED = ("GOAL", "SETUP", "TURN", "END")
+# 开局前按这个顺序起草（docs/domain/teaching-template.md），店长可以再调
+TEMPLATE = ("GOAL", "SETUP", "TURN", "ACTION", "PITFALL", "ROLE", "END", "DEMO")
 OPENING_MAX, OPENING_CHARS = 8, 1000  # 每条路线开局前的单元数和正文合计
 PLAYERS_MAX = 20
 
@@ -127,6 +129,18 @@ class Check:
     issues: tuple[str, ...] = field(default=())
 
 
+def _no_demo(steps: Sequence[Step], at: Situation) -> bool:
+    """缺"跟着走第一回合"。各角色玩法不同时，可以改为每个角色各写一份。"""
+    if any(x.kind == "DEMO" and x.stage == OPENING and fits(x, at) for x in steps):
+        return False
+    units: dict[str, set[str]] = {}
+    for x in steps:
+        for r in x.when.get("roles") or ():
+            if x.stage == ROLE and fits(x, Situation(at.players, at.exts, frozenset({r}))):
+                units.setdefault(r, set()).add(x.kind)
+    return not units or any("DEMO" not in kinds for kinds in units.values())
+
+
 def check(steps: Sequence[Step], exts: frozenset[str], players: Iterable[int]) -> list[Check]:
     """各种人数的缺项。没有写单人内容的，单人不算缺，只是不提供。"""
     out = []
@@ -136,6 +150,8 @@ def check(steps: Sequence[Step], exts: frozenset[str], players: Iterable[int]) -
             out.append(Check(n, exts, r, ("NO_SOLO",)))
             continue
         issues = [f"MISSING_{k}" for k in r.missing]
+        # 只提醒，不影响能不能用
+        issues += ["MISSING_DEMO"] if _no_demo(steps, Situation(n, exts)) else []
         issues += ["WAITING"] if r.waiting else []
         issues += ["TOO_MANY"] if r.units > OPENING_MAX else []
         issues += ["TOO_LONG"] if r.chars > OPENING_CHARS else []

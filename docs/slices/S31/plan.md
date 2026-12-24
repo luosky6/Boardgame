@@ -15,7 +15,7 @@
 
 ## 2. 数据库（迁移 0073，可升可降，前一个是 S30 的 0072）
 
-- `rule_lesson_step`：加 `stage`（OPENING 开局前 / LATER 用到再看 / ROLE 角色）、`trigger`、`when`（jsonb：最少和最多人数、需要的扩展、不适用的扩展、角色）、`example`；`kind` 加 `ROLE`。旧数据填 `OPENING`、空条件，并清空 `confirmed_at`。降级时先删除角色单元，因为旧结构放不下。
+- `rule_lesson_step`：加 `stage`（OPENING 开局前 / LATER 用到再看 / ROLE 角色）、`trigger`、`when`（jsonb：最少和最多人数、需要的扩展、不适用的扩展、角色）、`example`；`kind` 加 `ROLE`、`DEMO`（第一回合）。旧数据填 `OPENING`、空条件，并清空 `confirmed_at`。降级时先删除角色单元，因为旧结构放不下。
 - 唯一约束 (kb_id, position) 不变，`position` 成为唯一的排序依据。
 - `rule_kb.roles`（jsonb，默认空）：编号、名称、扩展、特点、难度。
 - `rule_section.origin`：ORIGINAL / TRANSCRIBED / EDITED，旧数据为空。

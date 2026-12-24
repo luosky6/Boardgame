@@ -835,6 +835,7 @@ TYPES: tuple[DictType, ...] = (
             _I("END", "结束和算分", "End and scoring", "終了と得点計算"),
             _I("PITFALL", "容易玩错", "Common mistakes", "間違えやすい点"),
             _I("ROLE", "角色", "Role", "役割"),
+            _I("DEMO", "第一回合", "First turn", "最初の手番"),
         ),
     ),
     _T(

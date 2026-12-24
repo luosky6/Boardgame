@@ -433,7 +433,8 @@ export const DEFAULTS = {
     ['ACTION', '关键行动', 'Key actions', '主なアクション', null],
     ['END', '结束和算分', 'End and scoring', '終了と得点計算', null],
     ['PITFALL', '容易玩错', 'Common mistakes', '間違えやすい点', null],
-    ['ROLE', '角色', 'Role', '役割', null]
+    ['ROLE', '角色', 'Role', '役割', null],
+    ['DEMO', '第一回合', 'First turn', '最初の手番', null]
   ],
   'rul.lesson_stage': [
     ['OPENING', '开局前', 'Before you start', '開始前', null],

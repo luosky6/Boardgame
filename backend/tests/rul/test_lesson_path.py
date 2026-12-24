@@ -65,7 +65,11 @@ def test_check_lists_gaps():
     """AC-12：缺的种类按人数和扩展分别列出，没写单人内容的只说明不提供。"""
     steps = [x for x in STEPS if x.title != "两人布置"]
     rows = paths.check(steps, frozenset(), range(1, 5))
-    assert [x.issues for x in rows] == [("NO_SOLO",), ("MISSING_SETUP",), (), ()]
+    assert [x.issues for x in rows] == [
+        ("NO_SOLO",),
+        ("MISSING_SETUP", "MISSING_DEMO"),
+        *[("MISSING_DEMO",)] * 2,
+    ]
     assert paths.combos(["A", "B"]) == [
         frozenset(),
         frozenset({"A"}),
@@ -73,8 +77,20 @@ def test_check_lists_gaps():
         frozenset({"A", "B"}),
     ]
     many = [*STEPS, *(unit(f"多{i}", "ACTION", text="字" * 150) for i in range(8))]
-    assert paths.check(many, frozenset(), [3])[0].issues == ("TOO_MANY", "TOO_LONG")
+    assert paths.check(many, frozenset(), [3])[0].issues == ("MISSING_DEMO", "TOO_MANY", "TOO_LONG")
     assert paths.any_ready(STEPS, ["SEA"]) and not paths.any_ready(STEPS[1:], ["SEA"])
+
+
+def test_check_first_turn():
+    """AC-12：缺第一回合只提醒；各角色玩法不同时，每个角色都要有自己的。"""
+
+    def issues(steps: list[Any], *exts: str) -> tuple[str, ...]:
+        return paths.check(steps, frozenset(exts), [3])[0].issues
+
+    assert issues(STEPS) == ("MISSING_DEMO",) and paths.route(STEPS, Situation(3)).ready
+    assert issues([*STEPS, unit("第一回合", "DEMO")]) == ()
+    cat = [*STEPS, unit("猫族第一回合", "DEMO", "ROLE", roles=["CAT"])]
+    assert issues(cat) == () and issues(cat, "SEA") == ("MISSING_DEMO",)
 
 
 def test_rev():

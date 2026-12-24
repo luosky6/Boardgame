@@ -164,7 +164,7 @@ class RuleEntry(BaseModel):
     notes: list[RuleNote]
 
 
-LessonPart = Literal["GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL", "ROLE"]
+LessonPart = Literal["GOAL", "SETUP", "TURN", "ACTION", "END", "PITFALL", "ROLE", "DEMO"]
 LessonStage = Literal["OPENING", "LATER", "ROLE"]
 
 

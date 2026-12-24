@@ -298,6 +298,9 @@ function UnitRow(props: { kb: Kb; x: Unit; can: boolean; stat?: Check['stats'][n
 
 const EMPTY: Edit = { kind: 'GOAL', stage: 'OPENING', title: '', trigger: null, when: {}, text: '', example: null, refs: [] }
 
+/** 角色单元只分"角色"和"第一回合"两种 */
+const COMMON: Edit['kind'][] = ['GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL']
+
 function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () => void }) {
   const { t } = useT()
   const [f, setF] = useState<Edit>(unit ? bodyOf(unit) : EMPTY)
@@ -307,7 +310,7 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
   const max = stage === 'OPENING' ? 150 : 300
   // 换时机时去掉不该有的字段，和后端的检查一致
   const setStage = (s: NonNullable<Edit['stage']>) =>
-    setF({ ...f, stage: s, kind: s === 'ROLE' ? 'ROLE' : f.kind === 'ROLE' ? 'ACTION' : f.kind, trigger: s === 'LATER' ? (f.trigger ?? '') : null, when: { ...w, roles: s === 'ROLE' ? w.roles : [] } })
+    setF({ ...f, stage: s, kind: s === 'ROLE' ? (f.kind === 'DEMO' ? 'DEMO' : 'ROLE') : f.kind === 'ROLE' ? 'ACTION' : f.kind, trigger: s === 'LATER' ? (f.trigger ?? '') : null, when: { ...w, roles: s === 'ROLE' ? w.roles : [] } })
   const body = { ...f, example: f.example?.trim() ? f.example : null }
   const save = useKbWrite(
     kb.id,
@@ -329,11 +332,10 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
         <Field label={t('玩家角色')}>
           <Select multiple value={w.roles ?? []} options={kb.roles.map((r) => ({ value: r.code, label: r.name }))} onChange={(v) => when({ roles: v as string[] })} />
         </Field>
-      ) : (
-        <Field label={t('种类')}>
-          <KindPicker type='rul.lesson_part' value={f.kind} hide='ROLE' onChange={(kind) => setF({ ...f, kind })} />
-        </Field>
-      )}
+      ) : null}
+      <Field label={t('种类')}>
+        <KindPicker type='rul.lesson_part' value={f.kind} hide={stage === 'ROLE' ? COMMON : 'ROLE'} onChange={(kind) => setF({ ...f, kind })} />
+      </Field>
       {stage === 'LATER' && (
         <Field label={t('什么时候看：写玩家看得见的情况，例如 有人的标记走到头')}>
           <Input value={f.trigger ?? ''} maxlength={40} onChange={(trigger) => setF({ ...f, trigger })} />

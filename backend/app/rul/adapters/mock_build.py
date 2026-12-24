@@ -87,7 +87,7 @@ def _tests(system: str, user: str) -> dict[str, Any]:
 def _outline(system: str) -> dict[str, Any]:
     codes = [c for c, text in _found(system) for _ in _sentences(text)]
     parts: list[tuple[str, str, str | None]] = [
-        (k, "OPENING", None) for k in ("GOAL", "SETUP", "TURN", "ACTION", "END")
+        (k, "OPENING", None) for k in ("GOAL", "SETUP", "TURN", "ACTION", "END", "DEMO")
     ]
     parts.append(("PITFALL", "LATER", "示例情况"))
     return {

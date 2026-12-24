@@ -10829,7 +10829,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE" | "DEMO";
             /** Note */
             note: string | null;
             /** Refs */
@@ -11188,7 +11188,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE" | "DEMO";
             /** Refs */
             refs: string[];
             /**
@@ -11364,7 +11364,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE" | "DEMO";
             /** Rev */
             rev: string;
             /**
@@ -11397,7 +11397,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE";
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE" | "DEMO";
             /** Rev */
             rev: string;
             /** Roles */

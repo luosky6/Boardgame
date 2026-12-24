@@ -102,7 +102,7 @@ async def test_build_makes_tested_draft(st: Setup):
     res = job.result
     assert res["tests"] == 44 and res["passed"] is True, res
     assert res["ocr_pages"] == []
-    assert res["lesson"] == 6  # S24b、S31：顺带起草讲解
+    assert res["lesson"] == 7  # S24b、S31：顺带起草讲解
     kb_id = uuid.UUID(res["kb_id"])
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)

@@ -75,7 +75,10 @@ def upgrade() -> None:
         f"UPDATE plt.sys_dict_type SET sort = sort + {10 * len(DICTS)}"  # noqa: S608
         f" WHERE sort > {PART_SORT}"
     )
-    rows = [("rul.lesson_part", 70, ("ROLE", "角色", "Role", "役割"))]
+    rows = [
+        ("rul.lesson_part", 70, ("ROLE", "角色", "Role", "役割")),
+        ("rul.lesson_part", 80, ("DEMO", "第一回合", "First turn", "最初の手番")),
+    ]
     for n, (code, name, values) in enumerate(DICTS, start=1):
         op.execute(
             "INSERT INTO plt.sys_dict_type (code, name, module, extendable, color_mode, sort)"  # noqa: S608
@@ -126,7 +129,7 @@ def upgrade() -> None:
         STEP, sa.Column("when", json, server_default=empty_obj, nullable=False), schema="rul"
     )
     op.add_column(STEP, sa.Column("example", sa.Text()), schema="rul")
-    _kinds(f"{OLD_KINDS}, 'ROLE'")
+    _kinds(f"{OLD_KINDS}, 'ROLE', 'DEMO'")
     op.create_check_constraint(
         op.f("ck_rule_lesson_step_stage"),
         STEP,
@@ -199,7 +202,7 @@ def downgrade() -> None:
     op.drop_column("rule_build", "lesson_written", schema="rul")
     op.drop_table("rule_lesson_test", schema="rul")
     op.drop_table("rule_lesson_stat", schema="rul")
-    op.execute("DELETE FROM rul.rule_lesson_step WHERE stage = 'ROLE' OR kind = 'ROLE'")
+    op.execute("DELETE FROM rul.rule_lesson_step WHERE stage = 'ROLE' OR kind IN ('ROLE', 'DEMO')")
     # 旧版没有条件：两人和多人的布置会一起讲给顾客，所以全部退回待确认
     op.execute("UPDATE rul.rule_lesson_step SET confirmed_at = NULL")
     op.drop_constraint(op.f("ck_rule_lesson_step_trigger"), STEP, schema="rul")
@@ -215,7 +218,8 @@ def downgrade() -> None:
 
     op.execute("UPDATE plt.sys_dict_type SET name = '讲稿段落种类' WHERE code = 'rul.lesson_part'")
     op.execute(
-        "DELETE FROM plt.sys_dict_data WHERE type_code = 'rul.lesson_part' AND value = 'ROLE'"
+        "DELETE FROM plt.sys_dict_data WHERE type_code = 'rul.lesson_part'"
+        " AND value IN ('ROLE', 'DEMO')"
     )
     codes = ", ".join(f"'{code}'" for code, _, _ in DICTS)
     op.execute(f"DELETE FROM plt.sys_dict_data WHERE type_code IN ({codes})")  # noqa: S608
