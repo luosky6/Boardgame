@@ -117,7 +117,7 @@ def _max_cost(
         [[b.__dict__ for b in m.blocks] for m in msgs], ensure_ascii=False, default=str
     )
     raw += json.dumps([t.__dict__ for t in specs], ensure_ascii=False)
-    return price.cost_micro(estimate_tokens(raw), 0, max_tokens)
+    return price.hold_micro(estimate_tokens(raw), max_tokens)
 
 
 # ---------- 准备 ----------

@@ -153,9 +153,9 @@ def max_cost(price: LlmPrice, system: str, user: str, known: int | None = None) 
     size = input_size(system, user, known)
     small = max_tokens_in(COMPARE, user) + 4 * COMPARE_CHARS
     return (
-        price.cost_micro(size, 0, FIRST_TOKENS)
-        + price.cost_micro(size, 0, SECOND_TOKENS)
-        + price.cost_micro(small, 0, COMPARE_TOKENS)
+        price.hold_micro(size, FIRST_TOKENS)
+        + price.hold_micro(size, SECOND_TOKENS)
+        + price.hold_micro(small, COMPARE_TOKENS)
     )
 
 

@@ -69,7 +69,7 @@ async def migrated_database() -> AsyncIterator[None]:
 def peak_price(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     """费用不随测试在几点跑而变：一律按高峰价。测时段的用例加 real_peak 标记。"""
     if request.node.get_closest_marker("real_peak") is None:
-        monkeypatch.setattr(LlmPrice, "peak", lambda self, at: True)
+        monkeypatch.setattr(LlmPrice, "peak", lambda self, at, ahead=False: True)
 
 
 @pytest.fixture(autouse=True)

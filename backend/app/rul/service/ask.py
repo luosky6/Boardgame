@@ -110,7 +110,7 @@ def engine_name(format: str = CHUNK) -> str:
 
 
 def _max_cost(price: LlmPrice, prompt_tokens: int) -> int:
-    return price.cost_micro(prompt_tokens, 0, llms.MAX_OUTPUT_TOKENS)
+    return price.hold_micro(prompt_tokens, llms.MAX_OUTPUT_TOKENS)
 
 
 # ---------- 输出 ----------

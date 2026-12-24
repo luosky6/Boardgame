@@ -1,8 +1,10 @@
 """S34 提问费用：预留按实际 token、按时段记价、常问问题复用和预先答好。"""
 
+import asyncio
 import uuid
 from argparse import ArgumentTypeError
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -16,14 +18,16 @@ from app.core.store import current_store_id
 from app.plt.service import config, llm_price
 from app.plt.service.llm_price import LlmPrice
 from app.rul.adapters.llm import LlmError, mock
-from app.rul.models import QaMessage
+from app.rul.models import QaMessage, RuleKb
 from app.rul.schemas import RuleFeedbackIn
 from app.rul.service import ask as service
-from app.rul.service import prefill, whole
+from app.rul.service import build, prefill, whole
+from app.rul.service.retrieval import load_index
 from app.rul_prefill import yuan
 from tests.rul.helpers import QUESTIONS, ask, seat
 from tests.rul.test_lesson import STEPS, add, ids, learn
 from tests.rul.test_whole import DIFF, NOTHING, SAME, _clean, last, new_format, says  # noqa: F401
+from tests.ses.helpers import CLERK
 
 COMMON = "风暴后退几格"
 
@@ -74,10 +78,10 @@ def test_known_size_makes_long_english_books_cheaper_to_reserve():
         ("2026-12-24T10:00", 2000),  # 周四上午
         ("2026-12-24T13:00", 1000),  # 两段高峰之间
         ("2026-12-24T19:00", 1000),
-        ("2026-12-24T08:54", 1000),
-        ("2026-12-24T08:55", 2000),  # 快到高峰
-        ("2026-12-24T18:04", 2000),  # 刚过高峰
-        ("2026-12-24T18:06", 1000),
+        ("2026-12-24T08:59", 1000),
+        ("2026-12-24T09:00", 2000),
+        ("2026-12-24T18:09", 2000),  # 刚过高峰
+        ("2026-12-24T18:11", 1000),
         ("2026-12-26T10:00", 1000),  # 周六
     ],
 )
@@ -193,13 +197,63 @@ def at(text: str) -> None:
 
 
 @pytest.mark.real_peak
-def test_ac03_reserve_covers_a_call_that_ends_in_peak():
-    """预留时离高峰不到 5 分钟就按高峰价，进入高峰后结算也不会超过预留。"""
+@pytest.mark.parametrize("start", ["08:49", "08:50", "08:54", "08:59", "13:55", "11:55", "17:59"])
+def test_ac03_settlement_never_exceeds_the_reserve(start: str):
+    """从预留起 10 分钟内的任何时刻结算，都不超过预留（以前 08:54 预留、08:55 结算会翻倍）。"""
     price = LlmPrice()
-    at("2026-12-24T08:56")
-    held = whole.max_cost(price, "规则", "问")
-    at("2026-12-24T09:01")
-    assert whole.max_cost(price, "规则", "问") == held
+    at(f"2026-12-24T{start}:50")
+    held, begin = price.hold_micro(1000, 100), clock.now()
+    for seconds in range(0, 601, 5):
+        clock.set_clock(clock.FrozenClock(begin + timedelta(seconds=seconds)))
+        assert price.cost_micro(1000, 0, 100) <= held, seconds
+
+
+@pytest.mark.real_peak
+async def test_ac03_question_that_crosses_into_peak(monkeypatch: pytest.MonkeyPatch):
+    st = await new_format()
+    at("2026-12-24T08:59:50")
+    inner = mock.complete
+
+    async def slow(*a: Any, **kw: Any) -> Any:
+        out = await inner(*a, **kw)
+        at("2026-12-24T09:00:10")
+        return out
+
+    monkeypatch.setattr(mock, "complete", slow)
+    mock.replies = [says()]
+    await ask(st, "风暴会怎样")
+    msg = await last()
+    price, user = LlmPrice(), whole.user_prompt("风暴会怎样", ())
+    async with UnitOfWork() as s:
+        kb = await s.get(RuleKb, st.kb.id)
+        assert kb is not None
+        system = whole.system_prompt(await load_index(s, kb))
+    assert msg.reserved_micro == whole.max_cost(price, system, user)  # 高峰价
+    assert price.peak(clock.now()) and 0 < msg.cost_micro <= msg.reserved_micro
+
+
+@pytest.mark.real_peak
+async def test_ac03_build_reprices_after_waiting():
+    """排队期间进入高峰的，按轮到它时的时段预留。"""
+    held: list[int] = []
+
+    class Meter(build._Meter):
+        async def _hold(self, key: str, amount: int) -> str:  # type: ignore[override]
+            held.append(amount)
+            return "{}"
+
+    meter = Meter.__new__(Meter)
+    build._Meter.__init__(meter, uuid.uuid4(), CLERK, LlmPrice(), 1)
+    at("2026-12-24T08:00")
+    await meter.complete("s", "u")
+    for _ in range(build.PARALLEL):
+        await meter._slots.acquire()
+    waiting = asyncio.create_task(meter.complete("s", "u2"))
+    await asyncio.sleep(0)
+    at("2026-12-24T09:30")
+    meter._slots.release()
+    await waiting
+    assert held[1] >= 2 * held[0] - 1
 
 
 async def test_ac03_prices_saved_before_s34_keep_one_price():

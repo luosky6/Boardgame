@@ -15,8 +15,9 @@ from app.core.store import current_store_id
 from app.plt.service import audit, config
 
 SETTINGS_KEY = "plt.llm_price"
-# 离高峰不到这么久也按高峰价：预留和结算之间可能跨过分界
-PEAK_MARGIN = timedelta(minutes=5)
+# 预留往后看、结算往前看这么久：比最长的一次调用（建库起草 5 分钟）长，
+# 所以进入高峰前预留、进入高峰后结算时，结算不会超过预留（S34）
+PEAK_MARGIN = 10  # 分钟
 
 _HM = r"([01]\d|2[0-3]):[0-5]\d"
 PeakSpan = Annotated[str, StringConstraints(pattern=rf"^{_HM}-{_HM}$")]
@@ -56,25 +57,33 @@ class LlmPrice(BaseModel):
                 raise ValueError("高峰时段的开始要早于结束")
         return spans
 
-    def peak(self, at: datetime) -> bool:
-        """法定节假日不判断，按高峰算，只会偏高。"""
-        for shift in (-PEAK_MARGIN, timedelta(0), PEAK_MARGIN):
-            local = (at + shift).astimezone(clock.DISPLAY_TZ)
-            if local.weekday() < 5 and any(
-                start <= local.time() < end for start, end in map(_span, self.peak_hours)
-            ):
+    def peak(self, at: datetime, *, ahead: bool = False) -> bool:
+        """现在或刚才是不是高峰；ahead：接下来一会儿会进入高峰也算。
+
+        法定节假日不判断，按高峰算，只会偏高。
+        """
+        spans = [_span(x) for x in self.peak_hours]
+        for minutes in range(-PEAK_MARGIN, PEAK_MARGIN + 1 if ahead else 1):
+            local = (at + timedelta(minutes=minutes)).astimezone(clock.DISPLAY_TZ)
+            if local.weekday() < 5 and any(a <= local.time() < b for a, b in spans):
                 return True
         return False
 
     def cost_micro(self, tokens_in: int, tokens_cached: int, tokens_out: int) -> int:
-        """按现在的时段算费用（微元），不足 1 微元按 1 算。"""
+        """结算用：按现在的时段算费用（微元），不足 1 微元按 1 算。"""
+        return self._micro(tokens_in, tokens_cached, tokens_out, self.peak(clock.now()))
+
+    def hold_micro(self, tokens_in: int, tokens_out: int) -> int:
+        """预留用：没命中缓存，并且调用期间可能进入高峰。不会低于这次调用的结算。"""
+        return self._micro(tokens_in, 0, tokens_out, self.peak(clock.now(), ahead=True))
+
+    def _micro(self, tokens_in: int, tokens_cached: int, tokens_out: int, peak: bool) -> int:
         total = (
             tokens_in * self.price_in
             + tokens_cached * self.price_cached
             + tokens_out * self.price_out
         )
-        percent = 100 if self.peak(clock.now()) else self.off_peak_percent
-        return -(-total * percent // 100_000)
+        return -(-total * (100 if peak else self.off_peak_percent) // 100_000)
 
 
 def max_tokens_in(*texts: str) -> int:

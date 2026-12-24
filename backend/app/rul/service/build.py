@@ -208,7 +208,7 @@ class _Meter:
         async with self._slots:
             for left in reversed(range(TRIES)):
                 # 临调用才算：排队和重试期间可能从非高峰进入高峰（S34）
-                worst = self.price.cost_micro(max_tokens_in(system, user), 0, max_tokens)
+                worst = self.price.hold_micro(max_tokens_in(system, user), max_tokens)
                 got = await self._hold(key, worst)
                 if isinstance(got, str):
                     return llms.LlmReply(got, 0, 0, 0)
