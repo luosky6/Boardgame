@@ -8,7 +8,8 @@ INTERVAL=$(( ${BACKUP_INTERVAL_HOURS:-24} * 3600 ))
 KEEP=${BACKUP_KEEP:-14}
 DIR=${BACKUPS:-/backups}
 # 作为 1 号进程要自己响应停止信号，不然要等到被强制结束
-trap 'exit 0' TERM INT
+nap=
+trap '[ -z "$nap" ] || kill "$nap"; exit 0' TERM INT
 umask 027
 chmod 750 "$DIR" 2>/dev/null || true
 
@@ -33,5 +34,6 @@ while true; do
     echo "备份失败，下个周期重试" >&2
   fi
   sleep "$INTERVAL" &
-  wait $!
+  nap=$!
+  wait "$nap"
 done

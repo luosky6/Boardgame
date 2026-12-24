@@ -24,4 +24,4 @@
 
 ## 已知限制
 
-- 顾客重新发起支付时，过期的旧支付只在本地关闭，没有通知平台关单；接微信支付时一起补（已写进 [miniapp-migration.md](../../handover/miniapp-migration.md)）。
+- 顾客重新发起支付时，过期的旧支付只在本地关闭，没有通知平台关单；S32 已补：先查单、关单再开新单（见 [miniapp-migration.md](../../handover/miniapp-migration.md)）。
