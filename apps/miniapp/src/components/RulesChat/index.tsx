@@ -592,25 +592,30 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   const askable = info ? !!game || !rulesOn || free : !staff
   const swappable = (info?.games.length ?? 0) > 1
   // 输入框上面的气泡：还没问过、页面上也没列出来的问题；对话开始后才推荐规则问题（开场已经列了）
-  const seen = new Set(items.map((x) => ('rule' in x ? x.rule.question : 'lesson' in x ? '' : x.q)))
+  const bare = (q: string) => q.replace(/[?？]+$/, '') // 后端存的问题里问号可能变成半角
+  const seen = new Set(items.map((x) => bare('rule' in x ? x.rule.question : 'lesson' in x ? '' : x.q)))
   const lastTurn = items[items.length - 1]
   const listed = lastTurn && 'rule' in lastTurn ? lastTurn.rule.related : []
   const starters = game && !empty ? (game.starters.length ? game.starters : STARTERS.map((q) => t(q))) : []
   // 插问过、或离开再回来：第一个气泡回到刚才那一步（最后一条就是讲解时，下面已有按钮）
   const resume = game?.has_lesson && learning && !(lastTurn && 'lesson' in lastTurn) ? learning : undefined
+  // 还没开始学：对话开始后入口移到第一个气泡；这条回答下面已有同样的按钮时不重复
+  const offered = !!lastTurn && ('lesson' in lastTurn || ('rule' in lastTurn && lastTurn.rule.result === 'TEACH'))
+  const canLearn = !!game?.has_lesson && !learning && !empty && !offered
   const tips =
     !info || restoring || (!game && empty)
       ? []
       : [
           ...(resume ? [{ text: resume.at ? t('回到刚才那一步') : t('回到初次教学'), go: () => void go(resume, (units, now) => (now.at ? currentStep(units, now) : next(units, now))) }] : []),
+          ...(canLearn ? [{ text: t('初次教学'), go: () => void setupLesson() }] : []),
           ...starters
-            .filter((q) => !seen.has(q) && !listed.includes(q))
+            .filter((q) => !seen.has(bare(q)) && !listed.includes(q))
             .slice(0, 3)
             .map((q) => ({ text: q, go: () => void send(q) })),
           ...topics
             .filter((x) => !(home?.seated && x === 'TABLES'))
             .map((x) => ({ topic: x, text: t(home?.seated && x === 'GAMES' ? N_('换一款玩') : TOPICS[x].ask) }))
-            .filter((x) => !seen.has(x.text))
+            .filter((x) => !seen.has(bare(x.text)))
             .map((x) => ({ text: x.text, go: () => void ask(x.topic, x.text) }))
         ]
   const morph = lift && ({ '--ask-lift': `${lift.bottom}px`, '--ask-x': `${lift.left}px`, '--ask-w': `${lift.width}px` } as CSSProperties)
@@ -675,8 +680,15 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                   />
                 )}
                 <View className='rules__plate'>
-                  <Text className='rules__name'>{game.name}</Text>
-                  <Text className='rules__version'>{t('规则书 {{version}} 版', { version: game.rulebook_version })}</Text>
+                  <View className='rules__plate-main'>
+                    <Text className='rules__name'>{game.name}</Text>
+                    <Text className='rules__version'>{t('规则书 {{version}} 版', { version: game.rulebook_version })}</Text>
+                  </View>
+                  {game.has_lesson && (
+                    <View className={`btn btn--primary btn--small ${asking ? 'btn--disabled' : ''}`} onClick={setupLesson}>
+                      {t('初次教学')}
+                    </View>
+                  )}
                 </View>
               </View>
               <Text className='rules__label'>{game.starters.length ? t('值得留意') : t('常见问题')}</Text>

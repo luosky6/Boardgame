@@ -118,11 +118,23 @@ body:has(.taro-navigation-bar-show) .rules__hero {
 .rules__plate {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-4) 36px;
   background: rgba(17, 24, 39, 0.72);
   color: var(--color-bg-card);
+}
+
+.rules__plate-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rules__plate .btn {
+  flex: none;
 }
 
 .rules__name {
