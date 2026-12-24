@@ -3,6 +3,7 @@
 pdfium 不能多线程同时调用，所有操作共用一把锁；调用方放到线程里执行，不堵事件循环。
 """
 
+import ctypes
 import io
 import re
 import threading
@@ -16,6 +17,7 @@ from PIL import Image
 
 MIN_CHARS = 20  # 少于这么多字的页按扫描页处理（占位）
 MAX_PAGES = 200
+PERCENT = 10_000  # 坐标是千分比，整页是 1,000,000
 COPY_BIT = 1 << 4  # PDF 规范的第 5 位：复制文字和图片
 
 _lock = threading.Lock()
@@ -81,6 +83,61 @@ def read(path: Path) -> PdfInfo:
         i for i, t in enumerate(texts, start=1) if sum(c.isalnum() for c in t) < MIN_CHARS
     )
     return PdfInfo(n, scanned, limited, tuple(texts))
+
+
+def _box(page: pdfium.PdfPage, o: pdfium.PdfObject) -> list[int]:
+    """图片在页面上的位置，千分比，左上角为原点，和截图用的坐标一致（已算上页面旋转和裁切）。"""
+    x1, y1, x2, y2 = o.get_bounds()
+    spots = [(x1, y1), (x1, y2), (x2, y1), (x2, y2)]
+    form = o.container
+    while form is not None:  # 嵌在组合图形里的，坐标是相对那个图形的
+        m = form.get_matrix()
+        spots = [m.on_point(x, y) for x, y in spots]
+        form = form.container
+    xs, ys = [], []
+    for x, y in spots:
+        dx, dy = ctypes.c_int(), ctypes.c_int()
+        if not raw.FPDF_PageToDevice(page, 0, 0, 1000, 1000, 0, x, y, dx, dy):
+            raise pdfium.PdfiumError("Failed to convert coordinates.")
+        xs.append(min(max(dx.value, 0), 1000))
+        ys.append(min(max(dy.value, 0), 1000))
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def _size(box: list[int]) -> int:
+    return (box[2] - box[0]) * (box[3] - box[1])
+
+
+def _inside(a: list[int], b: list[int]) -> bool:
+    return a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
+
+
+def pictures(path: Path, pages: list[int], low: int, high: int) -> dict[int, list[list[int]]]:
+    """这些页里占整页 low% 以上、high% 以下的图片：表格可能是图片，文字层里读不到。
+    整个落在另一张里的不重复列。"""
+    out: dict[int, list[list[int]]] = {}
+    with _lock:
+        doc = _open(path)
+        try:
+            for n in pages:
+                page = doc[n - 1]
+                try:
+                    boxes = [_box(page, o) for o in page.get_objects([raw.FPDF_PAGEOBJ_IMAGE])]
+                finally:
+                    page.close()
+                kept: list[list[int]] = []
+                for b in sorted(boxes, key=_size, reverse=True):
+                    if low * PERCENT <= _size(b) < high * PERCENT and not any(
+                        _inside(b, k) for k in kept
+                    ):
+                        kept.append(b)
+                if kept:
+                    out[n] = sorted(kept, key=lambda b: (b[1], b[0]))
+        except pdfium.PdfiumError as e:
+            raise PdfError("BROKEN") from e
+        finally:
+            doc.close()
+    return out
 
 
 def _shoot(path: Path, spots: list[tuple[int, list[int] | None]]) -> list[Image.Image]:

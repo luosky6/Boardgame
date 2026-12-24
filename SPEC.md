@@ -451,7 +451,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
 | S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
 | S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
-| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~19 |
+| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -605,6 +605,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
+| v1.89-draft | 2026-12-24 | ★ 规则书建库：有文字的页里占整页 10% 以上、90% 以下的图片列为要核对的图表，没处理完不能发布；不自动识别，由店长逐处点"识别"、手工补录或标为不用补录（RUL-02、RUL-07，S29-AC-20、21，[rules-assistant.md](docs/domain/rules-assistant.md) §3、§8） |
 | v1.88-draft | 2026-12-23 | ★ 规则助手的资料优先用最新英文官方规则加译名对照，取代 v1.86 的"有中文规则就用中文"（RUL-02、RUL-07，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.87-draft | 2026-12-23 | S29 规则助手重构完成（RUL-01、RUL-02、RUL-05~07、AGT-10）：三款桌游 101 题各 3 遍真实模型测试没有答错和编造，耗时中位数 3.2 秒。★ 用户 2026-12-23 决定：两次核对不一致时不给结论、请店员确认；本店约定可以直接回答并注明；每位顾客每日上限 1 元；95% 在 20 秒内即可；只引用了易错点的回答不再核对。[rules-assistant.md](docs/domain/rules-assistant.md) 升为 v3 |
 | v1.86-draft | 2026-12-23 | 用户决定重构规则助手（S29、ADR 0017，取代 ADR 0013）：每次把整份规则包交给模型、思考后回答，不再检索和手写复述规则的补丁卡。★ 规则包由规则书、官方 FAQ 和勘误、易错点、译名、互相矛盾或没写清楚的点组成；有中文规则就用中文，中文版旧了用最新英文规则加译名对照。S29 规格已冻结 |

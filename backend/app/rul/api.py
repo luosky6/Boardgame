@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
-from app.core.db import DbSession
+from app.core.db import DbSession, UnitOfWork
 from app.plt.service import idempotency
 from app.rul.schemas import (
     BasicHome,
@@ -280,6 +280,14 @@ async def kb_figure(
     """补录成新小节，或标为不用补录。"""
     await library.handle_figure(session, kb_id, figure_id, body, actor=principal)
     return await library.detail(session, kb_id)
+
+
+@router.post("/kbs/{kb_id}/figures/{figure_id}/read")
+async def kb_figure_read(kb_id: uuid.UUID, figure_id: uuid.UUID, principal: Admin) -> KbDetail:
+    """识别这一处图片的文字，当作补录的草稿；按一页计费。"""
+    await library.read_figure(kb_id, figure_id, actor=principal)
+    async with UnitOfWork() as session:
+        return await library.detail(session, kb_id)
 
 
 @router.post("/kbs/{kb_id}/lesson")

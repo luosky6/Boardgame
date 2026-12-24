@@ -109,6 +109,29 @@ function AnswerRules() {
           onChange={(v) => setForm({ ...form, build_max_micro: Math.round(Number(v) * MICRO) })}
         />
       </Row>
+      <Row label={t('建库时要核对的图片')} help={t('有文字的页里，占整页这个范围的图片会列出来核对。下限调低会多出图标和插图，上限调高会多出整页底图；只影响之后的建库')}>
+        <Space align='center' size='small'>
+          <InputNumber
+            style={{ width: 84 }}
+            theme='normal'
+            min={1}
+            max={(form.picture_max_percent ?? 90) - 1}
+            suffix='%'
+            value={form.picture_min_percent}
+            onChange={(v) => setForm({ ...form, picture_min_percent: Number(v) })}
+          />
+          <span>~</span>
+          <InputNumber
+            style={{ width: 84 }}
+            theme='normal'
+            min={(form.picture_min_percent ?? 10) + 1}
+            max={100}
+            suffix='%'
+            value={form.picture_max_percent}
+            onChange={(v) => setForm({ ...form, picture_max_percent: Number(v) })}
+          />
+        </Space>
+      </Row>
       <Button theme='primary' loading={save.isPending} onClick={() => save.mutate(undefined)}>
         {t('保存桌游助手设置')}
       </Button>
@@ -188,7 +211,7 @@ function PriceRules() {
           onChange={(v) => setForm({ ...form, price_web: Math.round(Number(v) * MICRO) })}
         />
       </Row>
-      <Row label={t('文字识别每页')} help={t('规则书建库时，识别没有文字的页用')}>
+      <Row label={t('文字识别每页')} help={t('规则书建库时识别没有文字的页，或店长点"识别"时用')}>
         <InputNumber
           style={{ width: 200 }}
           theme='normal'

@@ -53,7 +53,7 @@ async def propose_rule_kb(ctx: Ctx, a: RuleKbArgs) -> Result:
         ids = {t.id for t in titles} | {e.title_id for rows in exts.values() for e in rows}
         saved = [x for x in await rul.saved_files(s) if x.title_id in ids]
         uploads = [r for r in await files.list_files(s, ctx.session_id) if r.mime == PDF_MIME]
-        cap = (await rul.get_rul_settings(s)).build_max_micro
+        conf = await rul.get_rul_settings(s)
     docs: list[dict[str, Any]] = [
         {
             "source_id": x.id,
@@ -93,7 +93,8 @@ async def propose_rule_kb(ctx: Ctx, a: RuleKbArgs) -> Result:
         ],
         "pick": 0 if len(titles) == 1 and titles[0].exact else None,
         "docs": docs,
-        "max_micro": cap,
+        "max_micro": conf.build_max_micro,
+        "pictures": [conf.picture_min_percent, conf.picture_max_percent],
     }
     res = await _propose(ctx, "RULE_KB", {"docs": len(docs)}, display)
     if res.error:

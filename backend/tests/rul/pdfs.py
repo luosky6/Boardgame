@@ -23,8 +23,20 @@ def _rc4(key: bytes, data: bytes) -> bytes:
     return bytes(out)
 
 
-def make(pages: list[str], *, no_copy: bool = False, password: str = "") -> bytes:
-    """pages 每项一页，按行画出；空字符串是没有文字的页（扫描页）。"""
+def make(
+    pages: list[str],
+    *,
+    no_copy: bool = False,
+    password: str = "",
+    images: dict[int, list[tuple[int, int, int, int]]] | None = None,
+    form: str = "",
+    rotate: int = 0,
+) -> bytes:
+    """pages 每项一页，按行画出；空字符串是没有文字的页（扫描页）。
+
+    images：第几页（从 1 数）放哪些灰色图片，(左, 下, 宽, 高)，整页是 595 × 842。
+    form：图片改为画在组合图形里，这是放置图形的矩阵，如 "2 0 0 2 0 0"。rotate：每页的旋转角度。
+    """
     key = b""
     encrypt = b""
     if no_copy or password:
@@ -39,13 +51,25 @@ def make(pages: list[str], *, no_copy: bool = False, password: str = "") -> byte
     objs: list[bytes] = [b"<< /Type /Catalog /Pages 2 0 R >>", b"", b""]
     objs[2] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
     kids = []
-    for text in pages:
+    for n, text in enumerate(pages, start=1):
         lines = [
             x.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
             for x in text.splitlines()
         ]
         body = "BT /F1 10 Tf 40 780 Td 14 TL " + " ".join(f"({x}) Tj T*" for x in lines) + " ET"
-        data = body.encode("latin-1")
+        drawn = " ".join(
+            f"q {w} 0 0 {h} {x} {y} cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q"
+            for x, y, w, h in (images or {}).get(n, [])
+        )
+        used = ""
+        if form and drawn:
+            objs.append(
+                b"<< /Type /XObject /Subtype /Form /BBox [0 0 595 842] /Length %d >>"
+                b"\nstream\n%s\nendstream" % (len(drawn), drawn.encode("latin-1"))
+            )
+            used = f" /XObject << /X1 {len(objs)} 0 R >>"
+            drawn = f"q {form} cm /X1 Do Q"
+        data = f"{drawn} {body}".strip().encode("latin-1")
         if key:
             data = _rc4(
                 hashlib.md5(key + struct.pack("<I", len(objs) + 1)[:3] + b"\0\0").digest()[:10],
@@ -54,7 +78,7 @@ def make(pages: list[str], *, no_copy: bool = False, password: str = "") -> byte
         objs.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(data), data))
         objs.append(
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {len(objs)} 0 R "
-            "/Resources << /Font << /F1 3 0 R >> >> >>".encode()
+            f"/Rotate {rotate} /Resources << /Font << /F1 3 0 R >>{used} >> >>".encode()
         )
         kids.append(f"{len(objs)} 0 R")
     objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>".encode()

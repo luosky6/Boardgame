@@ -4935,6 +4935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/kbs/{kb_id}/figures/{figure_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kb Figure Read
+         * @description 识别这一处图片的文字，当作补录的草稿；按一页计费。
+         */
+        post: operations["kb_figure_read_api_v1_rul_kbs__kb_id__figures__figure_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/kbs/{kb_id}/lesson": {
         parameters: {
             query?: never;
@@ -14542,6 +14562,16 @@ export interface components {
              * @default 20
              */
             per_user_10min: number;
+            /**
+             * Picture Max Percent
+             * @default 90
+             */
+            picture_max_percent: number;
+            /**
+             * Picture Min Percent
+             * @default 10
+             */
+            picture_min_percent: number;
             /**
              * Question Max Chars
              * @default 200
@@ -27008,6 +27038,38 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_figure_read_api_v1_rul_kbs__kb_id__figures__figure_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                figure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbDetail"];
                 };
             };
             /** @description Validation Error */

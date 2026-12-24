@@ -34,6 +34,15 @@ class RulSettings(BaseModel):
     require_quote: bool = True  # 引文核对（plan §4.3）；T02 对比后决定是否保留
     # S24c：一次建库或重新测试最多花多少（微元，占位 5 元）
     build_max_micro: int = Field(default=5_000_000, ge=100_000, le=100_000_000)
+    # S29：有文字的页里，图片占整页百分之几才要店长核对（占位）。更小的多是图标，更大的多是整页底图
+    picture_min_percent: int = Field(default=10, ge=1, le=99)
+    picture_max_percent: int = Field(default=90, ge=2, le=100)
+
+    @model_validator(mode="after")
+    def _pictures(self) -> RulSettings:
+        if self.picture_min_percent >= self.picture_max_percent:
+            raise ValueError("图片面积的下限要小于上限")
+        return self
 
 
 class RuleGame(BaseModel):

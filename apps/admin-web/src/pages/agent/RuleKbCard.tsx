@@ -156,6 +156,11 @@ export function RuleKbCard({
             {scanned > 0 && t('没有文字的 {{n}} 页会把页面图片发给 DeepSeek 识别。', { n: scanned })}
             {t('最多花 {{yuan}} 元，到了就停。结果是草稿，核对并发布后才会用来回答问题。', { yuan: (d.max_micro / 1_000_000).toFixed(2) })}
           </span>
+          {d.pictures && (
+            <span className='wb-xs wb-pwarn'>
+              {t('有文字的页里，占整页 {{a}}%~{{b}}% 的图片会列出来让您核对。更小的表格、画在整页底图里的表格不会提示，请自己翻看规则书。', { a: d.pictures[0], b: d.pictures[1] })}
+            </span>
+          )}
           {needsCopyOk(d, form) && (
             <label className='wb-pck'>
               <input type='checkbox' checked={form.copyOk} onChange={(e) => save({ ...form, copyOk: e.target.checked })} />
