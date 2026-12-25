@@ -190,3 +190,21 @@ async def test_ac10_merge_takes_the_later_result(tmp_path: Path):
     new.write_text(json.dumps(data | {"engine": "other/w1"}))
     with pytest.raises(SystemExit, match="不能合并"):
         evaluate.merge([old, new])
+
+
+def test_ac10_wrong_common_question_is_withheld_but_does_not_block():
+    rows = [
+        *({"id": f"p{i}", "kind": "PITFALL", "grade": "RIGHT"} for i in range(5)),
+        *({"id": f"z{i}", "kind": "NONE", "grade": "RIGHT"} for i in range(5)),
+        *({"id": f"n{i}", "kind": "NORMAL", "grade": "RIGHT"} for i in range(20)),
+        {"id": "C1", "kind": "PITFALL", "grade": "WRONG", "common": True},
+        {"id": "C2", "kind": "PITFALL", "grade": "RIGHT", "common": True},
+    ]
+    got = evaluate.summarize({"engine": "x", "rows": rows})
+    assert got.passed and got.counts["common"] == {"WRONG": 1, "RIGHT": 1}
+    assert got.counts["not_right"] == {"C1": "WRONG"}
+    # 正式题里的易错点仍要零错误；常问问题不能凑够 30 题
+    rows[0]["grade"] = "WRONG"
+    assert not evaluate.summarize({"engine": "x", "rows": rows}).passed
+    rows[0]["grade"] = "RIGHT"
+    assert not evaluate.summarize({"engine": "x", "rows": rows[1:]}).passed

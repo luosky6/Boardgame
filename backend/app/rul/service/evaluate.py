@@ -88,6 +88,7 @@ async def _common(session: AsyncSession, kb_id: uuid.UUID) -> list[dict[str, Any
             "question": x.text,
             "expect": "",
             "sections": x.refs,
+            "common": True,
         }
         for x in await session.scalars(q)
     ]
@@ -329,13 +330,20 @@ def summarize(data: dict[str, Any]) -> EvalResult:
     """每题取几次里最差的一次；"没找到"不算答对，也不算答错。"""
     order = {g: i for i, g in enumerate(("RIGHT", "MISS", "WRONG", "BROKEN"))}
     worst: dict[str, tuple[str, str]] = {}
+    common: dict[str, tuple[str, str]] = {}
     for r in data["rows"]:
         if r["grade"] not in GRADES:
             raise SystemExit(f"第 {r['id']} 题还没有判分")
-        old = worst.get(r["id"])
+        into = common if r.get("common") else worst
+        old = into.get(r["id"])
         if old is None or order[r["grade"]] > order[old[1]]:
-            worst[r["id"]] = (r["kind"], r["grade"])
-    return verdict(worst, data["engine"])
+            into[r["id"]] = (r["kind"], r["grade"])
+    result = verdict(worst, data["engine"])
+    if common:
+        # 常问问题不算进门槛：答错的只是不预答（rules-assistant §7）
+        result.counts["common"] = dict(Counter(g for _, g in common.values()))
+        result.counts["not_right"] |= {k: g for k, (_, g) in common.items() if g != "RIGHT"}
+    return result
 
 
 def verdict(worst: dict[str, tuple[str, str]], engine: str) -> EvalResult:
