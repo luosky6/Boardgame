@@ -31,7 +31,7 @@ const ROW_H = 192
 const LABEL_H = 58
 
 /** 牌库、弃牌堆里的牌叠成一摞 */
-const PILE = /牌[库堆]$/
+const PILE = /牌[库堆]$/ // i18n-exempt 认讲解里的区域名
 /** 汉字算一个字宽，字母数字算半个 */
 export const units = (s: string) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.6), 0)
 
