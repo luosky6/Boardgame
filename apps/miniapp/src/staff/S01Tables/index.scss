@@ -257,14 +257,6 @@
   color: var(--color-text-secondary);
 }
 
-.board-hint {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--color-text-primary);
-  color: #fff;
-}
-
 .drag-ghost {
   position: fixed;
   transform: translate(-50%, -120%);
@@ -274,73 +266,6 @@
   padding: 4px 10px;
   pointer-events: none;
   z-index: 100;
-}
-
-/* 多选浮条（深色 = 正在操作） */
-.s01-pick {
-  position: fixed;
-  left: 20px;
-  right: 20px;
-  bottom: 164px;
-  z-index: 50;
-}
-
-.s01-pick__ops {
-  max-height: 50vh;
-  overflow-y: auto;
-  margin-bottom: 12px;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-float);
-}
-
-.s01-pick__ops .seat-ops {
-  margin: 0;
-}
-
-.s01-pick__bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 24px;
-  border-radius: 28px;
-  background: var(--color-text-primary);
-  color: #fff;
-  box-shadow: 0 16px 48px rgba(17, 24, 39, 0.3);
-}
-
-.s01-pick__text {
-  flex: 1;
-  min-width: 0;
-  font-size: 26px;
-}
-
-.s01-pick__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  height: 64px;
-  padding: 0 20px;
-  border-radius: 24px;
-  border: 1px solid #e3e7ee;
-  background: #fff;
-  color: #111827;
-  font-size: 26px;
-  font-weight: 600;
-}
-
-.s01-pick__btn--primary {
-  padding: 0 28px;
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  color: #fff;
-}
-
-.s01-pick__close {
-  padding: 0 8px;
-  font-size: 40px;
-  line-height: 1;
-  opacity: 0.7;
 }
 
 /* 桌位卡 */

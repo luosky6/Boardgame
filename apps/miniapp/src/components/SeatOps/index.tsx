@@ -26,6 +26,10 @@ interface Props {
   /** 服务端时间 − 本机时间 */
   offset: number
   onDone: () => void
+  /** 移到别桌：由页面接着选目标桌 */
+  onMove?: () => void
+  /** 接着多选几位 */
+  onMore?: () => void
 }
 
 type Op = 'unbind' | 'swap' | 'note' | 'correct' | 'remove' | 'leave' | 'debt' | 'writeoff'
@@ -45,10 +49,10 @@ const TITLES: Record<Op, string> = {
 const TIMED: Op[] = ['correct', 'leave', 'debt', 'writeoff']
 
 /**
- * 选中玩家后的操作条（S-01 桌况、S-03 会话详情共用）：绑定、解除 / 调换绑定、备注、修正开始时间、移除。
+ * 选中玩家后的操作（S-01 桌况、S-03 会话详情的操作菜单共用）：绑定、解除 / 调换绑定、备注、修正开始时间、移除。
  * 需原因的操作都在这里填原因；扫会员码后先确认再提交（硬性规则 7）。
  */
-export default function SeatOps({ seats, can, offset, onDone }: Props) {
+export default function SeatOps({ seats, can, offset, onDone, onMove, onMore }: Props) {
   const { t } = useT()
   const [op, setOp] = useState<Op>()
   const [text, setText] = useState('')
@@ -176,6 +180,11 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
       )}
       {!op && (
         <View className='seat-ops__buttons'>
+          {onMove && can('ses.seats.move') && (
+            <Button size='mini' onClick={onMove}>
+              {t('移到别桌')}
+            </Button>
+          )}
           {one && !one.bound && can('ses.seat.bind') && (
             <Button size='mini' type='primary' onClick={bind}>
               {t('扫会员码绑定')}
@@ -222,6 +231,11 @@ export default function SeatOps({ seats, can, offset, onDone }: Props) {
           {noneBound && can('ses.checkout.write_off') && (
             <Button size='mini' onClick={() => open('writeoff')}>
               {t('登记坏账')}
+            </Button>
+          )}
+          {onMore && (
+            <Button size='mini' onClick={onMore}>
+              {t('再选几位')}
             </Button>
           )}
         </View>

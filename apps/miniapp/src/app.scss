@@ -1164,7 +1164,7 @@ html.layout-framed body {
   }
 
   .dock,
-  .s01-pick {
+  .seat-bar {
     left: calc(var(--app-x) + 24px);
     right: auto;
     width: calc(var(--app-w) - 48px);
@@ -1243,7 +1243,7 @@ html.layout-framed body {
 }
 
 .layout-wide .dock,
-.layout-wide .s01-pick,
+.layout-wide .seat-bar,
 .layout-wide .home__dock {
   bottom: 48px;
 }

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import { N_, useT } from '@/i18n'
 import Elapsed from '@/components/Elapsed'
-import SeatOps, { type OpSeat } from '@/components/SeatOps'
+import SeatMenu from '@/components/SeatMenu'
+import type { OpSeat } from '@/components/SeatOps'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
@@ -46,6 +47,7 @@ export default function S03Session() {
   const [data, setData] = useState<Session>()
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
+  const [menu, setMenu] = useState(false)
   const [targets, setTargets] = useState<BoardTable[]>()
   const [games, setGames] = useState<Placement[]>([])
   const [helper, setHelper] = useState(false)
@@ -117,6 +119,14 @@ export default function S03Session() {
       startedAt: s.started_at,
       status: s.status
     }))
+
+  /** 正在多选时接着加减；否则点一位直接打开操作菜单 */
+  const tapSeat = (seatId: string) => {
+    if (selected.length && !menu && !targets) return setSelected(selected.includes(seatId) ? selected.filter((x) => x !== seatId) : [...selected, seatId])
+    setTargets(undefined)
+    setSelected([seatId])
+    setMenu(true)
+  }
 
   const pickTarget = async () => {
     try {
@@ -190,7 +200,7 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
           <View className='list__head'>
             <Text>{t('玩家')}</Text>
             {!released && (
-              <Text className='muted' onClick={() => setSelected(allOn ? [] : active.map((s) => s.id))}>
+              <Text className='muted' onClick={() => (setMenu(false), setSelected(allOn ? [] : active.map((s) => s.id)))}>
                 {allOn ? t('取消全选') : t('全选')}
               </Text>
             )}
@@ -202,7 +212,7 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
                 key={s.id}
                 className='list__row'
                 style={chosen ? { background: 'var(--color-brand-light)', margin: '0 -16px', padding: '12px 16px' } : undefined}
-                onClick={() => setSelected(chosen ? selected.filter((x) => x !== s.id) : [...selected, s.id])}
+                onClick={() => tapSeat(s.id)}
               >
                 <Text className={`avatar ${s.user_id ? '' : 'avatar--guest'}`}>{s.user_id ? (s.nickname || s.label).slice(0, 1) : t('访')}</Text>
                 <View className='list__main'>
@@ -264,7 +274,19 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
           ))}
         </View>
       )}
-      <SeatOps seats={opSeats} can={can} offset={offset} onDone={() => (setSelected([]), load())} />
+      {!targets && (
+        <SeatMenu
+          seats={opSeats}
+          can={can}
+          offset={offset}
+          open={menu}
+          onOpen={setMenu}
+          text={t('已选 {{n}} 位', { n: selected.length })}
+          onMove={() => (setMenu(false), void pickTarget())}
+          onClear={() => (setSelected([]), setMenu(false))}
+          onDone={() => (setSelected([]), setMenu(false), load())}
+        />
+      )}
       {!released && can('gam.placement.manage') && (
         <View className='list'>
           <View className='list__head'>

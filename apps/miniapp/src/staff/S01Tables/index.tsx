@@ -8,7 +8,8 @@ import BoardTableCard from '@/components/BoardTable'
 import Elapsed from '@/components/Elapsed'
 import Icon from '@/components/Icon'
 import type { IconName } from '@/components/Icon/paths'
-import SeatOps, { type OpSeat } from '@/components/SeatOps'
+import SeatMenu from '@/components/SeatMenu'
+import type { OpSeat } from '@/components/SeatOps'
 import Sheet from '@/components/Sheet'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
@@ -39,7 +40,7 @@ interface Drag {
 
 /**
  * S-01 可视化桌况（S4 spec §4.1）：桌卡网格，玩家标记（昵称或访客编号 + 备注，越早越深，"新"标记）。
- * 点选玩家后可批量操作；长按玩家拖到另一张桌卡换桌，或选中后点"换桌"再点目标桌。
+ * 点玩家直接打开操作菜单（换桌、结账、绑定等），菜单里可以再选几位一起操作；长按玩家拖到另一张桌卡也能换桌。
  * S8a：桌况变化通过实时信号即时刷新，另每 30 秒兜底刷新；计时只显示时长，费用由后端结账时计算。
  * S7a：空闲桌在预留窗口内显示"已预定 HH:MM · N 人"。
  * S14d：平面图（按门店地图摆桌，可切楼层）/ 列表两种视图；四格统计；多选深色浮条；点有人的桌弹出桌位卡。
@@ -151,7 +152,10 @@ export default function S01Tables() {
 
   const tapSeat = (tb: BoardTable, s: BoardSeat) => {
     if (picking) return doMove(selected, tb.table_id)
-    setSelected((sel) => toggle(sel, pick(tb, s)))
+    // 正在多选时接着加减；否则点一位直接打开操作菜单
+    if (selected.length && !more) return setSelected((sel) => toggle(sel, pick(tb, s)))
+    setSelected([pick(tb, s)])
+    setMore(true)
   }
 
   const startDrag = (tb: BoardTable, s: BoardSeat, e: { touches?: Array<{ clientX: number; clientY: number }> }) => {
@@ -240,7 +244,8 @@ export default function S01Tables() {
       onTap={() => tapTable(tb)}
       onSeat={(s) => tapSeat(tb, s)}
       onSeatLong={(s, e) => startDrag(tb, s, e as never)}
-      onPlus={() => plusOne(tb)}
+      // 正在选目标桌时，点到桌上的按钮也算选这张桌，不登记新人
+      onPlus={() => (picking ? doMove(selected, tb.table_id) : plusOne(tb))}
     >
       {!box && can('str.table.maintain') && !tb.session_id && editing !== tb.table_id && (
         <Text className='board-table__link' onClick={(e) => (e.stopPropagation(), setEditing(tb.table_id), setReason(''))}>
@@ -319,14 +324,6 @@ export default function S01Tables() {
           <Text className={`s01__stat-value ${reshelve ? 's01__stat-value--warn' : ''}`}>{reshelve === undefined ? '—' : t('{{count}} 盒', { count: reshelve })}</Text>
         </View>
       </View>
-      {picking && (
-        <View className='card board-hint'>
-          <Text>{t('请点目标桌（{{n}} 位）', { n: selected.length })}</Text>
-          <Text className='btn btn--ghost btn--small' onClick={() => setPicking(false)}>
-            {t('取消')}
-          </Text>
-        </View>
-      )}
       {showMap && layoutMap && layoutMap.tables.length > 0 && (
         <ScrollView scrollX className='s01-map__scroll'>
           <View className='s01-map' style={{ width: layout.px(layoutMap.width), height: layout.px(layoutMap.height) }}>
@@ -374,28 +371,26 @@ export default function S01Tables() {
       {showMap && unplaced.length > 0 && <Text className='card__title'>{t('没摆进地图的桌')}</Text>}
       <View className='board'>{(showMap ? unplaced : tables).map((tb) => card(tb))}</View>
 
-      {selected.length > 0 && !picking && (
-        <View className='s01-pick'>
-          {more && (
-            <View className='s01-pick__ops'>
-              <SeatOps seats={opSeats} can={can} offset={offset} onDone={() => (setSelected([]), setMore(false), load())} />
-            </View>
-          )}
-          <View className='s01-pick__bar'>
-            <Text className='s01-pick__text'>{pickedText(selected, (id) => tableOf(id)?.short_code ?? '')}</Text>
-            {can('ses.seats.move') && (
-              <Text className='s01-pick__btn' onClick={() => setPicking(true)}>
-                {t('移到…')}
-              </Text>
-            )}
-            <Text className='s01-pick__btn s01-pick__btn--primary' onClick={() => setMore(!more)}>
-              {more ? t('收起') : t('操作')}
-            </Text>
-            <Text className='s01-pick__close' onClick={() => (setSelected([]), setMore(false))}>
-              ×
-            </Text>
-          </View>
+      {picking ? (
+        <View className='seat-bar seat-bar--above'>
+          <Text className='seat-bar__text'>{t('请点目标桌（{{n}} 位）', { n: selected.length })}</Text>
+          <Text className='seat-bar__btn' onClick={() => setPicking(false)}>
+            {t('取消')}
+          </Text>
         </View>
+      ) : (
+        <SeatMenu
+          seats={opSeats}
+          can={can}
+          offset={offset}
+          open={more}
+          onOpen={setMore}
+          text={pickedText(selected, (id) => tableOf(id)?.short_code ?? '')}
+          above
+          onMove={() => (setMore(false), setPicking(true))}
+          onClear={() => (setSelected([]), setMore(false))}
+          onDone={() => (setSelected([]), setMore(false), load())}
+        />
       )}
       {drag && (
         <View className='drag-ghost' style={{ left: `${drag.x}px`, top: `${drag.y}px` }}>

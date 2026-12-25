@@ -273,10 +273,10 @@ test('营业会话：+1 登记 → 顾客按编号绑定 → 换桌 → 移除 �
   await cust1.page.getByText('计时中').first().waitFor(TIMEOUT)
   assert.equal((await api('/api/v1/ses/me/current', { token: cust })).data.table_id, a.table_id)
 
-  // 店员：选中玩家 → 换桌 → 点 B 桌 → 确认；A 桌释放
+  // 店员：点玩家 → 菜单里点移到别桌 → 点 B 桌 → 确认；A 桌释放
   await staff.page.reload()
   await cardA.locator('.seat').first().click(TIMEOUT)
-  await staff.page.getByText('移到…', { exact: true }).click(TIMEOUT)
+  await staff.page.getByText('移到别桌', { exact: true }).click(TIMEOUT)
   const cardB = await staffTable(staff.page, b.table_id)
   await cardB.locator('.board-table__code').click(TIMEOUT)
   await staff.page.getByText('确定').last().click(TIMEOUT)
@@ -338,8 +338,8 @@ test('结账：选中玩家结账 → 登记线下收款付清 → 桌位释放'
   const card = await staffTable(staff.page, t.table_id)
   await card.locator('.board-table__enter, .board-table__plus').first().click(TIMEOUT)
   await card.locator('.seat').first().click(TIMEOUT)
-  await staff.page.locator('.s01-pick').getByText('已选 1 位', { exact: false }).waitFor(TIMEOUT)
-  await staff.page.getByText('操作', { exact: true }).click(TIMEOUT)
+  // 点玩家直接打开操作菜单
+  await staff.page.locator('.seat-menu').getByText('已选 1 位', { exact: false }).waitFor(TIMEOUT)
   await staff.page.getByText('结账（1 位）').click(TIMEOUT)
   await staff.page.getByText(/报价保留/).first().waitFor(TIMEOUT)
   await staff.page.getByText('登记线下收款').click(TIMEOUT)
