@@ -114,9 +114,10 @@ def body(x: dict[str, Any], **kw: Any) -> dict[str, Any]:
     return {k: x[k] for k in keys} | kw
 
 
-async def unconfirm(unit_id: str) -> None:
+async def unconfirm(unit_id: str, note: str | None = None) -> None:
     async with UnitOfWork() as s:
-        (await s.get(RuleLessonStep, uuid.UUID(unit_id))).confirmed_at = None
+        x = await s.get(RuleLessonStep, uuid.UUID(unit_id))
+        x.confirmed_at, x.note = None, note
 
 
 async def games(who: Principal) -> Any:
@@ -182,7 +183,16 @@ async def test_access_and_conditions(st: Setup):
     got = await path(st)
     assert got["ready"] and [x["title"] for x in got["units"] if not x["available"]] == ["停靠费"]
     assert (await unit(st, of["停靠费"])).status_code == 404
-    # 开局前的没确认：这条路线不能用，其他人数不受影响
+    # 开局前的确认过又退回：只跳过这一段，正文也不给，列表上看得到几段待确认
+    await unconfirm(of["两人布置"], "CHANGED")
+    got = await path(st)
+    off = {x["title"] for x in got["units"] if not x["available"]}
+    assert got["ready"] and off == {"停靠费", "两人布置"}
+    assert (await unit(st, of["两人布置"])).status_code == 404
+    assert (await unit(st, of["目标"])).status_code == 200
+    row = next(x for x in (await call("GET", "/kbs")).json() if x["id"] == str(st.kb.id))
+    assert row["lesson_waiting"] == 2
+    # 开局前的从没审过：这条路线不能用，其他人数不受影响
     await unconfirm(of["两人布置"])
     assert not (await path(st))["ready"] and (await path(st, players=3))["ready"]
     assert (await unit(st, of["目标"])).status_code == 404
@@ -700,11 +710,12 @@ async def test_quiz_finds_gaps_and_mistakes(st: Setup, monkeypatch):
     assert out["tested"] and out["status"] == "PUBLISHED"
     tests = (await call("GET", f"/kbs/{st.kb.id}/lesson-check")).json()["tests"]
     assert [x["grade"] for x in tests] == ["RIGHT", "WRONG", "MISS"]
-    assert not (await path(st))["ready"]
-    # 改好并保存后重新可用
+    # 答错的那一段先跳过，教学不关闭；改好并保存后重新讲
+    got = await path(st)
+    assert got["ready"] and [x["title"] for x in got["units"] if not x["available"]] == ["装货"]
     x = next(x for x in out["lesson"] if x["id"] == of["装货"])
     await call("PUT", f"/kbs/{st.kb.id}/lesson/{x['id']}", body(x, text="最多装 3 箱。"))
-    assert (await path(st))["ready"]
+    assert all(x["available"] for x in (await path(st))["units"])
 
 
 def test_program_checks():

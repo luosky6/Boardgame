@@ -16,6 +16,7 @@ from app.rul.schemas import (
     SourceKind,
     Topic,
 )
+from app.rul.service.answer import wants_teaching
 from app.rul.service.ask import ask as ask_rules
 from app.rul.service.basic import get_basic_settings
 from app.rul.service.basic import query as basic_query
@@ -41,6 +42,7 @@ from app.rul.service.sources import (
 from app.rul.service.texts import redact
 
 __all__ = [
+    "wants_teaching",
     "edition_name",
     "redact",
     "Topic",

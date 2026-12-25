@@ -157,6 +157,14 @@ async def test_single_rule_question_goes_to_rules(st: Setup):
     assert agent.calls == [] and len(rules_llm.calls) == 1
 
 
+async def test_teaching_request_skips_every_model(st: Setup):
+    """S31：选了桌游后说"开始初次教学"，直接给教学，不调用任何模型；没选桌游时照旧分流。"""
+    for q in ("开始初次教学", "完整教学一遍", "新手教程"):
+        out = await turn(q, st.alice, edition_id=st.edition.id)
+        assert out.route == "RULE" and out.rule and out.rule.result == "TEACH"
+    assert agent.calls == [] and rules_llm.calls == []
+
+
 async def test_off_topic_rule_question_falls_through_to_agent(st: Setup):
     rules_llm.replies = [{"reason": "OFF_TOPIC"}]
     agent.script = ["我只能回答店里的事情。"]

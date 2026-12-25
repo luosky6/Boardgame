@@ -9143,6 +9143,11 @@
             "title": "Lesson Ready",
             "type": "boolean"
           },
+          "lesson_waiting": {
+            "default": 0,
+            "title": "Lesson Waiting",
+            "type": "integer"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -9554,6 +9559,11 @@
           "language": {
             "title": "Language",
             "type": "string"
+          },
+          "lesson_waiting": {
+            "default": 0,
+            "title": "Lesson Waiting",
+            "type": "integer"
           },
           "name": {
             "title": "Name",

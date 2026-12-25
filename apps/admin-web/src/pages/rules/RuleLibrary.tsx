@@ -85,6 +85,7 @@ function KbList({ onOpen }: { onOpen: (id: string) => void }) {
               <Space direction='vertical' size={2}>
                 <b>{row.name}</b>
                 <Typography.Text theme='secondary'>{[row.language, row.rulebook_version].join(' · ')}</Typography.Text>
+                {row.lesson_waiting > 0 && row.status !== 'RETIRED' && <Pill tone='orange'>{t('讲解 {{n}} 段待确认', { n: row.lesson_waiting })}</Pill>}
               </Space>
             )
           },

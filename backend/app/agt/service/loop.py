@@ -331,7 +331,9 @@ async def _guarded(p: Prepared, work: Awaitable[TurnOut]) -> TurnOut:
 async def turn(data: TurnIn, principal: Principal | None, *, network: str, key: str) -> TurnOut:
     """自己管理事务；调用方不能把它包在另一个事务里。"""
     text = data.text
-    if principal and await _follows_rule(data, principal):
+    # 选好桌游后说"开始初次教学"：直接到规则问答，不调用模型（S31）
+    teach = data.edition_id is not None and rul.wants_teaching(text)
+    if principal and (teach or await _follows_rule(data, principal)):
         # 接着上一个规则问题问：直接回到规则问答，它有自己的历史（S30）
         p = await _prepare(data, principal, network=network, key=key, route=RULE)
         return p.replay or await _guarded(p, _rule_turn(p, data, principal, network=network))

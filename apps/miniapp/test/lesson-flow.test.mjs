@@ -1,7 +1,7 @@
 // S31 初次教学走到哪一步（S31-AC-03、04、05、10）
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adopt, back, current, demo, move, next, offer, queue } from '../src/services/lessonFlow.ts'
+import { adopt, back, before, current, demo, move, next, offer, queue, skipped } from '../src/services/lessonFlow.ts'
 
 const u = (id, stage = 'OPENING', o = {}) => ({ id, stage, kind: 'GOAL', title: id, trigger: null, roles: [], has_example: false, available: true, rev: '1', changed: false, ...o })
 const units = [u('目标'), u('布置'), u('回合'), u('猫族', 'ROLE'), u('休息', 'LATER')]
@@ -51,6 +51,16 @@ test('走第一回合时插问，回到第一回合；学到一半点开别的�
 test('没确认的单元跳过', () => {
   const list = [u('目标'), u('猫族', 'ROLE', { available: false }), u('休息', 'LATER')]
   assert.deepEqual(ids(queue(list)), ['目标'])
+})
+
+test('主要机制被退回待确认：跳过它，下一步说明请店员讲', () => {
+  const off = { available: false }
+  const list = [u('目标'), u('布置', 'OPENING', off), u('休息', 'LATER', off), u('购买', 'OPENING', off), u('回合'), u('结束', 'OPENING', off)]
+  assert.deepEqual(ids(queue(list)), ['目标', '回合'])
+  assert.deepEqual(ids(before(list, '回合')), ['布置', '购买'])
+  assert.deepEqual(before(list, '目标'), [])
+  assert.deepEqual(before(list, '没有这一步'), [])
+  assert.deepEqual(ids(skipped(list)), ['布置', '购买', '结束'])
 })
 
 test('换角色后保留进度，从没看过的接着学', () => {

@@ -719,6 +719,7 @@ class KbRow(BaseModel):
     passed: bool
     created_at: datetime
     published_at: datetime | None
+    lesson_waiting: int = 0  # 待确认的讲解单元数
 
 
 class BuildExpansion(_Strict):

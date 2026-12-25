@@ -3,7 +3,7 @@ import { dictLabel } from '@boardgame/labels'
 import { useEffect, useState } from 'react'
 import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
-import { demo, offer, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
+import { demo, offer, skipped as skippedOf, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
 import Icon from '../Icon'
 import type { IconName } from '../Icon/paths'
@@ -141,6 +141,8 @@ interface UnitProps {
   n?: number
   total?: number
   updated?: boolean
+  /** 这一步前面跳过的单元标题：等店长核对，请店员讲 */
+  skipped?: string[]
   /** 最后一条才显示按钮 */
   live: boolean
   busy: boolean
@@ -154,7 +156,7 @@ interface UnitProps {
 }
 
 /** 一个讲解单元：内容固定，不是模型现写的。"继续""上一步"由对话页固定在输入框上方，正文再长也不用往下找 */
-export function LessonUnitCard({ unit, n, total, updated, live, busy, onExample, onCall, called, onBack, walked }: UnitProps) {
+export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, onExample, onCall, called, onBack, walked }: UnitProps) {
   const { t } = useT()
   const [shown, setShown] = useState(false)
   const [allCites, setAllCites] = useState(false)
@@ -165,6 +167,7 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onExample,
         <Icon name={ICONS[unit.kind]} size={32} />
         <Text className='rules__label'>{n ? `${t('第 {{a}} 步，共 {{b}} 步', { a: n, b: total })} · ${kind}` : kind}</Text>
       </View>
+      {!!skipped?.length && <Text className='rules__infer'>{t('前面的{{names}}请店员讲', { names: skipped.map((x) => `“${x}”`).join(t('、')) })}</Text>}
       {updated && <Text className='rules__infer'>{t('这一步的内容有更新，请再看一遍')}</Text>}
       <Text className='rules__conclusion' userSelect>
         {unit.title}
@@ -253,12 +256,20 @@ export function LessonReady({ units, hasRoles, me, live, busy, onOpen, onSkip, o
       </View>
     </View>
   )
+  // 主要机制里等店长核对的：没讲到，列出来请店员讲
+  const off = skippedOf(units).filter((u) => u.stage === 'OPENING')
   const roles = units.filter((u) => u.stage === 'ROLE' && u.id !== first?.id)
   const later = units.filter((u) => u.stage === 'LATER')
   return (
     <>
       <Text className='rules__conclusion'>{t('可以开始玩了')}</Text>
       <Text className='rules__text'>{t('玩的过程中有疑问，随时在下方提问。')}</Text>
+      {off.length > 0 && (
+        <View className='rules__related'>
+          <Text className='rules__label'>{t('还没讲到的')}</Text>
+          {off.map(row)}
+        </View>
+      )}
       {roles.length > 0 && (
         <View className='rules__related'>
           <Text className='rules__label'>{t('角色')}</Text>

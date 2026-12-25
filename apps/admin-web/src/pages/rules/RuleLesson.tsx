@@ -157,6 +157,8 @@ function CheckView({ kb, check }: { kb: Kb; check: Check }) {
   const say = (code: string) => (code.startsWith('MISSING_') ? t('缺{{kind}}', { kind: dictLabel('rul.lesson_part', code.slice(8)) }) : t(ISSUE[code] ?? code))
   const lines = found.map((x) => `${t('{{n}} 人', { n: x.players })} · ${x.exts.length ? x.exts.join('、') : t('不带扩展')}：${x.issues.map(say).join(t('；'))}`)
   if (check.roles_waiting.length) lines.push(t('这些角色还没有可用的讲解：{{list}}', { list: check.roles_waiting.join('、') }))
+  const wait = kb.lesson.filter((x) => !x.confirmed)
+  if (wait.length && kb.lesson_ready) lines.unshift(t('待确认 {{n}} 段，确认前顾客看不到，由店员讲：{{list}}', { n: wait.length, list: wait.map((x) => x.title).join('、') }))
   const state = kb.lesson_ready ? (kb.status === 'PUBLISHED' ? t('顾客现在可以用') : t('发布规则库后顾客可以用')) : t('现在没有一种人数能学，顾客只能请店员教学')
   return (
     <Alert

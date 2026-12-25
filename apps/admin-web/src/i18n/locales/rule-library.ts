@@ -173,6 +173,8 @@ const dict: Record<string, [string, string]> = {
   '看完讲解还是答不出来': ['Could not answer from the lesson', '説明を読んでも答えられませんでした'],
   '学完测试里答错了，可能写错或没写清楚': ['Answered wrongly in the after-lesson test; it may be wrong or unclear', '学習後テストで誤答がありました。誤りか不明瞭な可能性があります'],
   '没有写单人玩法，单人时只能请店员': ['No solo lesson; solo players need to ask staff', 'ソロ用の説明がなく、1 人の場合はスタッフ対応になります'],
+  '讲解 {{n}} 段待确认': ['{{n}} lesson parts to confirm', '説明{{n}}件が未確認'],
+  '待确认 {{n}} 段，确认前顾客看不到，由店员讲：{{list}}': ['{{n}} parts to confirm. Customers can’t see them until then; staff explain them: {{list}}', '未確認{{n}}件。確認するまでお客様には表示されず、スタッフが説明します：{{list}}'],
   '有开局前的单元没确认': ['some units shown before the game are not confirmed', '開始前の単元に未確認のものがあります'],
   '开局前超过 16 个单元，建议合并': ['more than 16 units before the game; consider merging some', '開始前の単元が 16 個を超えています。まとめることをおすすめします'],
   '开局前合计超过 2500 字，建议精简': ['over 2,500 characters before the game; consider shortening', '開始前の合計が 2500 字を超えています。短くすることをおすすめします'],

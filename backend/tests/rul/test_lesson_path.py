@@ -14,6 +14,7 @@ from app.rul.service.lesson_path import Situation
 
 def unit(title: str, kind: str, stage: str = "OPENING", **kw: Any) -> Any:
     base = {"text": title, "example": None, "trigger": None, "refs": ["S01"], "confirmed_at": 1}
+    base["note"] = None
     when = {k: kw.pop(k) for k in list(kw) if k not in base}
     return SimpleNamespace(id=title, title=title, kind=kind, stage=stage, when=when, **(base | kw))
 
@@ -54,12 +55,18 @@ def test_roles():
 
 
 def test_route_ready():
-    """AC-09：开局前有一个没确认就不能用；用到再看、角色没确认不影响。单人要有单人内容。"""
+    """AC-09：开局前有一个从没审过就不能用，被退回的只跳过；用到再看、角色没确认不影响。单人要有单人内容。"""
     assert paths.route(STEPS, Situation(2)).ready
     alone = paths.route(STEPS, Situation(1))
     assert not alone.ready and not alone.solo
     waiting = [unit("目标", "GOAL", confirmed_at=None), *STEPS[1:]]
     assert not paths.route(waiting, Situation(2)).ready
+    for note in ("CHANGED", "TEST"):
+        back = [unit("目标", "GOAL", confirmed_at=None, note=note), *STEPS[1:]]
+        got = paths.route(back, Situation(2))
+        assert got.ready and got.waiting == 1
+    none = [unit(x.title, x.kind, confirmed_at=None, note="CHANGED") for x in STEPS]
+    assert not paths.any_ready(none, [])  # 一段确认过的都没有
     later = [*STEPS[:5], unit("休息", "ACTION", "LATER", trigger="x", confirmed_at=None), STEPS[-1]]
     assert paths.route(later, Situation(2)).ready
     solo = [*STEPS, unit("单人布置", "SETUP", max_players=1)]

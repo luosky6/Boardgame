@@ -60,7 +60,7 @@ from app.rul.service.texts import squash
 from app.ses import service as ses
 from app.str import service as str_service
 
-CHANGED, TEST = "CHANGED", "TEST"
+CHANGED, TEST = paths.CHANGED, paths.TEST
 STAT_DAYS = 30
 
 

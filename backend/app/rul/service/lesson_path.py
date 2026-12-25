@@ -14,6 +14,9 @@ from app.rul.layout import spoken
 
 OPENING, LATER, ROLE = "OPENING", "LATER", "ROLE"
 
+# 确认过又被系统退回的（依据改过、学完测试答错），或还没审就被标上的
+CHANGED, TEST = "CHANGED", "TEST"
+
 REQUIRED = ("GOAL", "SETUP", "TURN", "END")
 # 开局前按这个顺序起草（docs/domain/teaching-template.md），店长可以再调
 TEMPLATE = ("GOAL", "SETUP", "TURN", "ACTION", "PITFALL", "ROLE", "END", "DEMO")
@@ -34,6 +37,7 @@ class Step(Protocol):
     refs: Any
     trigger: Any
     confirmed_at: Any
+    note: Any
 
 
 @dataclass(frozen=True)
@@ -71,12 +75,13 @@ class Route:
     units: int
     chars: int
     missing: tuple[str, ...]  # 缺的必需种类
-    waiting: int  # 没确认的
+    waiting: int  # 没确认的，包括被退回的
+    blocked: bool  # 有从没审过的，或一段确认过的都没有
     solo: bool  # 单人时有没有写给单人的内容
 
     @property
     def ready(self) -> bool:
-        return not self.missing and not self.waiting and self.solo
+        return not self.missing and not self.blocked and self.solo
 
 
 def route(steps: Iterable[Step], at: Situation) -> Route:
@@ -88,6 +93,8 @@ def route(steps: Iterable[Step], at: Situation) -> Route:
         chars=sum(len(spoken(x.text)) for x in found),
         missing=tuple(k for k in REQUIRED if k not in have),
         waiting=sum(not confirmed(x) for x in found),
+        blocked=any(not confirmed(x) and not returned(x) for x in found)
+        or not any(confirmed(x) for x in found),
         # 单人有单独的玩法，不能套用多人的内容
         solo=at.players > 1 or any(_solo(x) for x in found),
     )
@@ -97,6 +104,11 @@ def choose[S: Step](steps: Sequence[S], at: Situation) -> list[S]:
     """本桌适用的单元，按店长排的顺序；开局前、角色、用到再看依次排。包括没确认的。"""
     order = (OPENING, ROLE, LATER)
     return sorted((x for x in steps if fits(x, at)), key=lambda x: order.index(x.stage))
+
+
+def returned(step: Step) -> bool:
+    """被系统退回、等店长再核对：只跳过这一段，不关掉整款教学（S31 §5）。"""
+    return not confirmed(step) and step.note in (CHANGED, TEST)
 
 
 def rev(step: Step) -> str:

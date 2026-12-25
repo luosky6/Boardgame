@@ -29,6 +29,17 @@ export function demo(units: UnitRow[], role?: string): UnitRow | undefined {
 /** 讲完后要不要问“跟着走一回合”：走过或跳过的不再问 */
 export const offer = (first: UnitRow | undefined, me: Pick<Learning, 'seen' | 'skipped'>): boolean => !!first && !(first.id in me.seen) && me.skipped !== first.rev
 
+/** 等店长再核对、这次跳过的主要机制和角色单元 */
+export const skipped = (units: UnitRow[]): UnitRow[] => units.filter((u) => !u.available && u.stage !== 'LATER' && u.kind !== 'DEMO')
+
+/** 这一步前面紧挨着跳过了哪些：在这一步上说明请店员讲 */
+export function before(units: UnitRow[], id: string): UnitRow[] {
+  const at = units.findIndex((u) => u.id === id)
+  let from = at
+  while (from > 0 && !queue([units[from - 1]]).length) from--
+  return skipped(units.slice(from, Math.max(at, 0)))
+}
+
 export type Step = { unit: UnitRow; n: number; total: number; updated: boolean }
 
 const stepOf = (list: UnitRow[], i: number): Step | undefined => (list[i] ? { unit: list[i], n: i + 1, total: list.length, updated: list[i].changed } : undefined)

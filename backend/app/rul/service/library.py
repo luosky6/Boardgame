@@ -128,7 +128,15 @@ async def list_kbs(session: AsyncSession) -> list[KbRow]:
         .where(RuleKb.store_id == current_store_id())
         .order_by(RuleKb.name, RuleKb.edition_id, RuleKb.version_no.desc())
     )
-    return [KbRow(**_row(k)) for k in rows]
+    kbs = list(rows)
+    steps = await lessons.steps_by_kb(session, [k.id for k in kbs])
+    return [
+        KbRow(
+            **_row(k),
+            lesson_waiting=sum(x.confirmed_at is None for x in steps.get(k.id, [])),
+        )
+        for k in kbs
+    ]
 
 
 def _must_review(t: RuleTest) -> bool:

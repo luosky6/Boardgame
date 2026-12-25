@@ -108,6 +108,8 @@ const dict: Dict = {
   '可以开始玩了': ['You’re ready to play', '準備ができました'],
   '玩的过程中有疑问，随时在下方提问。': ['Ask below any time while you play.', 'プレイ中の疑問は、いつでも下から質問できます。'],
   '遇到这些情况时再看': ['Read these when they come up', '次の場面になったら見る'],
+  '前面的{{names}}请店员讲': ['Please ask staff about {{names}}, which was skipped', '飛ばした{{names}}はスタッフにお尋ねください'],
+  '还没讲到的': ['Not covered yet', 'まだ説明していない内容'],
   '这部分请店员讲': ['Please ask staff about this part', 'ここはスタッフにお尋ねください'],
   '已选好，接着往下看': ['All set. Continue below.', '設定しました。下に進んでください。'],
   '看这一步的讲解': ['See the lesson for this', 'この説明を見る'],

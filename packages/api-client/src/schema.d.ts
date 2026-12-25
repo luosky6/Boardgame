@@ -10775,6 +10775,11 @@ export interface components {
             lesson: components["schemas"]["KbLessonOut"][];
             /** Lesson Ready */
             lesson_ready: boolean;
+            /**
+             * Lesson Waiting
+             * @default 0
+             */
+            lesson_waiting: number;
             /** Name */
             name: string;
             /** Passed */
@@ -10926,6 +10931,11 @@ export interface components {
             id: string;
             /** Language */
             language: string;
+            /**
+             * Lesson Waiting
+             * @default 0
+             */
+            lesson_waiting: number;
             /** Name */
             name: string;
             /** Passed */

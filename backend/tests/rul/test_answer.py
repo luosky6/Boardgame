@@ -210,6 +210,13 @@ def test_redact():
 def test_wants_teaching():
     assert all(wants_teaching(q) for q in ("教我们玩吧", "从头讲一遍", "怎么玩？", "完整教一下"))
     assert not any(wants_teaching(q) for q in ("风暴怎么玩", "一轮装几箱", "这张牌怎么玩出来"))
+    more = ("开始初次教学", "完整教学一遍", "我想要规则教学", "进入教学模式", "教学", "再教一遍")
+    more += ("新手教程", "Teach us how to play!", "start the tutorial", "最初から教えて")
+    assert [q for q in more if not wants_teaching(q)] == []
+    other = ("不用初次教学", "跳过教学", "教学牌怎么用", "结束教学", "再讲一遍伏击牌")
+    other += ("学者怎么得分", "开始时抽几张牌", "重新洗牌吗", "学一遍要多久")
+    other += ("teach me how scoring works",)
+    assert [q for q in other if wants_teaching(q)] == []
 
 
 # ---------- DeepSeek 适配器（假的网络层，不联网） ----------

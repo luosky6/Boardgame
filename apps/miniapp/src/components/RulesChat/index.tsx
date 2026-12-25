@@ -19,7 +19,7 @@ import { query as toQuery, type TitleBrief } from '@/services/games'
 import { ops } from '@/services/ops'
 import { scanAndOpen } from '@/services/scanOpen'
 import { hasToken } from '@/services/session'
-import { adopt, back, current as currentStep, move, next, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
+import { adopt, back, before, current as currentStep, move, next, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
 import { hasEntries, originalText, originText, ruleText, waitText } from '@/services/ruleText'
 import { assistantName, keptChat, keptLesson, lessonKey, rules, takeRulePick, type RulePick, type FeedbackReason, type LessonUnit, type RuleEntry, type RuleGame, type RuleGames, type RuleMessage } from '@/services/rules'
 import './index.scss'
@@ -45,7 +45,7 @@ interface Props {
 type BasicTurn = { id: string; q: string; out?: BasicOut; topic?: Topic }
 type AgentTurn = { id: string; q: string; agent: AgentOut | null }
 /** 初次教学（S31）：问要不要开始、确认本桌情况、一个单元、开局前讲完了。内容固定，不保存在对话里 */
-type LessonTurn = { id: string; lesson: { kind: 'offer' } | { kind: 'setup' } | { kind: 'unit'; unit: LessonUnit; step?: Step } | { kind: 'ready'; path: LessonPath } }
+type LessonTurn = { id: string; lesson: { kind: 'offer' } | { kind: 'setup' } | { kind: 'unit'; unit: LessonUnit; step?: Step; skipped?: string[] } | { kind: 'ready'; path: LessonPath } }
 type Turn = { id: string; rule: RuleMessage } | BasicTurn | AgentTurn | LessonTurn
 const ruleTurn = (rule: RuleMessage): Turn => ({ id: rule.id, rule })
 /** 正在看的单元：最后一条是讲解，或刚从它插问过一两句；聊远了就不算，免得什么都当成问这一步 */
@@ -383,6 +383,14 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
   const offerLesson = () => setItems((xs) => (xs.length ? xs : [{ id: `lesson-${++seq.current}`, lesson: { kind: 'offer' } }]))
   /** 确认人数、扩展和角色；已经在学的保留进度 */
   const setupLesson = () => !turning && !asking && addLesson({ kind: 'setup' })
+  /** 学过还想完整再学一遍：清掉进度，重新选人数 */
+  const relearn = () => {
+    const id = game?.edition_id
+    if (!id || turning || asking) return
+    keptLesson.clear(lessonOf(id))
+    setLearning(undefined)
+    setupLesson()
+  }
   /** 初次教学的每一步都重新取目录：内容改过、单元删掉时能接上，不从头开始 */
   const go = async (was: Learning, pick: (units: UnitRow[], me: Learning) => Step | UnitRow | undefined) => {
     const id = game?.edition_id
@@ -403,7 +411,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
       const unit = await rules.lessonUnit(id, step ? step.unit.id : (got as UnitRow).id, at)
       if (current.current !== id) return
       keep(id, { ...me, at: unit.id, seen: { ...me.seen, [unit.id]: unit.rev } })
-      addLesson({ kind: 'unit', unit, step })
+      addLesson({ kind: 'unit', unit, step, skipped: step && before(path.units, unit.id).map((u) => u.title) })
     } catch (e) {
       toast(errorText(e))
       if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
@@ -522,8 +530,8 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
         <Icon name='slant' size={30} />
       </View>
     ))
-  const callButton = (m: RuleMessage, type: 'RULES' | 'TEACH') => (
-    <View className={`btn btn--primary btn--small ${called[m.id] ? 'btn--disabled' : ''}`} onClick={() => callStaff(m, type)}>
+  const callButton = (m: RuleMessage, type: 'RULES' | 'TEACH', minor = false) => (
+    <View className={`btn btn--small ${minor ? 'btn--ghost' : 'btn--primary'} ${called[m.id] ? 'btn--disabled' : ''}`} onClick={() => callStaff(m, type)}>
       {called[m.id] ? t('已通知店员') : type === 'TEACH' ? t('请店员教学') : t('请店员协助')}
     </View>
   )
@@ -624,6 +632,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
             n={l.step?.n}
             total={l.step?.total}
             updated={l.step?.updated}
+            skipped={l.skipped}
             live={live}
             busy={turning}
             onBack={me && !l.step ? () => void go(me, back) : undefined}
@@ -675,12 +684,14 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
   const goOn = (me: Learning) => void go(me, (units, now) => (now.at ? currentStep(units, now) : next(units, now)))
   // 还没开始学：对话开始后入口移到第一个气泡；这条回答下面已有同样的按钮时不重复
   const offered = !!lastTurn && ('lesson' in lastTurn || ('rule' in lastTurn && lastTurn.rule.result === 'TEACH'))
+  // 说了"开始初次教学"：回答就是问要不要开始，气泡不再重复
+  const wantsTeach = !!game?.has_lesson && !!lastTurn && 'rule' in lastTurn && lastTurn.rule.result === 'TEACH'
   const canLearn = !!game?.has_lesson && !learning && !empty && !offered
   const tips =
     !info || restoring || (!game && empty)
       ? []
       : [
-          ...(resume && !offering ? [{ text: resumeText(resume), go: () => goOn(resume) }] : []),
+          ...(resume && !offering && !wantsTeach ? [{ text: resumeText(resume), go: () => goOn(resume) }] : []),
           ...(canLearn ? [{ text: t('初次教学'), go: () => void setupLesson() }] : []),
           ...starters
             .filter((q) => !seen.has(bare(q)) && !listed.includes(q))
@@ -818,7 +829,11 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
                 </Fragment>
               )
             const m = x.rule
-            const said = ruleText(m, staff)
+            // 要完整教学、又有讲解：直接问要不要开始，和从详情页点"规则教学"一样
+            const teach = m.result === 'TEACH' && !!game?.has_lesson
+            const said = teach
+              ? { fixed: true, title: t('要开始《{{name}}》的初次教学吗？', { name: game.name }), text: t('从头一步步讲怎么玩。想直接问规则，在下面输入就行。') }
+              : ruleText(m, staff)
             return (
               <Fragment key={m.id}>
                 {last && <View id='rules-last' className='rules__anchor' />}
@@ -844,15 +859,20 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
                   )}
                   {m.inferred && <Text className='rules__infer'>{t('含推算所得的数字，请对照规则书确认。')}</Text>}
                   {said.fixed
-                    ? ((!staff && m.suggest_ticket) || hasEntries(m) || (m.result === 'TEACH' && game?.has_lesson)) && (
+                    ? ((!staff && m.suggest_ticket) || hasEntries(m) || teach) && (
                       <View className='rules__ops'>
-                        {!staff && m.suggest_ticket && callButton(m, m.suggest_ticket)}
-                        {hasEntries(m) && entriesButton(m)}
-                        {m.result === 'TEACH' && game?.has_lesson && (
-                          <View className={`btn btn--small ${staff ? 'btn--primary' : 'btn--ghost'} ${turning ? 'btn--disabled' : ''}`} onClick={setupLesson}>
-                            {t('初次教学')}
+                        {teach && (
+                          <View className={`btn btn--small btn--primary ${turning ? 'btn--disabled' : ''}`} onClick={() => (learning ? goOn(learning) : setupLesson())}>
+                            {learning ? resumeText(learning) : t('开始教学')}
                           </View>
                         )}
+                        {teach && learning && (
+                          <View className={`btn btn--small btn--ghost ${turning ? 'btn--disabled' : ''}`} onClick={relearn}>
+                            {t('从头学')}
+                          </View>
+                        )}
+                        {!staff && m.suggest_ticket && callButton(m, m.suggest_ticket, teach)}
+                        {hasEntries(m) && entriesButton(m)}
                       </View>
                     )
                     : (
