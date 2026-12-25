@@ -276,6 +276,7 @@ const dict: Dict = {
   '没有找到作品': ['No titles found', 'タイトルが見つかりません'],
   '在架 {{n}}': ['On shelf {{n}}', '棚に{{n}}'],
   '＋ 新增作品': ['+ Add title', '＋ タイトル追加'],
+  只在资料库: ['Catalog only', 'カタログのみ'],
   '新增作品': ['Add title', 'タイトル追加'],
   '粘贴集石作品页链接': ['Paste a Jishi title link', '集石の作品ページのリンクを貼り付け'],
   '从集石填写': ['Fill from Jishi', '集石から入力'],

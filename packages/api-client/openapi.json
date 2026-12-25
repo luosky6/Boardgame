@@ -10549,7 +10549,7 @@
               "maxLength": 16,
               "type": "string"
             },
-            "maxProperties": 80,
+            "maxProperties": 200,
             "propertyNames": {
               "format": "uuid"
             },
@@ -10637,7 +10637,7 @@
               "format": "uuid",
               "type": "string"
             },
-            "maxItems": 80,
+            "maxItems": 200,
             "title": "Ids",
             "type": "array"
           }
@@ -10696,7 +10696,7 @@
               "maxLength": 16,
               "type": "string"
             },
-            "maxProperties": 80,
+            "maxProperties": 200,
             "propertyNames": {
               "format": "uuid"
             },
@@ -19969,7 +19969,7 @@
             "items": {
               "$ref": "#/components/schemas/RoleFile"
             },
-            "maxItems": 40,
+            "maxItems": 120,
             "title": "Roles",
             "type": "array"
           }
@@ -24600,6 +24600,11 @@
             "title": "Id",
             "type": "string"
           },
+          "in_store": {
+            "default": true,
+            "title": "In Store",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "BASE",
@@ -24849,6 +24854,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "in_store": {
+            "default": true,
+            "title": "In Store",
+            "type": "boolean"
           },
           "in_wishlist": {
             "default": false,
@@ -34278,7 +34288,7 @@
     },
     "/api/v1/gam/titles": {
       "get": {
-        "description": "桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。",
+        "description": "桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。\n\n只在资料库、和店铺没关系的（未上架、也没有库存），店员传 include_catalog 才列出。",
         "operationId": "search_titles_api_v1_gam_titles_get",
         "parameters": [
           {
@@ -34390,6 +34400,16 @@
                 }
               ],
               "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_catalog",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Catalog",
+              "type": "boolean"
             }
           }
         ],

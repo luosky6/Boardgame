@@ -2074,6 +2074,8 @@ export interface paths {
         /**
          * Search Titles
          * @description 桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。
+         *
+         *     只在资料库、和店铺没关系的（未上架、也没有库存），店员传 include_catalog 才列出。
          */
         get: operations["search_titles_api_v1_gam_titles_get"];
         put?: never;
@@ -16751,6 +16753,11 @@ export interface components {
              */
             id: string;
             /**
+             * In Store
+             * @default true
+             */
+            in_store: boolean;
+            /**
              * Kind
              * @enum {string}
              */
@@ -16848,6 +16855,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * In Store
+             * @default true
+             */
+            in_store: boolean;
             /**
              * In Wishlist
              * @default false
@@ -21974,6 +21986,7 @@ export interface operations {
                 max_duration?: number | null;
                 mechanic?: string[] | null;
                 kind?: ("BASE" | "EXPANSION") | null;
+                include_catalog?: boolean;
             };
             header?: never;
             path?: never;

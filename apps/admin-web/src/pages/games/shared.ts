@@ -28,11 +28,11 @@ export const players = (t: { min_players: number; max_players: number; skip_play
         .join('/')
     : t.min_players === t.max_players ? `${t.min_players}` : `${t.min_players}~${t.max_players}`
 
-/** 全部作品（含下架），供下拉选择 */
+/** 全部作品（含下架和只在资料库的），供下拉选择 */
 export function useAllTitles() {
   return useQuery({
     queryKey: ['gam', 'titles', 'all'],
-    queryFn: () => unwrap(api.GET('/api/v1/gam/titles', { params: { query: {} } }))
+    queryFn: () => unwrap(api.GET('/api/v1/gam/titles', { params: { query: { include_catalog: true } } }))
   })
 }
 

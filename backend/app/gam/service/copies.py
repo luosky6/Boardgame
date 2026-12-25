@@ -60,6 +60,7 @@ from app.gam.schemas import (
     TagOut,
 )
 from app.gam.service import upkeep
+from app.gam.service.catalog import has_copy
 from app.plt.service import audit, events
 from app.str import service as str_service
 
@@ -425,6 +426,26 @@ async def _arrive(session: AsyncSession, title_id: uuid.UUID, *, actor: Principa
     )
 
 
+async def _enter_store(session: AsyncSession, title_id: uuid.UUID, *, actor: Principal) -> None:
+    """只在资料库的作品（未上架、也没有库存）入库第一盒时自动上架。有库存而未上架的，
+    是店长主动下架的，不改。"""
+    title = await session.get(GameTitle, title_id, with_for_update=True)
+    assert title is not None
+    if title.listed or await has_copy(session, title_id):
+        return
+    title.listed = True
+    title.version += 1
+    await audit.record(
+        session,
+        actor=actor,
+        action="gam.title.enter_store",
+        target_type="title",
+        target_id=title.id,
+        before={"listed": False},
+        after={"listed": True},
+    )
+
+
 async def create_copies(session: AsyncSession, data: CopyIn, *, actor: Principal) -> list[CopyOut]:
     edition = await session.get(GameEdition, data.edition_id)
     if edition is None or edition.store_id != current_store_id():
@@ -433,6 +454,7 @@ async def create_copies(session: AsyncSession, data: CopyIn, *, actor: Principal
         await check_shelf_layer(session, data.home_shelf_zone_id)
     await codes.lock(session, current_store_id())
     now = clock.now()
+    await _enter_store(session, edition.title_id, actor=actor)
     await _arrive(session, edition.title_id, actor=actor)
     if data.code:
         codes.check_format(data.code, codes.copy_re(edition.code), codes.copy_code(edition.code, 1))

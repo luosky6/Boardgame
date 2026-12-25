@@ -162,7 +162,10 @@ async def test_search_filters_and_available_count():
         both = await service.search_titles(s, mechanic_ids=[w.terms["合作"], w.terms["推理"]])
         assert both == []
         assert hidden.id not in [t.id for t in await service.search_titles(s)]
-        assert hidden.id in [t.id for t in await service.search_titles(s, include_unlisted=True)]
+        assert hidden.id in [
+            t.id
+            for t in await service.search_titles(s, include_unlisted=True, include_catalog=True)
+        ]
 
 
 async def test_inactive_term_cannot_be_newly_selected():

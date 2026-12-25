@@ -13,6 +13,8 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Code = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,32}$")]
 
 
+ROLES_MAX = 120  # 角色很多的桌游（《星杯传说》73 个）也要放得下
+STEPS_MAX = 200  # 公共讲解加每个角色一个单元
 DEFAULT_NAME = "桌游助手"
 # 讲解正文的上限（S31）：按要读的字算，示意图和行首标记不算；LESSON_RAW 是连标记一起的
 OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 500
@@ -172,7 +174,7 @@ LessonStage = Literal["OPENING", "LATER", "ROLE"]
 
 class LessonPathIn(LessonAt):
     seen: dict[uuid.UUID, Annotated[str, StringConstraints(max_length=16)]] = Field(
-        default_factory=dict, max_length=80
+        default_factory=dict, max_length=STEPS_MAX
     )  # 看过的单元和当时的标识
     table_id: uuid.UUID | None = None  # 只对店员有效
 
@@ -437,8 +439,10 @@ class KbFile(_Strict):
     patches: list[PatchFile] = Field(default_factory=list)
     synonyms: list[SynonymFile] = Field(default_factory=list)
     questions: list[QuestionFile] = Field(default_factory=list)
-    roles: list[RoleFile] = Field(default_factory=list, max_length=40)
-    lesson: list[LessonFile] = Field(default_factory=list, max_length=80)  # 导入后要店长逐个确认
+    roles: list[RoleFile] = Field(default_factory=list, max_length=ROLES_MAX)
+    lesson: list[LessonFile] = Field(
+        default_factory=list, max_length=STEPS_MAX
+    )  # 导入后要店长逐个确认
     quiz: list[QuizFile] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
@@ -881,11 +885,11 @@ class FigureEdit(_Strict):
 
 
 class RolesEdit(_Strict):
-    roles: list[RoleFile] = Field(max_length=40)
+    roles: list[RoleFile] = Field(max_length=ROLES_MAX)
 
 
 class LessonOrder(_Strict):
-    ids: list[uuid.UUID] = Field(max_length=80)  # 全部单元，按新的顺序
+    ids: list[uuid.UUID] = Field(max_length=STEPS_MAX)  # 全部单元，按新的顺序
 
 
 class OriginsEdit(_Strict):

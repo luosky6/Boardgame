@@ -30,6 +30,7 @@ from app.rul.models import (
     RuleSection,
 )
 from app.rul.schemas import (
+    STEPS_MAX,
     LessonAt,
     LessonCheckOut,
     LessonCheckRow,
@@ -59,7 +60,6 @@ from app.rul.service.texts import squash
 from app.ses import service as ses
 from app.str import service as str_service
 
-STEPS_MAX = 80
 CHANGED, TEST = "CHANGED", "TEST"
 STAT_DAYS = 30
 

@@ -10,7 +10,7 @@ export type TitleBrief = components['schemas']['TitleBrief']
 export const manager = {
   live: () => call<Live>('/api/v1/dat/overview/live'),
   overview: (day: string) => call<Overview>(`/api/v1/dat/overview?start=${day}&end=${day}`),
-  titles: (q: string) => call<TitleBrief[]>(`/api/v1/gam/titles${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  titles: (q: string) => call<TitleBrief[]>(`/api/v1/gam/titles?include_catalog=true${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   draft: (link: string) => call<TitleDraft>('/api/v1/gam/titles/draft-from-gstone', { method: 'POST', body: { link }, idempotent: false }),
   /** 按用户编号查会员面板（与后台同一接口）；扫到的会员码走 mbr.lookup */
   member: (userCode: string) => call<components['schemas']['MemberPanel']>(`/api/v1/mbr/admin/users/${encodeURIComponent(userCode)}`),

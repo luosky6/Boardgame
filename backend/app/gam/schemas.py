@@ -186,6 +186,7 @@ class TitleBrief(_Out):
     staff_tags: list[str] = []
     available_count: int = 0  # 在架盒数
     on_table_count: int = 0  # 在桌盒数（S14c）
+    in_store: bool = True  # False = 只在资料库：未上架，也没有库存
     arrival_status: ArrivalStatus = "ARRIVED"
     ship_on: date | None = None
     ship_precision: ShipPrecision | None = None

@@ -162,7 +162,8 @@ export function Titles() {
               <Space size={4}>
                 {row.name}
                 {row.kind === 'EXPANSION' && <Tag size='small'>{t('扩展')}</Tag>}
-                {!row.listed && <Tag size='small' theme='warning'>{t('未上架')}</Tag>}
+                {!row.in_store && <Tag size='small'>{t('只在资料库')}</Tag>}
+                {row.in_store && !row.listed && <Tag size='small' theme='warning'>{t('未上架')}</Tag>}
                 {row.arrival_status && row.arrival_status !== 'ARRIVED' && (
                   <Tag size='small' theme={row.arrival_status === 'CROWDFUNDING' ? 'warning' : 'primary'} variant='light'>
                     {dictLabel('gam.arrival_status', row.arrival_status)}

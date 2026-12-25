@@ -328,7 +328,7 @@ async def test_counts_without_users(st: Setup):
 
 
 async def test_who_and_what_can_be_edited(st: Setup):
-    """没有权限 403；已退役 409；依据不可用、内容不合格 422；最多 80 个。"""
+    """没有权限 403；已退役 409；依据不可用、内容不合格 422；最多 200 个。"""
     path_ = f"/kbs/{st.kb.id}/lesson"
     assert (await call("POST", path_, STEPS[0], by=CLERK)).status_code == 403
     for ref in ("S99", "P03"):
@@ -353,7 +353,7 @@ async def test_who_and_what_can_be_edited(st: Setup):
                 text="x",
                 refs=["S01"],
             )
-            for i in range(1, 81)
+            for i in range(1, 201)
         )
     assert (await call("POST", path_, STEPS[0])).json()["code"] == "RUL_LESSON_MAX"
     async with UnitOfWork() as s:

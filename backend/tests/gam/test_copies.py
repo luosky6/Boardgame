@@ -5,7 +5,7 @@ import pytest
 from app.core.db import UnitOfWork
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.gam import service
-from app.gam.models import AssetLocationHistory
+from app.gam.models import AssetLocationHistory, GameTitle
 from app.gam.schemas import AssetTagIssueIn, CopyIn, CopyStatusIn, CopyUpdate, EditionIn
 from app.plt.models import AuditLog, Outbox
 from tests.gam.helpers import CLERK, MANAGER, make_copy, make_world, title_in
@@ -239,3 +239,38 @@ async def test_copy_carries_title_cover():
     assert rows[c.code] == "https://img.example.com/s.jpg"
     assert rows[bare.code] is None
     assert detail.title_cover_url == "https://img.example.com/s.jpg"
+
+
+async def test_catalog_only_title_enters_store_with_first_copy():
+    """只在资料库的作品店里两端都看不到，后台能查到；入库第一盒时自动上架。"""
+    await make_world()
+    async with UnitOfWork() as s:
+        t = await service.create_title(s, title_in("只有资料的", listed=False), actor=MANAGER)
+        ed = await service.create_edition(
+            s, EditionIn(title_id=t.id, name="中文版", language="中文"), actor=MANAGER
+        )
+        assert await service.search_titles(s) == []
+        assert await service.search_titles(s, include_unlisted=True) == []
+        found = await service.search_titles(s, include_unlisted=True, include_catalog=True)
+        assert [(x.id, x.in_store) for x in found] == [(t.id, False)]
+        # 顾客传了参数也看不到
+        assert await service.search_titles(s, include_catalog=True) == []
+    async with UnitOfWork() as s:
+        await service.create_copies(s, CopyIn(edition_id=ed.id, count=1), actor=MANAGER)
+    async with UnitOfWork() as s:
+        (shown,) = await service.search_titles(s)
+        assert (shown.listed, shown.in_store) == (True, True)
+
+
+async def test_unlisted_title_with_stock_stays_unlisted():
+    """店长主动下架、仍有库存的：店员看得到，再入库也不会自动上架。"""
+    w = await make_world()
+    title, ed, _ = await make_copy(w)
+    async with UnitOfWork() as s:
+        (await s.get(GameTitle, title.id)).listed = False
+    async with UnitOfWork() as s:
+        await service.create_copies(s, CopyIn(edition_id=ed.id, count=1), actor=MANAGER)
+    async with UnitOfWork() as s:
+        assert await service.search_titles(s) == []
+        (seen,) = await service.search_titles(s, include_unlisted=True)
+        assert (seen.listed, seen.in_store) == (False, True)

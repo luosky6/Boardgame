@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import and_, delete, exists, func, literal, or_, select
+from sqlalchemy import ColumnElement, and_, delete, exists, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -327,15 +327,42 @@ async def rating_summaries(
     return out
 
 
+def _has_copy() -> ColumnElement[bool]:
+    """作品有没退役的库存。"""
+    return (
+        exists()
+        .where(GameEdition.title_id == GameTitle.id)
+        .where(GameCopy.edition_id == GameEdition.id, GameCopy.status != "RETIRED")
+        .correlate(GameTitle)
+    )
+
+
+async def has_copy(session: AsyncSession, title_id: uuid.UUID) -> bool:
+    return bool(
+        await session.scalar(select(GameTitle.id).where(GameTitle.id == title_id, _has_copy()))
+    )
+
+
 async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBrief]:
     ids = [r.id for r in rows]
     terms = await _terms_by_title(session, ids)
     counts = await available_counts(session, ids)
     on_table = await on_table_counts(session, ids)
     ratings = await rating_summaries(session, ids)
+    unlisted = [r.id for r in rows if not r.listed]
+    stocked = (
+        set(
+            await session.scalars(
+                select(GameTitle.id).where(GameTitle.id.in_(unlisted), _has_copy())
+            )
+        )
+        if unlisted
+        else set()
+    )
     out = []
     for r in rows:
         brief = TitleBrief.model_validate(r)
+        brief.in_store = r.listed or r.id in stocked
         brief.mechanics = [t.name for t in terms[r.id] if t.kind == MECHANIC]
         brief.staff_tags = [t.name for t in terms[r.id] if t.kind == STAFF_TAG]
         brief.available_count = counts.get(r.id, 0)
@@ -368,10 +395,13 @@ async def search_titles(
     mechanic_ids: list[uuid.UUID] | None = None,
     kind: str | None = None,
     include_unlisted: bool = False,
+    include_catalog: bool = False,
     include_upcoming: bool = True,
     limit: int = 500,
 ) -> list[TitleBrief]:
-    """作品搜索与筛选（C-02、后台）。机制多选时要求全部满足；顾客不看即将到店的（S16）。"""
+    """作品搜索与筛选（C-02、后台）。机制多选时要求全部满足；顾客不看即将到店的（S16）。
+
+    include_catalog：连只在资料库的（未上架、也没有库存）一起列，只给后台和新增作品查重用。"""
     stmt = select(GameTitle).where(GameTitle.store_id == current_store_id())
     if q and q.strip():
         like = _like(q.strip())
@@ -400,6 +430,8 @@ async def search_titles(
         stmt = stmt.where(GameTitle.kind == kind)
     if not include_unlisted:
         stmt = stmt.where(GameTitle.listed.is_(True))
+    elif not include_catalog:
+        stmt = stmt.where(or_(GameTitle.listed.is_(True), _has_copy()))
     if not include_upcoming:
         stmt = stmt.where(GameTitle.arrival_status == ARRIVED)
     rows = list(await session.scalars(stmt.order_by(GameTitle.code).limit(limit)))

@@ -134,8 +134,11 @@ async def search_titles(
     max_duration: Annotated[int | None, Query(ge=1, le=1440)] = None,
     mechanic: Annotated[list[uuid.UUID] | None, Query()] = None,
     kind: TitleKind | None = None,
+    include_catalog: bool = False,
 ) -> list[TitleBrief]:
-    """桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。"""
+    """桌游库搜索与筛选（C-02）。机制多选时要求全部满足；顾客只看到上架的作品。
+
+    只在资料库、和店铺没关系的（未上架、也没有库存），店员传 include_catalog 才列出。"""
     return await service.search_titles(
         session,
         q=q,
@@ -145,6 +148,7 @@ async def search_titles(
         mechanic_ids=mechanic,
         kind=kind,
         include_unlisted=_sees_unlisted(principal),
+        include_catalog=include_catalog,
         include_upcoming=_sees_unlisted(principal),
     )
 

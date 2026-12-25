@@ -79,6 +79,7 @@ const dict: Dict = {
   新增作品: ['Add title', 'タイトルを追加'],
   作品详情: ['Title details', 'タイトル詳細'],
   未上架: ['Unlisted', '非公開'],
+  只在资料库: ['Catalog only', 'カタログのみ'],
   基础作品: ['Base game', '基本ゲーム'],
   '所属基础作品：': ['Base game:', '基本ゲーム：'],
   '编辑作品 · {{code}} {{name}}': ['Edit title · {{code}} {{name}}', 'タイトルを編集 · {{code}} {{name}}'],

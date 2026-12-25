@@ -125,7 +125,11 @@ export default function M02Games() {
                 {t('{{n}} 分钟', { n: it.duration_min })}
               </Text>
             </View>
-            <Text className={`tag ${it.available_count ? 'tag--success' : 'tag--warning'}`}>{t('在架 {{n}}', { n: it.available_count })}</Text>
+            {it.in_store === false ? (
+              <Text className='tag'>{t('只在资料库')}</Text>
+            ) : (
+              <Text className={`tag ${it.available_count ? 'tag--success' : 'tag--warning'}`}>{t('在架 {{n}}', { n: it.available_count })}</Text>
+            )}
           </View>
         ))}
       </View>
