@@ -118,6 +118,7 @@ class _Meter:
         self.name = llms.rules_llm().name
         self.salt = ""
         self._slots = asyncio.Semaphore(PARALLEL)
+        self._asked: Counter[tuple[str, ...]] = Counter()
 
     def tagged(self, salt: str) -> _Meter:
         """同样的问题要重复问时，用不同的标记区分。"""
@@ -202,15 +203,17 @@ class _Meter:
         timeout: float = llms.TIMEOUT_SECONDS,
         effort: llms.Effort | None = None,
     ) -> llms.LlmReply:
-        # 同一问题的两次回答只有思考强度不同，不能当成同一次调用
         parts = (self.name, self.salt, system, user, *([effort] if effort else ()))
-        key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
+        # 核对时会把同样的话再问一遍（S34 §5），要真的再答，不能拿到第一次存下的回复
+        nth = self._asked[parts]
+        key = hashlib.sha256("\0".join((*parts, *([str(nth)] if nth else ()))).encode()).hexdigest()
         async with self._slots:
             for left in reversed(range(TRIES)):
                 # 临调用才算：排队和重试期间可能从非高峰进入高峰（S34）
                 worst = self.price.hold_micro(max_tokens_in(system, user), max_tokens)
                 got = await self._hold(key, worst)
                 if isinstance(got, str):
+                    self._asked[parts] += 1
                     return llms.LlmReply(got, 0, 0, 0)
                 # 没有明确结果（取消、超时）时按最大值结算
                 cost, text = worst, None
@@ -220,6 +223,7 @@ class _Meter:
                     )
                     cost = self.price.cost_micro(r.tokens_in, r.tokens_cached, r.tokens_out)
                     text = r.text
+                    self._asked[parts] += 1
                     return r
                 except llms.LlmError as e:
                     if not e.billable:

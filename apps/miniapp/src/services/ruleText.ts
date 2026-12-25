@@ -37,7 +37,7 @@ export const hasEntries = (m: Message): boolean => m.cites.length > 0 && (m.resu
 /** 等待时的提示；slow = 等了好几秒，说明为什么慢（规则要再核对一遍，或门店助手要查几样东西） */
 export const waitText = (rules: boolean, slow: boolean): string[] =>
   rules
-    ? [t('正在查阅规则书'), ...(slow ? [t('复杂的问题会再核对一遍，可能需要半分钟')] : [])]
+    ? [t('正在查阅规则书'), ...(slow ? [t('有的回答要再核对一遍，可能需要半分钟')] : [])]
     : [t('正在查询'), ...(slow ? [t('问题较复杂，可能需要几十秒')] : [])]
 
 /** 条目的来历（S31）；没标的不显示 */

@@ -149,7 +149,7 @@ function AnswerStats({ days }: { days: Day[] }) {
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
       <Typography.Title level='h6'>{t('最近 7 天的规则问答')}</Typography.Title>
       <Typography.Text theme='secondary'>
-        {t('要计算或没有把握的问题会核对第二遍；两次结论不一致时只显示依据，请店员确认。费用不含建库和测试。')}
+        {t('引文对不上或格式不对的回答会核对第二遍；两次结论不一致时只显示依据，请店员确认。费用不含建库和测试。')}
       </Typography.Text>
       <Table
         rowKey='day'

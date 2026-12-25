@@ -21,7 +21,7 @@ const dict: Dict = {
   '为免答错，这里不给结论。请对照查到的规则条目后再答复顾客。': ['To avoid a wrong answer, no conclusion is given. Check the rule entries found before replying to the players.', '誤った回答を避けるため、結論は表示しません。見つかったルールの原文を確認してからお客様にお答えください。'],
   '为免答错，这里不给结论，请店员一起确认。': ['To avoid a wrong answer, no conclusion is given. Please check with staff.', '誤った回答を避けるため、結論は表示しません。スタッフとご確認ください。'],
   '为免答错，这里不给结论，请查阅规则书后再答复顾客。': ['To avoid a wrong answer, no conclusion is given. Check the rulebook before replying to the players.', '誤った回答を避けるため、結論は表示しません。ルールブックを確認してからお客様にお答えください。'],
-  '复杂的问题会再核对一遍，可能需要半分钟': ['Complex questions are checked twice; this may take about 30 seconds', '複雑な質問は二度確認するため、30秒ほどかかる場合があります'],
+  '有的回答要再核对一遍，可能需要半分钟': ['Some answers are checked twice; this may take about 30 seconds', '回答によっては二度確認するため、30秒ほどかかる場合があります'],
   '英文原文': ['Original English text', '英語の原文'],
   '外文原文': ['Original foreign-language text', '外国語の原文'],
   '暂时无法回答': ['Unable to answer right now', 'ただいまお答えできません'],

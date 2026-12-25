@@ -16,8 +16,8 @@ from app.core.db import UnitOfWork
 from app.gam import service as gam
 from app.gam.schemas import CopyIn, EditionIn, PlaceIn
 from app.plt.service.llm_price import LlmPrice
-from app.rul.adapters.llm import LlmError, mock
-from app.rul.models import WHOLE, QaMessage, RuleKb, RuleSection
+from app.rul.adapters.llm import LlmError, LlmReply, mock
+from app.rul.models import WHOLE, QaMessage, RuleBuild, RuleKb, RuleSection
 from app.rul.schemas import EvalResult, PatchEdit, RulSettings
 from app.rul.service import ask as service
 from app.rul.service import build, library, whole
@@ -400,7 +400,7 @@ async def test_ac13_engine_differs_by_format():
 
 
 async def test_build_meter_separates_efforts():
-    """建库测试按提示词复用已付费的回复；两次回答只差强度，不能拿到同一条。"""
+    """建库测试按提示词复用已付费的回复；思考强度不同、或同样的话又问一遍，都不能拿到同一条。"""
     keys = []
 
     class Meter(build._Meter):
@@ -410,9 +410,64 @@ async def test_build_meter_separates_efforts():
 
     meter = Meter.__new__(Meter)
     build._Meter.__init__(meter, uuid.uuid4(), MANAGER, LlmPrice(), 1)
-    for effort in (None, "low", "high"):
+    for effort in (None, "low", "high", "low"):
         await meter.complete("s", "u", effort=effort)  # type: ignore[arg-type]
-    assert len(set(keys)) == 3
+    assert len(set(keys)) == 4
+
+
+async def test_s34_ac06_build_test_really_asks_twice():
+    """建库测试里核对也要真的再答一次；中断后接着做，不重复付费。"""
+    st = await new_format()
+    bid = uuid.uuid4()
+    async with UnitOfWork() as s:
+        s.add(
+            RuleBuild(
+                id=bid,
+                store_id=st.kb.store_id,
+                kind="BUILD",
+                title_id=st.kb.title_id,
+                edition_id=st.edition.id,
+                source_ids=[],
+                created_by=MANAGER.staff_id,
+                created_at=st.kb.created_at,
+            )
+        )
+    meter = build._Meter(bid, MANAGER, LlmPrice(), 5_000_000)
+    ix = index(Doc("S04", "第 4 页", "", "所有船只后退 4 格"))
+    mock.reset()
+    mock.replies = [shaky(), says("退 4 格"), SAME]
+    for _ in range(2):  # 第二遍全部用存下的回复
+        got, *_ = await service.answer_once(
+            RulSettings(), LlmPrice(), ix, "风暴", meter.tagged("ask/1")
+        )
+        assert (got.reason, got.conclusion) == ("ANSWERED", "退 4 格") and len(mock.calls) == 3
+
+
+async def test_s34_worst_case_never_exceeds_the_hold():
+    """两次回答都没命中缓存、写满上限，比对超时：结算不超过预留。"""
+    ix = index(Doc("S04", "第 4 页", "", "所有船只后退 4 格"))
+    replies = [shaky(), says()]
+
+    class Worst:
+        name = "worst"
+
+        async def complete(self, system: str, user: str, *, max_tokens: int, **_: Any) -> LlmReply:
+            if system == whole.COMPARE:
+                raise LlmError("超时", billable=True)
+            size = whole.max_tokens_in(system, user)
+            return LlmReply(json.dumps(replies.pop(0)), size, 0, max_tokens)
+
+    r = await whole.answer(Worst(), LlmPrice(), ix, "风暴", ())
+    hold = whole.max_cost(LlmPrice(), whole.system_prompt(ix), whole.user_prompt("风暴", ()))
+    assert not replies and r.review == "FAILED"
+    assert hold * 0.9 < r.cost <= hold
+
+
+async def test_self_contradiction_is_answered_again():
+    st = await new_format()
+    mock.replies = [says("可以", answer="规则没有写不行。"), says(), SAME]
+    assert (await ask(st, "风暴会怎样")).conclusion == "后退 4 格"
+    assert len(mock.calls) == 3
 
 
 def test_unsure_is_not_a_right_answer():

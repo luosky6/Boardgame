@@ -457,7 +457,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，已用真实模型初筛（每题 1 遍），发布前正式测试和店内试用未做，未部署（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，未部署（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
-| S34 提问费用优化 | RUL-02、AGT-06 | S27a、S29 | 已完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~06 |
+| S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 进行中：T01~T08 已部署 dev，T09 收窄核对待重测（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~06 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

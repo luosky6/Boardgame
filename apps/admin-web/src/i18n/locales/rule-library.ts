@@ -257,7 +257,7 @@ const dict: Record<string, [string, string]> = {
   '用外文版': ['Use foreign edition', '外国語版を使う'],
   '用中文版': ['Use Chinese edition', '中国語版を使う'],
   '最近 7 天的规则问答': ['Rules questions, last 7 days', '直近 7 日間のルール質問'],
-  '要计算或没有把握的问题会核对第二遍；两次结论不一致时只显示依据，请店员确认。费用不含建库和测试。': ['Questions that need calculation or are uncertain are checked a second time. If the two conclusions differ, only the sources are shown and staff are asked to confirm. Costs exclude library building and tests.', '計算が必要な質問や確信が持てない質問は二度確認します。結論が食い違う場合は根拠だけを表示し、スタッフに確認を依頼します。費用にライブラリの作成とテストは含みません。'],
+  '引文对不上或格式不对的回答会核对第二遍；两次结论不一致时只显示依据，请店员确认。费用不含建库和测试。': ['Answers with mismatched quotes or an invalid format are checked a second time. If the two conclusions differ, only the sources are shown and staff are asked to confirm. Costs exclude library building and tests.', '引用が原文と一致しない回答や形式が正しくない回答は二度確認します。結論が食い違う場合は根拠だけを表示し、スタッフに確認を依頼します。費用にライブラリの作成とテストは含みません。'],
   '还没有人提问': ['No questions yet', 'まだ質問はありません'],
   '提问': ['Questions', '質問'],
   '复用回答': ['Reused answers', '回答の再利用'],
