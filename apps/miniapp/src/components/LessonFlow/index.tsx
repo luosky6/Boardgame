@@ -208,7 +208,6 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onExample,
               </View>
             )}
           </View>
-          <Text className='rules__from'>{t('没看懂可直接在下方提问')}</Text>
         </>
       )}
     </>

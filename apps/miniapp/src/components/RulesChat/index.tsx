@@ -31,7 +31,7 @@ interface Props {
   tableId?: string
   /** 从桌游详情进入时直接选中这款 */
   editionId?: string
-  /** 选中后主动问要不要开始初次教学 */
+  /** 选中后，新对话先问要不要开始初次教学 */
   learn?: boolean
   /** 进入后直接查这一类（首页气泡） */
   topic?: Topic
@@ -139,10 +139,13 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
   const ruled = rulesOn ? new Set(info.games.map((g) => g.title_id)) : undefined
 
   const lessonOf = (id: string) => lessonKey(id, staff ? tableId : undefined)
-  const choose = (id: string) => {
+  const choose = (id: string, offer = false) => {
     setPanel(undefined)
     setChoosing(false)
-    if (id === current.current) return
+    if (id === current.current) {
+      if (offer) offerLesson()
+      return
+    }
     current.current = id
     const kept = keptChat.get(id)
     session.current = kept
@@ -152,7 +155,10 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
     setAsking('')
     jump.current = true
     setRestoring(!!kept)
-    if (!kept) return
+    if (!kept) {
+      if (offer) offerLesson()
+      return
+    }
     rules
       .chat(kept)
       .then((c) => {
@@ -164,7 +170,9 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
         if (current.current === id) session.current = undefined
       })
       .finally(() => {
-        if (current.current === id) setRestoring(false)
+        if (current.current !== id) return
+        if (offer) offerLesson() // 旧对话已清理、没有内容时才会问
+        setRestoring(false)
       })
   }
 
@@ -195,8 +203,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
         const want = takeRulePick() ?? wanted.current
         wanted.current = undefined
         if (want && r.games.some((g) => g.edition_id === want.edition)) {
-          choose(want.edition)
-          if (want.learn && r.games.some((g) => g.edition_id === want.edition && g.has_lesson)) offerLesson()
+          choose(want.edition, want.learn && r.games.some((g) => g.edition_id === want.edition && g.has_lesson))
           return
         }
         if (current.current && r.games.some((g) => g.edition_id === current.current)) return
@@ -372,12 +379,8 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
     setLearning(me)
   }
   const addLesson = (lesson: LessonTurn['lesson']) => setItems((xs) => [...xs, { id: `lesson-${++seq.current}`, lesson }])
-  /** 从桌游详情点"规则教学"过来：先问要不要开始，不点也能直接提问；最后一条已经是教学时不重复问 */
-  const offerLesson = () =>
-    setItems((xs) => {
-      const last = xs[xs.length - 1]
-      return last && 'lesson' in last ? xs : [...xs, { id: `lesson-${++seq.current}`, lesson: { kind: 'offer' } }]
-    })
+  /** 从桌游详情点"规则教学"过来：新对话先问要不要开始，不点也能直接提问；已经聊过的接着聊，不再问 */
+  const offerLesson = () => setItems((xs) => (xs.length ? xs : [{ id: `lesson-${++seq.current}`, lesson: { kind: 'offer' } }]))
   /** 确认人数、扩展和角色；已经在学的保留进度 */
   const setupLesson = () => !turning && !asking && addLesson({ kind: 'setup' })
   /** 初次教学的每一步都重新取目录：内容改过、单元删掉时能接上，不从头开始 */

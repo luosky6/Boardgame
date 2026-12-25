@@ -37,7 +37,7 @@ export const rules = {
 /** 在桌游详情里选好的桌游：助手页已经打开时退回去，由它取走 */
 export interface RulePick {
   edition: string
-  /** 过去后主动问要不要开始初次教学 */
+  /** 过去后，新对话先问要不要开始初次教学 */
   learn: boolean
 }
 let picked: RulePick | undefined

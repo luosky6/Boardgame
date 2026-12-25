@@ -71,7 +71,7 @@ export default function C03Game() {
     })
   }, [params.id, params.tag, t])
 
-  // 问规则、规则教学：有规则资料的点亮，没有的标灰；还没入桌的点了先提示入桌
+  // 规则教学：有规则资料的点亮，没有的标灰；还没入桌的点了先提示入桌
   useEffect(() => {
     if (!title?.id) return
     basic
@@ -79,9 +79,9 @@ export default function C03Game() {
       .then(setHelper)
       .catch(() => undefined)
   }, [title?.id])
-  const help = async (learn: boolean) => {
+  const help = async () => {
     if (!helper?.edition_id) return
-    if (helper.can_ask) return openRules({ edition: helper.edition_id, learn })
+    if (helper.can_ask) return openRules({ edition: helper.edition_id, learn: true })
     if (await confirm(t('入桌后可以使用'), t('店员登记入桌后，扫桌码确认，就能问规则和学怎么玩。现在扫桌码吗？'))) void scanAndOpen(false)
   }
 
@@ -187,11 +187,8 @@ export default function C03Game() {
           {arrived && <GameStock title={title} />}
           {helper?.enabled && (helper.edition_id || title.kind !== 'EXPANSION') && (
             <View className='c03__helper'>
-              <View className={`btn ${helper.has_lesson ? 'btn--primary' : 'c03__off'}`} onClick={() => helper.has_lesson && void help(true)}>
+              <View className={`btn ${helper.edition_id ? 'btn--primary' : 'c03__off'}`} onClick={() => void help()}>
                 {t('规则教学')}
-              </View>
-              <View className={`btn ${helper.edition_id ? 'btn--soft' : 'c03__off'}`} onClick={() => void help(false)}>
-                {t('问规则')}
               </View>
               {!helper.edition_id && <Text className='c03__helper-note'>{t('暂无规则资料，可请店员讲解')}</Text>}
             </View>

@@ -42,7 +42,6 @@ const dict: Dict = {
   '请店员协助': ['Ask staff for help', 'スタッフを呼ぶ'],
   '先选一款桌游，再问规则': ['Choose a game first, then ask about its rules', '先にゲームを選んでから、ルールを質問してください'],
   '暂无规则资料，可请店员讲解': ['No rules available yet. Ask staff to explain', 'ルール資料はまだありません。スタッフにお尋ねください'],
-  问规则: ['Ask about rules', 'ルールを質問'],
   入桌后可以使用: ['Available once you are seated', '着席後に利用できます'],
   '店员登记入桌后，扫桌码确认，就能问规则和学怎么玩。现在扫桌码吗？': [
     'After staff seat you, scan the table code to confirm. Then you can ask about rules and take the first-time lesson. Scan now?',
@@ -106,7 +105,6 @@ const dict: Dict = {
   '看其他内容': ['Other topics', 'ほかの内容'],
   '看例子': ['Show example', '例を見る'],
   '请店员讲这一步': ['Ask staff about this step', 'この手順をスタッフに聞く'],
-  '没看懂可直接在下方提问': ['Not clear? Ask below', 'わからないときは下から質問できます'],
   '可以开始玩了': ['You’re ready to play', '準備ができました'],
   '玩的过程中有疑问，随时在下方提问。': ['Ask below any time while you play.', 'プレイ中の疑問は、いつでも下から質問できます。'],
   '遇到这些情况时再看': ['Read these when they come up', '次の場面になったら見る'],
