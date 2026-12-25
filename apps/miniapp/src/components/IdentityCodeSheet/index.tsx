@@ -1,7 +1,7 @@
 import type { components } from '@boardgame/api-client'
 import { Image, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
-import { toast } from '@/adapters'
+import { adapterMode, clipboard, toast } from '@/adapters'
 import Icon from '@/components/Icon'
 import QrCode from '@/components/QrCode'
 import { useT } from '@/i18n'
@@ -94,6 +94,20 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
           <Icon name='refresh' size={28} />
           <Text>{t('动态码')}{code ? ` · ${t('{{n}} 秒后自动刷新，截图无效', { n: secondsLeft(code.expires_at, now) })}` : ''}</Text>
         </View>
+        {/* 网页演示没有相机：店员那边的模拟扫码要粘贴码值 */}
+        {adapterMode === 'mock' && code && (
+          <View
+            className='btn btn--ghost btn--small'
+            onClick={() =>
+              clipboard
+                .set(code.text)
+                .then(() => toast(t('会员码已复制，请尽快粘贴')))
+                .catch(() => toast(t('复制失败，请重试')))
+            }
+          >
+            {t('复制会员码（演示用）')}
+          </View>
+        )}
         <View className='code-sheet__tip'>
           <Text>{t('结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。')}</Text>
         </View>
