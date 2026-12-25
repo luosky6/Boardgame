@@ -26,7 +26,7 @@ from app.rul.service.retrieval import load_index
 from app.rul_prefill import yuan
 from tests.rul.helpers import QUESTIONS, ask, seat, setup
 from tests.rul.test_lesson import STEPS, add, ids, learn
-from tests.rul.test_whole import DIFF, NOTHING, SAME, _clean, last, new_format, says  # noqa: F401
+from tests.rul.test_whole import DIFF, NOTHING, SAME, _clean, last, new_format, says, shaky  # noqa: F401
 from tests.ses.helpers import CLERK
 
 COMMON = "风暴后退几格"
@@ -54,11 +54,11 @@ async def test_ac01_reserve_uses_the_last_real_size():
 
 async def test_ac02_checked_twice_counts_half_and_broken_is_ignored():
     st = await new_format()
-    mock.replies = [says(check=True), says(), SAME]
+    mock.replies = [shaky(), says(), SAME]
     await ask(st, "风暴会怎样")
     async with UnitOfWork() as s:
         assert await service.book_tokens(s, st.kb.id) == 1500  # 三次各 1000，取一半，只会偏大
-    mock.replies = [says(check=True), LlmError("断开", billable=False)]
+    mock.replies = [shaky(), LlmError("断开", billable=False)]
     await ask(st, "货物会丢吗")
     assert (await last()).review == whole.BROKEN
     async with UnitOfWork() as s:
@@ -184,7 +184,7 @@ async def test_ac04_not_reused_with_other_expansions():
 
 async def test_ac02_disagreement_also_counts_half():
     st = await new_format()
-    mock.replies = [says(check=True), says(), DIFF]
+    mock.replies = [shaky(), says(), DIFF]
     await ask(st, "风暴会怎样")
     assert (await last()).review == "DIFF"
     async with UnitOfWork() as s:

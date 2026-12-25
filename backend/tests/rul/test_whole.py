@@ -53,6 +53,11 @@ def says(
     } | kw
 
 
+def shaky() -> dict[str, Any]:
+    """有一条引文对不上原文，会触发核对。"""
+    return says("后退 4 格", QUOTE, ("S01", "原文里没有这样一句话"))
+
+
 NOTHING = {"verdict": "NOT_IN_RULES", "check": False, "answer": "资料没写", "cites": []}
 
 
@@ -114,12 +119,20 @@ async def test_ac01_ac03_plain_question_gets_whole_book_once():
 
 
 @pytest.mark.parametrize("doubt", [True, None, "false"])
-async def test_ac03_doubt_triggers_second_answer(doubt: Any):
+async def test_s34_ac06_model_doubt_alone_needs_no_review(doubt: Any):
     st = await new_format()
-    mock.replies = [says(check=doubt), says("退 4 格"), SAME]
+    mock.replies = [says(check=doubt)]
+    out = await ask(st, "风暴会怎样")
+    assert (out.result, out.conclusion, len(mock.calls)) == ("ANSWERED", "后退 4 格", 1)
+    assert (await last()).review is None
+
+
+async def test_ac03_bad_quote_triggers_second_answer():
+    st = await new_format()
+    mock.replies = [shaky(), says("退 4 格"), SAME]
     out = await ask(st, "风暴会怎样")
     assert (out.result, out.conclusion) == ("ANSWERED", "退 4 格")  # 用第二次的
-    assert mock.efforts == ["low", "high", None]
+    assert mock.efforts == ["low", "low", None]
     assert mock.calls[0] == mock.calls[1]  # 独立再答，不告诉它第一次的答案
     assert "规则书" not in mock.calls[2][0]  # 比对时不带规则
     assert (await last()).review == "SAME"
@@ -131,8 +144,6 @@ def test_ac03_citing_pitfall_alone_needs_no_review():
     assert read(says("三张", ("R1", "每人最多拿三张牌")), book, pit).sure
     r = read(says("三张", ("P1", "最多三张，不是四张")), book, pit)
     assert r.quoted and r.sure
-    r = read(says("三张", ("P1", "最多三张，不是四张"), check=True), book, pit)
-    assert not r.sure
     # 说了结论又承认没写的，也要核对
     r = read(says("可以", ("R1", "每人最多拿三张牌"), answer="规则没有写不行。"), book)
     assert not r.sure
@@ -203,7 +214,7 @@ def test_bad_output_has_no_conclusion():
 
 async def test_ac04_disagreement_shows_only_sources():
     st = await new_format()
-    mock.replies = [says(check=True), says("后退 3 格", ("S01", "最先集齐 5 座灯塔")), DIFF]
+    mock.replies = [shaky(), says("后退 3 格", ("S01", "最先集齐 5 座灯塔")), DIFF]
     out = await ask(st, "风暴会怎样")
     assert (out.result, out.conclusion, out.suggest_ticket) == ("UNSURE", "", "RULES")
     assert "4 格" not in out.answer and "3 格" not in out.answer
@@ -262,7 +273,7 @@ async def test_entries_mark_foreign_original():
 )
 async def test_ac04_failed_review_never_shows_answer(rest: list[Any]):
     st = await new_format()
-    mock.replies = [says(check=True), *rest]
+    mock.replies = [shaky(), *rest]
     out = await ask(st, "风暴会怎样")
     assert (out.result, out.conclusion, out.cites) == ("UNSURE", "", ["规则书第 4 页"])
     msg = await last()
@@ -296,11 +307,11 @@ async def test_ac05_fixed_text():
         out = await ask(st, f"问题{i}")
         assert out.result == result and out.answer == service.FIXED[result]
         assert len(mock.calls) == 1
-    # 没把握的"没写"也核对；两次都说没写就不用再比对
+    # 没把握的"没写"也不核对
     mock.reset()
-    mock.replies = [NOTHING | {"check": True}, NOTHING]
+    mock.replies = [NOTHING | {"check": True}]
     assert (await ask(st, "掉地上重掷吗")).result == "NOT_IN_RULES"
-    assert len(mock.calls) == 2 and (await last()).review == "SAME"
+    assert len(mock.calls) == 1 and (await last()).review is None
 
 
 def test_ac06_house_rule_is_labelled():
@@ -356,7 +367,7 @@ async def test_total_time_limit(monkeypatch: pytest.MonkeyPatch):
         now[0] += whole.TOTAL_SECONDS - 1
 
     mock.reset()
-    mock.on_call, mock.replies = slow, [says(check=True), says(), SAME]
+    mock.on_call, mock.replies = slow, [shaky(), says(), SAME]
     ix = index(Doc("S04", "第 4 页", "", "所有船只后退 4 格"))
     r = await whole.answer(mock, LlmPrice(), ix, "风暴", ())
     assert (r.checked.reason, r.review, len(mock.calls)) == ("UNSURE", "FAILED", 1)
@@ -420,7 +431,7 @@ def test_unsure_is_not_a_right_answer():
 
 async def test_ac18_no_content_in_logs(caplog: pytest.LogCaptureFixture):
     st = await new_format()
-    mock.replies = [says(check=True), says(), SAME]
+    mock.replies = [shaky(), says(), SAME]
     with caplog.at_level(logging.DEBUG, logger="app"):
         await ask(st, "风暴会怎样，我的手机 13800138000")
     assert "13800138000" not in str(mock.calls)
@@ -441,7 +452,7 @@ async def test_follow_up_and_stable_prefix():
 async def test_answer_once_uses_new_flow():
     ix = index(Doc("S04", "第 4 页", "", "所有船只后退 4 格"))
     mock.reset()
-    mock.replies = [says(check=True), says(), SAME]
+    mock.replies = [shaky(), says(), SAME]
     got, cost, fallback, failed = await service.answer_once(
         RulSettings(), LlmPrice(), ix, "风暴", mock
     )

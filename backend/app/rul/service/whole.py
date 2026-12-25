@@ -1,7 +1,7 @@
 """整本规则直接回答（S29，ADR 0017）：模型读完整的规则包后回答，需要时再核对一次。
 
-第一次用低强度思考；要计算、没把握、或引文对不上时，用高强度独立再答一次，
-两次结论一致才显示。这里不碰数据库，也不记任何原文到日志。
+用低强度思考回答；格式不对、引文对不上或自相矛盾时，独立再答一次，
+两次结论一致才显示（S34 §5）。这里不碰数据库，也不记任何原文到日志。
 """
 
 import asyncio
@@ -23,8 +23,10 @@ from app.rul.service.texts import numbers, plain, squash
 from app.rul.wording import WORDING
 
 # 换提示词、思考强度或核对办法都要改版本号：旧的发布前测试随之作废
-PROMPT_VERSION = "w8"
-FIRST_TOKENS, SECOND_TOKENS, COMPARE_TOKENS = 4000, 8000, 20  # 含思考
+PROMPT_VERSION = "w9"
+# 两次回答用同样的思考强度，第二次才能用上第一次的缓存
+EFFORT: llms.Effort = "low"
+ANSWER_TOKENS, COMPARE_TOKENS = 4000, 20  # 含思考
 TOTAL_SECONDS = 30  # 一次提问的总时限（spec §5）
 MIN_SECONDS = 2  # 剩下的时间不够这么多就不再调用
 BUSY_WAITS = (1, 2, 4)  # 服务商限流时的等待（秒），再加随机抖动
@@ -152,11 +154,7 @@ def max_cost(price: LlmPrice, system: str, user: str, known: int | None = None) 
     """三次调用都没命中缓存时的费用，提问前一次留足。"""
     size = input_size(system, user, known)
     small = max_tokens_in(COMPARE, user) + 4 * COMPARE_CHARS
-    return (
-        price.hold_micro(size, FIRST_TOKENS)
-        + price.hold_micro(size, SECOND_TOKENS)
-        + price.hold_micro(small, COMPARE_TOKENS)
-    )
+    return 2 * price.hold_micro(size, ANSWER_TOKENS) + price.hold_micro(small, COMPARE_TOKENS)
 
 
 @dataclass(frozen=True)
@@ -164,7 +162,7 @@ class Reading:
     """检查过的一次模型输出。checked 为空 = 格式不对，没有可用的结论。"""
 
     checked: Checked | None
-    sure: bool = False  # 引文全部对得上，模型有把握
+    sure: bool = False  # 引文全部对得上，也没有自相矛盾，可以直接显示
     quoted: bool = False  # 引文全部对得上
 
 
@@ -211,20 +209,20 @@ def _cites(raw: object, docs: dict[str, Doc]) -> tuple[tuple[Cite, ...], bool]:
 
 
 def read(raw: str, index: KbIndex, question: str) -> Reading:
+    """不看模型自己填的 check：实测它说没把握的都答对了，真答错的它没说（S34 §5）。"""
     try:
         data = json.loads(raw)
-        verdict, doubt = data["verdict"], data.get("check")
+        verdict = data["verdict"]
     except ValueError, KeyError, TypeError, AttributeError:
         return Reading(None)
     docs = index.docs
     if verdict in (OFF_TOPIC, TEACH):
         return Reading(Checked(verdict, accepted=True), sure=True, quoted=True)
     cites, good = _cites(data.get("cites"), docs)
-    certain = doubt is False  # 缺了或写错都当作没把握
     if verdict == NOT_IN_RULES:
         open_point = any(docs[c.code].unclear for c in cites)
         found = Checked(UNCLEAR if open_point else NOT_IN_RULES, accepted=True)
-        return Reading(found, sure=certain, quoted=True)
+        return Reading(found, sure=True, quoted=True)
     conclusion, answer = data.get("conclusion"), data.get("answer")
     if verdict != ANSWERED or not isinstance(conclusion, str) or not isinstance(answer, str):
         return Reading(None)
@@ -247,7 +245,7 @@ def read(raw: str, index: KbIndex, question: str) -> Reading:
             inferred=bool(numbers(whole) - known),
             accepted=True,
         ),
-        sure=certain and good and not admits_missing(whole),
+        sure=good and not admits_missing(whole),
         quoted=good,
     )
 
@@ -351,7 +349,7 @@ async def answer(
     call = _Calls(model, price, out, seconds, known)
     system, user = system_prompt(index), user_prompt(question, history, table, lead)
     try:
-        text = await call(system, user, max_tokens=FIRST_TOKENS, effort="low")
+        text = await call(system, user, max_tokens=ANSWER_TOKENS, effort=EFFORT)
     except llms.LlmError:
         out.failed = True
         return out
@@ -361,7 +359,7 @@ async def answer(
         return out
     second = Reading(None)
     try:
-        text = await call(system, user, max_tokens=SECOND_TOKENS, effort="high")
+        text = await call(system, user, max_tokens=ANSWER_TOKENS, effort=EFFORT)
         second = read(text, index, question)
         if first.checked is None or second.checked is None:
             out.review = BROKEN
