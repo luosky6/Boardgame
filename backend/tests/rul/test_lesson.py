@@ -3,6 +3,7 @@
 只用自编规则和模拟模型。选单元的纯函数见 test_lesson_path.py。
 """
 
+import base64
 import uuid
 from typing import Any
 
@@ -21,6 +22,7 @@ from app.rul.adapters import mock_build
 from app.rul.adapters.llm import mock
 from app.rul.models import QaMessage, RuleBuild, RuleKb, RuleLessonStep, RuleLessonTest, RuleSection
 from app.rul.schemas import LessonAt, LessonEdit, LessonFile, RuleAskIn
+from app.rul.service import art as art_service
 from app.rul.service import ask as service
 from app.rul.service import build, compose, drafting, lesson, library
 from app.rul.service import kb as kbs
@@ -858,3 +860,43 @@ async def test_expansion_raises_player_limit(st: Setup):
     assert seen["counts"] == [1, 2, 3, 4, 5, 6] and seen["max_with_exts"] == 6
     base = await path(st, exts=[], players=6)
     assert (base["ready"], base["counts"], base["max_with_exts"]) == (False, [2, 3, 4], 6)
+
+
+# ---------- 图片素材 ----------
+
+PNG = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 20).decode()
+
+
+async def test_art(st: Setup, monkeypatch: pytest.MonkeyPatch):
+    """AC-19、20：只返回单元用到的素材，权限和看讲解一样；格式、大小、写法不对的拒绝。"""
+    scene = "▶ 牌 8 [9]｜8点｜暗牌不算\n▶ 牌 8 9｜17点｜翻开"
+    steps = [STEPS[0] | {"text": f"{STEPS[0]['text']}\n{scene}"}, *STEPS[1:]]
+    of = ids(await add(st.kb.id, steps))
+    url = f"/kbs/{st.kb.id}/art"
+    for name in ("8", "背面", "没用到"):
+        r = await call("PUT", url, {"name": name, "data_url": PNG}, by=MANAGER)
+        assert r.status_code == 200, r.text
+    r = await call("PUT", url, {"name": "8", "data_url": PNG}, by=MANAGER)
+    assert len(r.json()) == 3  # 同名替换，不多一张
+    got = (await unit(st, of["目标"])).json()
+    assert {x["name"]: x["src"] for x in got["art"]} == {"8": PNG, "背面": PNG}
+    assert (await unit(st, of["停靠费"])).json()["art"] == []
+    assert (await unit(st, of["目标"], await customer("bob"))).status_code == 403
+    big = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 60_000).decode()
+    svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg/>").decode()
+    for bad in (big, svg, PNG.replace("png", "webp"), "data:image/png;base64,@@"):
+        assert (
+            await call("PUT", url, {"name": "8", "data_url": bad}, by=MANAGER)
+        ).status_code == 400
+    assert (await call("PUT", url, {"name": "a b", "data_url": PNG}, by=MANAGER)).status_code == 422
+    assert (await call("GET", url, by=st.alice)).status_code == 403
+    # 满了不能再加新的，同名的仍可替换
+    monkeypatch.setattr(art_service, "ART_MAX", 3)
+    r = await call("PUT", url, {"name": "多一张", "data_url": PNG}, by=MANAGER)
+    assert (r.status_code, r.json()["code"]) == (400, "RUL_ART_FULL")
+    assert (await call("PUT", url, {"name": "8", "data_url": PNG}, by=MANAGER)).status_code == 200
+    r = await call("DELETE", f"{url}?name=8", by=MANAGER)
+    assert [x["name"] for x in r.json()] == sorted(["背面", "没用到"])
+    assert (await call("DELETE", f"{url}?name=8", by=MANAGER)).status_code == 404
+    with pytest.raises(ValueError, match="写法不对"):
+        LessonEdit(**(STEPS[0] | {"text": "一句。\n▶ 牌 8"}))

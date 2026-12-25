@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.rul.layout import spoken
+from app.rul.layout import scene_error, spoken
 from app.txn.service import PublicOvertime, PublicPriceRow
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -16,8 +16,8 @@ Code = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,32}$")]
 ROLES_MAX = 120  # 角色很多的桌游（《星杯传说》73 个）也要放得下
 STEPS_MAX = 200  # 公共讲解加每个角色一个单元
 DEFAULT_NAME = "桌游助手"
-# 讲解正文的上限（S31）：按要读的字算，示意图和行首标记不算；LESSON_RAW 是连标记一起的
-OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 500
+# 讲解正文的上限（S31）：按要读的字算，示意图、动画和行首标记不算；LESSON_RAW 是连标记一起的
+OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 1200
 
 
 class RulSettings(BaseModel):
@@ -222,6 +222,23 @@ class LessonPathOut(BaseModel):
     units: list[LessonUnitRow]
 
 
+ArtName = Annotated[
+    str, StringConstraints(strip_whitespace=True, pattern=r"^[^\s{}\[\]()@｜]{1,12}$")
+]
+
+
+class RuleArtIn(BaseModel):
+    """图片素材（S31 §4a）：data URL，PNG 或 WebP。"""
+
+    name: ArtName
+    data_url: Annotated[str, StringConstraints(max_length=90_000)]
+
+
+class RuleArtOut(BaseModel):
+    name: str
+    src: str  # data URL
+
+
 class LessonUnitOut(BaseModel):
     id: uuid.UUID
     stage: LessonStage
@@ -231,6 +248,7 @@ class LessonUnitOut(BaseModel):
     example: str | None
     cites: list[str]  # 例如"规则书第 8 页"
     rev: str
+    art: list[RuleArtOut]  # 这个单元用到的图片素材
 
 
 class LessonEventIn(LessonPathIn):
@@ -396,6 +414,8 @@ class LessonEdit(_Strict):
         most = OPENING_TEXT if self.stage == "OPENING" else LESSON_TEXT
         if not 0 < len(spoken(self.text)) <= most:
             raise ValueError(f"这个单元的正文要有文字，最多 {most} 字")
+        if wrong := scene_error(self.text) or scene_error(self.example or ""):
+            raise ValueError(wrong)
         return self
 
 

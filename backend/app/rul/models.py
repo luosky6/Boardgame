@@ -16,6 +16,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -421,6 +422,28 @@ class RuleLessonStep(Base):
     # 要店长留意的：NUMBER 数字对不上 / CHANGED 依据改过 / TEST 学完测试答错 / 其他为核对写的原因
     note: Mapped[str | None] = mapped_column(String(300))
     confirmed_at: Mapped[datetime | None]
+
+
+class RuleArt(Base):
+    """讲解用的图片素材（S31 §4a）：从说明书抠出的图标、牌面、配件。
+
+    按桌游版本存，规则库发新版不用重传。
+    """
+
+    __tablename__ = "rule_art"
+    __table_args__ = (
+        UniqueConstraint("store_id", "edition_id", "name"),
+        CheckConstraint("mime IN ('image/png', 'image/webp')", name="mime"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    edition_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(12))
+    mime: Mapped[str] = mapped_column(String(32))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime]
 
 
 class RuleLessonStat(Base):

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.rul.layout import spoken
+from app.rul.layout import art_names, prose, scene_error, spoken
 from app.rul.schemas import LessonEdit
 from app.rul.service import lesson_path as paths
 from app.rul.service.lesson_path import Situation
@@ -146,3 +146,22 @@ def test_unit_limit_counts_spoken_words():
     for bad in ("字" * 201, "▦ 甲 ★ 乙"):
         with pytest.raises(ValidationError):
             LessonEdit(**base, text=bad)
+
+
+def test_scenes_and_art_names():
+    good = "▶ 牌 8 [9]@+5｜8点｜暗牌不算\n▶ 格 甲 ★ · ×｜｜"
+    assert spoken("一段{锁}。\n" + good) == "一段锁。"
+    assert scene_error(good) is None
+    assert art_names("用{锁}。\n" + good) >= {"锁", "8", "9", "+5", "背面", "甲"}
+    for bad in (
+        "▶ 牌 8 9",
+        "▶ 飞 8｜｜",
+        "▶ 牌 8｜｜" + "字" * 41,
+        "▶ 牌 8｜｜\n" * 11,
+        "▶ 牌 ×｜｜",
+    ):
+        assert scene_error(bad), bad
+    assert scene_error("▶ 牌 ×｜｜")
+    assert prose("用{锁}。\n" + good) == "用锁。"
+    assert prose(good, captions=True) == "动画：8点，暗牌不算"
+    assert scene_error("▶ 骰 " + "1 " * 13 + "｜｜")

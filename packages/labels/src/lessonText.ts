@@ -4,6 +4,8 @@
  * - `① 名称：说明` 步骤；`· 名称：说明` 要点；`！说明` 提醒；其他是普通段落
  * - `甲｜乙` 表格，第一行是表头
  * - `▦ 甲 甲 ★ 乙` 格子示意图：连着的几行是同一张图；`·` 空格子，`★` 刚放的，`→` `←` 箭头，纯数字是说明，写的字相同颜色就相同
+ * - `▶ 牌 8 [9]｜17点｜说明` 动画的一个画面：连着的几行是同一段动画
+ * - 句子里的 `{锁}` 是小图标
  */
 export interface Line {
   /** 开头的名称，加粗显示 */
@@ -15,7 +17,25 @@ export interface Cell {
   /** empty 空格子、new 刚放的、arrow 箭头、label 只有数字的说明格，其余 0~3 是颜色 */
   tone: 'empty' | 'new' | 'arrow' | 'label' | 0 | 1 | 2 | 3
 }
+/** 动画里的一项：text 也是图片素材的名称 */
+export interface SceneItem extends Cell {
+  /** 背面朝上的牌 */
+  down?: boolean
+  /** 突出显示 */
+  hot?: boolean
+  /** 放在上面的标记 */
+  badge?: string
+}
+export interface Scene {
+  kind: 'card' | 'grid' | 'dice' | 'track' | 'item'
+  items: SceneItem[]
+  /** 这一方退出，整排变淡 */
+  out: boolean
+  result: string
+  caption: string
+}
 export type Block =
+  | { type: 'scene'; frames: Scene[] }
   | { type: 'text'; text: string }
   | { type: 'note'; text: string }
   /** start：第一项是第几步。中间夹了表格或图时，后面的步骤接着编号 */
@@ -27,12 +47,24 @@ export type Block =
 const STEP = /^[①-⑳]\s*/
 const POINT = /^·\s*/
 const NOTE = /^[！!]\s*/
+/** 牌背的图片素材名，和后端 rul/layout.py 一致 */
+export const ART_BACK = '背面'
+const SCENE = /^▶ *(牌|格|骰|轨|物) +([^｜]+)｜([^｜]*)｜([^｜]*)$/
+const KINDS = { 牌: 'card', 格: 'grid', 骰: 'dice', 轨: 'track', 物: 'item' } as const
 const GRID = /^▦\s*/
 const NAME = /^([^：，。；、\s][^：，。；]{0,11})：(.+)$/
 
 /** 要读的字数：示意图、分行和行首标记不算，和后端 app/rul/layout.py 的 spoken 一致 */
 export function lessonLength(text: string): number {
-  return Array.from(text.replace(/^\s*▦.*$/gm, '').replace(/^\s*(?:[①-⑳·]|！)\s*|\n|｜/gm, '')).length
+  return Array.from(text.replace(/^\s*[▦▶].*$/gm, '').replace(/^\s*(?:[①-⑳·]|！)\s*|\n|｜|[{}]/gm, '')).length
+}
+
+/** 句子拆成文字和小图标 */
+export function lessonParts(text: string): { text: string; icon: boolean }[] {
+  return text
+    .split(/(\{[^{}\s]{1,12}\})/)
+    .filter(Boolean)
+    .map((x) => (x.startsWith('{') && x.endsWith('}') ? { text: x.slice(1, -1), icon: true } : { text: x, icon: false }))
 }
 
 function line(s: string): Line {
@@ -44,19 +76,37 @@ export function lessonBlocks(text: string): Block[] {
   const out: Block[] = []
   const tones: string[] = [] // 几张图共用，同一个字颜色不变
   const last = () => out[out.length - 1]
+  const cell = (c: string): Cell => {
+    if (c === '·') return { text: '', tone: 'empty' }
+    if (c === '★') return { text: c, tone: 'new' }
+    if (c === '→' || c === '←') return { text: c, tone: 'arrow' }
+    if (/^\d+$/.test(c)) return { text: c, tone: 'label' }
+    if (!tones.includes(c)) tones.push(c)
+    return { text: c, tone: (tones.indexOf(c) % 4) as 0 | 1 | 2 | 3 }
+  }
+  const item = (s: string, grid: boolean): SceneItem => {
+    const [body, badge] = s.split('@')
+    const down = /^\[.*\]$/.test(body)
+    const hot = /^\(.*\)$/.test(body)
+    const text = down || hot ? body.slice(1, -1) : body
+    // 只有格子按名称分颜色
+    const base: Cell = grid ? cell(text) : { text, tone: text === '→' ? 'arrow' : 'label' }
+    return { ...base, ...(down && { down }), ...(hot && { hot }), ...(badge && { badge }) }
+  }
   for (const raw of text.split('\n')) {
     const s = raw.trim()
     if (!s) continue
     const prev = last()
-    if (GRID.test(s)) {
-      const row = s.replace(GRID, '').split(/\s+/).filter(Boolean).map((c): Cell => {
-        if (c === '·') return { text: '', tone: 'empty' }
-        if (c === '★') return { text: c, tone: 'new' }
-        if (c === '→' || c === '←') return { text: c, tone: 'arrow' }
-        if (/^\d+$/.test(c)) return { text: c, tone: 'label' }
-        if (!tones.includes(c)) tones.push(c)
-        return { text: c, tone: (tones.indexOf(c) % 4) as 0 | 1 | 2 | 3 }
-      })
+    const scene = SCENE.exec(s)
+    if (scene) {
+      const kind = KINDS[scene[1] as keyof typeof KINDS]
+      const all = scene[2].split(/\s+/).filter(Boolean)
+      const items = all.filter((x) => x !== '×').map((x) => item(x, kind === 'grid'))
+      const frame: Scene = { kind, items, out: all.includes('×'), result: scene[3].trim(), caption: scene[4].trim() }
+      if (prev?.type === 'scene') prev.frames.push(frame)
+      else out.push({ type: 'scene', frames: [frame] })
+    } else if (GRID.test(s)) {
+      const row = s.replace(GRID, '').split(/\s+/).filter(Boolean).map((c) => cell(c))
       if (prev?.type === 'grid') prev.rows.push(row)
       else out.push({ type: 'grid', rows: [row] })
     } else if (STEP.test(s)) {

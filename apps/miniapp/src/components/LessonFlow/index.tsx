@@ -161,6 +161,7 @@ export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, o
   const [shown, setShown] = useState(false)
   const [allCites, setAllCites] = useState(false)
   const kind = dictLabel('rul.lesson_part', unit.kind)
+  const art = Object.fromEntries((unit.art ?? []).map((x) => [x.name, x.src]))
   return (
     <>
       <View className='lesson__kind'>
@@ -172,12 +173,12 @@ export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, o
       <Text className='rules__conclusion' userSelect>
         {unit.title}
       </Text>
-      <LessonText text={unit.text} />
+      <LessonText text={unit.text} art={art} />
       {shown && unit.example && (
         <View className='rules__details'>
           <View className='rules__detail'>
             <Text className='rules__detail-label'>{t('例子')}</Text>
-            <LessonText text={unit.example} />
+            <LessonText text={unit.example} art={art} />
           </View>
         </View>
       )}

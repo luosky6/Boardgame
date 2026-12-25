@@ -191,9 +191,20 @@ const dict: Record<string, [string, string]> = {
   '要有 {{name}}': ['With {{name}}', '{{name}} あり'],
   '没有 {{name}} 时': ['Without {{name}}', '{{name}} なし'],
   '什么时候看：{{text}}': ['When to read: {{text}}', '読むとき：{{text}}'],
-  '行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的。显示效果：': [
-    'Start a line with ① for a step, · for a point, ！ for a warning; ｜ splits table cells; ▦ A ★ B draws a diagram, ★ marks the piece just placed. Preview:',
-    '行頭の ① は手順、· は要点、！ は注意。｜ で区切ると表、▦ A ★ B は図（★ は今置いたもの）。表示結果：'
+  '图片素材': ['Pictures', '画像素材'],
+  '素材已保存': ['Picture saved', '素材を保存しました'],
+  '只支持 60KB 以内的 PNG、WebP 图片': ['Only PNG or WebP up to 60 KB', '60KB 以内の PNG・WebP のみ対応しています'],
+  '讲解里写到同名的牌、配件或 {名称} 时换成图片。请用抠好的透明底图片，不要整块截图；牌背的名称是“背面”。所有版本的规则库共用。': [
+    'Cards, components or {name} in the lesson with the same name are shown as the picture. Use cut-outs with a transparent background, not screenshots; the card back has a fixed name, see the note in Chinese. Shared by all versions of the rule library.',
+    'レッスン内の同名のカード・コマ・{名前} が画像に置き換わります。背景を透明に切り抜いた画像を使い、スクリーンショットは避けてください。カード裏の名前は「背面」です。ルール集の全バージョンで共有します。'
+  ],
+  '还没有图片素材，讲解里显示文字': ['No pictures yet; the lesson shows text', '素材はまだなく、文字で表示されます'],
+  '删除后讲解里显示文字，确定删除？': ['The lesson will show text instead. Delete?', '削除すると文字で表示されます。削除しますか？'],
+  '素材名称，和讲解里写的一样': ['Name, same as in the lesson', '素材名（レッスンの表記と同じ）'],
+  '选择图片': ['Choose picture', '画像を選択'],
+  '行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的；▶ 牌 8 [9]｜8点｜暗牌不算 是动画的一个画面。显示效果：': [
+    'Start a line with ① for a step, · for a point, ！ for a warning; ｜ splits table cells; ▦ A ★ B draws a diagram, ★ marks the piece just placed; a line starting with ▶ is one animation frame (syntax as in the Chinese note). Preview:',
+    '行頭の ① は手順、· は要点、！ は注意。｜ で区切ると表、▦ A ★ B は図（★ は今置いたもの）、▶ 牌 8 [9]｜8点｜説明 はアニメの一場面。表示結果：'
   ],
   '例子：{{text}}': ['Example: {{text}}', '例：{{text}}'],
   '近 30 天：看过 {{a}} 次，看例子 {{b}} 次，中途提问 {{c}} 次，请店员 {{d}} 次': ['Last 30 days: read {{a}}, example opened {{b}}, questions asked {{c}}, staff called {{d}}', '直近 30 日：閲覧 {{a}} 回、例を表示 {{b}} 回、途中の質問 {{c}} 回、スタッフ呼び出し {{d}} 回'],

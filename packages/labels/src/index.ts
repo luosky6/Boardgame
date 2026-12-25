@@ -119,4 +119,4 @@ export async function refreshDicts(): Promise<void> {
     // 接口失败：继续用缓存或内置默认值
   }
 }
-export { lessonBlocks, lessonLength, type Block as LessonBlock, type Cell as LessonCell, type Line as LessonLine } from './lessonText.ts'
+export { ART_BACK, lessonBlocks, lessonLength, lessonParts, type Scene as LessonScene, type Block as LessonBlock, type Cell as LessonCell, type Line as LessonLine } from './lessonText.ts'

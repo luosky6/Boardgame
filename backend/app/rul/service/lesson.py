@@ -20,6 +20,7 @@ from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import service as gam
 from app.plt.service import audit
+from app.rul.layout import prose
 from app.rul.models import (
     RETIRED,
     RuleKb,
@@ -51,6 +52,7 @@ from app.rul.schemas import (
     RolesEdit,
     check_lesson,
 )
+from app.rul.service import art
 from app.rul.service import kb as kbs
 from app.rul.service import lesson_path as paths
 from app.rul.service.lesson_path import Situation
@@ -256,6 +258,7 @@ async def unit(
         example=x.example,
         cites=list(labels.values()),
         rev=paths.rev(x),
+        art=await art.listed(session, kb, texts=(x.text, x.example or "")),
     )
 
 
@@ -320,11 +323,12 @@ async def watching(
 
 def context(x: RuleLessonStep) -> str:
     """放在问题前面，不放进规则包，规则包的缓存不受影响。"""
-    example = f"\n例子：{x.example}" if x.example else ""
+    text = prose(x.text, captions=True)
+    example = f"\n例子：{prose(x.example, captions=True)}" if x.example else ""
     return (
         "玩家正在看下面这段讲解，问的“这句”“这一步”多半指它。讲解只是背景，不是规则依据，"
         "cites 不能引用它；和规则资料不一致时，以规则资料为准并指出来。\n"
-        f"讲解《{x.title}》（根据 {'、'.join(x.refs)}）：{x.text}{example}\n\n"
+        f"讲解《{x.title}》（根据 {'、'.join(x.refs)}）：{text}{example}\n\n"
     )
 
 

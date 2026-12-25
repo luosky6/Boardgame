@@ -1,27 +1,32 @@
 import { Text, View } from '@tarojs/components'
 import { lessonBlocks, type LessonLine } from '@boardgame/labels'
 import Icon from '../Icon'
+import Scene from './Scene'
+import { rich, type Art } from './rich'
 import './index.scss'
 
-const words = (x: LessonLine) => (
+const words = (x: LessonLine, art: Art) => (
   <Text className='lt__line' userSelect>
-    {x.name && <Text className='lt__name'>{x.name}　</Text>}
-    {x.text}
+    {x.name && <Text className='lt__name'>{rich(x.name, art)}　</Text>}
+    {rich(x.text, art)}
   </Text>
 )
 
+const NONE: Art = {}
+
 /** 讲解正文：按行写的文字显示成步骤、要点、提醒、表格和格子图（S31） */
-export default function LessonText({ text }: { text: string }) {
+export default function LessonText({ text, art = NONE }: { text: string; art?: Art }) {
   return (
     <View className='lt'>
       {lessonBlocks(text).map((b, i) => {
+        if (b.type === 'scene') return <Scene key={i} frames={b.frames} art={art} />
         if (b.type === 'steps')
           return (
             <View key={i} className='lt__list'>
               {b.items.map((x, n) => (
                 <View key={n} className='lt__item'>
                   <Text className='lt__num'>{b.start + n}</Text>
-                  {words(x)}
+                  {words(x, art)}
                 </View>
               ))}
             </View>
@@ -32,7 +37,7 @@ export default function LessonText({ text }: { text: string }) {
               {b.items.map((x, n) => (
                 <View key={n} className='lt__item'>
                   <View className='lt__dot' />
-                  {words(x)}
+                  {words(x, art)}
                 </View>
               ))}
             </View>
@@ -41,7 +46,7 @@ export default function LessonText({ text }: { text: string }) {
           return (
             <View key={i} className='lt__note'>
               <Icon name='bell' size={32} className='lt__bell' />
-              {words(b)}
+              {words(b, art)}
             </View>
           )
         if (b.type === 'table')
@@ -51,7 +56,7 @@ export default function LessonText({ text }: { text: string }) {
                 <View key={n} className={`lt__row ${n ? '' : 'lt__row--head'}`}>
                   {r.map((c, k) => (
                     <Text key={k} className='lt__td'>
-                      {c}
+                      {rich(c, art)}
                     </Text>
                   ))}
                 </View>
@@ -74,7 +79,7 @@ export default function LessonText({ text }: { text: string }) {
           )
         return (
           <Text key={i} className='lt__line' userSelect>
-            {b.text}
+            {rich(b.text, art)}
           </Text>
         )
       })}

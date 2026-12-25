@@ -9,6 +9,7 @@ import { DictPill } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { Refs, useKbJob, useKbWrite, type Kb } from './RuleLibrary'
 import { Field, Form, KindPicker, RefPicker } from './RuleLibraryForms'
+import LessonArt, { useArt } from './LessonArt'
 import LessonText from './LessonText'
 import { gaps, moved, playersOf } from './lessonView'
 
@@ -119,6 +120,7 @@ export function Lesson({ kb }: { kb: Kb }) {
           />
         ))}
       </Section>
+      {kb.lesson.length > 0 && <LessonArt id={kb.id} can={can} />}
       {check && kb.lesson.length > 0 && (
         <Section
           title={t('学完测试')}
@@ -237,6 +239,7 @@ function UnitRow(props: { kb: Kb; x: Unit; can: boolean; stat?: Check['stats'][n
   const { t } = useT()
   const [open, setOpen] = useState(false)
   const whenText = useWhenText(kb)
+  const { art } = useArt(kb.id)
   const at = { params: { path: { kb_id: kb.id, step_id: x.id } } }
   const confirm = useKbWrite(kb.id, () => unwrap(api.PUT('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', { ...at, body: bodyOf(x) })))
   const drop = useKbWrite(kb.id, () => unwrap(api.DELETE('/api/v1/rul/kbs/{kb_id}/lesson/{step_id}', at)))
@@ -254,8 +257,13 @@ function UnitRow(props: { kb: Kb; x: Unit; can: boolean; stat?: Check['stats'][n
         {x.confirmed ? <Pill tone='green'>{t('已确认')}</Pill> : <Pill tone='orange'>{t('待确认')}</Pill>}
       </div>
       {x.trigger && <Typography.Text theme='secondary'>{t('什么时候看：{{text}}', { text: x.trigger })}</Typography.Text>}
-      <LessonText text={x.text} />
-      {x.example && <div className='kb-text'>{t('例子：{{text}}', { text: x.example })}</div>}
+      <LessonText text={x.text} art={art} />
+      {x.example && (
+        <div className='kb-text'>
+          {t('例子：{{text}}', { text: '' })}
+          <LessonText text={x.example} art={art} />
+        </div>
+      )}
       {!x.confirmed && x.note && <div className='kb-warn'>{t('请留意：{{text}}', { text: NOTE[x.note] ? t(NOTE[x.note]) : x.note })}</div>}
       {stat && (
         <Typography.Text theme='secondary'>
@@ -306,6 +314,7 @@ const COMMON: Edit['kind'][] = ['GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFA
 
 function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () => void }) {
   const { t } = useT()
+  const { art } = useArt(kb.id)
   const [f, setF] = useState<Edit>(unit ? bodyOf(unit) : EMPTY)
   const w = f.when ?? {}
   const when = (p: Partial<typeof w>) => setF({ ...f, when: { ...w, ...p } })
@@ -348,9 +357,9 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
         <Input value={f.title} maxlength={30} onChange={(title) => setF({ ...f, title })} />
       </Field>
       <Field label={t('内容（{{n}}/{{max}} 字），先说做什么，再说为什么', { n: lessonLength(f.text), max })}>
-        <Textarea value={f.text} maxlength={500} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
-        <Typography.Text theme='secondary'>{t('行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的。显示效果：')}</Typography.Text>
-        <LessonText text={f.text} />
+        <Textarea value={f.text} maxlength={1200} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
+        <Typography.Text theme='secondary'>{t('行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的；▶ 牌 8 [9]｜8点｜暗牌不算 是动画的一个画面。显示效果：')}</Typography.Text>
+        <LessonText text={f.text} art={art} />
       </Field>
       <Field label={t('例子（可不填）：涉及计算、位置或连锁步骤时要有')}>
         <Textarea value={f.example ?? ''} maxlength={200} autosize={{ minRows: 2, maxRows: 6 }} onChange={(example) => setF({ ...f, example })} />

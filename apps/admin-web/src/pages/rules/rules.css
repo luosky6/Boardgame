@@ -461,3 +461,88 @@
 .kb-preview > .t-typography {
   flex: none;
 }
+
+/* 讲解动画的画面和图片素材（S31 §4a） */
+.kb-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  vertical-align: -5px;
+}
+
+.kb-frames,
+.kb-arts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.kb-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--td-bg-color-secondarycontainer);
+}
+
+.kb-frame__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kb-frame__row--out {
+  opacity: 0.4;
+}
+
+.kb-piece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--td-component-border);
+  border-radius: 6px;
+}
+
+.kb-piece img {
+  height: 44px;
+  object-fit: contain;
+}
+
+.kb-piece i {
+  font-style: normal;
+}
+
+.kb-piece i img {
+  height: 22px;
+}
+
+.kb-piece--hot {
+  border-color: var(--color-brand);
+}
+
+.kb-piece--down {
+  border-style: dashed;
+}
+
+.kb-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 84px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background: var(--td-bg-color-secondarycontainer);
+}
+
+.kb-art img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}

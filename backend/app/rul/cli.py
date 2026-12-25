@@ -11,10 +11,12 @@ python -m app.rul.cli compare <结果A> <结果B>  逐题对比两次结果
 python -m app.rul.cli grade <知识库 ID> <结果.json>
                                           填好 grade 后按门槛记录是否达标；可以给几份，以后面的为准
 python -m app.rul.cli publish <知识库 ID>  发布（最近一次测试达标才行）
+python -m app.rul.cli art <版本编号> <目录>  导入讲解图片素材，文件名就是素材名称，同名的替换
 """
 
 import argparse
 import asyncio
+import base64
 import uuid
 from pathlib import Path
 
@@ -22,11 +24,12 @@ from sqlalchemy import select
 
 from app.core import db
 from app.core.auth import Principal
-from app.core.errors import AppError
+from app.core.errors import AppError, NotFound
 from app.core.store import current_store_id
+from app.gam import service as gam
 from app.rul.models import RuleKb
-from app.rul.schemas import KbFile
-from app.rul.service import evaluate
+from app.rul.schemas import KbFile, RuleArtIn
+from app.rul.service import art, evaluate
 from app.rul.service import kb as kbs
 
 CLI = Principal(actor_type="SYSTEM", actor_id="rul-cli")
@@ -41,6 +44,19 @@ async def _import(path: Path) -> None:
         f"已导入草稿 {kb.id}：{kb.name} 第 {kb.version_no} 版，"
         f"小节 {len(data.sections)}、补丁卡 {len(data.patches)}，向量：{vectors}"
     )
+
+
+async def _art(code: str, folder: Path) -> None:
+    files = [x for x in sorted(folder.iterdir()) if x.suffix in (".png", ".webp")]
+    async with db.UnitOfWork() as s:
+        found = await gam.edition_by_code(s, code)
+        if found is None:
+            raise NotFound("RUL_EDITION_NOT_FOUND", f"没有版本编号 {code}")
+        for x in files:
+            url = f"data:image/{x.suffix[1:]};base64,{base64.b64encode(x.read_bytes()).decode()}"
+            data = RuleArtIn(name=x.stem, data_url=url)
+            await art.put(s, current_store_id(), found[0], data, actor=CLI)
+    print(f"{code} 已导入 {len(files)} 张素材")
 
 
 async def _list() -> None:
@@ -66,6 +82,8 @@ async def _main(args: argparse.Namespace) -> None:
             await _import(args.file)
         elif args.command == "publish":
             await _publish(args.kb_id)
+        elif args.command == "art":
+            await _art(args.code, args.folder)
         elif args.command == "eval":
             await evaluate.run(
                 args.kb_id, args.questions, args.out, args.max_yuan, args.runs, common=args.common
@@ -90,6 +108,9 @@ if __name__ == "__main__":
     sub.add_parser("import").add_argument("file", type=Path)
     sub.add_parser("publish").add_argument("kb_id", type=uuid.UUID)
     sub.add_parser("list")
+    p = sub.add_parser("art")
+    p.add_argument("code")
+    p.add_argument("folder", type=Path)
     p = sub.add_parser("eval")
     p.add_argument("kb_id", type=uuid.UUID)
     p.add_argument("questions", type=Path)

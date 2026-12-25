@@ -34,6 +34,7 @@ from app.plt.service.llm_price import LlmPrice, get_price, max_tokens_in
 from app.rul.adapters import llm as llms
 from app.rul.adapters import ocr as ocrs
 from app.rul.adapters import pdf
+from app.rul.layout import prose
 from app.rul.models import (
     ANSWERED,
     UNSURE,
@@ -1081,7 +1082,8 @@ async def _quiz(kb_id: uuid.UUID, meter: _Meter, progress: Progress) -> dict[str
             if x.stage == paths.OPENING and x.kind != "DEMO"  # 第一回合可以不看
         ]
         user = d.learned_prompt(
-            [(x.title, x.text, x.example) for x in told], [t.question for t in group]
+            [(x.title, prose(x.text), x.example and prose(x.example)) for x in told],
+            [t.question for t in group],
         )
         reply = await model.draft(d.LEARNED, user, "answers")
         for t, (answer, used) in zip(group, d.learned(reply, len(group), len(told)), strict=True):

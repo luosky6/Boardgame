@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { lessonBlocks } from '@boardgame/labels'
+import { TABLE_W, layoutScene, spotAt } from '../src/components/LessonText/sceneLayout.ts'
+
+const scene = (text) => layoutScene(lessonBlocks(text)[0].frames)
+const find = (s, key) => s.pieces.find((p) => p.key === key)
+
+test('同一张牌换画面时是同一件，翻开后仍在原位；退场的留在原位淡出', () => {
+  const s = scene('▶ 牌 8 [9]｜｜\n▶ 牌 8 (9)｜｜\n▶ 物 胜利点｜｜')
+  assert.equal(s.pieces.length, 3)
+  const nine = find(s, 'card:9:1')
+  assert.deepEqual([nine.at[0].x, nine.at[0].item.down], [nine.at[1].x, true])
+  assert.equal(spotAt(nine, 2).state, 'after')
+  assert.equal(spotAt(find(s, 'item:胜利点:1'), 0).state, 'before')
+})
+
+test('行动卡移位：同名的卡从旧位置移到新位置', () => {
+  const s = scene('▶ 物 甲 乙 (丙)｜｜\n▶ 物 (丙) 甲 乙｜｜')
+  assert.equal(s.pieces.length, 3)
+  assert.ok(find(s, 'item:丙:1').at[1].x < find(s, 'item:丙:1').at[0].x)
+})
+
+test('放走的骰子退场，剩下的移过来补位', () => {
+  const s = scene('▶ 骰 (3) (3) 5｜｜\n▶ 骰 5｜｜')
+  assert.equal(spotAt(find(s, 'dice:3:1'), 1).state, 'after')
+  assert.ok(find(s, 'dice:5:1').at[1].x < find(s, 'dice:5:1').at[0].x)
+})
+
+test('轨道上的指示物会移动，格子不动', () => {
+  const s = scene('▶ 轨 (魅力) · ·｜｜\n▶ 轨 · (魅力) ·｜｜')
+  const m = find(s, 'marker:魅力')
+  assert.ok(m.at[1].x > m.at[0].x)
+  assert.equal(s.pieces.filter((p) => p.kind === 'track').length, 3)
+  assert.equal(scene('▶ 轨 (3) 1｜｜').pieces.length, 2, '数字只是突出，不是指示物')
+})
+
+test('每件东西都在桌面以内', () => {
+  for (const row of ['牌 ' + '[?] '.repeat(10), '格 ' + '甲 '.repeat(12), '骰 3 3 3 3 5 1 1 6', '物 ' + '标 '.repeat(12), '物 甲 乙 丙 → 丁'])
+    for (const p of scene(`▶ ${row}｜｜`).pieces) assert.ok(p.at[0].x >= -0.01 && p.at[0].x + p.at[0].w <= TABLE_W + 0.01, `${row} ${p.at[0].x}`)
+})

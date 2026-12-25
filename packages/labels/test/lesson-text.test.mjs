@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lessonBlocks, lessonLength } from '../src/index.ts'
+import { lessonBlocks, lessonLength, lessonParts } from '../src/index.ts'
 
 test('普通文字原样成段', () => {
   assert.deepEqual(lessonBlocks('第一句。\n\n第二句。'), [{ type: 'text', text: '第一句。' }, { type: 'text', text: '第二句。' }])
@@ -31,4 +31,23 @@ test('表格和格子图：连着的行合成一个', () => {
 
 test('字数不算示意图和标记（和后端 test_texts 同一例）', () => {
   assert.equal(lessonLength('① 放一块。\n▦ 甲 ★ 乙\n· 名次｜钱\n！斜着不算'), 11)
+})
+
+test('动画：连着的行是一段，写法不对的当普通文字', () => {
+  const [a, b] = lessonBlocks('▶ 牌 8 [9]@+5 (3)｜11点｜暗牌不算\n▶ 牌 8 9 3 ×｜20点｜\n▶ 格 甲 ★ 乙')
+  assert.equal(a.frames.length, 2)
+  assert.deepEqual(a.frames[0].items, [
+    { text: '8', tone: 'label' },
+    { text: '9', tone: 'label', down: true, badge: '+5' },
+    { text: '3', tone: 'label', hot: true }
+  ])
+  assert.deepEqual([a.frames[0].out, a.frames[1].out, a.frames[1].caption], [false, true, ''])
+  assert.equal(b.type !== 'scene', true)
+  assert.equal(lessonLength('一段{锁}。\n▶ 牌 8｜｜'), 4, '和后端 test_scenes_and_art_names 同一例')
+  assert.deepEqual(lessonParts('放{锁}上'), [{ text: '放', icon: false }, { text: '锁', icon: true }, { text: '上', icon: false }])
+})
+
+test('动画和示意图里同一个名称颜色相同', () => {
+  const [grid, scene] = lessonBlocks('▦ 甲 乙\n▶ 格 乙 ★ 甲｜｜')
+  assert.deepEqual(scene.frames[0].items.map((x) => x.tone), [grid.rows[0][1].tone, 'new', grid.rows[0][0].tone])
 })

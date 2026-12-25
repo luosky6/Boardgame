@@ -163,3 +163,353 @@
   background: var(--color-violet-light);
   color: var(--color-violet);
 }
+
+.lt__icon {
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+  margin: 0 4px;
+  vertical-align: -10px;
+}
+
+/* 讲解动画：斜着看的桌面。位置由 sceneLayout.ts 算好，这里管立体感和过渡 */
+.ls {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-neutral-light);
+}
+
+.ls__view {
+  padding: 44px 0 28px;
+  perspective: 1100px;
+}
+
+.ls__view--tall {
+  padding-top: 84px;
+}
+
+.ls__table {
+  position: relative;
+  width: 600px;
+  max-width: 100%;
+  margin: 0 auto;
+  font-size: 10px;
+  transform: rotateX(26deg);
+  transform-style: preserve-3d;
+  transition: opacity 0.6s;
+}
+
+.ls__table--out {
+  opacity: 0.35;
+}
+
+.ls__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.5s;
+}
+
+.ls__piece--before,
+.ls__piece--after {
+  opacity: 0;
+}
+
+/* 正在讲的这一件：像教学视频里圈出来那样 */
+.ls__piece--hot::after {
+  position: absolute;
+  inset: -8px;
+  border: 4PX solid var(--color-brand);
+  border-radius: 20px;
+  content: '';
+  animation: ls-ring 1.2s ease-in-out 3;
+}
+
+.ls__piece--dice::after {
+  inset: -2px;
+  border-radius: 14px;
+}
+
+.ls__piece--item::after {
+  inset: 2px 4px -6px;
+}
+
+.ls__piece--marker::after {
+  display: none;
+}
+
+.ls__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s;
+}
+
+.ls__flip--down {
+  transform: rotateY(180deg);
+}
+
+.ls__side {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1PX solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-card);
+  box-shadow: 0 8px 14px rgb(0 0 0 / 16%);
+  color: var(--color-text-primary);
+  font-size: 44px;
+  font-weight: 600;
+  backface-visibility: hidden;
+}
+
+.ls__side--back {
+  border: 6px solid var(--color-bg-card);
+  background: var(--color-brand);
+  transform: rotateY(180deg);
+}
+
+.ls__pic {
+  width: 100%;
+  height: 100%;
+}
+
+.ls__badge {
+  position: absolute;
+  right: -16px;
+  bottom: -12px;
+  width: 68px;
+  height: 68px;
+  transform: translateZ(2px);
+  animation: ls-drop 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* 格子上的总部立在板块上 */
+.ls__piece--grid .ls__badge {
+  right: 0;
+  bottom: 16px;
+  width: 76px;
+  height: 104px;
+  transform: rotateX(-26deg);
+  transform-origin: bottom;
+}
+
+.ls__badge--text {
+  box-sizing: border-box;
+  border: 2PX solid var(--color-bg-card);
+  border-radius: 50%;
+  background: var(--color-violet);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 62px;
+  text-align: center;
+}
+
+.ls__cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1PX solid transparent;
+  border-radius: 12px;
+  /* 板块的厚度 */
+  box-shadow: inset 0 -8px 0 rgb(0 0 0 / 12%), 0 8px 10px rgb(0 0 0 / 16%);
+  font-size: 28px;
+  font-weight: 600;
+  transition: background-color 0.6s, color 0.6s;
+}
+
+.ls__cell--empty,
+.ls__cell--track {
+  border-color: var(--color-border);
+  background: var(--color-bg-card);
+  box-shadow: none;
+}
+
+.ls__cell--dice {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 10px 10px 16px;
+  background: var(--color-bg-card);
+  animation: ls-roll 0.8s ease-out;
+}
+
+.ls__pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+}
+
+/* 指示物立在轨道上 */
+.ls__marker {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--color-brand);
+  box-shadow: 0 10px 10px rgb(0 0 0 / 18%);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 36px;
+  white-space: nowrap;
+  transform: translateX(-50%) rotateX(-26deg);
+  transform-origin: bottom;
+}
+
+.ls__piece--item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ls__item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: rotateX(-26deg);
+  transform-origin: bottom;
+}
+
+.ls__item-pic {
+  width: 104px;
+  max-width: 86%;
+  height: 104px;
+  filter: drop-shadow(0 8px 6px rgb(0 0 0 / 22%));
+}
+
+.ls__item-name {
+  color: var(--color-text-secondary);
+  font-size: 24px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.ls__label {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1PX solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-card);
+  box-shadow: 0 8px 12px rgb(0 0 0 / 14%);
+  font-size: 26px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.ls__arrow {
+  color: var(--color-text-secondary);
+  font-size: 32px;
+}
+
+/* 高度固定，换画面时下面的按钮不跳 */
+.ls__words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 136px;
+  padding: 0 24px;
+}
+
+.ls__words--one {
+  min-height: 0;
+  padding-bottom: 28px;
+}
+
+.ls__result {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 44px;
+  text-align: center;
+  animation: ls-pop 0.5s ease-out;
+}
+
+.ls__caption {
+  color: var(--color-text-secondary);
+  font-size: 26px;
+  line-height: 40px;
+  text-align: center;
+}
+
+.ls__bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+
+.ls__step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+}
+
+.ls__step--off {
+  opacity: 0.3;
+}
+
+.ls__prev {
+  transform: rotate(180deg);
+}
+
+.ls__count {
+  color: var(--color-text-secondary);
+  font-size: 24px;
+}
+
+@keyframes ls-ring {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes ls-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-120px);
+  }
+}
+
+@keyframes ls-roll {
+  from {
+    transform: translateY(-120px) rotate(-280deg);
+  }
+}
+
+@keyframes ls-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls__table,
+  .ls__piece,
+  .ls__piece--hot::after,
+  .ls__flip,
+  .ls__badge,
+  .ls__cell,
+  .ls__result {
+    animation: none;
+    transition: none;
+  }
+}

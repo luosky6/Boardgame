@@ -4917,6 +4917,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/kbs/{kb_id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kb Art
+         * @description 这个桌游版本的讲解图片素材（S31 §4a）。
+         */
+        get: operations["kb_art_api_v1_rul_kbs__kb_id__art_get"];
+        /**
+         * Kb Art Put
+         * @description 上传一张素材，同名的替换；重复提交结果相同。
+         */
+        put: operations["kb_art_put_api_v1_rul_kbs__kb_id__art_put"];
+        post?: never;
+        /** Kb Art Drop */
+        delete: operations["kb_art_drop_api_v1_rul_kbs__kb_id__art_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/kbs/{kb_id}/copy": {
         parameters: {
             query?: never;
@@ -11393,6 +11418,8 @@ export interface components {
         };
         /** LessonUnitOut */
         LessonUnitOut: {
+            /** Art */
+            art: components["schemas"]["RuleArtOut"][];
             /** Cites */
             cites: string[];
             /** Example */
@@ -15111,6 +15138,23 @@ export interface components {
             spent_micro_today: number;
             /** Vector Ready */
             vector_ready: boolean;
+        };
+        /**
+         * RuleArtIn
+         * @description 图片素材（S31 §4a）：data URL，PNG 或 WebP。
+         */
+        RuleArtIn: {
+            /** Data Url */
+            data_url: string;
+            /** Name */
+            name: string;
+        };
+        /** RuleArtOut */
+        RuleArtOut: {
+            /** Name */
+            name: string;
+            /** Src */
+            src: string;
         };
         /** RuleAskIn */
         RuleAskIn: {
@@ -27566,6 +27610,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_art_api_v1_rul_kbs__kb_id__art_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleArtOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_art_put_api_v1_rul_kbs__kb_id__art_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleArtIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleArtOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_art_drop_api_v1_rul_kbs__kb_id__art_delete: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleArtOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

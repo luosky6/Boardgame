@@ -238,6 +238,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `rule_test` | kb_id, position, kind（PITFALL/NORMAL/NONE）, question, expect, refs, answers, model_grade, model_note, staff_grade, reviewed_at 等 | S24c：测试题、几次回答、模型初判和店长判定；唯一 (kb_id, position) |
 | `rule_figure` | kb_id, position, source_id（截图用，不设外键）, doc, page, box(jsonb，千分比坐标), is_table, text（识别草稿）, status（空=待处理 / ADDED / DONE） | S24c 迁移 0068：要店长核对的图表，没处理完不能发布；唯一 (kb_id, position)；随规则库删除 |
 | `rule_lesson_step` | kb_id, position, kind（GOAL/SETUP/TURN/ACTION/END/PITFALL/ROLE/DEMO）, stage（OPENING 开局前 / LATER 用到再看 / ROLE 角色）, trigger（只有 LATER 有）, when(jsonb：人数、扩展、角色条件), title, text, example, refs(jsonb), note, confirmed_at | S24b、S31：讲解单元；position 是唯一的显示顺序，唯一 (kb_id, position)；随规则库删除 |
+| `rule_art` | id, store_id, edition_id, name, mime, data, updated_at | S31：讲解用的图片素材（抠出的图标、牌面、配件），按桌游版本存，唯一 (store_id, edition_id, name)；图片不进仓库 |
 | `rule_lesson_stat` | step_id, business_day, seen, example, asked, staff | S31：每个单元每个营业日看过、看例子、中途提问、请店员的次数，不记是谁；主键 (step_id, business_day)；随单元删除 |
 | `rule_lesson_test` | kb_id, position, question, expect, refs(jsonb), when(jsonb：人数和扩展), answer, grade（RIGHT/WRONG/MISS）, note | S31："学完会不会"的题和最近一次结果；唯一 (kb_id, position)；随规则库删除 |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |

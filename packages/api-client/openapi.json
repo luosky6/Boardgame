@@ -10466,7 +10466,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 500,
+            "maxLength": 1200,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -10992,6 +10992,13 @@
       },
       "LessonUnitOut": {
         "properties": {
+          "art": {
+            "items": {
+              "$ref": "#/components/schemas/RuleArtOut"
+            },
+            "title": "Art",
+            "type": "array"
+          },
           "cites": {
             "items": {
               "type": "string"
@@ -11059,7 +11066,8 @@
           "text",
           "example",
           "cites",
-          "rev"
+          "rev",
+          "art"
         ],
         "title": "LessonUnitOut",
         "type": "object"
@@ -20313,6 +20321,45 @@
           "days"
         ],
         "title": "RulStatus",
+        "type": "object"
+      },
+      "RuleArtIn": {
+        "description": "图片素材（S31 §4a）：data URL，PNG 或 WebP。",
+        "properties": {
+          "data_url": {
+            "maxLength": 90000,
+            "title": "Data Url",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "data_url"
+        ],
+        "title": "RuleArtIn",
+        "type": "object"
+      },
+      "RuleArtOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "src": {
+            "title": "Src",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "src"
+        ],
+        "title": "RuleArtOut",
         "type": "object"
       },
       "RuleAskIn": {
@@ -43498,6 +43545,165 @@
           }
         },
         "summary": "Kb Detail",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/kbs/{kb_id}/art": {
+      "delete": {
+        "operationId": "kb_art_drop_api_v1_rul_kbs__kb_id__art_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 12,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleArtOut"
+                  },
+                  "title": "Response Kb Art Drop Api V1 Rul Kbs  Kb Id  Art Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Art Drop",
+        "tags": [
+          "rul"
+        ]
+      },
+      "get": {
+        "description": "这个桌游版本的讲解图片素材（S31 §4a）。",
+        "operationId": "kb_art_api_v1_rul_kbs__kb_id__art_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleArtOut"
+                  },
+                  "title": "Response Kb Art Api V1 Rul Kbs  Kb Id  Art Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Art",
+        "tags": [
+          "rul"
+        ]
+      },
+      "put": {
+        "description": "上传一张素材，同名的替换；重复提交结果相同。",
+        "operationId": "kb_art_put_api_v1_rul_kbs__kb_id__art_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kb_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Kb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleArtIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleArtOut"
+                  },
+                  "title": "Response Kb Art Put Api V1 Rul Kbs  Kb Id  Art Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kb Art Put",
         "tags": [
           "rul"
         ]

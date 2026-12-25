@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
@@ -33,6 +33,8 @@ from app.rul.schemas import (
     PatchEdit,
     QuestionsEdit,
     RolesEdit,
+    RuleArtIn,
+    RuleArtOut,
     RuleAskIn,
     RuleChatOut,
     RuleEntry,
@@ -49,8 +51,8 @@ from app.rul.schemas import (
     TestReview,
     TitleRules,
 )
+from app.rul.service import art, basic, kb, lesson, library, settings, sources
 from app.rul.service import ask as service
-from app.rul.service import basic, kb, lesson, library, settings, sources
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
 
@@ -343,6 +345,34 @@ async def kb_lesson_delete(
 ) -> KbDetail:
     await lesson.drop(session, kb_id, step_id, actor=principal)
     return await library.detail(session, kb_id)
+
+
+@router.get("/kbs/{kb_id}/art")
+async def kb_art(kb_id: uuid.UUID, session: DbSession, _: Admin) -> list[RuleArtOut]:
+    """这个桌游版本的讲解图片素材（S31 §4a）。"""
+    return await art.listed(session, await art.load_kb(session, kb_id))
+
+
+@router.put("/kbs/{kb_id}/art")
+async def kb_art_put(
+    kb_id: uuid.UUID, body: RuleArtIn, session: DbSession, principal: Admin
+) -> list[RuleArtOut]:
+    """上传一张素材，同名的替换；重复提交结果相同。"""
+    kb = await art.load_kb(session, kb_id)
+    await art.put(session, kb.store_id, kb.edition_id, body, actor=principal)
+    return await art.listed(session, kb)
+
+
+@router.delete("/kbs/{kb_id}/art")
+async def kb_art_drop(
+    kb_id: uuid.UUID,
+    name: Annotated[str, Query(max_length=12)],
+    session: DbSession,
+    principal: Admin,
+) -> list[RuleArtOut]:
+    kb = await art.load_kb(session, kb_id)
+    await art.drop(session, kb, name, actor=principal)
+    return await art.listed(session, kb)
 
 
 @router.put("/kbs/{kb_id}/lesson-order")
