@@ -4,9 +4,22 @@ import re
 
 _GRID = re.compile(r"^\s*[▦▶].*$", re.M)  # 讲解里的格子示意图和动画
 _LAYOUT = re.compile(r"^\s*(?:[①-⑳·]|！)\s*|\n|｜|[{}]", re.M)
-_SCENE = re.compile(r"^▶ *(?:牌|格|骰|轨|物) +([^｜]+)｜([^｜]{0,24})｜([^｜]{0,40})$")
+_SCENE = re.compile(r"^▶ *(?:牌|格|骰|轨|物|桌) +([^｜]+)｜([^｜]{0,24})｜([^｜]{0,40})$")
 _INLINE = re.compile(r"\{([^{}\s]{1,12})\}")
-FRAMES_MAX, ITEMS_MAX = 10, 12
+FRAMES_MAX, ITEMS_MAX, ZONES_MAX = 10, 12, 8
+
+
+def _table(cells: str) -> list[tuple[str, list[str]]]:
+    """整张桌面的区域：名称和里面的东西；写法不对返回空。"""
+    out = []
+    for z in cells.split():
+        if z in ("/", "×"):
+            continue
+        name, colon, items = z.partition(":")
+        if not (name and colon):
+            return []
+        out.append((name, [i for i in items.split(",") if i]))
+    return out
 
 
 def spoken(text: str) -> str:
@@ -38,6 +51,13 @@ def scene_error(text: str) -> str | None:
         m = _SCENE.match(x)
         if m is None:
             return f"动画这一行写法不对：{x[:20]}"
+        if x.startswith("▶ 桌"):
+            zones = _table(m[1])
+            if not zones:
+                return f"桌面要写成“区域:东西,东西”：{x[:20]}"
+            if len(zones) > ZONES_MAX or sum(len(i) for _, i in zones) > 2 * ITEMS_MAX:
+                return f"桌面最多 {ZONES_MAX} 个区域、{2 * ITEMS_MAX} 件东西：{x[:20]}"
+            continue
         if not [i for i in m[1].split() if i != "×"]:
             return f"动画的这个画面没有内容：{x[:20]}"
         if len(m[1].split()) > ITEMS_MAX:
@@ -51,7 +71,10 @@ def art_names(text: str) -> set[str]:
     for x in text.split("\n"):
         row = x.strip()
         if row.startswith(("▶", "▦")):
-            for item in row[1:].split("｜")[0].split():
+            cells = row[1:].split("｜")[0]
+            if row.startswith("▶ 桌"):
+                cells = " ".join(i.replace("#", "") for _, z in _table(cells[2:]) for i in z)
+            for item in cells.split():
                 out.update(item.strip("[]()").split("@"))
                 if item.startswith("["):
                     out.add("背面")

@@ -27,6 +27,23 @@ test('放走的骰子退场，剩下的移过来补位', () => {
   assert.ok(find(s, 'dice:5:1').at[1].x < find(s, 'dice:5:1').at[0].x)
 })
 
+test('整张桌面：同一张牌从弃牌堆移到玩家面前，区域不动，都在桌面以内', () => {
+  const s = scene('▶ 桌 牌库:[?] 弃牌堆:8 / 你:[3]｜｜\n▶ 桌 牌库:[?] 弃牌堆: / 你:[3],(8)｜｜')
+  const eight = find(s, 'card:8:1')
+  assert.ok(eight.at[1].y > eight.at[0].y)
+  assert.deepEqual(find(s, 'zone:你').at[0], find(s, 'zone:你').at[1])
+  const many = scene(`▶ 桌 牌库:[?] 弃牌堆:${'8,'.repeat(9)}9｜｜`)
+  for (const p of many.pieces) assert.ok(p.at[0].x >= -0.01 && p.at[0].x + p.at[0].w <= TABLE_W + 0.01, p.key)
+})
+
+test('整张桌面：同样的骰子有几件时，拿走一部分，留下的不换位置', () => {
+  const s = scene('▶ 桌 甲:骰3 乙:骰3 / 丙:骰3 牌库:[?],[?]｜｜\n▶ 桌 甲:骰3 乙: / 丙:骰3 牌库:[?]｜｜')
+  const dice = s.pieces.filter((p) => p.kind === 'dice')
+  assert.equal(dice.length, 3)
+  assert.deepEqual(dice.map((p) => !!p.at[1]), [true, false, true])
+  for (const p of dice) if (p.at[1]) assert.deepEqual(p.at[1], p.at[0])
+})
+
 test('轨道上的指示物会移动，格子不动', () => {
   const s = scene('▶ 轨 (魅力) · ·｜｜\n▶ 轨 · (魅力) ·｜｜')
   const m = find(s, 'marker:魅力')

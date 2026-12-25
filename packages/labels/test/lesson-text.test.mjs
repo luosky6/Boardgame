@@ -47,6 +47,13 @@ test('动画：连着的行是一段，写法不对的当普通文字', () => {
   assert.deepEqual(lessonParts('放{锁}上'), [{ text: '放', icon: false }, { text: '锁', icon: true }, { text: '上', icon: false }])
 })
 
+test('整张桌面：区域、牌、骰子和配件', () => {
+  const [{ frames: [f] }] = lessonBlocks('▶ 桌 牌库:[?] 弃牌堆: / 你:(8),[3]@+5,骰3,#胜利点｜｜')
+  assert.deepEqual(f.zones.map((r) => r.map((z) => z.name)), [['牌库', '弃牌堆'], ['你']])
+  assert.deepEqual(f.items.map((x) => [x.text, x.as]), [['?', 'card'], ['8', 'card'], ['3', 'card'], ['3', 'dice'], ['胜利点', 'item']])
+  assert.equal(f.items[2].badge, '+5')
+})
+
 test('动画和示意图里同一个名称颜色相同', () => {
   const [grid, scene] = lessonBlocks('▦ 甲 乙\n▶ 格 乙 ★ 甲｜｜')
   assert.deepEqual(scene.frames[0].items.map((x) => x.tone), [grid.rows[0][1].tone, 'new', grid.rows[0][0].tone])

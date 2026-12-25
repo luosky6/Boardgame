@@ -25,9 +25,18 @@ export interface SceneItem extends Cell {
   hot?: boolean
   /** 放在上面的标记 */
   badge?: string
+  /** 整张桌面上每件东西的样子：牌、骰子或配件 */
+  as?: 'card' | 'dice' | 'item'
+}
+/** 桌面上的一个区域，例如牌库、弃牌堆、某位玩家面前 */
+export interface Zone {
+  name: string
+  items: SceneItem[]
 }
 export interface Scene {
-  kind: 'card' | 'grid' | 'dice' | 'track' | 'item'
+  kind: 'card' | 'grid' | 'dice' | 'track' | 'item' | 'table'
+  /** 只有整张桌面有：一行一行的区域 */
+  zones?: Zone[][]
   items: SceneItem[]
   /** 这一方退出，整排变淡 */
   out: boolean
@@ -49,8 +58,8 @@ const POINT = /^·\s*/
 const NOTE = /^[！!]\s*/
 /** 牌背的图片素材名，和后端 rul/layout.py 一致 */
 export const ART_BACK = '背面'
-const SCENE = /^▶ *(牌|格|骰|轨|物) +([^｜]+)｜([^｜]*)｜([^｜]*)$/
-const KINDS = { 牌: 'card', 格: 'grid', 骰: 'dice', 轨: 'track', 物: 'item' } as const
+const SCENE = /^▶ *(牌|格|骰|轨|物|桌) +([^｜]+)｜([^｜]*)｜([^｜]*)$/
+const KINDS = { 牌: 'card', 格: 'grid', 骰: 'dice', 轨: 'track', 物: 'item', 桌: 'table' } as const
 const GRID = /^▦\s*/
 const NAME = /^([^：，。；、\s][^：，。；]{0,11})：(.+)$/
 
@@ -101,6 +110,27 @@ export function lessonBlocks(text: string): Block[] {
     if (scene) {
       const kind = KINDS[scene[1] as keyof typeof KINDS]
       const all = scene[2].split(/\s+/).filter(Boolean)
+      if (kind === 'table') {
+        // 区域写成"名称:东西,东西"，/ 换一行；骰3 是骰子，#宝石 是配件，其他是牌
+        const zones: Zone[][] = [[]]
+        for (const z of all) {
+          if (z === '/') zones.push([])
+          if (z === '/' || z === '×') continue
+          const [name, list = ''] = z.split(':')
+          zones[zones.length - 1].push({
+            name,
+            items: list.split(',').filter(Boolean).map((raw) => {
+              const x = item(raw, false)
+              if (/^骰[1-6]$/.test(x.text)) return { ...x, text: x.text.slice(1), as: 'dice' }
+              return x.text.startsWith('#') ? { ...x, text: x.text.slice(1), as: 'item' } : { ...x, as: 'card' }
+            })
+          })
+        }
+        const frame: Scene = { kind, zones, items: zones.flat().flatMap((z) => z.items), out: all.includes('×'), result: scene[3].trim(), caption: scene[4].trim() }
+        if (prev?.type === 'scene') prev.frames.push(frame)
+        else out.push({ type: 'scene', frames: [frame] })
+        continue
+      }
       const items = all.filter((x) => x !== '×').map((x) => item(x, kind === 'grid'))
       const frame: Scene = { kind, items, out: all.includes('×'), result: scene[3].trim(), caption: scene[4].trim() }
       if (prev?.type === 'scene') prev.frames.push(frame)

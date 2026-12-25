@@ -6,22 +6,35 @@ const NONE: Art = {}
 
 const rich = (text: string, art: Art) => lessonParts(text).map((p, i) => (p.icon && art[p.text] ? [<img key={i} className='kb-icon' src={art[p.text]} alt='' />, p.text] : p.text))
 
+function Piece({ it, grid, art }: { it: LessonScene['items'][number]; grid?: boolean; art: Art }) {
+  const pic = art[it.down ? ART_BACK : it.text]
+  return (
+    <span className={`kb-piece ${grid ? `kb-cell--${it.tone}` : ''} ${it.hot ? 'kb-piece--hot' : ''} ${it.down ? 'kb-piece--down' : ''}`}>
+      {pic && <img src={pic} alt={it.text} />}
+      {it.down ? `[${it.text}]` : it.text}
+      {it.badge && <i>{art[it.badge] ? <img src={art[it.badge]} alt={it.badge} /> : it.badge}</i>}
+    </span>
+  )
+}
+
 /** 动画的一个画面。后台不播放，按顺序全部列出，方便核对 */
 function Frame({ x, art }: { x: LessonScene; art: Art }) {
   return (
     <div className='kb-frame'>
-      <div className={x.out ? 'kb-frame__row kb-frame__row--out' : 'kb-frame__row'}>
-        {x.items.map((it, i) => {
-          const pic = art[it.down ? ART_BACK : it.text]
-          return (
-            <span key={i} className={`kb-piece ${x.kind === 'grid' ? `kb-cell--${it.tone}` : ''} ${it.hot ? 'kb-piece--hot' : ''} ${it.down ? 'kb-piece--down' : ''}`}>
-              {pic && <img src={pic} alt={it.text} />}
-              {it.down ? `[${it.text}]` : it.text}
-              {it.badge && <i>{art[it.badge] ? <img src={art[it.badge]} alt={it.badge} /> : it.badge}</i>}
-            </span>
-          )
-        })}
-      </div>
+      {x.zones ? (
+        x.zones.flat().map((z) => (
+          <div key={z.name} className='kb-frame__zone'>
+            <small>{z.name}</small>
+            <div className='kb-frame__row'>{z.items.length ? z.items.map((it, i) => <Piece key={i} it={it} art={art} />) : '—'}</div>
+          </div>
+        ))
+      ) : (
+        <div className={x.out ? 'kb-frame__row kb-frame__row--out' : 'kb-frame__row'}>
+          {x.items.map((it, i) => (
+            <Piece key={i} it={it} grid={x.kind === 'grid'} art={art} />
+          ))}
+        </div>
+      )}
       {x.result && <b>{rich(x.result, art)}</b>}
       {x.caption && <span>{rich(x.caption, art)}</span>}
     </div>

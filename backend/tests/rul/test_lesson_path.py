@@ -161,6 +161,9 @@ def test_scenes_and_art_names():
         "▶ 牌 ×｜｜",
     ):
         assert scene_error(bad), bad
+    table = "▶ 桌 牌库:[?] 弃牌堆: / 你:(8),#胜利点｜｜"
+    assert scene_error(table) is None and art_names(table) >= {"8", "胜利点", "背面"}
+    assert scene_error("▶ 桌 牌库 你:8｜｜")
     assert scene_error("▶ 牌 ×｜｜")
     assert prose("用{锁}。\n" + good) == "用锁。"
     assert prose(good, captions=True) == "动画：8点，暗牌不算"

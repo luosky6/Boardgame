@@ -493,6 +493,10 @@
   gap: 6px;
 }
 
+.kb-frame__zone small {
+  color: var(--td-text-color-secondary);
+}
+
 .kb-frame__row--out {
   opacity: 0.4;
 }
