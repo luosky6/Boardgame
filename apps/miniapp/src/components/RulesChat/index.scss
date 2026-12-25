@@ -421,8 +421,9 @@ body:has(.taro-navigation-bar-show) .rules__hero {
 /* 在问哪款桌游，点了更换 */
 .rules__tools {
   display: flex;
-  max-height: 72px;
-  padding-top: 12px;
+  max-height: 88px;
+  margin-bottom: -16px;
+  padding: 12px 0 16px;
   overflow: hidden;
   transition: max-height 0.2s ease-out, padding 0.2s ease-out;
   animation: rules-grow 0.2s ease-out;
@@ -473,7 +474,9 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   bottom: 100%;
   left: -36px;
   width: auto;
-  margin-bottom: 16px;
+  /* 上下多出的 14 是气泡放大的点按范围，不能被滑动区裁掉 */
+  margin-bottom: 2px;
+  padding: 14px 0;
   white-space: nowrap;
   scrollbar-width: none;
   animation: rules-in 0.2s ease-out 0.1s both;
@@ -498,6 +501,75 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   border-radius: 20px;
   color: var(--color-text-primary);
   line-height: 62px;
+}
+
+/* 初次教学的"上一步""继续"：和气泡同一个位置 */
+.rules__steps {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rules__steps .btn {
+  flex: 1;
+  height: 88px;
+}
+
+.rules__steps .btn--primary {
+  flex: 2;
+}
+
+.rules--tips:has(.rules__steps) {
+  --rules-dock: 380px;
+}
+
+/* 没入桌：说明怎样才能问规则 */
+.rules__locked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-neutral-light);
+}
+
+.rules__locked-title {
+  font-weight: 600;
+}
+
+.rules__locked .btn {
+  margin-top: 12px;
+}
+
+/* 点按范围放大到约 44px，看起来还是原来的大小 */
+.rules .btn--small,
+.rules__game,
+.rules__send,
+.rules__tips .chip {
+  position: relative;
+}
+
+.rules .btn--small::after,
+.rules__game::after,
+.rules__send::after,
+.rules__tips .chip::after {
+  position: absolute;
+  top: -14px;
+  right: -8px;
+  bottom: -14px;
+  left: -8px;
+  content: '';
+}
+
+.rules__send::after {
+  right: -14px;
+  left: -14px;
 }
 
 .rules__ask:focus-within {

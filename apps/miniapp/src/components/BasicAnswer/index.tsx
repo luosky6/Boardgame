@@ -9,6 +9,7 @@ import { ROUTES } from '@/routes'
 import { minutesText, TOPICS, type BasicGame, type BasicGames, type BasicHours, type BasicOut, type BasicPrices, type BasicQuery, type Level, type Topic } from '@/services/basic'
 import { span } from '@/services/games'
 import { yuan } from '@/services/money'
+import { scanAndOpen } from '@/services/scanOpen'
 import { clockText } from '@/services/timer'
 import './index.scss'
 
@@ -94,6 +95,13 @@ export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
             : out.seated
               ? head(t('暂时无法查询规则'), t('请联系店员协助。'))
               : head(t('入桌后可查询规则'), t('店员登记入桌后，在这里直接提问即可。'))}
+          {out.kind === 'RULES_LOCKED' && !out.seated && (
+            <View className='rules__ops'>
+              <View className='btn btn--primary btn--small' onClick={() => void scanAndOpen(false)}>
+                {t('扫桌码入桌')}
+              </View>
+            </View>
+          )}
           {out.title && <GameRow game={out.title} />}
           <Text className='rules__label basic__gap'>{t('其他可查询的内容')}</Text>
           {others}

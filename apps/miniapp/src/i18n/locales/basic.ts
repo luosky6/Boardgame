@@ -13,7 +13,11 @@ const dict: Dict = {
   '向{{name}}询问规则': ['Ask {{name}} about the rules', '{{name}}にルールを質問'],
   '想玩什么，或有什么想问': ['What to play, or anything to ask', '遊びたいものや気になることを入力'],
   '想了解什么': ['What would you like to know?', '何をお調べしますか'],
-  '桌游规则可在入桌后查询': ['Game rules can be looked up once you are seated', 'ルールは着席後に調べられます'],
+  '到店后由店员开台，再扫桌码或碰桌上的 NFC 确认入桌。': [
+    'Staff will open a table for you. Then scan the table code or tap the NFC tag to check in.',
+    'スタッフが卓を開けたら、卓のコードを読み取るか NFC にタッチして着席を確認します。'
+  ],
+  '扫桌码入桌': ['Scan table code', '卓のコードを読み取る'],
   '正在查询': ['Looking it up', '確認しています'],
   '规则回答由 AI 生成，以规则书为准；请勿输入个人信息': [
     'Rules answers are AI-generated; the rulebook prevails. Do not enter personal information.',

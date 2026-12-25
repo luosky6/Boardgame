@@ -15,6 +15,7 @@ import { agentChat, agt, type AgentOut } from '@/services/agt'
 import { ApiError, errorText } from '@/services/api'
 import { askLift, basic, lastHome, TOPICS, type BasicHome, type BasicOut, type BasicQuery, type Topic } from '@/services/basic'
 import { ops } from '@/services/ops'
+import { scanAndOpen } from '@/services/scanOpen'
 import { hasToken } from '@/services/session'
 import { adopt, back, current as currentStep, move, next, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
 import { hasEntries, originalText, originText, ruleText, waitText } from '@/services/ruleText'
@@ -547,8 +548,6 @@ export default function RulesChat({ staff = false, tableId, editionId, topic }: 
             updated={l.step?.updated}
             live={live}
             busy={turning}
-            onNext={me && l.step ? () => void go(me, (units, now) => move(units, now, l.unit.id, 1)) : undefined}
-            onPrev={me && l.step && l.step.n > 1 ? () => void go(me, (units, now) => move(units, now, l.unit.id, -1)) : undefined}
             onBack={me && !l.step ? () => void go(me, back) : undefined}
             walked={me?.at === l.unit.id}
             onExample={() => unitEvent(l.unit, 'EXAMPLE')}
@@ -609,11 +608,14 @@ export default function RulesChat({ staff = false, tableId, editionId, topic }: 
             .filter((x) => !seen.has(bare(x.text)))
             .map((x) => ({ text: x.text, go: () => void ask(x.topic, x.text) }))
         ]
+  // 正在一步步学：输入框上面换成"继续""上一步"，正文再长也点得到
+  const stepping = learning && !asking && lastTurn && 'lesson' in lastTurn && lastTurn.lesson.kind === 'unit' && lastTurn.lesson.step ? lastTurn.lesson : undefined
+  const turnPage = (by: 1 | -1) => stepping && learning && void go(learning, (units, now) => move(units, now, stepping.unit.id, by))
   const morph = lift && ({ '--ask-lift': `${lift.bottom}px`, '--ask-x': `${lift.left}px`, '--ask-w': `${lift.width}px` } as CSSProperties)
   const forRules = info ? !!game : !!home?.can_ask
 
   return (
-    <View className={`page rules ${lift ? 'rules--morph' : ''} ${game ? 'rules--game' : ''} ${tips.length ? 'rules--tips' : ''}`} style={morph}>
+    <View className={`page rules ${lift ? 'rules--morph' : ''} ${game ? 'rules--game' : ''} ${stepping || tips.length ? 'rules--tips' : ''}`} style={morph}>
       {game && !empty && (
         <View className='rules__more' aria-label={t('更多')} onClick={() => setPanel({ kind: 'menu' })}>
           <Icon name='more' size={44} />
@@ -646,7 +648,16 @@ export default function RulesChat({ staff = false, tableId, editionId, topic }: 
               {staff ? (
                 <Text className='rules__tip'>{t('可以问桌况、工单、待归位；有报表权限的还能问经营情况')}</Text>
               ) : (
-                !home?.seated && <Text className='rules__tip'>{t('桌游规则可在入桌后查询')}</Text>
+                !home?.seated && (
+                  <View className='rules__locked'>
+                    <Text className='rules__locked-title'>{t('入桌后可查询规则')}</Text>
+                    <Text className='muted'>{t('到店后由店员开台，再扫桌码或碰桌上的 NFC 确认入桌。')}</Text>
+                    <View className='btn btn--primary btn--small' onClick={() => void scanAndOpen(false)}>
+                      <Icon name='scan' size={32} />
+                      {t('扫桌码入桌')}
+                    </View>
+                  </View>
+                )
               )}
             </View>
           )}
@@ -807,7 +818,19 @@ export default function RulesChat({ staff = false, tableId, editionId, topic }: 
           <View className='rules__fade' />
           {/* 输入框自己就是一个控件，直接浮在页面底部，外面没有底栏 */}
           <View className='rules__ask'>
-            {tips.length > 0 && (
+            {stepping?.step && (
+              <View className='rules__steps'>
+                {stepping.step.n > 1 && (
+                  <View className={`btn btn--ghost ${turning ? 'btn--disabled' : ''}`} onClick={() => turnPage(-1)}>
+                    {t('上一步')}
+                  </View>
+                )}
+                <View className={`btn btn--primary ${turning ? 'btn--disabled' : ''}`} onClick={() => turnPage(1)}>
+                  {stepping.step.n === stepping.step.total ? t('讲完了') : t('继续')}
+                </View>
+              </View>
+            )}
+            {!stepping && tips.length > 0 && (
               <ScrollView className='rules__tips' scrollX>
                 <View className='rules__tips-row'>
                   {tips.map((x) => (

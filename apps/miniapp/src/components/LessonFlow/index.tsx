@@ -144,8 +144,6 @@ interface UnitProps {
   /** 最后一条才显示按钮 */
   live: boolean
   busy: boolean
-  onNext?: () => void
-  onPrev?: () => void
   onExample: () => void
   onCall?: () => void
   /** 已经叫过店员 */
@@ -155,8 +153,8 @@ interface UnitProps {
   walked?: boolean
 }
 
-/** 一个讲解单元：内容固定，不是模型现写的 */
-export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, onPrev, onExample, onCall, called, onBack, walked }: UnitProps) {
+/** 一个讲解单元：内容固定，不是模型现写的。"继续""上一步"由对话页固定在输入框上方，正文再长也不用往下找 */
+export function LessonUnitCard({ unit, n, total, updated, live, busy, onExample, onCall, called, onBack, walked }: UnitProps) {
   const { t } = useT()
   const [shown, setShown] = useState(false)
   const [allCites, setAllCites] = useState(false)
@@ -188,16 +186,6 @@ export function LessonUnitCard({ unit, n, total, updated, live, busy, onNext, on
       {live && (
         <>
           <View className='rules__ops'>
-            {onNext && (
-              <View className={`btn btn--primary btn--small ${busy ? 'btn--disabled' : ''}`} onClick={onNext}>
-                {n && n === total ? t('讲完了') : t('继续')}
-              </View>
-            )}
-            {onPrev && (
-              <View className={`btn btn--ghost btn--small ${busy ? 'btn--disabled' : ''}`} onClick={onPrev}>
-                {t('上一步')}
-              </View>
-            )}
             {onBack && (
               <View className={`btn btn--ghost btn--small ${busy ? 'btn--disabled' : ''}`} onClick={onBack}>
                 {unit.kind === 'DEMO' && walked ? t('走完了，开始玩') : t('看其他内容')}
