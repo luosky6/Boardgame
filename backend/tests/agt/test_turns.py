@@ -320,6 +320,21 @@ async def test_rule_tool_matches_direct_answer(st: Setup):
     assert direct.answer not in r.content and "原样展示" in r.content
 
 
+async def test_rule_only_turn_drops_filler(st: Setup):
+    """只问规则时不显示"规则回答已显示"这类话；还问了别的、或用过别的工具时保留。"""
+    rule = ToolCall("c1", "rules_answer", {"question": "风暴会怎样"})
+    for text, script, kept in (
+        ("那风暴要多少钱", [rule, "规则回答已显示在上方。"], ""),
+        ("风暴会怎样，你叫什么名字，是谁做的呢", [rule, "我是门店助手。"], "我是门店助手。"),
+        ("那风暴要多少钱", [[rule, ToolCall("c2", "my_points", {})], "没有积分。"], "没有积分。"),
+    ):
+        rules_llm.replies = [STORM]
+        agent.script = list(script)
+        out = await turn(text, st.alice, edition_id=st.edition.id)
+        assert out.agent and "RULE" in [c.kind for c in out.agent.cards]
+        assert out.agent.text == kept
+
+
 async def test_not_free_form_lists_topics(st: Setup):
     """AC-10：没入桌的顾客、没登录的访客，店长没打开自由提问。"""
     bob = await customer("bob")

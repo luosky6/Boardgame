@@ -34,7 +34,7 @@ _KANA = re.compile(r"[\u3040-\u30ff]")  # 日文假名：基础查询的关键�
 _CJK = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 
 
-def _questions(text: str) -> int:
+def questions(text: str) -> int:
     return sum(1 for part in _CLAUSE.split(text) if _ASKING.search(part))
 
 
@@ -48,7 +48,7 @@ def wants_agent(text: str) -> bool:
         bool(_STORE.search(text))
         or len(topics_in(text)) >= 2
         or bool(_FOLLOW_UP.search(text))
-        or _questions(text) >= 2
+        or questions(text) >= 2
         or language_of(text) != "zh"
     )
 

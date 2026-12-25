@@ -37,7 +37,7 @@ from app.agt.models import (
 )
 from app.agt.schemas import AgentOut, AgtHome, AgtSettings, Card, TurnIn, TurnOut
 from app.agt.service import ledger, tools
-from app.agt.service.route import about_store, language_of, rule_follow_up, wants_agent
+from app.agt.service.route import about_store, language_of, questions, rule_follow_up, wants_agent
 from app.agt.service.settings import get_settings
 from app.agt.service.subject import Subject, subject_of
 from app.core import clock
@@ -471,7 +471,7 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
     run = await run_loop(
         p, ctx, msgs, offered, Limits(steps=s.turn_steps, seconds=s.turn_seconds), trace
     )
-    texts = list(run.texts)
+    texts = [] if _rules_only(run, trace, data.text) else list(run.texts)
     if run.stop:
         texts.append(STOP_TEXT[run.stop])
     out = TurnOut(
@@ -485,6 +485,19 @@ async def _agent(p: Prepared, data: TurnIn, *, network: str) -> TurnOut:
         stop=run.stop,
         trace=trace,
         asked=data,
+    )
+
+
+def _rules_only(run: LoopRun, trace: Trace, text: str) -> bool:
+    """只问了规则、每个问题都有规则卡片：模型补的话没有新内容（"规则回答已显示"），不显示。
+
+    用过别的工具，或问的比卡片多时要保留，否则会丢掉另一半回答。
+    """
+    called = {st.tool for st in trace.steps if st.kind == "TOOL"}
+    return (
+        run.stop is None
+        and called == {"rules_answer"}
+        and len(run.cards) >= max(1, questions(text))
     )
 
 
