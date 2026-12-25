@@ -30,8 +30,6 @@ interface Props {
   editionId?: string
   /** 进入后直接查这一类（首页气泡） */
   topic?: Topic
-  /** 进入后把光标放进输入框（首页输入框） */
-  focus?: boolean
 }
 
 /**
@@ -85,7 +83,7 @@ type Panel = { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: strin
  * 能问规则时（S24a §3a）开场是封面和值得留意的规则，回答先给结论；
  * 顾客还能做基础查询（S26），没入桌的人只有基础查询。
  */
-export default function RulesChat({ staff = false, tableId, editionId, topic, focus = false }: Props) {
+export default function RulesChat({ staff = false, tableId, editionId, topic }: Props) {
   const { t } = useT()
   // 首页刚取过、且只有基础查询时，不用等请求就能画出开场
   const [info, setInfo] = useState<RuleGames | undefined>(() => (!staff && lastHome()?.can_ask === false ? NO_RULES : undefined))
@@ -111,7 +109,6 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
   const current = useRef<string>()
   const started = useRef(false)
   const [lift] = useState(askLift.take)
-  const [focused, setFocused] = useState(false)
   /** 打开时内容还没取到：取到后自己淡入（否则跟着页面切换一起淡入） */
   const [late] = useState(!info)
   /** 已加载完的封面：加载完再淡入 */
@@ -204,12 +201,6 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
     const timer = setTimeout(() => setSlow(true), 6000)
     return () => clearTimeout(timer)
   }, [asking])
-  // 等输入框滑到底部再放光标，免得键盘弹出打断动画
-  useEffect(() => {
-    if (!focus) return
-    const timer = setTimeout(() => setFocused(true), 360)
-    return () => clearTimeout(timer)
-  }, [focus])
   // 最后一问停在最上面：打开时先看到问了什么，新回答从头读起
   const turns = items.length + (asking ? 1 : 0)
   const lastId = items[items.length - 1]?.id
@@ -832,7 +823,6 @@ export default function RulesChat({ staff = false, tableId, editionId, topic, fo
                 className='rules__input'
                 value={text}
                 autoHeight
-                focus={focused}
                 maxlength={info?.question_max_chars ?? 200}
                 confirmType='send'
                 cursorSpacing={40}

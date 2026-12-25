@@ -84,10 +84,10 @@ export default function C01Home() {
   useDidHide(() => clearInterval(timer.current))
 
   /** 打开助手。先量好输入框的位置，对话页的输入框从这里接着动（返回时再回到这里） */
-  const openHelper = async (query = 'focus=1') => {
+  const openHelper = async (query?: string) => {
     const [box] = await layout.measure('.home__ask').catch(() => [])
     if (box) askLift.set({ bottom: layout.viewport().height - box.top - box.height, left: box.left, width: box.width })
-    nav.to(`${ROUTES.customer.C23Rules}?${query}`)
+    nav.to(ROUTES.customer.C23Rules + (query ? `?${query}` : ''))
   }
 
   const canAsk = !!helper && (helper.can_ask || helper.topics.length > 0)
