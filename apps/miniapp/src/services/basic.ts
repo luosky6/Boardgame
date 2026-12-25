@@ -5,6 +5,7 @@ import { call, newIdempotencyKey } from '@/services/api'
 
 type S = components['schemas']
 export type BasicHome = S['BasicHome']
+export type TitleRules = S['TitleRules']
 export type BasicOut = S['BasicOut']
 export type BasicGames = S['BasicGames']
 export type BasicGame = S['BasicGame']
@@ -55,6 +56,8 @@ export const askLift = {
 /** 基础查询（S26，RUL-08）：不需要登录，识别、过滤和限频都在后端 */
 export const basic = {
   home: async () => (last = await call<BasicHome>(API, { public: true })),
+  /** 某款桌游有没有规则、能不能初次教学 */
+  title: (id: string) => call<TitleRules>(`${API}/titles/${id}`),
   query: (q: BasicQuery) => call<BasicOut>(`${API}/query`, { method: 'POST', body: { ...q, visitor: visitor() }, idempotent: false, public: true })
 }
 

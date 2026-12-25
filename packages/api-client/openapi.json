@@ -25387,6 +25387,48 @@
         "title": "TitleRow",
         "type": "object"
       },
+      "TitleRules": {
+        "description": "一款桌游有没有规则资料、能不能初次教学。公开：桌游详情据此点亮或标灰按钮。",
+        "properties": {
+          "assistant_name": {
+            "title": "Assistant Name",
+            "type": "string"
+          },
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_lesson": {
+            "title": "Has Lesson",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "assistant_name",
+          "edition_id",
+          "has_lesson",
+          "can_ask"
+        ],
+        "title": "TitleRules",
+        "type": "object"
+      },
       "TitleUpdate": {
         "properties": {
           "aliases": {
@@ -43150,6 +43192,50 @@
           }
         },
         "summary": "Put Basic Settings",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/basic/titles/{title_id}": {
+      "get": {
+        "description": "桌游详情（C-03）：这款能不能问规则、初次教学。不需要登录，不含规则内容。",
+        "operationId": "title_rules_api_v1_rul_basic_titles__title_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "title_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Title Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleRules"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Title Rules",
         "tags": [
           "rul"
         ]

@@ -47,6 +47,7 @@ from app.rul.schemas import (
     SynonymsEdit,
     TestIn,
     TestReview,
+    TitleRules,
 )
 from app.rul.service import ask as service
 from app.rul.service import basic, kb, lesson, library, settings, sources
@@ -428,6 +429,14 @@ async def feedback_handle(
 async def basic_home(session: DbSession, principal: OptionalPrincipal) -> BasicHome:
     """首页入口和对话页开场：能查哪几类、快捷项、现在能不能问规则。不需要登录。"""
     return await basic.home(session, principal)
+
+
+@router.get("/basic/titles/{title_id}")
+async def title_rules(
+    title_id: uuid.UUID, session: DbSession, principal: OptionalPrincipal
+) -> TitleRules:
+    """桌游详情（C-03）：这款能不能问规则、初次教学。不需要登录，不含规则内容。"""
+    return await basic.title_rules(session, title_id, principal)
 
 
 def _network(request: Request) -> str:

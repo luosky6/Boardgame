@@ -121,3 +121,13 @@
   color: var(--color-text-placeholder);
   font-size: var(--font-size-sm);
 }
+
+/* 能问规则时，没有规则资料的桌游标灰（仍能看详情） */
+.basic__row--off .cover {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.basic__row--off .list__title {
+  color: var(--color-text-placeholder);
+}

@@ -1,6 +1,7 @@
 """基础查询（RUL-08，S26）：选桌游、空桌、价格、营业时间。查现有数据，不调用模型、不落库。"""
 
 import re
+import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from app.rul.schemas import (
     Condition,
     RelaxOption,
     TablesBySize,
+    TitleRules,
 )
 from app.rul.service import kb, limits
 from app.rul.service.intent import Intent, parse
@@ -85,6 +87,32 @@ async def home(session: AsyncSession, principal: Principal | None) -> BasicHome:
         topics=conf.topics,
         shortcuts=[t for t in conf.shortcuts if t in conf.topics],
         seated=await _seated(session, principal),
+        can_ask=await _can_ask(session, principal),
+    )
+
+
+async def title_rules(
+    session: AsyncSession, title_id: uuid.UUID, principal: Principal | None
+) -> TitleRules:
+    conf = await get_settings(session)
+    if not conf.enabled:
+        return TitleRules(
+            enabled=False,
+            assistant_name=conf.assistant_name,
+            edition_id=None,
+            has_lesson=False,
+            can_ask=False,
+        )
+    found = await kb.for_title(session, title_id)
+    # 有几个版本都有资料时，本桌登记的那个优先
+    if len(found) > 1 and principal and principal.user_id:
+        here = {g.edition_id for g in (await kb.list_games(session, principal)).games if g.at_table}
+        found.sort(key=lambda x: x[0] not in here)
+    return TitleRules(
+        enabled=True,
+        assistant_name=conf.assistant_name,
+        edition_id=found[0][0] if found else None,
+        has_lesson=bool(found) and found[0][1],
         can_ask=await _can_ask(session, principal),
     )
 

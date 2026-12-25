@@ -4803,6 +4803,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/basic/titles/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Title Rules
+         * @description 桌游详情（C-03）：这款能不能问规则、初次教学。不需要登录，不含规则内容。
+         */
+        get: operations["title_rules_api_v1_rul_basic_titles__title_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/feedback": {
         parameters: {
             query?: never;
@@ -16995,6 +17015,22 @@ export interface components {
              */
             title_id: string;
         };
+        /**
+         * TitleRules
+         * @description 一款桌游有没有规则资料、能不能初次教学。公开：桌游详情据此点亮或标灰按钮。
+         */
+        TitleRules: {
+            /** Assistant Name */
+            assistant_name: string;
+            /** Can Ask */
+            can_ask: boolean;
+            /** Edition Id */
+            edition_id: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Has Lesson */
+            has_lesson: boolean;
+        };
         /** TitleUpdate */
         TitleUpdate: {
             /** Aliases */
@@ -27309,6 +27345,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BasicSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    title_rules_api_v1_rul_basic_titles__title_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleRules"];
                 };
             };
             /** @description Validation Error */

@@ -42,6 +42,16 @@
   background: rgba(0, 0, 0, 0.55);
 }
 
+/* 选来问规则时，没有规则资料的 */
+.game-item--off .game-item__cover {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.game-item--off .game-item__name {
+  color: var(--color-text-placeholder);
+}
+
 .game-item__body {
   display: flex;
   flex-direction: column;

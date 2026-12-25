@@ -459,6 +459,53 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   transform: rotate(90deg);
 }
 
+.rules__cancel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 60px;
+  padding: 0 24px;
+  color: var(--color-text-secondary);
+  font-size: 26px;
+}
+
+/* 选桌游时按名字找到的候选 */
+.rules__found {
+  box-sizing: border-box;
+  max-height: 440px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rules__hit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 88px;
+  padding: 0 8px;
+}
+
+.rules__hit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 30px;
+}
+
+.rules__hit-note,
+.rules__hit-none {
+  color: var(--color-text-placeholder);
+  font-size: 24px;
+}
+
+.rules__hit-none {
+  display: block;
+  padding: 28px 8px;
+}
+
+.rules__hit--off .rules__hit-name {
+  color: var(--color-text-placeholder);
+}
+
 @keyframes rules-grow {
   from {
     max-height: 0;

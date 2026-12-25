@@ -17,6 +17,14 @@ export const nav = {
   setTitle: (title: string) => Taro.setNavigationBarTitle({ title }),
   /** 有上一页就返回，否则重新打开 fallback（扫码直达的页面没有上一页） */
   backOr: (fallback: string) => (Taro.getCurrentPages().length > 1 ? Taro.navigateBack() : Taro.reLaunch({ url: fallback })),
+  /** 这一页已经打开过就退回去，免得页面越叠越多；没打开过返回 false */
+  backTo: (path: string): boolean => {
+    const pages = Taro.getCurrentPages()
+    const at = pages.findIndex((p) => (p.route || p.path || '').includes(path.replace(/^\//, '')))
+    if (at < 0 || at === pages.length - 1) return false
+    void Taro.navigateBack({ delta: pages.length - 1 - at })
+    return true
+  },
   /** 离开小程序去一个网页（店长后台）。H5 直接跳转；小程序里打不开外部网页，复制网址让用户去电脑浏览器打开 */
   async web(url: string): Promise<'opened' | 'copied'> {
     if (process.env.TARO_ENV === 'h5' && typeof window !== 'undefined') {

@@ -173,5 +173,25 @@
 }
 
 .c03__helper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-bottom: var(--space-3);
+}
+
+.c03__helper .btn {
+  flex: 1;
+  margin: 0;
+}
+
+.c03__off {
+  background: var(--color-neutral-light);
+  color: var(--color-text-placeholder);
+}
+
+.c03__helper-note {
+  width: 100%;
+  color: var(--color-text-secondary);
+  font-size: 24px;
+  text-align: center;
 }

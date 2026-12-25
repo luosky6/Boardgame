@@ -2,7 +2,7 @@ import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
-import { nav, toast, track } from '@/adapters'
+import { confirm, nav, toast, track } from '@/adapters'
 import { GameExpansions, GameHero, GameRules, GameStats, GameStock } from '@/components/GameBlocks'
 import Icon from '@/components/Icon'
 import RateStars, { STAR_WORDS } from '@/components/RateStars'
@@ -10,11 +10,13 @@ import { useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { ApiError, call, errorText } from '@/services/api'
 import { ratingText, shipText } from '@/services/arrival'
+import { basic, type TitleRules } from '@/services/basic'
 import { gam, library, placement, type CopyPublic, type TitleDetail } from '@/services/games'
 import { modeFor } from '@/services/mode'
 import { ops } from '@/services/ops'
 import { placeWarnings } from '@/services/reasons'
-import { assistantName, rules } from '@/services/rules'
+import { openRules } from '@/services/rules'
+import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { loadSession } from '@/services/session'
 import { usePageView } from '@/hooks/usePageView'
@@ -41,7 +43,7 @@ export default function C03Game() {
   const [seat, setSeat] = useState<MySeat | null>(null)
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
-  const [helper, setHelper] = useState<{ name: string; edition: string }>()
+  const [helper, setHelper] = useState<TitleRules>()
   const arrived = (title?.arrival_status ?? 'ARRIVED') === 'ARRIVED'
 
   useEffect(() => {
@@ -69,17 +71,19 @@ export default function C03Game() {
     })
   }, [params.id, params.tag, t])
 
-  // S24a：在桌、且这款有规则资料时显示桌游助手入口
+  // 问规则、规则教学：有规则资料的点亮，没有的标灰；还没入桌的点了先提示入桌
   useEffect(() => {
     if (!title?.id) return
-    loadSession()
-      .then((s) => (s ? rules.games() : undefined))
-      .then((r) => {
-        const g = r?.games.find((x) => x.title_id === title.id)
-        setHelper(r && g ? { name: r.assistant_name, edition: g.edition_id } : undefined)
-      })
+    basic
+      .title(title.id)
+      .then(setHelper)
       .catch(() => undefined)
   }, [title?.id])
+  const help = async (learn: boolean) => {
+    if (!helper?.edition_id) return
+    if (helper.can_ask) return openRules({ edition: helper.edition_id, learn })
+    if (await confirm(t('入桌后可以使用'), t('店员登记入桌后，扫桌码确认，就能问规则和学怎么玩。现在扫桌码吗？'))) void scanAndOpen(false)
+  }
 
   const placeMine = async () => {
     if (!box || !seat) return
@@ -181,10 +185,15 @@ export default function C03Game() {
           )}
           <GameStats title={title} />
           {arrived && <GameStock title={title} />}
-          {helper && (
-            <View className='btn btn--soft c03__helper' onClick={() => nav.to(`${ROUTES.customer.C23Rules}?edition_id=${helper.edition}`)}>
-              <Icon name='book' size={34} />
-              <Text>{t('用{{name}}查规则', { name: assistantName(helper.name) })}</Text>
+          {helper?.enabled && (helper.edition_id || title.kind !== 'EXPANSION') && (
+            <View className='c03__helper'>
+              <View className={`btn ${helper.has_lesson ? 'btn--primary' : 'c03__off'}`} onClick={() => helper.has_lesson && void help(true)}>
+                {t('规则教学')}
+              </View>
+              <View className={`btn ${helper.edition_id ? 'btn--soft' : 'c03__off'}`} onClick={() => void help(false)}>
+                {t('问规则')}
+              </View>
+              {!helper.edition_id && <Text className='c03__helper-note'>{t('暂无规则资料，可请店员讲解')}</Text>}
             </View>
           )}
           {arrived && title.available_count === 0 && (

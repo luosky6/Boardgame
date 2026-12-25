@@ -533,6 +533,16 @@ class BasicHome(BaseModel):
     can_ask: bool  # 现在能不能问规则
 
 
+class TitleRules(BaseModel):
+    """一款桌游有没有规则资料、能不能初次教学。公开：桌游详情据此点亮或标灰按钮。"""
+
+    enabled: bool  # 助手没开启时不显示按钮
+    assistant_name: str
+    edition_id: uuid.UUID | None  # 空 = 没有规则资料
+    has_lesson: bool
+    can_ask: bool  # 本人现在能不能用（在桌顾客或店员）；不能时提示入桌
+
+
 class BasicQueryIn(BaseModel):
     """topic 为空时从 text 识别；带 topic 时只用下面的条件，忽略 text。"""
 

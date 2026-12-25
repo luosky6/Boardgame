@@ -247,6 +247,25 @@ async def edition_name(session: AsyncSession, edition_id: uuid.UUID) -> str | No
     return kb.name if kb else None
 
 
+async def for_title(session: AsyncSession, title_id: uuid.UUID) -> list[tuple[uuid.UUID, bool]]:
+    """这款桌游已发布的规则资料：（版本，能不能初次教学）。"""
+    from app.rul.service import lesson as lessons
+
+    kbs = list(
+        await session.scalars(
+            select(RuleKb)
+            .where(
+                RuleKb.store_id == current_store_id(),
+                RuleKb.status == PUBLISHED,
+                RuleKb.title_id == title_id,
+            )
+            .order_by(RuleKb.name, RuleKb.edition_id)
+        )
+    )
+    taught = await lessons.steps_by_kb(session, [k.id for k in kbs])
+    return [(k.edition_id, lessons.ready(k, taught.get(k.id, []))) for k in kbs]
+
+
 async def list_games(
     session: AsyncSession, principal: Principal, table_id: uuid.UUID | None = None
 ) -> RuleGames:

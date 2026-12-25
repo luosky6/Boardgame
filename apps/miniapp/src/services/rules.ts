@@ -1,6 +1,7 @@
 import { t } from '@boardgame/i18n'
 import type { components } from '@boardgame/api-client'
-import { storage } from '@/adapters'
+import { nav, storage } from '@/adapters'
+import { ROUTES } from '@/routes'
 import { call } from '@/services/api'
 import type { Learning, LessonPath } from '@/services/lessonFlow'
 
@@ -31,6 +32,26 @@ export const rules = {
   /** 看了例子、请了店员：只计次数 */
   lessonEvent: (editionId: string, unitId: string, q: LessonQuery, event: 'EXAMPLE' | 'STAFF') =>
     call<void>(`${API}/lessons/${editionId}/units/${unitId}/events`, { method: 'POST', body: { ...q, event } })
+}
+
+/** 在桌游详情里选好的桌游：助手页已经打开时退回去，由它取走 */
+export interface RulePick {
+  edition: string
+  /** 过去后主动问要不要开始初次教学 */
+  learn: boolean
+}
+let picked: RulePick | undefined
+export const takeRulePick = () => {
+  const p = picked
+  picked = undefined
+  return p
+}
+/** 桌游详情 → 桌游助手 */
+export const openRules = (pick: RulePick) => {
+  picked = pick
+  if (nav.backTo(ROUTES.customer.C23Rules)) return
+  picked = undefined
+  nav.to(`${ROUTES.customer.C23Rules}?edition_id=${pick.edition}${pick.learn ? '&learn=1' : ''}`)
 }
 
 const DEFAULT_NAME = '桌游助手' // i18n-exempt 与后端默认值一致，用来判断店长有没有改名

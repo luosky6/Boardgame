@@ -8,6 +8,7 @@ import { ROUTES } from '@/routes'
 import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
 import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
+import { rules, type RuleGame } from '@/services/rules'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
@@ -32,6 +33,7 @@ function Chips<T extends number>(props: { label: string; values: T[]; value?: T;
 /**
  * 全部桌游（S16，原 C-02 完整列表）：搜索（名称、别名、编号）；筛选人数、难度上限、时长上限、机制（多选需全部满足）；
  * 每款显示"几盒可用"（只算在架）。不需要登录；不含即将到店的作品（后端过滤）。
+ * 从桌游助手来选桌游时带 ask=1：不列扩展，能问规则的排前面，没有规则资料的标灰（仍能看详情）。
  * 从 C-02 首页进入时可带参数 q（搜索词）、players（人数）、filters=1（展开筛选）。
  */
 export default function C19AllGames() {
@@ -45,6 +47,9 @@ export default function C19AllGames() {
   const [mechanics, setMechanics] = useState<string[]>([])
   const [terms, setTerms] = useState<Term[]>([])
   const [items, setItems] = useState<TitleBrief[]>()
+  const asking = params.ask === '1'
+  /** 能问规则的桌游（按作品）；空 = 不用标 */
+  const [known, setKnown] = useState<Map<string, RuleGame>>()
   const [showFilters, setShowFilters] = useState(params.filters === '1')
 
   const load = useCallback(async () => {
@@ -69,6 +74,11 @@ export default function C19AllGames() {
   }, [q, playerCount, maxDifficulty, maxDuration, mechanics])
 
   useDidShow(() => {
+    if (asking)
+      rules
+        .games()
+        .then((r) => setKnown(r.enabled ? new Map(r.games.map((g) => [g.title_id, g])) : undefined))
+        .catch(() => undefined)
     call<Term[]>('/api/v1/gam/vocabulary?kind=MECHANIC')
       .then((ts) => setTerms(ts.filter((x) => x.active)))
       .catch(() => undefined)
@@ -80,7 +90,16 @@ export default function C19AllGames() {
   const toggleMechanic = (id: string) => setMechanics((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
   const filterCount = [playerCount, maxDifficulty, maxDuration].filter(Boolean).length + mechanics.length
 
-  const shelf = items?.reduce((n, x) => n + x.available_count, 0) ?? 0
+  // 本桌的 → 能问规则的 → 其余，各组内保持原来的顺序
+  const rank = (x: TitleBrief) => (known?.get(x.id)?.at_table ? 0 : known?.has(x.id) ? 1 : 2)
+  const list = asking ? items?.filter((x) => x.kind !== 'EXPANSION').sort((a, b) => rank(a) - rank(b)) : items
+  const badge = (x: TitleBrief) => {
+    if (known) return known.get(x.id)?.at_table ? t('本桌') : known.has(x.id) ? t('可问规则') : t('暂无规则资料')
+    return x.available_count > 0 ? t('{{n}} 盒可用', { n: x.available_count }) : t('暂无可用')
+  }
+  const lit = (x: TitleBrief) => (known ? known.has(x.id) : x.available_count > 0)
+
+  const shelf = list?.reduce((n, x) => n + x.available_count, 0) ?? 0
 
   return (
     <View className='page c02 c19'>
@@ -126,28 +145,26 @@ export default function C19AllGames() {
           </View>
         </View>
       )}
-      {items && (
+      {list && (
         <View className='muted c02__total c19__total'>
           {playerCount ? `${t('{{n}} 人局', { n: playerCount })} · ` : ''}
-          {t('共 {{n}} 款 · 在架 {{shelf}} 盒', { n: items.length, shelf })}
+          {t('共 {{n}} 款 · 在架 {{shelf}} 盒', { n: list.length, shelf })}
         </View>
       )}
-      {items?.length === 0 && (
+      {list?.length === 0 && (
         <View className='card center muted'>
           <Text>{t('没有符合条件的桌游')}</Text>
         </View>
       )}
       <View className='c02__grid'>
-        {items?.map((it) => (
-          <View key={it.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${it.id}`)}>
+        {list?.map((it) => (
+          <View key={it.id} className={`game-item ${known && !lit(it) ? 'game-item--off' : ''}`} onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${it.id}`)}>
             {it.cover_url ? (
               <Image className='game-item__cover' src={it.cover_url} mode='aspectFill' lazyLoad />
             ) : (
               <View className='game-item__cover game-item__cover--empty'>{it.name.slice(0, 1)}</View>
             )}
-            <Text className={`game-item__avail ${it.available_count > 0 ? '' : 'game-item__avail--none'}`}>
-              {it.available_count > 0 ? t('{{n}} 盒可用', { n: it.available_count }) : t('暂无可用')}
-            </Text>
+            <Text className={`game-item__avail ${lit(it) ? '' : 'game-item__avail--none'}`}>{badge(it)}</Text>
             <View className='game-item__body'>
               <Text className='game-item__name'>
                 {it.name}

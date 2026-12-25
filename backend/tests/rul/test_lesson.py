@@ -187,6 +187,9 @@ async def test_access_and_conditions(st: Setup):
     assert not (await path(st))["ready"] and (await path(st, players=3))["ready"]
     assert (await unit(st, of["目标"])).status_code == 404
     assert (await games(st.alice)).has_lesson
+    async with UnitOfWork() as s:
+        found = await kbs.for_title(s, (await games(st.alice)).title_id)
+    assert found[0][1]  # 桌游详情的"初次教学"亮起
     await configure(enabled=False)
     assert (await unit(st, of["目标"], players=3)).status_code == 403
 

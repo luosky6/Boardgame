@@ -1,5 +1,6 @@
 """S26：基础查询接口（RUL-08）。"""
 
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -16,7 +17,7 @@ from app.plt.models import AuditLog
 from app.rul.adapters.llm import mock
 from app.rul.models import QaMessage
 from app.rul.schemas import BasicQueryIn, BasicSettings
-from app.rul.service import basic, limits
+from app.rul.service import basic, kb, limits
 from app.ses import service as ses
 from app.ses.schemas import RemoveIn
 from app.txn.schemas import PricingVersionIn, PublishIn
@@ -293,3 +294,25 @@ async def test_pick_by_best_and_missing_counts():
     await add(w, "不能四人", **base | {"skip_players": [4]})
     out = (await q(topic="GAMES", players=4, minutes=60, level="BEGINNER")).games
     assert [g.name for g in out.items] == ["四人最好", "也能玩"]
+
+
+async def test_title_rules_for_detail_page():
+    """桌游详情：没登录也知道有没有规则；没资料、没入桌、停用各有说法。"""
+    st = await setup()
+    async with UnitOfWork() as s:
+        game = (await kb.list_games(s, st.alice)).games[0]
+    other = uuid.uuid4()
+    async with client(principal=None) as c:
+        r = await c.get(f"/api/v1/rul/basic/titles/{game.title_id}")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["enabled"] and body["edition_id"] == str(game.edition_id)
+        assert body["has_lesson"] == game.has_lesson and not body["can_ask"]
+        none = (await c.get(f"/api/v1/rul/basic/titles/{other}")).json()
+        assert none["edition_id"] is None and not none["has_lesson"]
+    async with UnitOfWork() as s:
+        assert (await basic.title_rules(s, game.title_id, st.alice)).can_ask
+    await configure(enabled=False)
+    async with UnitOfWork() as s:
+        off = await basic.title_rules(s, game.title_id, st.alice)
+    assert not off.enabled and off.edition_id is None and not off.can_ask

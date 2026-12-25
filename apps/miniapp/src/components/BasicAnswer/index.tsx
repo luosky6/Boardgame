@@ -7,7 +7,7 @@ import Icon from '@/components/Icon'
 import { N_, useT } from '@/i18n'
 import { ROUTES } from '@/routes'
 import { minutesText, TOPICS, type BasicGame, type BasicGames, type BasicHours, type BasicOut, type BasicPrices, type BasicQuery, type Level, type Topic } from '@/services/basic'
-import { span } from '@/services/games'
+import { query, span } from '@/services/games'
 import { yuan } from '@/services/money'
 import { scanAndOpen } from '@/services/scanOpen'
 import { clockText } from '@/services/timer'
@@ -20,6 +20,8 @@ interface Props {
   onAsk: (topic: Topic) => void
   /** 改条件、换一批：就地更新这一条 */
   onRefine: (q: BasicQuery) => void
+  /** 能问规则的作品；给了就把其余的标灰 */
+  ruled?: Set<string>
 }
 
 type Picks = Pick<BasicQuery, 'players' | 'minutes' | 'level'>
@@ -30,7 +32,7 @@ const money = (fen: number) => yuan(fen).replace(/\.00$/, '')
 const RELAX: Record<string, string> = { players: N_('人数不限'), minutes: N_('时长不限'), level: N_('难度不限') }
 
 /** 基础查询的回答（S26）。内容直接来自门店数据，不是 AI 生成，所以不标注、不收反馈。 */
-export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
+export default function BasicAnswer({ out, topics, onAsk, onRefine, ruled }: Props) {
   const { t } = useT()
 
   const head = (title: string, text?: string) => (
@@ -53,7 +55,7 @@ export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
     case 'GAME_FORM':
       return <GameForm start={{}} onDone={onRefine} />
     case 'GAMES':
-      return out.games ? <Games games={out.games} onRefine={onRefine} /> : null
+      return out.games ? <Games games={out.games} onRefine={onRefine} ruled={ruled} /> : null
     case 'TABLES': {
       const x = out.tables
       if (!x) return null
@@ -102,7 +104,7 @@ export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
               </View>
             </View>
           )}
-          {out.title && <GameRow game={out.title} />}
+          {out.title && <GameRow game={out.title} ruled={ruled} />}
           <Text className='rules__label basic__gap'>{t('其他可查询的内容')}</Text>
           {others}
         </View>
@@ -117,15 +119,17 @@ export default function BasicAnswer({ out, topics, onAsk, onRefine }: Props) {
   }
 }
 
-function GameRow({ game }: { game: BasicGame }) {
+function GameRow({ game, ruled }: { game: BasicGame; ruled?: Set<string> }) {
   const { t } = useT()
+  const off = !!ruled && !ruled.has(game.title_id)
   const people = span(game)
   return (
-    <View className='list__row' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${game.title_id}`)}>
+    <View className={`list__row ${off ? 'basic__row--off' : ''}`} onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${game.title_id}`)}>
       <Cover name={game.name} url={game.cover_url} />
       <View className='list__main'>
         <Text className='list__title'>{game.name}</Text>
         <Text className='muted'>{t('{{people}} 人 · {{n}} 分钟', { people, n: game.duration_min })}</Text>
+        {off && <Text className='muted'>{t('暂无规则资料')}</Text>}
       </View>
       <Text className={game.available_count ? 'basic__ok' : 'basic__off'}>
         {game.available_count ? t('在架 {{count}} 盒', { count: game.available_count }) : t('暂不在架')}
@@ -134,7 +138,7 @@ function GameRow({ game }: { game: BasicGame }) {
   )
 }
 
-function Games({ games, onRefine }: { games: BasicGames; onRefine: Props['onRefine'] }) {
+function Games({ games, onRefine, ruled }: { games: BasicGames; onRefine: Props['onRefine']; ruled?: Set<string> }) {
   const { t } = useT()
   const [editing, setEditing] = useState(false)
   const picks: Picks = { players: games.players ?? undefined, minutes: games.minutes ?? undefined, level: games.level ?? undefined }
@@ -166,7 +170,7 @@ function Games({ games, onRefine }: { games: BasicGames; onRefine: Props['onRefi
         ))}
       </View>
       {games.items.map((g) => (
-        <GameRow key={g.title_id} game={g} />
+        <GameRow key={g.title_id} game={g} ruled={ruled} />
       ))}
       {!games.total && games.relax.length > 0 && (
         <>
@@ -188,7 +192,7 @@ function Games({ games, onRefine }: { games: BasicGames; onRefine: Props['onRefi
             {t('换一批')}
           </View>
         )}
-        <View className='btn btn--ghost btn--small' onClick={() => nav.to(ROUTES.customer.C19AllGames + (picks.players ? `?players=${picks.players}` : ''))}>
+        <View className='btn btn--ghost btn--small' onClick={() => nav.to(ROUTES.customer.C19AllGames + query({ ask: ruled ? 1 : undefined, players: picks.players }))}>
           {t('在桌游库查看')}
         </View>
       </View>
