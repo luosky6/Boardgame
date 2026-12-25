@@ -43,6 +43,8 @@ PUBLIC = {
     "POST /api/v1/iot/heartbeat",
     "GET /api/v1/rul/basic",
     "POST /api/v1/rul/basic/query",
+    # 桌游详情点亮或标灰"规则教学"：只说有没有规则资料，不含规则内容
+    "GET /api/v1/rul/basic/titles/{title_id}",
     # S27a 门店助手：没登录也能用基础查询；能不能自由提问由后端按身份判断
     "POST /api/v1/agt/turns",
     "GET /api/v1/agt/home",
