@@ -120,10 +120,14 @@ export default function S03Session() {
       status: s.status
     }))
 
-  /** 正在多选时接着加减；否则点一位直接打开操作菜单 */
+  /** 正在选目标桌或多选时，点玩家是加选或取消；否则点一位直接打开操作菜单 */
   const tapSeat = (seatId: string) => {
-    if (selected.length && !menu && !targets) return setSelected(selected.includes(seatId) ? selected.filter((x) => x !== seatId) : [...selected, seatId])
-    setTargets(undefined)
+    if (targets || (selected.length && !menu)) {
+      const now = selected.includes(seatId) ? selected.filter((x) => x !== seatId) : [...selected, seatId]
+      // 一位都不选时，目标桌列表表示整桌移动：取消最后一位就收起列表，免得误移整桌
+      if (!now.length) setTargets(undefined)
+      return setSelected(now)
+    }
     setSelected([seatId])
     setMenu(true)
   }
@@ -261,7 +265,10 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
       {targets && (
         <View className='list'>
           <View className='list__head'>
-            <Text>{t('选择目标桌')}</Text>
+            <View>
+              <View>{selected.length ? t('移动 {{n}} 位：请点目标桌', { n: selected.length }) : t('整桌移动：请点目标桌')}</View>
+              <View className='muted'>{selected.length ? t('还可以点其他玩家一起移') : t('只移几位时，先在上面点玩家')}</View>
+            </View>
             <Text className='muted' onClick={() => setTargets(undefined)}>
               {t('取消')}
             </Text>

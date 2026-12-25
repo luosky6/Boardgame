@@ -151,9 +151,12 @@ export default function S01Tables() {
   }
 
   const tapSeat = (tb: BoardTable, s: BoardSeat) => {
-    if (picking) return doMove(selected, tb.table_id)
-    // 正在多选时接着加减；否则点一位直接打开操作菜单
-    if (selected.length && !more) return setSelected((sel) => toggle(sel, pick(tb, s)))
+    // 正在选目标桌或多选时，点玩家是加选或取消；否则点一位直接打开操作菜单
+    if (picking || (selected.length && !more)) {
+      const now = toggle(selected, pick(tb, s))
+      if (!now.length) setPicking(false)
+      return setSelected(now)
+    }
     setSelected([pick(tb, s)])
     setMore(true)
   }
@@ -373,7 +376,10 @@ export default function S01Tables() {
 
       {picking ? (
         <View className='seat-bar seat-bar--above'>
-          <Text className='seat-bar__text'>{t('请点目标桌（{{n}} 位）', { n: selected.length })}</Text>
+          <View className='seat-bar__text'>
+            <View>{t('移动 {{n}} 位：请点目标桌', { n: selected.length })}</View>
+            <View className='seat-bar__sub'>{t('还可以点其他玩家一起移')}</View>
+          </View>
           <Text className='seat-bar__btn' onClick={() => setPicking(false)}>
             {t('取消')}
           </Text>
