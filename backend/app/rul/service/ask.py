@@ -608,6 +608,52 @@ async def _abandon(message_id: uuid.UUID) -> None:
         log.exception("rul_abandon_failed")  # 留给每分钟的清理；不能盖住原来的错误
 
 
+async def keep(kb_id: uuid.UUID, question: str, c: Checked, *, principal: Principal) -> bool:
+    """把发布前测试答对的回答存成这份规则库的预答，不调用模型（S34 §6a）。已有可用的就不存。"""
+    assert principal.user_id is not None and c.reason == ANSWERED
+    async with UnitOfWork() as session:
+        kb = await session.get(RuleKb, kb_id)
+        if kb is None or kb.status != PUBLISHED:
+            raise NotFound("RUL_KB_NOT_FOUND", "没有这份已发布的规则库")
+        text = redact(question)
+        digest = question_hash(text)
+        if await _rejected(session, kb.id, digest) or await _reusable(session, kb, digest, []):
+            return False
+        now = clock.now()
+        chat = QaSession(
+            id=new_id(),
+            store_id=current_store_id(),
+            edition_id=kb.edition_id,
+            user_id=principal.user_id,
+            created_at=now,
+        )
+        session.add(chat)
+        await session.flush()
+        msg = QaMessage(
+            id=new_id(),
+            store_id=current_store_id(),
+            session_id=chat.id,
+            kb_id=kb.id,
+            user_id=principal.user_id,
+            business_day=await str_service.business_day(session),
+            idempotency_key=str(new_id()),
+            status=PENDING,
+            question=text,
+            question_hash=digest,
+            engine=engine_name(kb.format),
+            follow_up=False,
+            exts=[],
+            fallback=False,
+            reused=False,
+            reserved_micro=0,
+            cost_micro=0,
+            created_at=now,
+        )
+        related = (await load_index(session, kb)).related([x.code for x in c.cites], [], [text])
+        await _complete(session, msg, c, related=related)
+        return True
+
+
 async def cost_of(message_id: uuid.UUID) -> int:
     async with UnitOfWork() as session:
         msg = await session.get(QaMessage, message_id)

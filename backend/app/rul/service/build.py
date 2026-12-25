@@ -1097,9 +1097,7 @@ async def _quiz(kb_id: uuid.UUID, meter: _Meter, progress: Progress) -> dict[str
         for t in todo
     }
     chunks = [todo[i : i + JUDGE_EACH] for i in range(0, len(todo), JUDGE_EACH)]
-    replies = await _all(
-        [model.draft(*_judge_prompt(x, answers, index), "results") for x in chunks]
-    )
+    replies = await _all([model.draft(*judge_prompt(x, answers, index), "results") for x in chunks])
     for chunk, reply in zip(chunks, replies, strict=True):
         for t, g in zip(chunk, d.grades(reply, len(chunk)), strict=True):
             grades[t.id] = g or ("MISS", "模型没有给出判定，请店长判断")
@@ -1128,7 +1126,7 @@ def _answer(c: Checked) -> dict[str, Any]:
     }
 
 
-def _by_rule(kind: str, answers: list[dict[str, Any]]) -> tuple[str, str] | None:
+def by_rule(kind: str, answers: list[dict[str, Any]]) -> tuple[str, str] | None:
     """不需要模型就能判的：出错、没找到、没有答案的题。"""
     if any(a["reason"] == "ERROR" for a in answers):
         return "BROKEN", "提问出错，没有得到结果"
@@ -1171,12 +1169,12 @@ async def _test(
         lambda n: progress(58 + 30 * n // total, f"测试答题 {n}/{total}"),
     )
     answers = {t.id: flat[i * RUNS : (i + 1) * RUNS] for i, t in enumerate(tests)}
-    grades = {t.id: _by_rule(t.kind, answers[t.id]) for t in tests}
+    grades = {t.id: by_rule(t.kind, answers[t.id]) for t in tests}
     todo = [t for t in tests if grades[t.id] is None]
     chunks = [todo[i : i + JUDGE_EACH] for i in range(0, len(todo), JUDGE_EACH)]
     replies = await _all(
         [
-            meter.tagged(f"judge/{revision}").draft(*_judge_prompt(x, answers, index), "results")
+            meter.tagged(f"judge/{revision}").draft(*judge_prompt(x, answers, index), "results")
             for x in chunks
         ],
         lambda n: progress(88 + 10 * n // max(1, len(chunks)), "初步判分"),
@@ -1214,7 +1212,7 @@ async def _test(
         return {"tests": len(tests), "passed": result.passed, "counts": result.counts}
 
 
-def _judge_prompt(
+def judge_prompt(
     tests: Sequence[RuleTest | RuleLessonTest],
     answers: dict[uuid.UUID, list[dict[str, Any]]],
     index: KbIndex,

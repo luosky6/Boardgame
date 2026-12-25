@@ -623,11 +623,11 @@ def test_verdicts_and_tests_are_strict():
 def test_grade_by_rule():
     """AC-09：没写到的题给出答案就是编造；出错算 BROKEN；一次都没找到算没答对。"""
     yes, no, err = ({"reason": x} for x in ("ANSWERED", "NOT_IN_RULES", "ERROR"))
-    assert build._by_rule("NONE", [no, no, no])[0] == "RIGHT"
-    assert build._by_rule("NONE", [no, yes, no])[0] == "WRONG"
-    assert build._by_rule("NORMAL", [no, no, no])[0] == "MISS"
-    assert build._by_rule("NORMAL", [yes, err, yes])[0] == "BROKEN"
-    assert build._by_rule("PITFALL", [yes, no, yes]) is None
+    assert build.by_rule("NONE", [no, no, no])[0] == "RIGHT"
+    assert build.by_rule("NONE", [no, yes, no])[0] == "WRONG"
+    assert build.by_rule("NORMAL", [no, no, no])[0] == "MISS"
+    assert build.by_rule("NORMAL", [yes, err, yes])[0] == "BROKEN"
+    assert build.by_rule("PITFALL", [yes, no, yes]) is None
 
 
 # ---------- 文字识别适配器 ----------

@@ -4,9 +4,12 @@ python -m app.rul.cli import <kb.json>    校验并导入为草稿，算好向�
 python -m app.rul.cli list                列出知识库
 python -m app.rul.cli eval <知识库 ID> <测试题.json> --out <结果.json> --max-yuan 0.5
                                           用当前模型答题；结果含原文，只留在本机
+                                          加 --common 把常问问题也当测试题
+python -m app.rul.cli judge <知识库 ID> <结果.json> --max-yuan 0.5
+                                          模型先判一遍，打印要人看的
 python -m app.rul.cli compare <结果A> <结果B>  逐题对比两次结果
 python -m app.rul.cli grade <知识库 ID> <结果.json>
-                                          人工在结果里填好 grade 后，按门槛记录是否达标
+                                          填好 grade 后按门槛记录是否达标；可以给几份，以后面的为准
 python -m app.rul.cli publish <知识库 ID>  发布（最近一次测试达标才行）
 """
 
@@ -64,7 +67,11 @@ async def _main(args: argparse.Namespace) -> None:
         elif args.command == "publish":
             await _publish(args.kb_id)
         elif args.command == "eval":
-            await evaluate.run(args.kb_id, args.questions, args.out, args.max_yuan, args.runs)
+            await evaluate.run(
+                args.kb_id, args.questions, args.out, args.max_yuan, args.runs, common=args.common
+            )
+        elif args.command == "judge":
+            await evaluate.judge(args.kb_id, args.results, args.max_yuan)
         elif args.command == "compare":
             evaluate.compare(args.a, args.b)
         elif args.command == "grade":
@@ -89,10 +96,15 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--max-yuan", type=float, required=True)
     p.add_argument("--runs", type=int, default=1)
+    p.add_argument("--common", action="store_true")
+    p = sub.add_parser("judge")
+    p.add_argument("kb_id", type=uuid.UUID)
+    p.add_argument("results", type=Path)
+    p.add_argument("--max-yuan", type=float, required=True)
     p = sub.add_parser("compare")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
     p = sub.add_parser("grade")
     p.add_argument("kb_id", type=uuid.UUID)
-    p.add_argument("results", type=Path)
+    p.add_argument("results", type=Path, nargs="+")
     asyncio.run(_main(parser.parse_args()))

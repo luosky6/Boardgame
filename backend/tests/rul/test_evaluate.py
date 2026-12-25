@@ -67,7 +67,7 @@ async def test_eval_uses_real_pipeline_and_stops_at_cap(tmp_path: Path):
     for r in data["rows"]:
         r["grade"] = "RIGHT"
     out.write_text(json.dumps(data))
-    await evaluate.grade(st.kb.id, out)
+    await evaluate.grade(st.kb.id, [out])
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, st.kb.id)
         assert kb is not None and kb.eval_result is not None

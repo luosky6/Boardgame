@@ -472,7 +472,7 @@ async def test_self_contradiction_is_answered_again():
 
 def test_unsure_is_not_a_right_answer():
     def by(kind: str, *reasons: str) -> Any:
-        got = build._by_rule(kind, [{"reason": r} for r in reasons])
+        got = build.by_rule(kind, [{"reason": r} for r in reasons])
         return got and got[0]
 
     assert by("NONE", "NOT_IN_RULES", "UNSURE") == "MISS"

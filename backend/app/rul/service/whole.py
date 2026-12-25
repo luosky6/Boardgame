@@ -5,6 +5,7 @@
 """
 
 import asyncio
+import hashlib
 import json
 import random
 import re
@@ -148,6 +149,12 @@ def user_prompt(
 def input_size(system: str, user: str, known: int | None = None) -> int:
     """一次输入最多多少 token。known：以前实际读过的规则包长度（S34），没有就按字数估。"""
     return known + max_tokens_in(user) if known else max_tokens_in(system, user)
+
+
+def fingerprint(index: KbIndex) -> str:
+    """资料和提示词的摘要。变了，以前的测试答案就不能当成现在的（S34 §6a）。"""
+    text = system_prompt(index) if index.whole else index.full_text
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def max_cost(price: LlmPrice, system: str, user: str, known: int | None = None) -> int:
