@@ -10466,7 +10466,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 1200,
+            "maxLength": 2400,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -20327,7 +20327,7 @@
         "description": "图片素材（S31 §4a）：data URL，PNG 或 WebP。",
         "properties": {
           "data_url": {
-            "maxLength": 90000,
+            "maxLength": 170000,
             "title": "Data Url",
             "type": "string"
           },

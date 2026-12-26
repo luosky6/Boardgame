@@ -38,6 +38,23 @@ const PILE = /牌[库堆]$/ // i18n-exempt 认讲解里的区域名
 /** 汉字算一个字宽，字母数字算半个 */
 export const units = (s: string) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.6), 0)
 
+/** 一行区域平时一样宽；有的放不下时，向空着的区域借一些宽度 */
+function slotWidths(row: Item[][], names: string[], need: (items: Item[]) => number): number[] {
+  const even = TABLE_W / row.length
+  const want = row.map((items, i) => Math.max(need(items), units(names[i]) * 24 + 24))
+  if (want.every((v) => v <= even)) return want.map(() => even)
+  const sum = want.reduce((a, b) => a + b, 0)
+  if (sum >= TABLE_W) return want.map((v) => (v / sum) * TABLE_W)
+  // 放不下的按需要给，其余的平分剩下的
+  const tight = new Set<number>()
+  for (;;) {
+    const rest = (TABLE_W - want.reduce((a, v, i) => (tight.has(i) ? a + v : a), 0)) / (row.length - tight.size)
+    const more = want.findIndex((v, i) => !tight.has(i) && v > rest)
+    if (more < 0) return want.map((v, i) => (tight.has(i) ? v : rest))
+    tight.add(more)
+  }
+}
+
 /** 整张桌面：区域排成几行，东西放在自己的区域里；同名的东西换了区域就会移过去 */
 function placeTable(zones: NonNullable<LessonScene['zones']>, hasArt: (name: string) => boolean): Row {
   // 行数少时放大，手机上看得清
@@ -45,9 +62,16 @@ function placeTable(zones: NonNullable<LessonScene['zones']>, hasArt: (name: str
   const cardH = rowH - 82
   const cardW = Math.round(cardH * 0.709)
   return zones.flatMap((row, r): Row => {
-    const slot = TABLE_W / row.length
+    // 牌和配件最多缩到 0.66 倍，相同的可以叠起来，文字标签不缩也不叠
+    const need = (items: Item[]) =>
+      items.reduce((sum, x, i) => {
+        const w = x.as === 'dice' ? 40 : x.as === 'item' && !hasArt(x.text) ? Math.min(150, units(x.text) * 24 + 24) : cardW * 0.66 * (items[i + 1]?.text === x.text ? 0.35 : 1)
+        return sum + w + 4
+      }, 28)
+    const slots = slotWidths(row.map((z) => (PILE.test(z.name) ? z.items.slice(0, 1) : z.items)), row.map((z) => z.name), need)
     return row.flatMap((z, c): Row => {
-      const left = c * slot
+      const slot = slots[c]
+      const left = slots.slice(0, c).reduce((a, b) => a + b, 0)
       const top = r * (rowH + 12)
       const n = z.items.length
       const room = slot - 28

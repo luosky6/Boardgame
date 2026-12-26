@@ -36,6 +36,15 @@ test('整张桌面：同一张牌从弃牌堆移到玩家面前，区域不动�
   for (const p of many.pieces) assert.ok(p.at[0].x >= -0.01 && p.at[0].x + p.at[0].w <= TABLE_W + 0.01, p.key)
 })
 
+test('整张桌面：一行里有的区域放不下时，向空着的区域借宽度，文字标签不被挡住', () => {
+  const s = scene('▶ 桌 打出:8 弃牌:9 伤害:#1点伤害,(#伤害加1)｜｜')
+  const [a, b] = ['item:1点伤害:1', 'item:伤害加1:1'].map((k) => find(s, k).at[0])
+  assert.ok(a.x + a.w <= b.x + 0.01)
+  assert.ok(find(s, 'zone:伤害').at[0].w > find(s, 'zone:打出').at[0].w)
+  const even = scene('▶ 桌 甲:8 乙: 丙:9｜｜')
+  assert.equal(new Set(['甲', '乙', '丙'].map((n) => find(even, `zone:${n}`).at[0].w)).size, 1)
+})
+
 test('整张桌面：同样的骰子有几件时，拿走一部分，留下的不换位置', () => {
   const s = scene('▶ 桌 甲:骰3 乙:骰3 / 丙:骰3 牌库:[?],[?]｜｜\n▶ 桌 甲:骰3 乙: / 丙:骰3 牌库:[?]｜｜')
   const dice = s.pieces.filter((p) => p.kind === 'dice')
