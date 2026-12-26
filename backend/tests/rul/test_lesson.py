@@ -882,7 +882,7 @@ async def test_art(st: Setup, monkeypatch: pytest.MonkeyPatch):
     assert {x["name"]: x["src"] for x in got["art"]} == {"8": PNG, "背面": PNG}
     assert (await unit(st, of["停靠费"])).json()["art"] == []
     assert (await unit(st, of["目标"], await customer("bob"))).status_code == 403
-    big = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 60_000).decode()
+    big = "data:image/png;base64," + base64.b64encode(b"\x89PNG" + b"0" * 120_000).decode()
     svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg/>").decode()
     for bad in (big, svg, PNG.replace("png", "webp"), "data:image/png;base64,@@"):
         assert (

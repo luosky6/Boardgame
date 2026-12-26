@@ -1,15 +1,20 @@
 import { Image, Text, View } from '@tarojs/components'
 import { ART_BACK, type LessonScene } from '@boardgame/labels'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { layout } from '@/adapters'
 import { useT } from '@/i18n'
 import Icon from '../Icon'
+import Board from './Board'
 import { rich, type Art } from './rich'
 import { layoutScene, spotAt, units, type Piece as PieceOf, type Spot } from './sceneLayout'
 
 /** 骰子点数 → 九宫格里有点的位置 */
 const PIPS: Record<string, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8]
-const STEP_MS = 2800
+/** 每个画面停多久：字多的多留一点时间 */
+const stay = (x: LessonScene) => Math.min(6500, 2200 + units(x.result + x.caption) * 95)
+/** 系统设置了减少动态效果时不自动播放 */
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Badge({ name, art }: { name: string; art: Art }) {
   // 换了标记就重新放一次
@@ -33,14 +38,14 @@ function Card({ x, art, turning, size }: { x: Spot['item']; art: Art; turning: b
   )
 }
 
-function Stand({ x, art }: { x: Spot['item']; art: Art }) {
+function Stand({ x, art, size, same }: { x: Spot['item']; art: Art; size?: number; same?: boolean }) {
   const pic = art[x.text]
   if (x.tone === 'arrow') return <Text className='ls__arrow'>{x.text}</Text>
-  if (!pic) return <Text className='ls__label'>{x.text}</Text>
+  if (!pic) return <View className='ls__tagbox' style={size ? { height: `${(size + 36) / 10}em` } : undefined}><Text className='ls__label'>{x.text}</Text></View>
   return (
     <View className='ls__item'>
-      <Image className='ls__item-pic' src={pic} mode='aspectFit' />
-      <Text className='ls__item-name'>{x.text}</Text>
+      <Image className='ls__item-pic' src={pic} mode='aspectFit' style={size ? { height: `${size / 10}em`, maxWidth: '100%', width: '100%' } : undefined} />
+      <Text className='ls__item-name'>{same || x.text.startsWith('~') ? '\u00a0' : x.text}</Text>
     </View>
   )
 }
@@ -73,10 +78,10 @@ function Die({ value, size }: { value: string; size: number }) {
   )
 }
 
-function Face({ kind, x, art, size, turning }: { kind: PieceOf['kind']; x: Spot['item']; art: Art; size: number; turning: boolean }) {
+function Face({ kind, x, art, size, tall, same, turning }: { kind: PieceOf['kind']; x: Spot['item']; art: Art; size: number; tall?: number; same?: boolean; turning: boolean }) {
   if (kind === 'zone') return <Text className='ls__zone'>{x.text}</Text>
   if (kind === 'card') return <Card x={x} art={art} turning={turning} size={size} />
-  if (kind === 'item') return <Stand x={x} art={art} />
+  if (kind === 'item') return <Stand x={x} art={art} size={tall} same={same} />
   if (kind === 'marker') return <Text className='ls__marker'>{x.text}</Text>
   if (kind === 'dice' && PIPS[x.text])
     return <Die value={x.text} size={size} />
@@ -88,7 +93,7 @@ function Face({ kind, x, art, size, turning }: { kind: PieceOf['kind']; x: Spot[
   )
 }
 
-/** 讲解动画（S31 §4a）：一张斜着看的桌面，东西在上面摆放、移动、翻面。玩家点了才播放 */
+/** 讲解动画（S31 §4a）：一张斜着看的桌面，东西在上面摆放、移动、翻面。滑到眼前自动播一遍，可以暂停、回放和逐个看 */
 export default function Scene({ frames, art }: { frames: LessonScene[]; art: Art }) {
   const { t } = useT()
   const [at, setAt] = useState(0)
@@ -100,48 +105,73 @@ export default function Scene({ frames, art }: { frames: LessonScene[]; art: Art
   const n = Math.min(at, end)
   useEffect(() => {
     if (!playing) return
-    const timer = setTimeout(() => (n < end ? setAt(n + 1) : setPlaying(false)), n < end ? STEP_MS : 0)
+    const timer = setTimeout(() => (n < end ? setAt(n + 1) : setPlaying(false)), n < end ? stay(frames[n]) : 0)
     return () => clearTimeout(timer)
-  }, [playing, n, end])
+  }, [playing, n, end, frames])
   const x = frames[n]
+  const id = `ls${useId().replace(/\W/g, '')}`
+  const touched = useRef(false)
+  // 第一次看见时自动播放；滑走就停，自己按过按钮以后不再自动动
+  useEffect(() => {
+    if (!end || calm()) return
+    return layout.whenVisible(id, (seen) => {
+      if (!seen) setPlaying(false)
+      else if (!touched.current) {
+        touched.current = true
+        setPlaying(true)
+      }
+    })
+  }, [id, end])
   const go = (to: number) => {
+    touched.current = true
     setPlaying(false)
     setAt(Math.max(0, Math.min(end, to)))
   }
   const play = () => {
+    touched.current = true
     if (playing) return setPlaying(false)
     setAt(n === end ? 0 : n + 1) // 点了马上有变化
     setPlaying(true)
   }
   // 1em = 设计稿 10px，两端都能用，不用量屏幕
+  const order = pieces.filter((p) => p.moved[n]).map((p) => p.key) // 一件接一件地动
   const em = (v: number) => `${v / 10}em`
   return (
-    <View className='ls'>
-      <View className={`ls__view ${tall ? 'ls__view--tall' : ''} ${x.out ? 'ls__view--out' : ''}`}>
-        {/* 区域单独一层：和牌放在同一个立体空间里，翻牌时有一半会转到区域下面被盖住 */}
-        {[true, false].map((mats) => (
-          <View key={String(mats)} className={`ls__table ${mats ? 'ls__table--mats' : ''} ${x.kind === 'table' ? 'ls__table--zones' : ''}`} style={{ height: em(height) }}>
-            {pieces.filter((p) => (p.kind === 'zone') === mats).map((p, i) => {
-              const { spot, state } = spotAt(p, n)
-              const lift = state === 'before' && p.kind !== 'zone' ? -90 : 0
-              // 和上一个画面的朝向不同，翻面时先拿起来
-              const turning = n > 0 && state === 'on' && spotAt(p, n - 1).spot.item.down !== spot.item.down
-              // 讲到哪张牌就把它拿起来放大
-              const zoom = state === 'on' && spot.item.hot && p.kind === 'card' ? ' translateZ(1.2em) scale(1.08)' : ''
-              return (
-                <View
-                  key={p.key}
-                  className={`ls__piece ls__piece--${p.kind} ls__piece--${state} ${state === 'on' && spot.item.hot ? 'ls__piece--hot' : ''}`}
-                  style={{ width: em(spot.w), height: em(spot.h), zIndex: i, transform: `translate(${em(spot.x)}, ${em(spot.y + lift)}) translateZ(${em((spot.z ?? 0) * 0.6)})${zoom}` }}
-                >
-                  <Face kind={p.kind} x={spot.item} art={art} size={spot.w} turning={turning} />
-                  {spot.item.badge && <Badge name={spot.item.badge} art={art} />}
-                </View>
-              )
-            })}
-          </View>
-        ))}
-      </View>
+    <View className='ls' id={id}>
+      {frames.some((f) => f.board) && (
+        <View className={x.board ? 'ls__board' : 'ls__board ls__board--off'}>
+          <Board frames={frames} n={n} art={art} />
+        </View>
+      )}
+      {frames.some((f) => !f.board) && (
+        <View className={`ls__view ${x.board ? 'ls__view--gone' : ''} ${tall ? 'ls__view--tall' : ''} ${x.out ? 'ls__view--out' : ''}`}>
+          {/* 区域单独一层：和牌放在同一个立体空间里，翻牌时有一半会转到区域下面被盖住 */}
+          {[true, false].map((mats) => (
+            <View key={String(mats)} className={`ls__table ${mats ? 'ls__table--mats' : ''} ${x.kind === 'table' ? 'ls__table--zones' : ''}`} style={{ height: em(height) }}>
+              {pieces.filter((p) => (p.kind === 'zone') === mats).map((p, i) => {
+                const { spot, state } = spotAt(p, n)
+                const lift = state === 'before' && p.kind !== 'zone' ? -90 : 0
+                // 和上一个画面的朝向不同，翻面时先拿起来
+                const turning = n > 0 && state === 'on' && spotAt(p, n - 1).spot.item.down !== spot.item.down
+                // 讲到哪张牌就把它拿起来放大
+                const zoom = state === 'on' && spot.item.hot && p.kind === 'card' ? ' translateZ(1.2em) scale(1.08)' : ''
+                return (
+                  <View
+                    key={p.key}
+                    className={`ls__piece ls__piece--${p.kind} ls__piece--${state} ${state === 'on' && spot.item.hot ? 'ls__piece--hot' : ''}`}
+                    style={{ width: em(spot.w), height: em(spot.h), zIndex: i, transitionDelay: `${Math.min(8, order.indexOf(p.key) + 1) * 0.07}s`, transform: `translate(${em(spot.x)}, ${em(spot.y + lift)}) translateZ(${em((spot.z ?? 0) * 0.6)})${zoom}` }}
+                  >
+                    <View className={`ls__lift ${p.moved[n] && p.kind !== 'zone' ? `ls__lift--${n % 2}` : ''}`}>
+                      <Face kind={p.kind} x={spot.item} art={art} size={spot.w} tall={x.kind === 'table' ? spot.h * 0.85 - 36 : undefined} same={spot.same} turning={turning} />
+                      {spot.item.badge && <Badge name={spot.item.badge} art={art} />}
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+          ))}
+        </View>
+      )}
       <View className={`ls__words ${end ? '' : 'ls__words--one'}`}>
         {x.result && (
           <Text key={n} className='ls__result'>

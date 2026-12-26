@@ -497,6 +497,53 @@
   color: var(--td-text-color-secondary);
 }
 
+/* 大图：坐标和宽度都是底图的百分比 */
+.kb-board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.kb-board__base {
+  display: block;
+  width: 100%;
+}
+
+.kb-board__none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 280px;
+  height: 200px;
+  background: var(--td-bg-color-component);
+}
+
+.kb-board__spot,
+.kb-board__ring {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.kb-board__spot--hot {
+  outline: 2px solid var(--td-brand-color);
+  border-radius: 4px;
+}
+
+.kb-board__tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--td-bg-color-container);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.kb-board__ring {
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 2px solid var(--td-brand-color);
+  border-radius: 50%;
+}
+
 .kb-frame__row--out {
   opacity: 0.4;
 }

@@ -193,7 +193,7 @@ const dict: Record<string, [string, string]> = {
   '什么时候看：{{text}}': ['When to read: {{text}}', '読むとき：{{text}}'],
   '图片素材': ['Pictures', '画像素材'],
   '素材已保存': ['Picture saved', '素材を保存しました'],
-  '只支持 60KB 以内的 PNG、WebP 图片': ['Only PNG or WebP up to 60 KB', '60KB 以内の PNG・WebP のみ対応しています'],
+  '只支持 120KB 以内的 PNG、WebP 图片': ['Only PNG or WebP up to 120 KB', '120KB 以内の PNG・WebP のみ対応しています'],
   '讲解里写到同名的牌、配件或 {名称} 时换成图片。请用抠好的透明底图片，不要整块截图；牌背的名称是“背面”。所有版本的规则库共用。': [
     'Cards, components or {name} in the lesson with the same name are shown as the picture. Use cut-outs with a transparent background, not screenshots; the card back has a fixed name, see the note in Chinese. Shared by all versions of the rule library.',
     'レッスン内の同名のカード・コマ・{名前} が画像に置き換わります。背景を透明に切り抜いた画像を使い、スクリーンショットは避けてください。カード裏の名前は「背面」です。ルール集の全バージョンで共有します。'

@@ -11,6 +11,8 @@ export interface Spot {
   h: number
   /** 叠在一起时的上下次序 */
   z?: number
+  /** 后面还有同名的，名称只写最后一件 */
+  same?: boolean
   item: Item
 }
 export interface Piece {
@@ -18,6 +20,8 @@ export interface Piece {
   kind: Kind
   /** 每个画面里的位置，没有出现是空 */
   at: (Spot | undefined)[]
+  /** 这个画面里是不是换了位置或刚出现 */
+  moved: boolean[]
 }
 
 export const TABLE_W = 600
@@ -26,7 +30,6 @@ const isMarker = (x: Item) => !!x.hot && !/^[\d-]+$/.test(x.text)
 
 type Row = { key: string; zone?: string; kind: Kind; spot: Spot }[]
 
-const ROW_H = 192
 /** 上面留给区域名称；牌和配件斜看时会往上探一点 */
 const LABEL_H = 58
 
@@ -37,30 +40,48 @@ export const units = (s: string) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 
 
 /** 整张桌面：区域排成几行，东西放在自己的区域里；同名的东西换了区域就会移过去 */
 function placeTable(zones: NonNullable<LessonScene['zones']>, hasArt: (name: string) => boolean): Row {
+  // 行数少时放大，手机上看得清
+  const rowH = zones.length === 1 ? 262 : zones.length === 2 ? 222 : 192
+  const cardH = rowH - 82
+  const cardW = Math.round(cardH * 0.709)
   return zones.flatMap((row, r): Row => {
     const slot = TABLE_W / row.length
     return row.flatMap((z, c): Row => {
       const left = c * slot
-      const top = r * (ROW_H + 12)
+      const top = r * (rowH + 12)
       const n = z.items.length
       const room = slot - 28
       const pile = PILE.test(z.name)
       // 骰子叠在一起看不清，放不下时缩小；牌放不下时叠着放
       const die = Math.min(60, (room + 8) / Math.max(1, n) - 8)
-      const wide = (x: Item) => (x.as === 'dice' ? die : x.as === 'item' && !hasArt(x.text) ? Math.min(room, 150, units(x.text) * 24 + 24) : x.as === 'item' ? Math.max(78, units(x.text) * 18 + 12) : 78)
+      const wide = (x: Item) => (x.as === 'dice' ? die : x.as === 'item' && !hasArt(x.text) ? Math.min(room, 150, units(x.text) * 24 + 24) : x.as === 'item' ? Math.max(cardW, units(x.text) * 18 + 12) : cardW)
       const sizes = z.items.map(wide)
-      const sum = sizes.reduce((a, b) => a + b, 0)
-      const gap = pile ? 0 : Math.min(8, (room - sum) / Math.max(1, n - 1))
-      let x = left + (slot - (pile ? 78 + 4 * (n - 1) : sum + gap * (n - 1))) / 2
-      const mat = { key: `zone:${z.name}`, kind: 'zone' as const, spot: { x: left + 4, y: top, w: slot - 8, h: ROW_H, item: { ...EMPTY, text: z.name } } }
+      // 还有空位时配件放宽一些：钞票、股票这类横图才看得清
+      const pics = z.items.filter((x) => x.as === 'item' && hasArt(x.text)).length
+      const spare = Math.max(0, room - sizes.reduce((a, b) => a + b + 8, 0)) / Math.max(1, pics)
+      z.items.forEach((x, i) => x.as === 'item' && hasArt(x.text) && (sizes[i] = Math.max(sizes[i], Math.min(cardW * 1.5, sizes[i] + spare))))
+      // 放不下时先让相同的叠起来，再一起缩小，最后才互相遮住；没图的文字标签不缩
+      const twin = z.items.map((x, i) => i + 1 < n && z.items[i + 1].text === x.text && z.items[i + 1].down === x.down)
+      const total = (list: number[]) => list.reduce((a, b) => a + b, 0)
+      const label = (i: number) => z.items[i].as === 'item' && !hasArt(z.items[i].text)
+      const gaps = twin.map((t, i) => (i === n - 1 ? 0 : pile ? 0 : t ? Math.min(8, Math.max(-0.65 * sizes[i], (room - total(sizes) - 4 * (n - 1)) / Math.max(1, twin.filter(Boolean).length))) : 4))
+      const fixed = total(sizes.filter((_, i) => label(i)))
+      const loose = total(sizes) + total(gaps) - fixed
+      const scale = pile || loose <= 0 ? 1 : Math.min(1, Math.max(0.66, (room - fixed) / loose))
+      sizes.forEach((v, i) => !label(i) && (sizes[i] = v * scale))
+      gaps.forEach((v, i) => (gaps[i] = v * scale))
+      const over = pile ? 0 : Math.min(0, room - total(sizes) - total(gaps)) / Math.max(1, n - 1)
+      const sum = total(sizes) + total(gaps) + over * (n - 1)
+      let x = left + (slot - (pile ? cardW + 4 * (n - 1) : sum)) / 2
+      const mat = { key: `zone:${z.name}`, kind: 'zone' as const, spot: { x: left + 4, y: top, w: slot - 8, h: rowH, item: { ...EMPTY, text: z.name } } }
       return [
         mat,
         ...z.items.map((item, i): Row[number] => {
           const kind = item.as ?? 'card'
           const w = sizes[i]
-          const h = kind === 'dice' ? w : 110
-          const spot = { x, y: top + LABEL_H + (122 - h) / 2 - (pile ? i * 3 : 0), z: i, w, h, item }
-          x += pile ? 4 : w + gap
+          const h = kind === 'dice' ? w : label(i) ? cardH : cardH * scale
+          const spot = { x, y: top + LABEL_H + (cardH + 12 - h) / 2 - (pile ? i * 3 : 0), z: i, w, h, item, same: gaps[i] + over < 0 && twin[i] }
+          x += pile ? 4 : w + gaps[i] + over
           return { key: `${kind}:${item.text}`, zone: z.name, kind, spot }
         })
       ]
@@ -93,6 +114,7 @@ function follow(rows: Row[]) {
 
 function place({ kind, items, zones }: LessonScene, hasArt: (name: string) => boolean): Row {
   if (kind === 'table') return placeTable(zones ?? [], hasArt)
+  if (kind === 'board') return [] // 大图另外显示，见 Board.tsx
   const seen: Record<string, number> = {}
   // 格子和轨道按位置认，牌、骰子和配件按名称认
   const key = (x: Item, i: number) => {
@@ -142,12 +164,32 @@ export function layoutScene(frames: LessonScene[], hasArt: (name: string) => boo
   const pieces = new Map<string, Piece>()
   rows.forEach((row, f) => {
     for (const p of row) {
-      const piece = pieces.get(p.key) ?? { key: p.key, kind: p.kind, at: frames.map(() => undefined) }
+      const piece = pieces.get(p.key) ?? { key: p.key, kind: p.kind, at: frames.map(() => undefined), moved: [] }
       piece.at[f] = { ...p.spot, y: p.spot.y + (height - tall[f]) / 2 }
       pieces.set(p.key, piece)
     }
   })
+  for (const p of pieces.values()) p.moved = moves(p.at)
   return { pieces: [...pieces.values()], height }
+}
+
+const moves = (at: Piece['at']) => at.map((a, i) => !!a && i > 0 && (at[i - 1]?.x !== a.x || at[i - 1]?.y !== a.y))
+
+/** 大图上的东西：同名的按出现次序认，换了坐标就移过去 */
+export function layoutBoard(frames: LessonScene[]): { pieces: Piece[]; bases: string[] } {
+  const pieces = new Map<string, Piece>()
+  frames.forEach((f, i) => {
+    const seen: Record<string, number> = {}
+    for (const [z, s] of (f.board?.spots ?? []).entries()) {
+      seen[s.text] = (seen[s.text] ?? 0) + 1
+      const key = `${s.text}:${seen[s.text]}`
+      const piece = pieces.get(key) ?? { key, kind: 'item' as const, at: frames.map(() => undefined), moved: [] }
+      piece.at[i] = { x: s.x, y: s.y, w: s.size, h: s.size, z, item: s }
+      pieces.set(key, piece)
+    }
+  })
+  for (const p of pieces.values()) p.moved = moves(p.at)
+  return { pieces: [...pieces.values()], bases: [...new Set(frames.flatMap((f) => (f.board ? [f.board.base] : [])))] }
 }
 
 /** 没出现的东西停在哪里：还没登场的在它要去的位置，退场的留在原位 */

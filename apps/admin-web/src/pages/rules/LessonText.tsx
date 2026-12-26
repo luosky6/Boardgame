@@ -17,11 +17,36 @@ function Piece({ it, grid, art }: { it: LessonScene['items'][number]; grid?: boo
   )
 }
 
+/** 大图：按坐标把东西摆上去，圈照画，不拉近镜头 */
+function BoardPic({ board, art }: { board: NonNullable<LessonScene['board']>; art: Art }) {
+  return (
+    <div className='kb-board'>
+      {art[board.base] ? <img className='kb-board__base' src={art[board.base]} alt={board.base} /> : <div className='kb-board__none'>{board.base}</div>}
+      {board.spots.map((p, i) => {
+        const pic = art[p.down ? ART_BACK : p.text]
+        const at = { left: `${p.x}%`, top: `${p.y}%` }
+        return pic ? (
+          <img key={i} className={`kb-board__spot ${p.hot ? 'kb-board__spot--hot' : ''}`} style={{ ...at, width: `${p.size}%` }} src={pic} alt={p.text} title={p.text} />
+        ) : (
+          <span key={i} className='kb-board__spot kb-board__tag' style={at}>
+            {p.text}
+          </span>
+        )
+      })}
+      {board.rings.map((c, i) => (
+        <i key={i} className='kb-board__ring' style={{ left: `${c.x}%`, top: `${c.y}%`, width: `${c.size}%` }} />
+      ))}
+    </div>
+  )
+}
+
 /** 动画的一个画面。后台不播放，按顺序全部列出，方便核对 */
 function Frame({ x, art }: { x: LessonScene; art: Art }) {
   return (
     <div className='kb-frame'>
-      {x.zones ? (
+      {x.board ? (
+        <BoardPic board={x.board} art={art} />
+      ) : x.zones ? (
         x.zones.flat().map((z) => (
           <div key={z.name} className='kb-frame__zone'>
             <small>{z.name}</small>

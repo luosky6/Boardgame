@@ -17,7 +17,7 @@ ROLES_MAX = 120  # 角色很多的桌游（《星杯传说》73 个）也要放�
 STEPS_MAX = 200  # 公共讲解加每个角色一个单元
 DEFAULT_NAME = "桌游助手"
 # 讲解正文的上限（S31）：按要读的字算，示意图、动画和行首标记不算；LESSON_RAW 是连标记一起的
-OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 1200
+OPENING_TEXT, LESSON_TEXT, LESSON_RAW = 200, 300, 2400
 
 
 class RulSettings(BaseModel):
@@ -231,7 +231,7 @@ class RuleArtIn(BaseModel):
     """图片素材（S31 §4a）：data URL，PNG 或 WebP。"""
 
     name: ArtName
-    data_url: Annotated[str, StringConstraints(max_length=90_000)]
+    data_url: Annotated[str, StringConstraints(max_length=170_000)]
 
 
 class RuleArtOut(BaseModel):

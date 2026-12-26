@@ -17,7 +17,7 @@ from app.rul.layout import art_names
 from app.rul.models import RuleArt, RuleKb
 from app.rul.schemas import RuleArtIn, RuleArtOut
 
-ART_BYTES, ART_MAX = 60_000, 80
+ART_BYTES, ART_MAX = 120_000, 300
 
 
 def _decode(data_url: str) -> tuple[str, bytes]:
@@ -32,7 +32,7 @@ def _decode(data_url: str) -> tuple[str, bytes]:
     if not (png or webp):
         raise AppError("RUL_ART_FORMAT", "只支持 PNG、WebP 图片")
     if len(raw) > ART_BYTES:
-        raise AppError("RUL_ART_SIZE", "图片太大，请换一张小于 60KB 的图片")
+        raise AppError("RUL_ART_SIZE", "图片太大，请换一张小于 120KB 的图片")
     return mime, raw
 
 

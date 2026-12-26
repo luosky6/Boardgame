@@ -8,7 +8,7 @@ import { useT } from '../../i18n'
 import type { Art } from './LessonText'
 import { useWrite } from '../common'
 
-const MAX = 60_000
+const MAX = 120_000
 
 export function useArt(id: string) {
   const { data } = useQuery({ queryKey: ['rul-art', id], queryFn: () => unwrap(api.GET('/api/v1/rul/kbs/{kb_id}/art', { params: { path: { kb_id: id } } })) })
@@ -35,7 +35,7 @@ export default function LessonArt({ id, can }: { id: string; can: boolean }) {
   const drop = useWrite((x: string) => unwrap(api.DELETE('/api/v1/rul/kbs/{kb_id}/art', { params: { ...at, query: { name: x } } })), key, t('已删除'))
   const pick = async (f?: File) => {
     if (!f) return
-    if (!/^image\/(png|webp)$/.test(f.type) || f.size > MAX) return void MessagePlugin.error(t('只支持 60KB 以内的 PNG、WebP 图片'))
+    if (!/^image\/(png|webp)$/.test(f.type) || f.size > MAX) return void MessagePlugin.error(t('只支持 120KB 以内的 PNG、WebP 图片'))
     put.mutate(await read(f), { onSuccess: () => setName('') })
   }
   return (

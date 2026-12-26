@@ -5,6 +5,7 @@
  * - `甲｜乙` 表格，第一行是表头
  * - `▦ 甲 甲 ★ 乙` 格子示意图：连着的几行是同一张图；`·` 空格子，`★` 刚放的，`→` `←` 箭头，纯数字是说明，写的字相同颜色就相同
  * - `▶ 牌 8 [9]｜17点｜说明` 动画的一个画面：连着的几行是同一段动画
+ * - `▶ 图 版图 战士@30,40 ◎@30,40 ⌕@30,40,2｜结果｜说明` 一张大图：东西放在百分比坐标上，◎ 画圈，⌕ 把镜头拉近
  * - 句子里的 `{锁}` 是小图标
  */
 export interface Line {
@@ -33,8 +34,25 @@ export interface Zone {
   name: string
   items: SceneItem[]
 }
+/** 大图上的一件东西：位置和宽度都是大图的百分比 */
+export interface BoardSpot extends SceneItem {
+  x: number
+  y: number
+  size: number
+}
+/** 大图：版图、玩家板或一张牌的特写 */
+export interface Board {
+  /** 底图的素材名 */
+  base: string
+  spots: BoardSpot[]
+  rings: { x: number; y: number; size: number }[]
+  /** 镜头对准哪里、放大几倍 */
+  look: { x: number; y: number; zoom: number }
+}
 export interface Scene {
-  kind: 'card' | 'grid' | 'dice' | 'track' | 'item' | 'table'
+  kind: 'card' | 'grid' | 'dice' | 'track' | 'item' | 'table' | 'board'
+  /** 只有大图有 */
+  board?: Board
   /** 只有整张桌面有：一行一行的区域 */
   zones?: Zone[][]
   items: SceneItem[]
@@ -58,8 +76,8 @@ const POINT = /^·\s*/
 const NOTE = /^[！!]\s*/
 /** 牌背的图片素材名，和后端 rul/layout.py 一致 */
 export const ART_BACK = '背面'
-const SCENE = /^▶ *(牌|格|骰|轨|物|桌) +([^｜]+)｜([^｜]*)｜([^｜]*)$/
-const KINDS = { 牌: 'card', 格: 'grid', 骰: 'dice', 轨: 'track', 物: 'item', 桌: 'table' } as const
+const SCENE = /^▶ *(牌|格|骰|轨|物|桌|图) +([^｜]+)｜([^｜]*)｜([^｜]*)$/
+const KINDS = { 牌: 'card', 格: 'grid', 骰: 'dice', 轨: 'track', 物: 'item', 桌: 'table', 图: 'board' } as const
 const GRID = /^▦\s*/
 const NAME = /^([^：，。；、\s][^：，。；]{0,11})：(.+)$/
 
@@ -95,9 +113,10 @@ export function lessonBlocks(text: string): Block[] {
   }
   const item = (s: string, grid: boolean): SceneItem => {
     const [body, badge] = s.split('@')
-    const down = /^\[.*\]$/.test(body)
     const hot = /^\(.*\)$/.test(body)
-    const text = down || hot ? body.slice(1, -1) : body
+    const inner = hot ? body.slice(1, -1) : body
+    const down = /^\[.*\]$/.test(inner) // ([9]) 是正在讲的暗牌
+    const text = down ? inner.slice(1, -1) : inner
     // 只有格子按名称分颜色
     const base: Cell = grid ? cell(text) : { text, tone: text === '→' ? 'arrow' : 'label' }
     return { ...base, ...(down && { down }), ...(hot && { hot }), ...(badge && { badge }) }
@@ -127,6 +146,22 @@ export function lessonBlocks(text: string): Block[] {
           })
         }
         const frame: Scene = { kind, zones, items: zones.flat().flatMap((z) => z.items), out: all.includes('×'), result: scene[3].trim(), caption: scene[4].trim() }
+        if (prev?.type === 'scene') prev.frames.push(frame)
+        else out.push({ type: 'scene', frames: [frame] })
+        continue
+      }
+      if (kind === 'board') {
+        const board: Board = { base: all[0], spots: [], rings: [], look: { x: 50, y: 50, zoom: 1 } }
+        for (const raw of all.slice(1)) {
+          const cut = raw.lastIndexOf('@')
+          const [x, y, third] = raw.slice(cut + 1).split(',').map(Number)
+          if (cut < 1 || Number.isNaN(x + y)) continue
+          const body = raw.slice(0, cut)
+          if (body === '⌕') board.look = { x, y, zoom: third || 1 }
+          else if (body === '◎') board.rings.push({ x, y, size: third || 14 })
+          else board.spots.push({ ...item(body, false), x, y, size: third || 12 })
+        }
+        const frame: Scene = { kind, board, items: board.spots, out: false, result: scene[3].trim(), caption: scene[4].trim() }
         if (prev?.type === 'scene') prev.frames.push(frame)
         else out.push({ type: 'scene', frames: [frame] })
         continue

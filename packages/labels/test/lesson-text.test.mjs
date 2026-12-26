@@ -58,3 +58,17 @@ test('动画和示意图里同一个名称颜色相同', () => {
   const [grid, scene] = lessonBlocks('▦ 甲 乙\n▶ 格 乙 ★ 甲｜｜')
   assert.deepEqual(scene.frames[0].items.map((x) => x.tone), [grid.rows[0][1].tone, 'new', grid.rows[0][0].tone])
 })
+
+test('大图：底图、坐标、圈和镜头', () => {
+  const [{ frames: [f, bare] }] = lessonBlocks('▶ 图 版图 (战士)@30,40.5,8 [牌]@50,60 ◎@30,40 ⌕@30,40,2｜移动｜\n▶ 图 角色卡｜看卡｜')
+  assert.equal(f.board.base, '版图')
+  assert.deepEqual(f.board.spots.map((p) => [p.text, p.x, p.y, p.size, !!p.hot, !!p.down]), [['战士', 30, 40.5, 8, true, false], ['牌', 50, 60, 12, false, true]])
+  assert.deepEqual(f.board.rings, [{ x: 30, y: 40, size: 14 }])
+  assert.deepEqual(f.board.look, { x: 30, y: 40, zoom: 2 })
+  assert.deepEqual([bare.board.base, bare.board.spots.length], ['角色卡', 0], '只看底图也可以')
+})
+
+test('突出的暗牌同时是暗牌和突出', () => {
+  const [{ frames: [f] }] = lessonBlocks('▶ 桌 你:([9]),8｜｜')
+  assert.deepEqual([f.items[0].text, f.items[0].down, f.items[0].hot], ['9', true, true])
+})

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { lessonBlocks } from '@boardgame/labels'
-import { TABLE_W, layoutScene, spotAt } from '../src/components/LessonText/sceneLayout.ts'
+import { TABLE_W, layoutBoard, layoutScene, spotAt } from '../src/components/LessonText/sceneLayout.ts'
 
 const scene = (text) => layoutScene(lessonBlocks(text)[0].frames)
 const find = (s, key) => s.pieces.find((p) => p.key === key)
@@ -55,4 +55,11 @@ test('轨道上的指示物会移动，格子不动', () => {
 test('每件东西都在桌面以内', () => {
   for (const row of ['牌 ' + '[?] '.repeat(10), '格 ' + '甲 '.repeat(12), '骰 3 3 3 3 5 1 1 6', '物 ' + '标 '.repeat(12), '物 甲 乙 丙 → 丁'])
     for (const p of scene(`▶ ${row}｜｜`).pieces) assert.ok(p.at[0].x >= -0.01 && p.at[0].x + p.at[0].w <= TABLE_W + 0.01, `${row} ${p.at[0].x}`)
+})
+
+test('大图：同名的东西换了坐标就移过去，换底图时都列出来', () => {
+  const s = layoutBoard(lessonBlocks('▶ 图 版图 战士@20,30 战士@40,30｜｜\n▶ 图 版图 战士@20,30 战士@70,60｜｜\n▶ 图 玩家板｜｜')[0].frames)
+  assert.deepEqual(s.bases, ['版图', '玩家板'])
+  assert.deepEqual(s.pieces.map((p) => p.moved), [[false, false, false], [false, true, false]])
+  assert.equal(spotAt(s.pieces[1], 2).state, 'after')
 })

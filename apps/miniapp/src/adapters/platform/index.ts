@@ -314,5 +314,20 @@ export const layout = {
           const rows = (res?.[0] ?? []) as Array<{ id: string; left: number; top: number; width: number; height: number }>
           resolve(rows.map((r) => ({ id: r.id, left: r.left, top: r.top, width: r.width, height: r.height })))
         })
-    })
+    }),
+  /** 元素大半进入屏幕、离开屏幕时各通知一次；返回停止的函数 */
+  whenVisible: (id: string, onChange: (seen: boolean) => void): (() => void) => {
+    if (process.env.TARO_ENV === 'h5') {
+      const el = typeof document === 'undefined' ? null : document.getElementById(id)
+      if (!el) return () => undefined
+      const watch = new IntersectionObserver((rows) => onChange(rows[rows.length - 1].intersectionRatio >= 0.6), { threshold: [0, 0.6] })
+      watch.observe(el)
+      return () => watch.disconnect()
+    }
+    const page = Taro.getCurrentInstance().page
+    if (!page) return () => undefined
+    const seen = Taro.createIntersectionObserver(page, { thresholds: [0, 0.6] })
+    seen.relativeToViewport().observe(`#${id}`, (r) => onChange((r.intersectionRatio ?? 0) >= 0.6))
+    return () => seen.disconnect()
+  }
 }

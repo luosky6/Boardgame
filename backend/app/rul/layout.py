@@ -4,9 +4,11 @@ import re
 
 _GRID = re.compile(r"^\s*[▦▶].*$", re.M)  # 讲解里的格子示意图和动画
 _LAYOUT = re.compile(r"^\s*(?:[①-⑳·]|！)\s*|\n|｜|[{}]", re.M)
-_SCENE = re.compile(r"^▶ *(?:牌|格|骰|轨|物|桌) +([^｜]+)｜([^｜]{0,24})｜([^｜]{0,40})$")
+_SCENE = re.compile(r"^▶ *(?:牌|格|骰|轨|物|桌|图) +([^｜]+)｜([^｜]{0,24})｜([^｜]{0,40})$")
+# 大图上的 名称@横,竖,大小
+_SPOT = re.compile(r"^[^@]+@\d{1,3}(?:\.\d)?,\d{1,3}(?:\.\d)?(?:,\d{1,3}(?:\.\d)?)?$")
 _INLINE = re.compile(r"\{([^{}\s]{1,12})\}")
-FRAMES_MAX, ITEMS_MAX, ZONES_MAX = 10, 12, 8
+FRAMES_MAX, ITEMS_MAX, ZONES_MAX = 12, 12, 8
 
 
 def _table(cells: str) -> list[tuple[str, list[str]]]:
@@ -58,6 +60,13 @@ def scene_error(text: str) -> str | None:
             if len(zones) > ZONES_MAX or sum(len(i) for _, i in zones) > 2 * ITEMS_MAX:
                 return f"桌面最多 {ZONES_MAX} 个区域、{2 * ITEMS_MAX} 件东西：{x[:20]}"
             continue
+        if x.startswith("▶ 图"):
+            base, *spots = m[1].split()
+            if "@" in base or not all(_SPOT.match(i) for i in spots):
+                return f"大图要写成“底图 东西@横,竖”：{x[:20]}"
+            if len(spots) > 2 * ITEMS_MAX:
+                return f"大图上最多 {2 * ITEMS_MAX} 件东西：{x[:20]}"
+            continue
         if not [i for i in m[1].split() if i != "×"]:
             return f"动画的这个画面没有内容：{x[:20]}"
         if len(m[1].split()) > ITEMS_MAX:
@@ -74,8 +83,10 @@ def art_names(text: str) -> set[str]:
             cells = row[1:].split("｜")[0]
             if row.startswith("▶ 桌"):
                 cells = " ".join(i.replace("#", "") for _, z in _table(cells[2:]) for i in z)
+            elif row.startswith("▶ 图"):
+                cells = " ".join(i.rpartition("@")[0] or i for i in cells.split()[1:])
             for item in cells.split():
                 out.update(item.strip("[]()").split("@"))
-                if item.startswith("["):
+                if item.lstrip("(").startswith("["):
                     out.add("背面")
     return {x.strip("[]()") for x in out} - {""}

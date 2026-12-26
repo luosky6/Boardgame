@@ -357,7 +357,7 @@ function UnitDialog({ kb, unit, onClose }: { kb: Kb; unit?: Unit; onClose: () =>
         <Input value={f.title} maxlength={30} onChange={(title) => setF({ ...f, title })} />
       </Field>
       <Field label={t('内容（{{n}}/{{max}} 字），先说做什么，再说为什么', { n: lessonLength(f.text), max })}>
-        <Textarea value={f.text} maxlength={1200} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
+        <Textarea value={f.text} maxlength={2400} autosize={{ minRows: 4, maxRows: 12 }} onChange={(text) => setF({ ...f, text })} />
         <Typography.Text theme='secondary'>{t('行首写 ① 是步骤，· 是要点，！ 是提醒；一行里用 ｜ 分开是表格；▦ 甲 ★ 乙 是示意图，★ 表示刚放的；▶ 牌 8 [9]｜8点｜暗牌不算 是动画的一个画面。显示效果：')}</Typography.Text>
         <LessonText text={f.text} art={art} />
       </Field>
