@@ -1,5 +1,7 @@
 import type { LessonScene } from '@boardgame/labels'
 
+type BoardSpot = NonNullable<LessonScene['board']>['spots'][number]
+
 /** 讲解动画的摆放（S31 §4a）：算出每一件东西在每个画面里的位置，换画面时才能从旧位置移到新位置 */
 type Kind = 'card' | 'grid' | 'dice' | 'track' | 'item' | 'marker' | 'zone'
 type Item = LessonScene['items'][number]
@@ -13,6 +15,9 @@ export interface Spot {
   z?: number
   /** 后面还有同名的，名称只写最后一件 */
   same?: boolean
+  /** 只有大图有：立着还是有厚度，垫在下面的板块有多高（和宽度同单位） */
+  solid?: BoardSpot['solid']
+  lift?: number
   item: Item
 }
 export interface Piece {
@@ -84,8 +89,8 @@ function placeTable(zones: NonNullable<LessonScene['zones']>, hasArt: (name: str
       const pics = z.items.filter((x) => x.as === 'item' && hasArt(x.text)).length
       const spare = Math.max(0, room - sizes.reduce((a, b) => a + b + 8, 0)) / Math.max(1, pics)
       z.items.forEach((x, i) => x.as === 'item' && hasArt(x.text) && (sizes[i] = Math.max(sizes[i], Math.min(cardW * 1.5, sizes[i] + spare))))
-      // 放不下时先让相同的叠起来，再一起缩小，最后才互相遮住；没图的文字标签不缩
-      const twin = z.items.map((x, i) => i + 1 < n && z.items[i + 1].text === x.text && z.items[i + 1].down === x.down)
+      // 放不下时先让相同的叠起来（骰子不叠），再一起缩小，最后才互相遮住；没图的文字标签不缩
+      const twin = z.items.map((x, i) => x.as !== 'dice' && i + 1 < n && z.items[i + 1].text === x.text && z.items[i + 1].down === x.down)
       const total = (list: number[]) => list.reduce((a, b) => a + b, 0)
       const label = (i: number) => z.items[i].as === 'item' && !hasArt(z.items[i].text)
       const gaps = twin.map((t, i) => (i === n - 1 ? 0 : pile ? 0 : t ? Math.min(8, Math.max(-0.65 * sizes[i], (room - total(sizes) - 4 * (n - 1)) / Math.max(1, twin.filter(Boolean).length))) : 4))
@@ -200,6 +205,7 @@ export function layoutScene(frames: LessonScene[], hasArt: (name: string) => boo
 const moves = (at: Piece['at']) => at.map((a, i) => !!a && i > 0 && (at[i - 1]?.x !== a.x || at[i - 1]?.y !== a.y))
 
 /** 大图上的东西：同名的按出现次序认，换了坐标就移过去 */
+export const THICK = 0.18 // 板块厚度占宽度的比例
 export function layoutBoard(frames: LessonScene[]): { pieces: Piece[]; bases: string[] } {
   const pieces = new Map<string, Piece>()
   frames.forEach((f, i) => {
@@ -208,7 +214,9 @@ export function layoutBoard(frames: LessonScene[]): { pieces: Piece[]; bases: st
       seen[s.text] = (seen[s.text] ?? 0) + 1
       const key = `${s.text}:${seen[s.text]}`
       const piece = pieces.get(key) ?? { key, kind: 'item' as const, at: frames.map(() => undefined), moved: [] }
-      piece.at[i] = { x: s.x, y: s.y, w: s.size, h: s.size, z, item: s }
+      // 放在厚板块上的东西要垫高，不然会陷进板块里
+      const under = (f.board?.spots ?? []).slice(0, z).filter((b) => b.solid === 'thick' && Math.abs(b.x - s.x) < b.size / 2 && Math.abs(b.y - s.y) < b.size / 2)
+      piece.at[i] = { x: s.x, y: s.y, w: s.size, h: s.size, z, solid: s.solid, lift: under.reduce((n, b) => n + b.size * THICK, 0), item: s }
       pieces.set(key, piece)
     }
   })

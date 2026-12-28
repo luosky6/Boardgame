@@ -244,6 +244,8 @@
   .ls__marker,
   .ls__cell,
   .ls__die-face,
+  .ls__die-pic,
+  .ls__die-shade,
   .ls__badge {
     opacity: 0;
   }
@@ -285,6 +287,10 @@
 /* 骰子整个描边，画在桌面上会被自己挡住 */
 .ls__piece--dice.ls__piece--hot .ls__die-face {
   border: 2PX solid var(--color-brand);
+}
+
+.ls__piece--dice.ls__piece--hot .ls__die-pic {
+  filter: drop-shadow(0 0 1PX var(--color-brand)) drop-shadow(0 0 8px var(--color-brand));
 }
 
 .ls__piece--dice .ls__badge {
@@ -455,6 +461,36 @@
   animation: ls-roll 0.9s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+/* 转一点角度，能同时看到上面、前面和右面 */
+.ls__die-turn {
+  width: 100%;
+  height: 100%;
+  transform: rotateZ(24deg) scale3d(0.86, 0.86, 0.86);
+  transform-style: preserve-3d;
+}
+
+/* 骰子落在桌上的影子 */
+.ls__die-shade {
+  position: absolute;
+  inset: -4% -22% -14% 2%;
+  border-radius: 40%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 42%), rgb(0 0 0 / 0%));
+}
+
+/* 有官方骰子图时用图 */
+.ls__die-pic {
+  position: absolute;
+  bottom: 0;
+  left: -4%;
+  width: 108%;
+  height: 108%;
+  filter: drop-shadow(4px 8px 5px rgb(0 0 0 / 35%));
+  transform: rotateX(-32deg);
+  transform-origin: bottom;
+  transition: opacity 0.4s;
+  animation: ls-toss 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
 .ls__die-face {
   position: absolute;
   inset: 0;
@@ -463,13 +499,18 @@
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   place-items: center;
   padding: 8px;
-  border: 1PX solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-bg-card);
+  border-radius: 20%;
+  background: radial-gradient(circle at 35% 30%, #fff 35%, #eceef4 100%);
+  box-shadow: inset 0 0 6px rgb(60 70 100 / 28%);
 }
 
+/* 光从左上方来：前面暗一些，右面最暗 */
 .ls__die-face--side {
-  filter: brightness(0.88);
+  background: linear-gradient(#dfe2ec, #bcc1d1);
+}
+
+.ls__die-face--right {
+  background: linear-gradient(#c3c8d7, #9ba1b5);
 }
 
 /* 桌面上的区域：牌库、弃牌堆、玩家面前 */
@@ -488,10 +529,11 @@
 }
 
 .ls__pip {
-  width: 12px;
-  height: 12px;
+  width: 72%;
+  height: 72%;
   border-radius: 50%;
-  background: var(--color-text-primary);
+  background: radial-gradient(circle at 50% 70%, #4a5068, #14161f 70%);
+  box-shadow: 0 1PX 0 rgb(255 255 255 / 75%);
 }
 
 /* 指示物立在轨道上 */
@@ -596,14 +638,24 @@
   font-size: 32px;
 }
 
-/* 高度固定，换画面时下面的按钮不跳 */
+/* 几个画面的说明叠在同一格，高度按最长的一条，换画面时下面的按钮不跳 */
 .ls__words {
+  display: grid;
+  min-height: 136px;
+  padding: 0 24px 16px;
+}
+
+.ls__say {
   display: flex;
+  grid-area: 1 / 1;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  min-height: 136px;
-  padding: 0 24px;
+  visibility: hidden;
+}
+
+.ls__say--on {
+  visibility: visible;
 }
 
 .ls__words--one {
@@ -616,6 +668,14 @@
   font-weight: 600;
   line-height: 44px;
   text-align: center;
+  text-wrap: balance;
+}
+
+.ls__clause {
+  display: inline-block;
+}
+
+.ls__say--on .ls__result {
   animation: ls-pop 0.5s ease-out;
 }
 
@@ -624,6 +684,7 @@
   font-size: 26px;
   line-height: 40px;
   text-align: center;
+  text-wrap: balance;
 }
 
 .ls__bar {
@@ -711,7 +772,8 @@
 .lb__cam {
   position: relative;
   flex-shrink: 0;
-  /* 不用 preserve-3d：棋子平放在图上，按先后叠放，不会有一半转到图的背面 */
+  /* 版图和上面的东西在同一个空间里：平放的贴着图，立着的垂直站起来，远近遮挡由浏览器算 */
+  transform-style: preserve-3d;
   transition: transform 1.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -721,9 +783,17 @@
   width: 100%;
   height: 100%;
   border-radius: 12px;
+  /* 自己也要有 transform，否则浏览器不按远近排，侧边会盖到正面上 */
+  transform: translateZ(0);
   /* 跟着图的外形投影：板块不一定是方的 */
   filter: drop-shadow(0 12px 10px rgb(0 0 0 / 30%));
   transition: opacity 0.6s;
+}
+
+/* 版图的侧边 */
+.lb__base--edge {
+  font-size: inherit; /* Taro 图片自带 font-size: 0，不改回来 em 就是 0，侧边会和正面重合 */
+  filter: brightness(0.45);
 }
 
 .lb__base--none {
@@ -739,14 +809,40 @@
   position: absolute;
   width: 0;
   height: 0;
-  transition: left 0.9s cubic-bezier(0.4, 0, 0.2, 1), top 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+  transition: left 0.9s cubic-bezier(0.4, 0, 0.2, 1), top 0.9s cubic-bezier(0.4, 0, 0.2, 1), transform 0.9s;
 }
 
 .lb__stand {
   position: absolute;
   width: max-content;
   transform: translate(-50%, -50%);
+  transform-style: preserve-3d;
   transition: opacity 0.4s;
+}
+
+/* 立着：绕着脚下那条边站起来，正对着人 */
+.lb__stand--up {
+  transform-origin: 50% 100%;
+}
+
+.lb__body {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* 影子：同一张图压扁、涂黑，斜着铺在版图上 */
+.lb__cast {
+  position: absolute;
+  width: max-content;
+  opacity: 0.32;
+  transform: translate(-50%, -100%) skewX(-38deg) scaleY(0.62);
+  transform-origin: 50% 100%;
+  transition: opacity 0.4s;
+
+  .lb__pic {
+    filter: brightness(0) blur(4px);
+  }
 }
 
 /* Taro H5 的图片自带 font-size: 0 和 240px 高，宽度用 em 时要改回来，不然棋子宽度是 0 */
@@ -757,22 +853,41 @@
   filter: drop-shadow(0 6px 5px rgb(0 0 0 / 40%));
 }
 
+/* 厚板块：下面几层是侧面，颜色压暗，最上面一层是正面 */
+.lb__pic--side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  filter: brightness(0.55);
+}
+
+.lb__pic--foot {
+  filter: brightness(0.4) drop-shadow(6px 8px 6px rgb(0 0 0 / 55%));
+}
+
+.lb__pic--top {
+  filter: none;
+}
+
+.lb__piece--before .lb__cast,
+.lb__piece--after .lb__cast {
+  opacity: 0;
+}
+
 .lb__piece--before .lb__stand,
 .lb__piece--after .lb__stand {
   opacity: 0;
 }
 
-.lb__stand--hop0 .lb__pic,
-.lb__stand--hop0 .lb__tag {
+.lb__body--hop0 {
   animation: lb-hop-a 0.9s ease-in-out;
 }
 
-.lb__stand--hop1 .lb__pic,
-.lb__stand--hop1 .lb__tag {
+.lb__body--hop1 {
   animation: lb-hop-b 0.9s ease-in-out;
 }
 
-.lb__piece--hot .lb__pic {
+.lb__piece--hot .lb__body > .lb__pic:last-of-type {
   filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--color-brand));
 }
 
@@ -794,19 +909,22 @@
 
 .lb__badge {
   position: absolute;
-  right: -14px;
-  bottom: -10px;
-  width: 44px;
-  height: 44px;
+  right: -1.4em;
+  bottom: -1em;
+  width: 4.4em;
+  height: 4.4em;
+  font-size: inherit;
 }
 
 .lb__badge--text {
   border-radius: 50%;
+  width: 2em;
+  height: 2em;
   background: var(--color-violet);
   color: #fff;
-  font-size: 22px;
+  font-size: 2.2em;
   font-weight: 600;
-  line-height: 44px;
+  line-height: 2;
   text-align: center;
 }
 
@@ -818,14 +936,14 @@
   border: 3PX solid var(--color-brand);
   border-radius: 50%;
   box-shadow: 0 0 0 2PX rgb(255 255 255 / 85%), inset 0 0 0 2PX rgb(255 255 255 / 85%);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) translateZ(1.8em);
   animation: lb-ring 0.6s ease-out backwards;
 }
 
 @keyframes lb-ring {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.2);
+    transform: translate(-50%, -50%) translateZ(1.8em) scale(2.2);
   }
 }
 
@@ -837,13 +955,13 @@
 
 @keyframes lb-hop-a {
   50% {
-    transform: translateY(-34px) scale(1.12);
+    transform: translate3d(0, -1.6em, 3.4em);
   }
 }
 
 @keyframes lb-hop-b {
   50% {
-    transform: translateY(-34px) scale(1.12);
+    transform: translate3d(0, -1.6em, 3.4em);
   }
 }
 
@@ -875,6 +993,12 @@
   from {
     opacity: 0;
     transform: translateY(-120px);
+  }
+}
+
+@keyframes ls-toss {
+  from {
+    transform: rotateX(-32deg) translateY(-120px) rotate(-300deg);
   }
 }
 
@@ -912,6 +1036,9 @@
   .lb__base,
   .lb__piece,
   .lb__stand,
+  .lb__body,
+  .lb__cast,
+  .ls__die-pic,
   .lb__pic,
   .lb__tag,
   .lb__ring {

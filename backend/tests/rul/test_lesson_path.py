@@ -156,7 +156,7 @@ def test_scenes_and_art_names():
     for bad in (
         "▶ 牌 8 9",
         "▶ 飞 8｜｜",
-        "▶ 牌 8｜｜" + "字" * 41,
+        "▶ 牌 8｜｜" + "字" * 61,
         "▶ 牌 8｜｜\n" * 13,
         "▶ 牌 ×｜｜",
     ):
@@ -168,9 +168,13 @@ def test_scenes_and_art_names():
     board = "▶ 图 版图 (战士)@30,40.5,8 ([牌])@50,60 ◎@30,40 ⌕@30,40,2｜移动｜\n▶ 图 角色卡｜看卡｜"
     assert scene_error(board) is None
     assert art_names(board) >= {"版图", "战士", "牌", "背面", "角色卡"}
+    assert scene_error("▶ 图 版图 战士@30,40,8^ 板块@50,60,7.8_｜｜") is None
+    assert scene_error("▶ 图 版图 战士@30,40^｜｜")
     for bad in ("▶ 图 战士@30,40｜｜", "▶ 图 版图 战士｜｜", "▶ 图 版图 战士@30｜｜"):
         assert scene_error(bad), bad
     assert scene_error("▶ 图 版图 " + "圈@1,1 " * 25 + "｜｜")
+    assert scene_error("▶ 牌 8｜" + "长" * 40 + "｜" + "长" * 60) is None
+    assert scene_error("▶ 牌 8｜" + "长" * 41 + "｜") and scene_error("▶ 牌 8｜｜" + "长" * 61)
     assert prose("用{锁}。\n" + good) == "用锁。"
     assert prose(good, captions=True) == "动画：8点，暗牌不算"
     assert scene_error("▶ 骰 " + "1 " * 13 + "｜｜")

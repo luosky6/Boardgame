@@ -65,6 +65,8 @@ test('大图：底图、坐标、圈和镜头', () => {
   assert.deepEqual(f.board.spots.map((p) => [p.text, p.x, p.y, p.size, !!p.hot, !!p.down]), [['战士', 30, 40.5, 8, true, false], ['牌', 50, 60, 12, false, true]])
   assert.deepEqual(f.board.rings, [{ x: 30, y: 40, size: 14 }])
   assert.deepEqual(f.board.look, { x: 30, y: 40, zoom: 2 })
+  const [{ frames: [solid] }] = lessonBlocks('▶ 图 版图 战士@30,40,8^ 板块@50,60,9_ 牌@1,2,3｜｜')
+  assert.deepEqual(solid.board.spots.map((p) => [p.size, p.solid]), [[8, 'up'], [9, 'thick'], [3, undefined]], '^ 立着，_ 有厚度')
   assert.deepEqual([bare.board.base, bare.board.spots.length], ['角色卡', 0], '只看底图也可以')
 })
 

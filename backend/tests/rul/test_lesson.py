@@ -751,7 +751,7 @@ def test_program_checks():
             "steps": [
                 {"n": 1, "text": "集齐 5 座", "example": None, "refs": ["S2"]},
                 {"n": 2, "text": "4 人时最多装 6 箱\n\n  再出发", "refs": ["S1"]},
-                {"n": 3, "text": "长" * 301, "refs": ["S1"]},
+                {"n": 3, "text": "长" * 321, "refs": ["S1"]},
                 {"n": 9, "text": "没有这个", "refs": ["S1"]},
             ]
         },

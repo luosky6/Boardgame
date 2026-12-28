@@ -6,6 +6,7 @@
  * - `▦ 甲 甲 ★ 乙` 格子示意图：连着的几行是同一张图；`·` 空格子，`★` 刚放的，`→` `←` 箭头，纯数字是说明，写的字相同颜色就相同
  * - `▶ 牌 8 [9]｜17点｜说明` 动画的一个画面：连着的几行是同一段动画
  * - `▶ 图 版图 战士@30,40 ◎@30,40 ⌕@30,40,2｜结果｜说明` 一张大图：东西放在百分比坐标上，◎ 画圈，⌕ 把镜头拉近
+ * - 大图上的大小后面加 `^`（`战士@30,40,8^`）表示立着：棋子、大楼、骰子；加 `_` 表示有厚度的板块；都不加是平放的薄片
  * - 句子里的 `{锁}` 是小图标
  */
 export interface Line {
@@ -39,6 +40,8 @@ export interface BoardSpot extends SceneItem {
   x: number
   y: number
   size: number
+  /** up：立在版图上，x、y 是脚下那一点；thick：有厚度的板块 */
+  solid?: 'up' | 'thick'
 }
 /** 大图：版图、玩家板或一张牌的特写 */
 export interface Board {
@@ -154,12 +157,13 @@ export function lessonBlocks(text: string): Block[] {
         const board: Board = { base: all[0], spots: [], rings: [], look: { x: 50, y: 50, zoom: 1 } }
         for (const raw of all.slice(1)) {
           const cut = raw.lastIndexOf('@')
-          const [x, y, third] = raw.slice(cut + 1).split(',').map(Number)
+          const solid = raw.endsWith('^') ? 'up' : raw.endsWith('_') ? 'thick' : undefined
+          const [x, y, third] = raw.slice(cut + 1, solid && -1).split(',').map(Number)
           if (cut < 1 || Number.isNaN(x + y)) continue
           const body = raw.slice(0, cut)
           if (body === '⌕') board.look = { x, y, zoom: third || 1 }
           else if (body === '◎') board.rings.push({ x, y, size: third || 14 })
-          else board.spots.push({ ...item(body, false), x, y, size: third || 12 })
+          else board.spots.push({ ...item(body, false), x, y, size: third || 12, ...(solid && { solid }) })
         }
         const frame: Scene = { kind, board, items: board.spots, out: false, result: scene[3].trim(), caption: scene[4].trim() }
         if (prev?.type === 'scene') prev.frames.push(frame)

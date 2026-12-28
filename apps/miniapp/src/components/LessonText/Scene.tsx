@@ -12,7 +12,13 @@ import { layoutScene, spotAt, units, type Piece as PieceOf, type Spot } from './
 const PIPS: Record<string, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 /** 每个画面停多久：字多的多留一点时间 */
-const stay = (x: LessonScene) => Math.min(6500, 2200 + units(x.result + x.caption) * 95)
+const stay = (x: LessonScene) => Math.min(12000, 2200 + units(x.result + x.caption) * 95)
+/** 换行时优先在逗号、分号后面断开，不从词中间断 */
+const clauses = (text: string, art: Art) => (text.match(/[^，；：。]+[，；：。]?/g) ?? []).map((x, i) => (
+  <Text key={i} className='ls__clause'>
+    {rich(x, art)}
+  </Text>
+))
 /** 系统设置了减少动态效果时不自动播放 */
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -65,15 +71,16 @@ function Die({ value, size }: { value: string; size: number }) {
   ]
   return (
     <View className='ls__die' style={{ transform: `translateZ(${half})` }}>
-      <View className='ls__die-roll'>
+      <View className='ls__die-shade' style={{ transform: `translateZ(-${half})` }} />
+      <View className='ls__die-roll'><View className='ls__die-turn'>
         {turns.map(([turn, v]) => (
-          <View key={turn} className={`ls__die-face ${turn ? 'ls__die-face--side' : ''}`} style={{ transform: `${turn} translateZ(${half})` }}>
+          <View key={turn} className={`ls__die-face ${turn ? 'ls__die-face--side' : ''} ${turn.startsWith('rotateY') ? 'ls__die-face--right' : ''}`} style={{ transform: `${turn} translateZ(${half})` }}>
             {NINE.map((i) => (
               <View key={i} className={PIPS[v].includes(i) ? 'ls__pip' : ''} />
             ))}
           </View>
         ))}
-      </View>
+      </View></View>
     </View>
   )
 }
@@ -84,7 +91,7 @@ function Face({ kind, x, art, size, tall, same, turning }: { kind: PieceOf['kind
   if (kind === 'item') return <Stand x={x} art={art} size={tall} same={same} />
   if (kind === 'marker') return <Text className='ls__marker'>{x.text}</Text>
   if (kind === 'dice' && PIPS[x.text])
-    return <Die value={x.text} size={size} />
+    return art[`骰${x.text}`] ? <Image className='ls__die-pic' src={art[`骰${x.text}`]} mode='aspectFit' /> : <Die value={x.text} size={size} /> // i18n-exempt 素材名
   return (
     <View className={`ls__cell ${kind === 'grid' ? `lt__cell--${x.tone}` : 'ls__cell--track'} ${x.tone === 'empty' ? 'ls__cell--empty' : ''}`}>
       <Text>{x.text === '·' ? '' : x.text}</Text>
@@ -173,12 +180,13 @@ export default function Scene({ frames, art }: { frames: LessonScene[]; art: Art
         </View>
       )}
       <View className={`ls__words ${end ? '' : 'ls__words--one'}`}>
-        {x.result && (
-          <Text key={n} className='ls__result'>
-            {rich(x.result, art)}
-          </Text>
-        )}
-        {x.caption && <Text className='ls__caption'>{rich(x.caption, art)}</Text>}
+        {/* 每个画面的说明叠在一起，只显示当前的：高度按最长的一条留，换画面时按钮不跳 */}
+        {frames.map((f, i) => (
+          <View key={i} className={`ls__say ${i === n ? 'ls__say--on' : ''}`}>
+            {f.result && <Text className='ls__result'>{clauses(f.result, art)}</Text>}
+            {f.caption && <Text className='ls__caption'>{clauses(f.caption, art)}</Text>}
+          </View>
+        ))}
       </View>
       {end > 0 && (
         <View className='ls__bar'>

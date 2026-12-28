@@ -72,3 +72,18 @@ test('大图：同名的东西换了坐标就移过去，换底图时都列出�
   assert.deepEqual(s.pieces.map((p) => p.moved), [[false, false, false], [false, true, false]])
   assert.equal(spotAt(s.pieces[1], 2).state, 'after')
 })
+
+test('整张桌面：骰子和钞票放在一起时，相同点数的骰子也不叠，一起缩小', () => {
+  const [{ frames }] = lessonBlocks('▶ 桌 3号:#3号赌场,骰3,骰3,骰3,骰3 5号:#5号赌场｜｜')
+  const dice = layoutScene(frames, () => true).pieces.filter((p) => p.kind === 'dice').map((p) => p.at[0]).sort((a, b) => a.x - b.x)
+  assert.equal(dice.length, 4)
+  for (let i = 1; i < 4; i++) assert.ok(dice[i].x >= dice[i - 1].x + dice[i - 1].w * 0.9, '不能叠成细条')
+})
+
+test('大图：放在厚板块上的东西垫高，旁边的不垫', () => {
+  const [{ frames }] = lessonBlocks('▶ 图 版图 5F@20,30,8_ 大楼@20,30,7^ 战士@60,30,7^｜｜')
+  const [tile, hq, man] = layoutBoard(frames).pieces.map((p) => p.at[0])
+  assert.deepEqual([tile.solid, hq.solid, man.solid], ['thick', 'up', 'up'])
+  assert.ok(hq.lift > 0)
+  assert.deepEqual([tile.lift, man.lift], [0, 0])
+})
