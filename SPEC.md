@@ -1,6 +1,6 @@
 # 桌游店数字化运营系统 — 项目总纲（SPEC）
 
-> 版本：v1.103-draft · 更新：2026-12-26
+> 版本：v1.104-draft · 更新：2026-12-28
 > 本文件是项目**唯一总纲**，负责说明"做什么、为什么、做到哪"；规则和设计细节放在 `docs/` 子文档中，这里只保留摘要和链接。
 > 需求、规则或架构有变更时，先改本文件或对应的子文档，再开发。
 
@@ -340,7 +340,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | 计费与财务 | 按玩家、按小时计费（桌型预留"按桌收费"），有起步时长和当日封顶；按日类型和桌型定价；营业结束后另收加班费；换桌分段计费；五类促销，默认互斥取最优；点单按分类配置 | [billing-rules.md](docs/domain/billing-rules.md) |
 | 资产 | 作品、版本、库存三层；业务编号和主键分离；一份资产可挂多个凭证 | [assets.md](docs/domain/assets.md) |
 | 门店运营 | 工单按类型优先级 + 先到先得，顾客在桌才能呼叫、同桌同类去重；店员通知走站内、常驻平板、群机器人；检查清单 + 交接确认，不排班打卡；教学不收费只记工作量；未满足需求店员登记 + 顾客点"想玩" | [operations-rules.md](docs/domain/operations-rules.md) |
-| 规则助手 | 只依据官方资料回答并附页码；勘误优先；规则没写就用固定话术，不推测；自动核对通过即可用，发布前必须过测试 | [rules-assistant.md](docs/domain/rules-assistant.md)，讲解写法见 [teaching-template.md](docs/domain/teaching-template.md) |
+| 规则助手 | 只依据官方资料回答并附页码；勘误优先；规则没写就用固定话术，不推测；自动核对通过即可用，发布前必须过测试 | [rules-assistant.md](docs/domain/rules-assistant.md)，讲解写法见 [teaching-template.md](docs/domain/teaching-template.md)，新增桌游按 [new-game-rules.md](docs/domain/new-game-rules.md) |
 | 门店助手 | 程序先分流、处理不了的交给模型调用工具；工具按身份和权限点授权；改数据只出待确认卡片；店长不设费用上限，顾客和店员由店长配置；店长电脑端有单独的工作台 | [store-assistant.md](docs/domain/store-assistant.md) |
 | 权限 | 权限点 + 店员 / 店长两个预设角色，店长可调整；代结账转欠款默认只有店长能做 | [permissions.md](docs/domain/permissions.md) |
 
@@ -611,6 +611,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
+| v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |
 | v1.102-draft | 2026-12-25 | ★ 用户决定（GAM-01、GAM-02，[assets.md](docs/domain/assets.md) §2）：桌游资料和店铺分开，未上架也没有库存的作品只留在资料库、店里不显示，入库第一盒时自动上架；规则库上限调到 120 个角色、200 个讲解单元（RUL-02，[S31](docs/slices/S31/spec.md) §4） |
 | v1.101-draft | 2026-12-25 | ★ 用户决定（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §7）：新增和修改规则库先用小模型测、改好，再用线上模型正式测；小模型只看规则资料和题目，不给答案 |
