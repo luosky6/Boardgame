@@ -437,25 +437,25 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S22 前端多语言（中 / 英 / 日） | PLT-09 | S14a~S14h、S20 | 已完成（[spec](docs/slices/S22/spec.md) · [tasks](docs/slices/S22/tasks.md)） | S22-AC-01~07 |
 | S23 前端写死的规则数字改为可配置 | PLT-06、PLT-05 | S22 | 已完成（含 2026-12-17 收尾：外部因素报表、工作记录最长天数可配置，购物车合并截断提示；[spec](docs/slices/S23/spec.md) · [tasks](docs/slices/S23/tasks.md)） | S23-AC-01~13 |
 | S24a 规则助手：查规则问答 | RUL-01、RUL-02、RUL-03、RUL-05 | S3、S6、S8a | 后端和三端页面已完成；真实模型测试未达标，回答方式已由 S29 取代（[spec](docs/slices/S24a/spec.md) · [plan](docs/slices/S24a/plan.md) · [tasks](docs/slices/S24a/tasks.md)） | S24a-AC-01~24 |
-| S24b 规则助手：完整教学 | RUL-04 | S24a、S24c | 已完成（2026-12-23，未部署；[spec](docs/slices/S24b/spec.md) · [tasks](docs/slices/S24b/tasks.md)） | S24b-AC-01~12 |
-| S24c 规则助手：后台维护与自动建库 | RUL-06、RUL-07、AGT-10 | S24a、S27d、S27f | 已完成（2026-12-23，未部署；★ 建库入口在店长工作台） | [S24c](docs/slices/S24c/spec.md) |
-| S25 全局强调色 | PLT-10 | S14a、S24a | 已完成，未部署（[spec](docs/slices/S25/spec.md)） | S25-AC-01~04 |
+| S24b 规则助手：完整教学 | RUL-04 | S24a、S24c | 已完成（2026-12-23，已部署 dev；[spec](docs/slices/S24b/spec.md) · [tasks](docs/slices/S24b/tasks.md)） | S24b-AC-01~12 |
+| S24c 规则助手：后台维护与自动建库 | RUL-06、RUL-07、AGT-10 | S24a、S27d、S27f | 已完成（2026-12-23，已部署 dev；★ 建库入口在店长工作台） | [S24c](docs/slices/S24c/spec.md) |
+| S25 全局强调色 | PLT-10 | S14a、S24a | 已完成，已部署 dev（[spec](docs/slices/S25/spec.md)） | S25-AC-01~04 |
 | S26 桌游助手：首页入口与基础查询 | RUL-08 | S16、S24a | ✅ 完成，已部署 dev（[spec](docs/slices/S26/spec.md)、[tasks](docs/slices/S26/tasks.md)） | S26-AC-01~13 |
 | S27a 门店助手：agent 引擎与只读工具 | AGT-01、AGT-02、AGT-05、AGT-06 | S24a、S26 | ✅ 已完成（2026-12-22，[spec](docs/slices/S27a/spec.md) · [plan](docs/slices/S27a/plan.md) · [tasks](docs/slices/S27a/tasks.md)）；全部用模拟模型，真实模型测试暂停 | S27a-AC-01~14 |
 | S27b 门店助手：待确认卡片 | AGT-03 | S27a | ✅ 已完成（2026-12-22，规格自审通过、待用户复核；[spec](docs/slices/S27b/spec.md) · [plan](docs/slices/S27b/plan.md) · [tasks](docs/slices/S27b/tasks.md)） | S27b-AC-01~12 |
 | S27c 门店助手：经营分析 | AGT-04 | S27a | ✅ 已完成（2026-12-22，规格自审通过、待用户复核；[spec](docs/slices/S27c/spec.md) · [plan](docs/slices/S27c/plan.md) · [tasks](docs/slices/S27c/tasks.md)） | S27c-AC-01~08 |
 | S27d 门店助手：店长工作台 | AGT-08 | S27a、S27b、S27c | ✅ 已完成（2026-12-22，[spec](docs/slices/S27d/spec.md) · [plan](docs/slices/S27d/plan.md) · [tasks](docs/slices/S27d/tasks.md)） | S27d-AC-01~12 |
-| S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 已完成（2026-12-22，未部署；★ 图片和 PDF 暂不识别） | [S27e](docs/slices/S27e/spec.md) |
-| S27f 门店助手：找规则 | AGT-11 | S27d | 已完成（2026-12-23，未部署） | [S27f](docs/slices/S27f/spec.md) |
-| S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
-| S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
-| S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
-| S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
-| S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，未部署；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
-| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，未部署；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
-| S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 已完成（2026-12-24，未部署）（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
-| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，已用真实模型初筛（每题 1 遍），发布前正式测试和店内试用未做，未部署（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
-| S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，未部署（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
+| S27e 门店助手：采购录入 | AGT-09 | S27d、S17、S19 | 已完成（2026-12-22，已部署 dev；★ 图片和 PDF 暂不识别） | [S27e](docs/slices/S27e/spec.md) |
+| S27f 门店助手：找规则 | AGT-11 | S27d | 已完成（2026-12-23，已部署 dev） | [S27f](docs/slices/S27f/spec.md) |
+| S28a 支付超时关闭与死锁修复 | TXN-05 | S5a | ✅ 已完成（2026-12-22，已部署 dev；[spec](docs/slices/S28a/spec.md) · [tasks](docs/slices/S28a/tasks.md)） | S28a-AC-01~07 |
+| S28b 权限点资料与菜单存数据库 | IAM-06、PLT-11 | S28a | ✅ 已完成（2026-12-22，已部署 dev；[spec](docs/slices/S28b/spec.md) · [plan](docs/slices/S28b/plan.md) · [tasks](docs/slices/S28b/tasks.md)） | S28b-AC-01~12 |
+| S28c 数据字典 | PLT-12 | S28b | ✅ 已完成（2026-12-22，已部署 dev；[spec](docs/slices/S28c/spec.md) · [plan](docs/slices/S28c/plan.md) · [tasks](docs/slices/S28c/tasks.md)） | S28c-AC-01~15 |
+| S28d 剩余写死的业务参数与集石对照表 | PLT-06、GAM-17、TXN-05、PLT-02 | S28c | ✅ 已完成（2026-12-22，已部署 dev；[spec](docs/slices/S28d/spec.md) · [tasks](docs/slices/S28d/tasks.md)） | S28d-AC-01~12 |
+| S28e 审核遗留问题修复 | TXN-04、TXN-08、PLT-06、PLT-04、RUL-01、AGT-01 | S28d | ✅ 已完成（2026-12-22，已部署 dev；[spec](docs/slices/S28e/spec.md) · [tasks](docs/slices/S28e/tasks.md)） | S28e-AC-01~10 |
+| S29 规则助手重构：整本规则直接回答 | RUL-01、RUL-02、RUL-05、RUL-06、RUL-07、AGT-10 | S24a~S24c、S27a | 已完成（2026-12-23，已部署 dev；旧检索代码待用户同意后删除；[ADR 0017](docs/architecture/adr/0017-rules-agent-whole-book.md)；[spec](docs/slices/S29/spec.md) · [tasks](docs/slices/S29/tasks.md)） | S29-AC-01~21 |
+| S30 门店助手运行可靠性修复 | AGT-01、AGT-02、AGT-06、RUL-01 | S27a、S27d、S29 | 已完成（2026-12-24，已部署 dev）（[spec](docs/slices/S30/spec.md) · [tasks](docs/slices/S30/tasks.md)） | S30-AC-01~17 |
+| S31 规则讲解重新设计与规则库分层 | RUL-02、RUL-04、RUL-06、RUL-07 | S24b、S29、S30 | 开发完成，已部署 dev；43 款桌游有规则库和讲解，32 款新桌游是破例发布、未正式测试；店内试用未做（[spec](docs/slices/S31/spec.md) · [plan](docs/slices/S31/plan.md) · [tasks](docs/slices/S31/tasks.md) · [ADR 0018](docs/architecture/adr/0018-rule-kb-layers-and-teaching.md)） | S31-AC-01~18 |
+| S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，已部署 dev（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
