@@ -22,7 +22,7 @@
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
-- dev 部署前备份：`backups/boardgame-20261228T083224Z.dump`（没有 32 款新桌游，讲解是旧画面）。回滚到上一版用代码 `~/boardgame.rollback-1c589d7` 和镜像标签 `1c589d7`（`boardgame-backend`、`boardgame-web`），没有新迁移；回滚代码时要一起恢复数据库。更早的 15 个 `~/boardgame.rollback-*` 和同名镜像标签已按用户要求删除（2026-12-28）；以后每次部署后只留最近一版，删除前仍要用户同意。
+- dev 部署前备份：`backups/boardgame-20261228T083224Z.dump`（没有 32 款新桌游，讲解是旧画面）。回滚到上一版用代码 `~/boardgame.rollback-1c589d7` 和镜像标签 `1c589d7`（`boardgame-backend`、`boardgame-web`），没有新迁移；回滚代码时要一起恢复数据库。更早的 15 个 `~/boardgame.rollback-*` 和同名镜像标签已按用户要求删除（2026-12-28）；现在只剩 `1c589d7` 这一版，以后再清理仍要用户同意。
 - **test 的每日备份写错了目录**：12-17 换目录后备份容器没有重建，一直写进 `~/boardgame-test.old-202612171012/backups/test/`。修正前**不能删这个旧目录**；修法是在 `~/boardgame-test` 执行 `make compose env=test args="up -d --force-recreate --no-deps backup"`，再把旧目录里 12-17 之后的备份拷过来。dev 已这样修好（2026-12-21），`~/boardgame.old-202612171016` 确认后可删（需用户同意）。
 - 磁盘：2026-12-22 清掉全部构建缓存（23 GB，`docker builder prune -a`，用户同意）后为 44%，剩 27 GB；2026-12-24 部署后为 51%，剩 24 GB。
 - 手工部署方法：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md) 第 253 行一节。
