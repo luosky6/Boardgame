@@ -462,7 +462,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已完成，已部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~24 |
 | S37 没收到响应时重试不重复收款、不重复入桌 | TXN-06、SES-02 | S4、S5a | 已完成（[spec](docs/slices/S37/spec.md) · [tasks](docs/slices/S37/tasks.md)） | S37-AC-01~09 |
 | S38 退款、改价、扣储值、核销、点单、兑换没收到结果时不重复执行 | TXN-06、TXN-08、MBR-11 | S37、S5b、S5c、S18 | 开发完成，审查中（[spec](docs/slices/S38/spec.md) · [tasks](docs/slices/S38/tasks.md)） | S38-AC-01~08 |
-| S39 注销前把钱和未完成的事处理完 | IAM-07 | S1、S4、S5a、S5b、S7a、S7b、S12b | 开发完成，审查中（[spec](docs/slices/S39/spec.md) · [tasks](docs/slices/S39/tasks.md)） | S39-AC-01~06 |
+| S39 注销前把钱和未完成的事处理完 | IAM-07 | S1、S4、S5a、S5b、S7a、S7b、S12b | 开发完成，审查中（[spec](docs/slices/S39/spec.md) · [tasks](docs/slices/S39/tasks.md)） | S39-AC-01~07 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

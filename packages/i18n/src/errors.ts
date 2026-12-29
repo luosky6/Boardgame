@@ -384,6 +384,7 @@ const errors: Dict = {
   TXN_REFUND_LINE_INVALID: ['The refund line does not belong to this order.', '返金行がこの注文に属していません。'],
   TXN_REFUND_NOT_FOUND: ['The refund does not exist.', '返金が存在しません。'],
   TXN_REFUND_TOO_MUCH: ['The refund amount exceeds the unrefunded amount of this payment.', '返金額がこの支払いの未返金額を超えています。'],
+  TXN_REFUND_USER_DELETED: ['The payer has deleted their account, so this cannot be refunded to stored value. Please refund the customer offline.', '支払った方のアカウントは削除済みのため、チャージ残高には返金できません。お客様へ直接返金してください。'],
   TXN_REFUND_VOUCHER_FULL_ONLY: ['A group-buy voucher can only be revoked in full.', '共同購入券は全額まとめてのみ取り消せます。'],
   TXN_REPORT_RANGE: ['The date range must run from earlier to later and span at most {{limit}} days.', '日付範囲は古い日から新しい日の順で、最大{{limit}}日以内にしてください。'],
   TXN_STALE: ['It was modified by someone else. Please refresh.', 'ほかの人が更新しました。再読み込みしてください。'],

@@ -35,7 +35,7 @@ from tests.gam.helpers import make_copy, make_world
 from tests.gam.test_rentals import drain, give_back, rent
 from tests.gam.test_rentals import settings as rental_settings
 from tests.iam.helpers import make_staff
-from tests.mbr.helpers import buy, cfg, make_product, pay_offline, set_wallet, topup
+from tests.mbr.helpers import buy, cfg, make_product, pay_offline, quote, set_wallet, topup
 from tests.plt.helpers import client
 from tests.rsv.test_parties import create as new_party
 from tests.rsv.test_parties import join, leave
@@ -43,7 +43,7 @@ from tests.rsv.test_reservations import cancel as cancel_reservation
 from tests.rsv.test_reservations import create as reserve
 from tests.rsv.test_reservations import settings as rsv_settings
 from tests.ses.helpers import CLERK, customer, identity_code, register, self_bind
-from tests.txn.helpers import MANAGER, setup_pricing
+from tests.txn.helpers import MANAGER, item, setup_pricing
 from tests.txn.test_pay import _callback
 from tests.txn.test_refund_sweep import FakeProvider, _pay_wechat, provider  # noqa: F401
 from tests.txn.test_refunds import do_refund
@@ -490,3 +490,27 @@ async def test_disabled_staff_deleted_cannot_be_restored():
     with pytest.raises(AppError) as e:
         await to("ACTIVE")
     assert e.value.code == "IAM_USER_DELETED"
+
+
+async def test_wallet_payment_not_refunded_after_deletion():
+    """AC-07：付款人注销后，储值付的那笔不能退回储值，什么都不改；现金付的那笔照常能退。"""
+    t = await setup_pricing()
+    alice = await customer("alice")
+    await set_wallet(tiers=[{"amount_fen": 1000, "bonus_fen": 0}], pay_discount_pct=100)
+    o = await quote(item(t.ids["T001"], 300))
+    await topup(alice, 1000)
+    async with UnitOfWork() as s:
+        out = await sales.pay_with_wallet(s, o.id, payer_user_id=alice.user_id, actor=alice)  # type: ignore[arg-type]
+    await pay_offline(o.id, out.total_fen - out.paid_fen)
+    assert await blocked(alice) == []
+    async with UnitOfWork() as s:
+        pays = {x.channel: x for x in (await refunds.refund_options(s, o.id)).options}
+    with pytest.raises(AppError) as e:
+        await do_refund(o.id, pays["WALLET"].payment_id, 1000)
+    assert e.value.code == "TXN_REFUND_USER_DELETED"
+    async with UnitOfWork() as s:
+        assert (await wallet.balance(s, alice.user_id)).total_fen == 0  # type: ignore[arg-type]
+    after = await the_order(o.id)
+    assert (after.status, after.refunded_fen) == ("PAID", 0)
+    await do_refund(o.id, pays["CASH"].payment_id, 100)
+    assert (await the_order(o.id)).refunded_fen == 100

@@ -139,7 +139,12 @@ async def refund(
     if payment is None:
         raise NotFound("TXN_PAYMENT_NOT_FOUND", "这张订单没有这笔支付")
     for uid in {order.bill_to_user_id, payment.payer_user_id} - {None}:
-        await iam.hold_user(session, uid)  # 退款有结果前不能注销；已注销的仍可以退（S39）
+        # 退款有结果前不能注销。已注销的只有储值不能退：钱会进没有主人的账号（S39 spec §3）
+        alive = await iam.hold_user(session, uid)
+        if not alive and payment.channel == WALLET and uid == payment.payer_user_id:
+            raise Conflict(
+                "TXN_REFUND_USER_DELETED", "付款人已注销账号，不能退回储值，请线下退款给顾客"
+            )
     left = payment.amount_fen - (await _refunded_by_payment(session, order.id)).get(payment.id, 0)
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")
