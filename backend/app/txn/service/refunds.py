@@ -143,7 +143,7 @@ async def refund(
         alive = await iam.hold_user(session, uid)
         if not alive and payment.channel == WALLET and uid == payment.payer_user_id:
             raise Conflict(
-                "TXN_REFUND_USER_DELETED", "付款人已注销账号，不能退回储值，请线下退款给顾客"
+                "TXN_REFUND_USER_DELETED", "付款人已注销账号，不能退回储值，请线下退款给付款人"
             )
     left = payment.amount_fen - (await _refunded_by_payment(session, order.id)).get(payment.id, 0)
     if data.amount_fen > left:
