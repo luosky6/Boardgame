@@ -307,7 +307,29 @@ const dict: Record<string, [string, string]> = {
   '左边是中文名或顾客的叫法，右边是规则书里的写法。请看一遍有没有对错的。': ['Left: the Chinese name or what customers say. Right: the wording in the rulebook. Check for wrong matches.', '左は中国語名や顧客の呼び方、右はルールブックの表記です。対応の誤りがないか確認してください。'],
   '标题（可不填）': ['Title (optional)', '見出し（任意）'],
   '说明的是哪几段规则': ['Which passages it explains', 'どのルールの説明か'],
-  '答案在哪几段规则': ['Which passages contain the answer', '答えが書かれているルール']
+  '答案在哪几段规则': ['Which passages contain the answer', '答えが書かれているルール'],
+  '计分表': ['Score sheets', '得点表'],
+  '发布后，顾客和店员的桌游助手里会出现"结算分数"。计分表引用的规则有改动时会自动停用，核对后重新发布。': ['Once published, “Scoring” appears in the game assistant for customers and staff. A sheet is turned off automatically when a rule it cites changes; check it and publish again.', '公開すると、顧客とスタッフのアシスタントに「得点計算」が表示されます。引用しているルールが変わると自動的に停止します。確認して再公開してください。'],
+  '填多少就是多少分': ['Points as entered', '入力した数がそのまま得点'],
+  '每个 {{n}} 分': ['{{n}} pts each', '1 つにつき {{n}} 点'],
+  '每 {{size}} 个 {{n}} 分，不足不计': ['{{n}} pts per {{size}}, remainder ignored', '{{size}} つごとに {{n}} 点・端数は切り捨て'],
+  '达成得 {{n}} 分': ['{{n}} pts if achieved', '達成で {{n}} 点'],
+  '{{name}} {{n}} 分': ['{{name}}: {{n}} pts', '{{name}} {{n}} 点'],
+  '0 个起依次为 {{list}} 分': ['From 0 upward: {{list}} pts', '0 個から順に {{list}} 点'],
+  '每种符号按数量的平方计分，每集齐一套另加 {{n}} 分': ['Each symbol scores its count squared, plus {{n}} pts per full set', '各記号は個数の 2 乗、1 組そろうごとに {{n}} 点を加算'],
+  '计分项': ['Scoring items', '得点項目'],
+  '试算题': ['Test cases', '検算例'],
+  '停用后，"结算分数"不再显示，已经保存的对局不受影响。': ['“Scoring” will no longer appear. Saved matches are not affected.', '「得点計算」は表示されなくなります。保存済みの対戦には影響しません。'],
+  '发布后立刻用来结算分数，原来的版本退役。': ['It will be used for scoring at once, and the old version is retired.', 'すぐに得点計算に使われ、以前の版は引退します。'],
+  '这些规则条目改过了，请核对计分项：{{list}}': ['These rules have changed. Please check the scoring items: {{list}}', '次のルールが変更されました。得点項目を確認してください：{{list}}'],
+  '怎么计分': ['How it scores', '得点の付け方'],
+  '平局和范围': ['Ties and coverage', '同点と対象範囲'],
+  '发布前会用这些题自动验算，有一题对不上就不能发布。': ['These cases are checked automatically before publishing. One mismatch blocks it.', '公開前にこれらの例で自動検算します。1 つでも合わなければ公開できません。'],
+  '情况': ['Case', '内容'],
+  '各玩家总分': ['Totals by player', '各プレイヤーの合計'],
+  '获胜': ['Winner', '勝者'],
+  '玩家 {{n}}': ['Player {{n}}', 'プレイヤー {{n}}'],
+  '还没分出胜负': ['Not decided yet', 'まだ決まらない']
 }
 
 export default dict

@@ -31,6 +31,7 @@ from app.rul.score_schemas import (
     SheetOut,
     SheetRow,
 )
+from app.rul.service import art
 from app.rul.service import kb as kbs
 from app.rul.service.retrieval import USABLE_PATCH, load_index
 from app.rul.service.settings import get_settings
@@ -140,6 +141,7 @@ async def get(
             for c in sheet.all_refs()
             if c in docs
         ],
+        art=await art.listed(session, kb, names=sheet.all_art()),
         photo=score_photo_reader() is not None,
     )
 

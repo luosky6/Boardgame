@@ -43,12 +43,17 @@ def _out(x: RuleArt) -> RuleArtOut:
 
 
 async def listed(
-    session: AsyncSession, kb: RuleKb, *, texts: tuple[str, ...] | None = None
+    session: AsyncSession,
+    kb: RuleKb,
+    *,
+    texts: tuple[str, ...] | None = None,
+    names: set[str] | None = None,
 ) -> list[RuleArtOut]:
-    """这个版本的素材；给了 texts 就只取里面用到的。"""
+    """这个版本的素材；给了 texts 就只取里面用到的，给了 names 就只取这几张。"""
     q = select(RuleArt).where(RuleArt.store_id == kb.store_id, RuleArt.edition_id == kb.edition_id)
     if texts is not None:
         names = set().union(*(art_names(t) for t in texts))
+    if names is not None:
         if not names:
             return []
         q = q.where(RuleArt.name.in_(names))

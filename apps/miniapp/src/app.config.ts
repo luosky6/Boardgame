@@ -27,6 +27,7 @@ export default defineAppConfig({
         'C21Points/index',
         'C22Badges/index',
         'C23Rules/index',
+        'C24Score/index',
         'C05Table/index',
         'C06Play/index',
         'C07Pay/index',
@@ -58,6 +59,7 @@ export default defineAppConfig({
         'S16Inspections/index',
         'S17Redeem/index',
         'S18Rules/index',
+        'S19Score/index',
         'AdminLoginConfirm/index',
         'IdentityResult/index'
       ]

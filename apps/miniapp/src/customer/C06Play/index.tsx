@@ -14,6 +14,7 @@ import { placement, type MyTableGames } from '@/services/games'
 import { yuan } from '@/services/money'
 import { CUSTOMER_TYPES, ops, type CustomerTicketType, type MyTicket } from '@/services/ops'
 import { assistantName, rules, type RuleGames } from '@/services/rules'
+import { openScore } from '@/services/score'
 import { scanAndOpen } from '@/services/scanOpen'
 import { ses, type MySeat } from '@/services/ses'
 import { shop, type Charge } from '@/services/shop'
@@ -95,6 +96,12 @@ export default function C06Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
+  /** 有已发布计分表的才显示。这里只知道是哪款桌游，同一款有两个版本在桌上时不猜，从桌游助手里选 */
+  const sheetOf = (title: string) => {
+    const same = helper?.enabled ? helper.games.filter((x) => x.at_table && x.title_id === title) : []
+    return same.length === 1 && same[0].has_sheet ? same[0].edition_id : undefined
+  }
+
   if (!session || seat === undefined) return <View className='page muted'>{t('加载中…')}</View>
   if (!seat)
     return (
@@ -156,7 +163,20 @@ export default function C06Play() {
                 {g.edition_name} · {t('{{time}} 登记', { time: clockText(g.placed_at) })}
               </Text>
             </View>
-            <Text className='muted'>›</Text>
+            {sheetOf(g.title_id) ? (
+              <View
+                className='btn btn--soft btn--small c06__score'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openScore(sheetOf(g.title_id)!)
+                }}
+              >
+                <Icon name='chart' size={30} />
+                {t('结算分数')}
+              </View>
+            ) : (
+              <Text className='muted'>›</Text>
+            )}
           </View>
         ))}
         <View className='c06__scan' onClick={() => scanAndOpen(false)}>

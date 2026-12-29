@@ -8759,6 +8759,8 @@ export interface components {
          * @description 达成得固定分。
          */
         CheckItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -8983,6 +8985,8 @@ export interface components {
          * @description 几个选项里选一个，可以限制某个选项最多几人选。
          */
         ChoiceItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -9275,6 +9279,8 @@ export interface components {
          * @description 个数 × 每个几分。
          */
         CountItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -10402,6 +10408,8 @@ export interface components {
          * @description 每几个一组，舍去余数。
          */
         GroupItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -13476,6 +13484,8 @@ export interface components {
          * @description 照填的分数。
          */
         PointsItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -16271,6 +16281,8 @@ export interface components {
          * @description 成套符号：各自个数的平方相加，再加完整套数 × 每套几分。
          */
         SetItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -16291,6 +16303,8 @@ export interface components {
             per_set: number;
             /** Refs */
             refs: string[];
+            /** Symbol Art */
+            symbol_art?: string[];
             /** Symbols */
             symbols: string[];
         };
@@ -16333,6 +16347,8 @@ export interface components {
         };
         /** SheetOut */
         SheetOut: {
+            /** Art */
+            art: components["schemas"]["RuleArtOut"][];
             /** Cites */
             cites: components["schemas"]["SheetCite"][];
             /** Counts */
@@ -16970,6 +16986,8 @@ export interface components {
          * @description 按表取分：第 n 个数是 n 个时的得分，从 0 个开始。
          */
         TableItem: {
+            /** Art */
+            art?: string | null;
             /** How */
             how: string;
             /** Key */
@@ -17322,6 +17340,8 @@ export interface components {
          * @description 平局比什么：填过的计分项（比填的数量），或另外追问一个数字。
          */
         Tie: {
+            /** Art */
+            art?: string | null;
             /** Ask */
             ask?: string | null;
             /** How */

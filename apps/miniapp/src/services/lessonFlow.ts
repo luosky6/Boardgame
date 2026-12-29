@@ -15,6 +15,8 @@ export interface Learning {
   at?: string
   /** 选了“直接开始玩”：跳过的那份第一回合的标识，不再问；换了角色或内容改过才再问 */
   skipped?: string
+  /** 开始一步步学了；只从目录翻看过几段的不算 */
+  begun?: boolean
 }
 
 /** 要逐个走完的单元：主要机制和自己的角色。没确认的跳过，看完后在列表里注明请店员讲 */
@@ -96,5 +98,41 @@ export const current = (units: UnitRow[], me: Learning): Step | UnitRow | undefi
   return at && !queue(units).includes(at) ? at : back(units, me)
 }
 
-/** 换了人数、扩展或角色：看过的保留，从没看过的接着学 */
-export const started = (me: Pick<Learning, 'seen'>): boolean => Object.keys(me.seen).length > 0
+/** 目录的一章：连续的同类单元放一起，顺序就是讲解的顺序 */
+export type Chapter = { kind: UnitRow['kind']; units: UnitRow[] }
+export type Stage = UnitRow['stage']
+
+/** 目录（S35）：开局前、我的角色、用到再看各一组，没有内容的组不列 */
+export function contents(units: UnitRow[]): { stage: Stage; chapters: Chapter[] }[] {
+  return (['OPENING', 'ROLE', 'LATER'] as const)
+    .map((stage) => {
+      const chapters: Chapter[] = []
+      for (const u of units.filter((x) => x.stage === stage)) {
+        const last = chapters[chapters.length - 1]
+        if (last?.kind === u.kind) last.units.push(u)
+        else chapters.push({ kind: u.kind, units: [u] })
+      }
+      return { stage, chapters }
+    })
+    .filter((g) => g.chapters.length)
+}
+
+/** 从目录打开一段后接着看下一段：同一组里的下一个 */
+export function following(units: UnitRow[], id: string): UnitRow | undefined {
+  const me = units.find((u) => u.id === id)
+  const list = units.filter((u) => u.available && u.stage === me?.stage)
+  const at = list.findIndex((u) => u.id === id)
+  return at < 0 ? undefined : list[at + 1]
+}
+
+/** 学到第几步；还没开始或已学完返回空 */
+export function reached(units: UnitRow[], me: Pick<Learning, 'at'>): Step | undefined {
+  const list = queue(units)
+  return me.at ? stepOf(list, list.findIndex((u) => u.id === me.at)) : undefined
+}
+
+/** 换了人数、扩展或角色：看过的保留，从没看过的接着学。只翻过目录的不算学过，仍从第一步开始 */
+export const started = (me: Pick<Learning, 'begun' | 'at'>): boolean => !!(me.begun || me.at)
+
+/** 从目录打开一段：只记看过，不改学到第几步 */
+export const browsed = (me: Learning, unit: Pick<UnitRow, 'id' | 'rev'>): Learning => ({ ...me, seen: { ...me.seen, [unit.id]: unit.rev } })

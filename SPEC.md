@@ -216,7 +216,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | GAM-15 | 顾客评分（玩过才能打，1~5 星，平均分与分布，结账后打分） | ✅（S16；open-questions 145、146、148） |
 | GAM-16 | 库存采购信息：每份库存记采购价（分）、采购日期、渠道，作品层自动汇总 | ✅（S17） |
 | GAM-17 | 后台新增作品时粘贴集石链接自动填表（名称、人数、时长、难度、机制、推荐标签、封面、简介），店长确认后保存；机制名称对照可在词表维护 | ✅（S19、S28d） |
-| GAM-18 | 按桌游算分：在桌顾客逐项填数量，后端算出总分、名次和平局，可以存成对局记录 | ◐（规格已冻结，开发中，[S35](docs/slices/S35/spec.md)） |
+| GAM-18 | 按桌游算分：在桌顾客逐项填数量，后端算出总分、名次和平局，可以存成对局记录 | ✅（[S35](docs/slices/S35/spec.md)） |
 | GAM-13 | 租借（带出店）：租出登记、租期、到期提醒、归还验收、逾期 | ✅（S12b；条件和金额为可配置占位，默认见 open-questions 93~100） |
 
 ### 5.7 TXN 计费与交易
@@ -459,7 +459,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，已部署 dev（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
-| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 规格已冻结，开发中（[spec](docs/slices/S35/spec.md)） | S35-AC-01~16 |
+| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已实现，待部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~16 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

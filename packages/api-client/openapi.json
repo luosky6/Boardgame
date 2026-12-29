@@ -3576,6 +3576,18 @@
         "additionalProperties": false,
         "description": "达成得固定分。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -4150,6 +4162,18 @@
         "additionalProperties": false,
         "description": "几个选项里选一个，可以限制某个选项最多几人选。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -5021,6 +5045,18 @@
         "additionalProperties": false,
         "description": "个数 × 每个几分。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -7728,6 +7764,18 @@
         "additionalProperties": false,
         "description": "每几个一组，舍去余数。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -15949,6 +15997,18 @@
         "additionalProperties": false,
         "description": "照填的分数。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -23071,6 +23131,18 @@
         "additionalProperties": false,
         "description": "成套符号：各自个数的平方相加，再加完整套数 × 每套几分。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -23113,6 +23185,15 @@
             },
             "minItems": 1,
             "title": "Refs",
+            "type": "array"
+          },
+          "symbol_art": {
+            "items": {
+              "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Symbol Art",
             "type": "array"
           },
           "symbols": {
@@ -23248,6 +23329,13 @@
       },
       "SheetOut": {
         "properties": {
+          "art": {
+            "items": {
+              "$ref": "#/components/schemas/RuleArtOut"
+            },
+            "title": "Art",
+            "type": "array"
+          },
           "cites": {
             "items": {
               "$ref": "#/components/schemas/SheetCite"
@@ -23396,6 +23484,7 @@
           "players",
           "expansions",
           "cites",
+          "art",
           "photo"
         ],
         "title": "SheetOut",
@@ -24950,6 +25039,18 @@
         "additionalProperties": false,
         "description": "按表取分：第 n 个数是 n 个时的得分，从 0 个开始。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "how": {
             "maxLength": 60,
             "minLength": 1,
@@ -25827,6 +25928,18 @@
         "additionalProperties": false,
         "description": "平局比什么：填过的计分项（比填的数量），或另外追问一个数字。",
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\s{}\\[\\]()@｜]{1,12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art"
+          },
           "ask": {
             "anyOf": [
               {

@@ -1,9 +1,10 @@
 import { dictLabel } from '@boardgame/labels'
-import { Button, Input, Text, View } from '@tarojs/components'
+import { Button, Input, ScrollView, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { confirm, toast } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
+import { PlayerDot } from '@/components/ScoreSheet'
 import TitlePicker, { type PickedTitle } from '@/components/TitlePicker'
 import { usePageView } from '@/hooks/usePageView'
 import { tt, useT } from '@/i18n'
@@ -32,6 +33,9 @@ export default function C18Matches() {
   const [mates, setMates] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [edit, setEdit] = useState<{ id: string; result: MatchResult; score: string }>()
+
+  /** 展开看各项得分的那一局 */
+  const [shown, setShown] = useState('')
 
   const load = () =>
     matches
@@ -217,6 +221,40 @@ export default function C18Matches() {
             <Text className='muted'>{m.recorded_by_me ? t('我记的') : t('由同桌顾客记录')}</Text>
           </View>
           {m.mates.length > 0 && <Text className='muted'>{t('一起玩：{{list}}', { list: m.mates.join(t('、')) })}</Text>}
+          {m.detail && shown === m.id && (
+            <ScrollView scrollX className='score__scroll'>
+              <View className='score__table'>
+                <View className='score__tr score__tr--head'>
+                  <View className='score__th' />
+                  {m.detail.columns.map((c, i) => (
+                    <View key={i} className='score__td'>
+                      <PlayerDot color={c.label} />
+                      <Text>{i === m.my_column ? t('我') : t('玩家 {{n}}', { n: i + 1 })}</Text>
+                    </View>
+                  ))}
+                </View>
+                {m.detail.items.map((name, k) => (
+                  <View key={k} className='score__tr'>
+                    <View className='score__th'>{name}</View>
+                    {m.detail!.columns.map((c, i) => (
+                      <View key={i} className='score__td'>
+                        {c.parts[k]}
+                      </View>
+                    ))}
+                  </View>
+                ))}
+                <View className='score__tr score__tr--sum'>
+                  <View className='score__th'>{t('总分')}</View>
+                  {m.detail.columns.map((c, i) => (
+                    <View key={i} className='score__td'>
+                      <Text className='score__total'>{c.total}</Text>
+                      {c.rank != null && <Text className='score__rank'>{t('第 {{n}} 名', { n: c.rank })}</Text>}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            </ScrollView>
+          )}
           {m.note && <Text className='muted'>{t('备注：{{note}}', { note: m.note })}</Text>}
           {edit?.id === m.id ? (
             <View>
@@ -239,6 +277,11 @@ export default function C18Matches() {
             </View>
           ) : (
             <View className='actions'>
+              {m.detail && (
+                <Button size='mini' onClick={() => setShown(shown === m.id ? '' : m.id)}>
+                  {shown === m.id ? t('收起各项得分') : t('查看各项得分')}
+                </Button>
+              )}
               <Button size='mini' onClick={() => setEdit({ id: m.id, result: m.my_result, score: m.my_score == null ? '' : String(m.my_score) })}>
                 {t('改我的结果')}
               </Button>

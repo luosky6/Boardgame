@@ -563,11 +563,127 @@ body:has(.taro-navigation-bar-show) .rules__hero {
 
 .rules__steps .btn {
   flex: 1;
-  height: 88px;
+  height: 92px;
+  padding: 0 16px;
+  border-radius: 999px;
 }
 
-.rules__steps .btn--primary {
-  flex: 2;
+/* 返回上一步、打开目录：细边框，不和"继续"抢眼 */
+.rules__round,
+.rules__toc {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  height: 92px;
+  border: 1PX solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+}
+
+.rules__round {
+  width: 92px;
+}
+
+.rules__round--back .icon {
+  transform: rotate(180deg);
+}
+
+.rules__toc {
+  padding: 0 30px;
+  color: var(--color-text-primary);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.rules__toc .icon {
+  color: var(--color-text-secondary);
+}
+
+/* 开场的入口（S35 方案 A）：初次教学是主角，章节目录、结算分数退到第二行 */
+.rules__learn {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: calc(var(--space-2) * -1);
+  padding: 28px 28px 28px 32px;
+  border: 1PX solid var(--color-border);
+  border-radius: 32px;
+  box-shadow: var(--shadow-card);
+}
+
+.rules__learn-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rules__learn-title {
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.rules__learn-sub {
+  color: var(--color-text-secondary);
+  font-size: 26px;
+}
+
+.rules__progress {
+  height: 8px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-neutral-light);
+}
+
+.rules__progress > * {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--color-brand);
+}
+
+.rules__learn-go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: var(--color-bg-card);
+}
+
+.rules__quick {
+  display: flex;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.rules__quick-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 88px;
+  border: 1PX solid var(--color-border);
+  border-radius: 24px;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.rules__quick-item .icon {
+  color: var(--color-brand);
+}
+
+.rules__quick + .rules__label {
+  margin-top: var(--space-5);
 }
 
 .rules--tips:has(.rules__steps) {

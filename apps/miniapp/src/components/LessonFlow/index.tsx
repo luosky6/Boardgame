@@ -1,9 +1,9 @@
-import { Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
 import { dictLabel } from '@boardgame/labels'
 import { useEffect, useState } from 'react'
-import { useT } from '@/i18n'
+import { N_, useT } from '@/i18n'
 import { errorText } from '@/services/api'
-import { demo, offer, skipped as skippedOf, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
+import { contents, demo, offer, queue, skipped as skippedOf, started, type Learning, type LessonPath, type Stage, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
 import Icon from '../Icon'
 import type { IconName } from '../Icon/paths'
@@ -61,7 +61,7 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
   const counts = got.counts.filter((n) => n > 1 || got.solo)
   const top = Math.max(...got.counts)
   // 预填的人数和扩展在开始时记下来，之后换桌面登记也不会悄悄变
-  const begin = (seen: Learning['seen']) => onStart({ ...f, players: players ?? undefined, exts: on, seen, at: undefined, skipped: started({ seen }) ? f.skipped : undefined })
+  const begin = (seen: Learning['seen']) => onStart({ ...f, players: players ?? undefined, exts: on, seen, at: undefined, skipped: Object.keys(seen).length ? f.skipped : undefined })
   const chip = (id: string, text: string, active: boolean, go: () => void) => (
     <Text key={id} className={`chip ${active ? 'chip--on' : ''}`} onClick={go}>
       {text}
@@ -104,7 +104,7 @@ export function LessonSetup({ editionId, tableId, staff, me, onStart, onCall, ca
       {busy && (failed ? retry : <Text className='rules__from'>{t('加载中…')}</Text>)}
       <View className='rules__ops'>
         {can && (
-          <View className='btn btn--primary btn--small' onClick={() => begin(f.seen)}>
+          <View className='btn btn--primary btn--small' onClick={() => begin(started(f) ? f.seen : {})}>
             {started(f) ? t('接着学') : t('开始')}
           </View>
         )}
@@ -214,6 +214,57 @@ export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, o
           </View>
         </>
       )}
+    </>
+  )
+}
+
+const STAGES: Record<Stage, string> = { OPENING: N_('开局前'), ROLE: N_('我的角色'), LATER: N_('用到再看') }
+
+/** 章节目录（S35）：列出适合本桌的全部单元，点哪条打开哪条；看过的打勾，正在看的标出来 */
+export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; me?: Learning; open?: string; onOpen: (u: UnitRow) => void }) {
+  const { t } = useT()
+  const groups = contents(units)
+  const [stage, setStage] = useState<Stage>(() => units.find((u) => u.id === open)?.stage ?? groups[0].stage)
+  const [into, setInto] = useState('')
+  // 打开时停在正在看的位置；要等内容排好版
+  useEffect(() => {
+    const timer = setTimeout(() => setInto(open ? `toc-${open}` : ''), 100)
+    return () => clearTimeout(timer)
+  }, [open])
+  const steps = queue(units)
+  const group = groups.find((g) => g.stage === stage) ?? groups[0]
+  return (
+    <>
+      {groups.length > 1 && (
+        <View className='seg seg--light toc__seg'>
+          {groups.map((g) => (
+            <View key={g.stage} className={`seg__item ${g.stage === group.stage ? 'seg__item--active' : ''}`} onClick={() => setStage(g.stage)}>
+              {t(STAGES[g.stage])}
+            </View>
+          ))}
+        </View>
+      )}
+      <ScrollView className='toc' scrollY scrollIntoView={into}>
+        {group.chapters.map((c, i) => (
+          <View key={i}>
+            <Text className='toc__kind'>{dictLabel('rul.lesson_part', c.kind)}</Text>
+            {c.units.map((u) => {
+              const n = steps.indexOf(u) + 1
+              const on = u.id === open
+              return (
+                <View key={u.id} id={`toc-${u.id}`} className={`toc__row ${on ? 'toc__row--on' : ''} ${u.available ? '' : 'lesson__off'}`} onClick={() => u.available && onOpen(u)}>
+                  <Text className='toc__n'>{n || ''}</Text>
+                  <View className='list__main'>
+                    <Text>{u.trigger ?? u.title}</Text>
+                    {(u.trigger || !u.available) && <Text className='rules__from'>{u.available ? u.title : t('这部分请店员讲')}</Text>}
+                  </View>
+                  {on ? <Text className='tag tag--brand'>{t('正在看')}</Text> : me && u.id in me.seen && <Icon name='check' size={36} className='toc__seen' />}
+                </View>
+              )
+            })}
+          </View>
+        ))}
+      </ScrollView>
     </>
   )
 }

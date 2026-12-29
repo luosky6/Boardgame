@@ -1,7 +1,7 @@
 // S31 初次教学走到哪一步（S31-AC-03、04、05、10）
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adopt, back, before, current, demo, move, next, offer, queue, skipped } from '../src/services/lessonFlow.ts'
+import { adopt, back, before, browsed, contents, current, demo, following, move, next, offer, queue, reached, skipped, started } from '../src/services/lessonFlow.ts'
 
 const u = (id, stage = 'OPENING', o = {}) => ({ id, stage, kind: 'GOAL', title: id, trigger: null, roles: [], has_example: false, available: true, rev: '1', changed: false, ...o })
 const units = [u('目标'), u('布置'), u('回合'), u('猫族', 'ROLE'), u('休息', 'LATER')]
@@ -87,4 +87,33 @@ test('规则库换了新版：编号变了、内容没变的按标识接上，�
   // 旧记录再多也不超过接口的上限
   const old = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`x${i}`, `r${i}`]))
   assert.ok(Object.keys(adopt({ seen: old }, list).seen).length <= 80)
+})
+
+test('章节目录：分三组，相邻同类放一章，没有的组不列（S35-AC-16）', () => {
+  const list = [u('目标'), u('布置', 'OPENING', { kind: 'SETUP' }), u('布置2', 'OPENING', { kind: 'SETUP' }), u('回合', 'OPENING', { kind: 'TURN' }), u('休息', 'LATER')]
+  const got = contents(list)
+  assert.deepEqual(got.map((g) => g.stage), ['OPENING', 'LATER'])
+  assert.deepEqual(got[0].chapters.map((c) => ids(c.units)), [['目标'], ['布置', '布置2'], ['回合']])
+})
+
+test('从目录打开后看下一段：只在同一组里往下，跳过没准备好的', () => {
+  const list = [u('目标'), u('布置', 'OPENING', { available: false }), u('回合'), u('休息', 'LATER')]
+  assert.equal(following(list, '目标').id, '回合')
+  assert.equal(following(list, '回合'), undefined)
+})
+
+test('学到第几步：没开始或已学完为空', () => {
+  assert.equal(reached(units, { at: '回合' }).n, 3)
+  assert.equal(reached(units, {}), undefined)
+})
+
+test('从目录打开一段不改变学到第几步；只翻过目录的不算开始学（S35-AC-15）', () => {
+  const me = { seen: { 目标: '1' }, at: '回合', begun: true }
+  const now = browsed(me, u('休息', 'LATER'))
+  assert.equal(now.at, '回合')
+  assert.equal(now.seen['休息'], '1')
+  assert.equal(current(units, now).n, 3)
+  assert.equal(started(now), true)
+  assert.equal(started(browsed({ seen: {} }, units[0])), false)
+  assert.equal(started({ seen: {}, at: '回合' }), true) // 更新前学到一半的
 })

@@ -1,5 +1,6 @@
 """S35 计分表的接口、存对局、发布检查（S35-AC-07~13）。用自编桌游《星港商人》。"""
 
+import base64
 import uuid
 from dataclasses import replace
 from typing import Any
@@ -14,10 +15,11 @@ from app.gam.schemas import MyResultIn
 from app.gam.service import matches
 from app.plt.models import AuditLog
 from app.rul.models import ScoreSheet
+from app.rul.schemas import RuleArtIn
 from app.rul.score import SheetFile
 from app.rul.score_schemas import ScoreMatchIn
+from app.rul.service import art, score_sheets
 from app.rul.service import kb as kbs
-from app.rul.service import score_sheets
 from tests.gam.helpers import CLERK, MANAGER
 from tests.plt.helpers import client
 from tests.rul.helpers import SECTIONS, Setup, draft, publish, seat, setup
@@ -311,6 +313,22 @@ async def test_expansion_and_player_count() -> None:
     mate = {"column": 1, "user_id": bob.user_id}
     assert (await error(save(st.alice, sheet_id, mates=[mate]))).code == "GAM_MATCH_PLAYERS"
     assert (await save(st.alice, sheet_id)).my_score == 13
+
+
+async def test_item_art_comes_with_the_sheet() -> None:
+    """计分项配的图标随计分表返回；没有上传的图片不返回，页面照常显示文字。"""
+    st = await setup()
+    items = file(st.edition.code).model_dump(mode="json")["items"]
+    items[0]["art"], items[1]["art"] = "灯塔", "没有的图"
+    sheet_id = await add(st, items=items)
+    await release(sheet_id)
+    png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n1").decode()
+    async with UnitOfWork() as s:
+        data = RuleArtIn(name="灯塔", data_url=png)
+        await art.put(s, st.kb.store_id, st.edition.id, data, actor=MANAGER)
+    async with UnitOfWork() as s:
+        got = await score_sheets.get(s, st.edition.id, principal=st.alice)
+    assert [(x.name, x.src) for x in got.art] == [("灯塔", png)]
 
 
 async def test_photo_is_reserved() -> None:

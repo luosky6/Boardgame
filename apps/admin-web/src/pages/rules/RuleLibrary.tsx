@@ -9,6 +9,7 @@ import { DictPill, DictTag } from '../../dicts'
 import { N_, useT } from '../../i18n'
 import { fmtTime, useWrite } from '../common'
 import { Lesson } from './RuleLesson'
+import { ScoreSheets } from './ScoreSheets'
 import { byPage, extraTitle, firstTab, isWhole, sectionName, splitBooks, splitNotes } from './kbView'
 import { FigureDialog, OriginDialog, PatchDialog, QuestionsDialog, SectionDialog, SynonymsDialog, TestDialog } from './RuleLibraryForms'
 
@@ -58,6 +59,9 @@ export function RuleLibrary() {
         </Tabs.TabPanel>
         <Tabs.TabPanel value='feedback' label={fb.length ? t('答得不对（{{n}}）', { n: fb.length }) : t('答得不对')}>
           <FeedbackList rows={fb} onOpen={setOpen} />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel value='sheets' label={t('计分表')}>
+          <ScoreSheets />
         </Tabs.TabPanel>
       </Tabs>
       <Drawer className='detail-drawer' visible={!!open} size='860px' header={t('规则库')} footer={false} destroyOnClose onClose={() => setOpen(undefined)}>

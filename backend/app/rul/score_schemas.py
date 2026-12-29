@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.rul.schemas import RuleArtOut
 from app.rul.score import EndRule, Item, ScoreInput, ScoreResult, Tie
 
 SheetStatus = Literal["DRAFT", "PUBLISHED", "REVIEW", "DISABLED", "RETIRED"]
@@ -35,6 +36,7 @@ class SheetOut(BaseModel):
     players: int | None  # 本桌正在计时的人数，不在可选范围内时为空
     expansions: list[str]  # 本桌登记的扩展：这张表没有算
     cites: list[SheetCite]
+    art: list[RuleArtOut]  # 计分项和符号用到的图标
     photo: bool  # 能不能拍照识别（预留，现在都是否）
 
 

@@ -15,6 +15,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.rul.schemas import ArtName
+
 PLAYERS_MAX, ROUNDS_MAX = 20, 30
 SCORE_MIN, SCORE_MAX = -9999, 99999  # 和 gam.match_participant.score 一致
 
@@ -35,6 +37,7 @@ class _Item(_Strict):
     name: Name
     how: Hint  # 怎么数
     refs: Refs  # 规则库的条目编号
+    art: ArtName | None = None  # 图标：这个版本的图片素材名称，没有这张图就不显示
 
 
 class _Counted(_Item):
@@ -115,6 +118,7 @@ class SetItem(_Item):
 
     kind: Literal["SET"]
     symbols: Annotated[list[Name], Field(min_length=2, max_length=6)]
+    symbol_art: Annotated[list[ArtName], Field(max_length=6)] = Field(default_factory=list)
     per_set: Points
     max: Annotated[int, Field(strict=True, ge=1, le=20)] = 20
 
@@ -136,6 +140,7 @@ class Tie(_Strict):
     min: Bound = 0
     max: Bound = 99
     refs: Refs
+    art: ArtName | None = None
 
     @model_validator(mode="after")
     def _one(self) -> Tie:
@@ -231,6 +236,10 @@ class Sheet(_Strict):
         if lo * times < SCORE_MIN or hi * times > SCORE_MAX:
             raise ValueError("总分可能超出对局得分的范围，请收紧数值范围")
         return self
+
+    def all_art(self) -> set[str]:
+        used = {x.art for x in (*self.items, *self.ties) if x.art}
+        return used.union(*(x.symbol_art for x in self.items if isinstance(x, SetItem)))
 
     def all_refs(self) -> list[str]:
         used = (r for x in (*self.items, *self.ties, self) for r in x.refs)
