@@ -2,7 +2,11 @@
 
 import json
 
-from tests.plt.helpers import client
+from sqlalchemy import select
+
+from app.core.db import UnitOfWork
+from app.plt.models import AuditLog, IdempotencyRecord
+from tests.plt.helpers import client, count
 from tests.ses.helpers import (
     CLERK,
     T0,
@@ -146,3 +150,40 @@ async def test_me_current_none_when_not_playing():
     async with client(a) as c:
         r = await c.get(f"{API}/me/current")
     assert r.status_code == 200 and r.json() is None
+
+
+async def test_s37_register_replay_and_conflict():
+    """S37-AC-07、08：重放不重复加人；同一个键换了内容要报冲突，不能返回旧结果。"""
+    t = await make_tables("T001")
+    a, b = await customer("a"), await customer("b")
+    code_a, code_b = await identity_code(a), await identity_code(b)
+    url = f"{API}/tables/{t.ids['T001']}/players"
+    body = {"count": 4, "identity_codes": [code_a]}
+    async with client(CLERK) as c:
+        first = await c.post(url, json=body, headers=_k("s37"))
+        assert first.status_code == 201, first.text
+        before, audits = await counts(), await count(AuditLog)
+        again = await c.post(url, json=body, headers=_k("s37"))
+        assert again.status_code == 201 and again.json() == first.json()
+
+        some_id = "00000000-0000-0000-0000-000000000001"
+        for change in (
+            {"count": 3},
+            {"identity_codes": [code_b]},
+            {"reservation_id": some_id},
+            {"party_id": some_id},
+            {"confirm_held": True},
+        ):
+            r = await c.post(url, json={**body, **change}, headers=_k("s37"))
+            assert r.status_code == 409, change
+            assert r.json()["code"] == "PLT_IDEMPOTENCY_CONFLICT", change
+        assert await counts() == before and await count(AuditLog) == audits
+
+        # 新的键就是新的一批人
+        more = await c.post(url, json={"count": 4}, headers=_k("s37-2"))
+        assert more.status_code == 201 and len(more.json()["seats"]) == 8
+
+    async with UnitOfWork() as s:
+        rows = (await s.execute(select(IdempotencyRecord))).scalars().all()
+    stored = json.dumps([[r.scope, r.key, r.request_hash, r.response_body] for r in rows])
+    assert code_a not in stored

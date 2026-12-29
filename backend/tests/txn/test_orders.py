@@ -7,9 +7,11 @@ from sqlalchemy import select
 
 from app.core import clock
 from app.core.db import UnitOfWork
-from app.plt.models import Outbox
+from app.plt.models import AuditLog, Outbox
+from app.txn.models import Payment
 from app.txn.schemas import AdjustIn, OfflinePaymentIn, PricingVersionIn, PublishIn
 from app.txn.service import orders, pricing
+from tests.plt.helpers import client, count
 from tests.ses.helpers import error
 from tests.txn.helpers import CASHIER, HOURLY, MANAGER, config, item, setup_pricing
 
@@ -69,6 +71,27 @@ async def test_partial_offline_payments_then_paid():
     assert (done.status, done.paid_fen, len(done.payments)) == ("PAID", 2000, 2)
     assert await _event_count("ORDER_PAID") == 1
     assert (await error(_pay(out.id, 1))).code == "TXN_ORDER_NOT_PAYABLE"
+
+
+async def test_s37_offline_payment_replay():
+    """S37-AC-05、08：同一个键重放仍是一笔；换键收相同金额是新的一笔；同键改金额报冲突。"""
+    t = await setup_pricing()
+    out = await _quote(t.ids["T001"], 100)  # 2000
+    url = f"/api/v1/txn/orders/{out.id}/offline-payments"
+    body = {"channel": "CASH", "amount_fen": 500}
+    async with client(CASHIER) as c:
+        first = await c.post(url, json=body, headers={"Idempotency-Key": "p1"})
+        assert first.status_code == 200, first.text
+        rows = await count(Payment), await count(AuditLog), await count(Outbox)
+        again = await c.post(url, json=body, headers={"Idempotency-Key": "p1"})
+        assert again.json() == first.json()
+        assert (await count(Payment), await count(AuditLog), await count(Outbox)) == rows
+        changed = await c.post(
+            url, json={**body, "amount_fen": 600}, headers={"Idempotency-Key": "p1"}
+        )
+        assert changed.json()["code"] == "PLT_IDEMPOTENCY_CONFLICT"
+        more = await c.post(url, json=body, headers={"Idempotency-Key": "p2"})
+        assert (more.json()["paid_fen"], more.json()["due_fen"]) == (1000, 1000)
 
 
 async def test_adjust_discount_round_off_waive_and_permissions():

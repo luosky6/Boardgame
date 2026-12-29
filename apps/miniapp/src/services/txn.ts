@@ -8,6 +8,7 @@ export type PayOrder = components['schemas']['PayOrderOut']
 export type Coupon = components['schemas']['CouponOut']
 export type PayInit = components['schemas']['PayInitOut']
 export type PaymentStatus = components['schemas']['PaymentStatusOut']
+export type OfflineBody = components['schemas']['OfflinePaymentIn']
 export type AdjustKind = 'DISCOUNT' | 'ROUND_OFF' | 'WAIVE'
 export type MemberPricing = components['schemas']['MemberPricing']
 
@@ -16,8 +17,9 @@ const API = '/api/v1/txn'
 export const txn = {
   // 店员
   order: (id: string) => call<Order>(`${API}/orders/${id}`),
-  offline: (id: string, channel: 'CASH' | 'OTHER_OFFLINE', amountFen: number) =>
-    call<Order>(`${API}/orders/${id}/offline-payments`, { method: 'POST', body: { channel, amount_fen: amountFen } }),
+  /** 幂等键由 services/pending 管理，没收到结果时重试要用原来的键（S37） */
+  offline: (id: string, body: OfflineBody, idempotencyKey: string) =>
+    call<Order>(`${API}/orders/${id}/offline-payments`, { method: 'POST', body, idempotencyKey }),
   adjust: (id: string, body: { kind: AdjustKind; rate_pct?: number; amount_fen?: number; reason: string }) =>
     call<Order>(`${API}/orders/${id}/adjust`, { method: 'POST', body }),
   /** 店员扫顾客动态会员码扣储值 */

@@ -13,6 +13,7 @@ export type TableEntry = components['schemas']['TableEntryOut']
 export type MySeat = components['schemas']['MySeatOut']
 export type Checkout = components['schemas']['CheckoutOut']
 export type CheckoutBrief = components['schemas']['CheckoutBrief']
+export type RegisterBody = components['schemas']['RegisterIn']
 export interface EndOverride {
   seat_id: string
   ended_at: string
@@ -31,23 +32,12 @@ export const ses = {
   // 店员
   board: () => call<Board>(`${API}/board`),
   session: (id: string) => call<Session>(`${API}/sessions/${id}`),
-  /** reservationId / partyId：关联今天的预约或已成团的拼团（二选一）；confirmHeld：桌位被别的预约预留时确认仍登记（S7a、S7b） */
-  register: (
-    tableId: string,
-    count: number,
-    identityCodes: string[],
-    opts: { reservationId?: string; partyId?: string; confirmHeld?: boolean } = {}
-  ) =>
-    call<Session>(`${API}/tables/${tableId}/players`, {
-      method: 'POST',
-      body: {
-        count,
-        identity_codes: identityCodes,
-        reservation_id: opts.reservationId ?? null,
-        party_id: opts.partyId ?? null,
-        confirm_held: !!opts.confirmHeld
-      }
-    }),
+  /**
+   * reservation_id / party_id：关联今天的预约或已成团的拼团（二选一）；confirm_held：桌位被别的预约预留时确认仍登记（S7a、S7b）。
+   * 幂等键由 services/pending 管理，没收到结果时重试要用原来的键（S37）
+   */
+  register: (tableId: string, body: RegisterBody, idempotencyKey: string) =>
+    call<Session>(`${API}/tables/${tableId}/players`, { method: 'POST', body, idempotencyKey }),
   bind: (seatId: string, identityCode: string) =>
     call<Session>(`${API}/seats/${seatId}/bind`, { method: 'POST', body: { identity_code: identityCode } }),
   unbind: (seatId: string, reason: string) =>

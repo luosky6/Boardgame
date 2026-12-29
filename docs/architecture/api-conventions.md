@@ -47,7 +47,8 @@
 - 所有写接口（POST / PUT / PATCH / DELETE）必须带请求头 `Idempotency-Key`（≤128 字符，前端用 `newIdempotencyKey()` 生成）。缺少时返回 400 `PLT_IDEMPOTENCY_KEY_REQUIRED`。
 - 同一个键、同样的请求体：返回第一次的结果，不重复执行。
 - 同一个键、不同的请求体：返回 409 `PLT_IDEMPOTENCY_CONFLICT`。
-- 用户点"重试"时沿用同一个键；用户重新发起操作时生成新键。
+- 用户点"重试"时沿用同一个键；用户重新发起操作时生成新键。小程序里会重复收款、重复登记的写操作用 `services/pending.ts`：发送前记下键和内容，没收到结果就先让用户确认（S37）。
+- 摘要要包含全部业务内容，否则同键换了内容不会报冲突。会员码这类凭证只参与算摘要，不以明文保存。
 - 实现：路由用 `idempotency.require_key` 取键，在同一个事务里用 `idempotency.run` 包住业务逻辑；返回 JSON 的接口用 `idempotency.respond`（见 `backend/app/str/api.py`）。
 - **例外：签发令牌或一次性密钥的接口不走幂等记录**，因为幂等记录会把响应（含明文令牌）存进数据库。包括：登录 `auth/wechat-login`、后台登录票据及扫码确认 `admin-login/*`、身份码 `me/identity-code`、邀请码 `staff-invites`、桌位标签 `tables/{id}/tags`、盒子标签 `gam/copies/{id}/tags`（S3）。重复提交只会多生成一个码，没有其他副作用；前端调用时不带幂等键。
 

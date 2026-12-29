@@ -34,7 +34,7 @@ export default function S07Checkout() {
   const { params } = useRouter()
   const checkoutId = params.id ?? ''
   const orderId = params.order ?? ''
-  const { can } = useSession({ staff: true })
+  const { session, can } = useSession({ staff: true })
   const [list, setList] = useState<CheckoutBrief[]>()
   const [checkout, setCheckout] = useState<Checkout>()
   const [order, setOrder] = useState<Order>()
@@ -175,7 +175,7 @@ export default function S07Checkout() {
             {checkout.status === 'OPEN' && paid && <Text className='muted'>{t('已付清，正在结束玩家…')}</Text>}
           </View>
         )}
-        <OrderPanel order={order} can={can} offset={offset} onChanged={(o) => (setOrder(o), load())} />
+        <OrderPanel order={order} can={can} userId={session?.user.id} offset={offset} onChanged={(o) => (setOrder(o), load())} />
         {showBar && (
           <View className='bottom-bar'>
             <Button

@@ -4,17 +4,21 @@ import { Button, Input, Picker, Text, View } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 import { confirm, scan, toast } from '@/adapters'
 import Icon from '@/components/Icon'
+import PendingNote from '@/components/PendingNote'
 import QrCode from '@/components/QrCode'
 import { N_, tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
+import { payOp, pendingOf } from '@/services/pending'
 import { shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
-import { txn, type AdjustKind, type Order } from '@/services/txn'
+import { txn, type AdjustKind, type OfflineBody, type Order } from '@/services/txn'
 
 interface Props {
   order: Order
   can: (perm: string) => boolean
+  /** 登录的店员；没收到结果的收款按店员分开存（S37） */
+  userId?: string
   /** 服务端时间 − 本机时间 */
   offset: number
   /** 收款、改价成功后（返回最新订单） */
@@ -34,7 +38,7 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
  * 登记线下收款、出示订单码（顾客扫码到 C-07 支付）、扫会员码扣储值（S5b）、打折抹零免单；
  * 核销团购券、退款（S5c）。金额全部由后端计算。
  */
-export default function OrderPanel({ order, can, offset, onChanged }: Props) {
+export default function OrderPanel({ order, can, userId, offset, onChanged }: Props) {
   const { t } = useT()
   const [now, setNow] = useState(() => Date.now() + offset)
   const [mode, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
@@ -54,6 +58,12 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     const timer = setInterval(() => setNow(Date.now() + offset), 1000)
     return () => clearInterval(timer)
   }, [offset])
+
+  // 上一次收款没收到结果时，先确认再收下一笔（S37）
+  const op = payOp(order.id)
+  const store = userId ? pendingOf(userId) : undefined
+  const [, refresh] = useState(0)
+  const unsure = store?.unsure<OfflineBody>(op)
 
   const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
   const remain = remainText(order.quote_expires_at, now)
@@ -83,7 +93,52 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
     const fen = yuanToFen(amount || fenToYuan(order.due_fen))
     if (fen === null || fen <= 0) return toast(t('请输入正确的金额'))
     if (fen > order.due_fen) return toast(t('不能超过未付金额 {{amount}}', { amount: yuan(order.due_fen) }))
-    return run(() => txn.offline(order.id, CHANNELS[channel], fen), t('已登记收款'))
+    if (!store) return
+    if (store.busy(op)) return toast(t('正在登记，请稍候'))
+    return settle(store.submit<OfflineBody, Order>(op, { channel: CHANNELS[channel], amount_fen: fen }, sendPay))
+  }
+
+  const sendPay = (body: OfflineBody, key: string) => txn.offline(order.id, body, key)
+
+  const settle = async (sending: Promise<Order>, retry = false) => {
+    setBusy(true)
+    try {
+      const out = await sending
+      toast(t('已登记收款'))
+      setMode(undefined)
+      // 重试取回的是第一次的结果，订单之后可能又变了
+      onChanged(retry ? await txn.order(order.id).catch(() => out) : out)
+    } catch (e) {
+      if (store?.get(op)) {
+        setMode(undefined)
+        toast(t('没有收到结果，请先确认'))
+      } else toast(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const retryPay = () => {
+    if (!store || store.busy(op)) return
+    return settle(store.retry<OfflineBody, Order>(op, sendPay), true)
+  }
+
+  const dropPay = async () => {
+    if (!store || !unsure) return
+    try {
+      const latest = await txn.order(order.id)
+      onChanged(latest)
+      const content = t('后台现在记录已付 {{paid}}、待收 {{due}}。确定后清除提示，不再登记这笔 {{amount}}。', {
+        paid: yuan(latest.paid_fen),
+        due: yuan(latest.due_fen),
+        amount: yuan(unsure.body.amount_fen)
+      })
+      if (!(await confirm(t('不再登记'), content))) return
+      store.drop(op)
+      refresh((n) => n + 1)
+    } catch (e) {
+      toast(errorText(e))
+    }
   }
 
   /** 扫顾客动态会员码扣储值：扫码只识别身份，确认后才扣款（硬性规则 7） */
@@ -228,7 +283,16 @@ export default function OrderPanel({ order, can, offset, onChanged }: Props) {
         ) : null}
       </View>
 
-      {payable && !expired && !mode && (
+      {unsure && (
+        <PendingNote
+          text={`${dictLabel('txn.pay_channel', unsure.body.channel)} ${yuan(unsure.body.amount_fen)}`}
+          at={unsure.at}
+          busy={busy}
+          onRetry={retryPay}
+          onDrop={dropPay}
+        />
+      )}
+      {payable && !expired && !mode && !unsure && (
         <View>
           <View className='option' onClick={() => setMode('qr')}>
             <Icon name='qr' size={36} />

@@ -19,8 +19,9 @@ import { call, errorText } from '@/services/api'
 import { moveText, toggle, type PickedSeat } from '@/services/board'
 import { currentFloor, type MapElement } from '@/services/floorMap'
 import { gam, placement, type Floor } from '@/services/games'
+import { pendingOf, registerOp } from '@/services/pending'
 import { rsv } from '@/services/rsv'
-import { seatName, ses, type Board, type BoardSeat, type BoardTable } from '@/services/ses'
+import { seatName, ses, type Board, type BoardSeat, type BoardTable, type RegisterBody, type Session } from '@/services/ses'
 import { boardStats, parseBoardView, pickedText, staffMapLayout, type BoardView } from '@/services/staffMap'
 import { clockOffset, clockText, elapsed, hitTest } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
@@ -48,7 +49,7 @@ interface Drag {
 export default function S01Tables() {
   usePageView('S-01')
   const { t } = useT()
-  const { can } = useSession({ staff: true })
+  const { session, can } = useSession({ staff: true })
   const [board, setBoard] = useState<Board>()
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<PickedSeat[]>([])
@@ -135,18 +136,28 @@ export default function S01Tables() {
     if (picking) return doMove(selected, tb.table_id)
     if (tb.session_id) return setSheet(tb.table_id)
     if (tb.service_status === 'MAINTENANCE') return toast(t('该桌停用中'))
-    nav.to(`${ROUTES.staff.S02Register}?table_id=${tb.table_id}&code=${tb.code}&capacity=${tb.capacity}`)
+    openRegister(tb)
   }
 
+  const openRegister = (tb: BoardTable) =>
+    nav.to(`${ROUTES.staff.S02Register}?table_id=${tb.table_id}&code=${tb.code}&capacity=${tb.capacity}`)
+
   const plusOne = async (tb: BoardTable) => {
+    if (!session) return
+    const store = pendingOf(session.user.id)
+    const op = registerOp(tb.table_id)
+    if (store.busy(op)) return toast(t('正在登记，请稍候'))
+    // 上一次没收到结果：到登记页确认，不直接加人（S37）
+    if (store.get(op)) return openRegister(tb)
     if (tb.held && !tb.session_id && !(await confirm(t('已预定'), t('此桌 {{time}} 已预定（{{n}} 人），确定继续登记？', { time: clockText(tb.held.start_at), n: tb.held.party_size })))) return
     try {
       track.track('staff_action', { action: 'quick_add' })
-      const out = await ses.register(tb.table_id, 1, [], { confirmHeld: !!tb.held })
+      const body: RegisterBody = { count: 1, identity_codes: [], reservation_id: null, party_id: null, confirm_held: !!tb.held }
+      const out = await store.submit<RegisterBody, Session>(op, body, (b, key) => ses.register(tb.table_id, b, key))
       toast(out.over_capacity ? t('已登记 1 位，超过建议人数 {{n}}', { n: out.capacity }) : t('已登记 1 位'))
       await load()
     } catch (e) {
-      toast(errorText(e))
+      toast(store.get(op) ? t('没有收到结果，再点一次加人去确认') : errorText(e))
     }
   }
 

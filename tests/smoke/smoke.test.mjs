@@ -8,6 +8,7 @@
 // S3：C-02 筛选后打开 C-03；盒子标签链接（/g/<令牌>）打开桌游详情（S3-AC-11）。
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
+// S37：收款、入桌的请求到达后端但响应丢失 → 确认结果，不重复登记。
 // S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
 // S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
 // S5d：后台 M-08 收入日报与对账分页可打开；API 现金对账得到比对结果；顾客 C-13 看到自己的账单。
@@ -349,6 +350,85 @@ test('结账：选中玩家结账 → 登记线下收款付清 → 桌位释放'
   assert.deepEqual(staff.errors, [])
   await staff.close()
 })
+
+/** 第一次匹配的写请求照常到达后端并执行，页面收不到响应；reached=false 时请求根本没发出去 */
+async function loseFirst(page, pattern, reached = true) {
+  let n = 0
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'POST' || n++ > 0) return route.continue()
+    if (reached) assert.ok((await route.fetch()).ok(), '第一次请求应当在后端成功')
+    await route.abort('connectionreset')
+  })
+  return () => n
+}
+
+test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重新打开页面后确认结果仍是 4 人', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const seats = async () => (await api('/api/v1/ses/board', { token: mgr })).data.tables.find((x) => x.table_id === t.table_id).seats
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  await staff.page.locator('.board-table').first().waitFor(TIMEOUT)
+  const sent = await loseFirst(staff.page, `**/ses/tables/${t.table_id}/players`)
+  await staff.page.goto(`${BASE}/m/#/staff/S02Register/index?table_id=${t.table_id}&code=${t.code}&capacity=4`)
+  await staff.page.getByText('确认登记，开始计时').click(TIMEOUT)
+  await staff.page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  assert.equal((await seats()).length, 4)
+  await staff.page.reload()
+  await staff.page.getByText('确认结果', { exact: true }).click(TIMEOUT)
+  await staff.page.waitForURL(/staff\/S03Session/, TIMEOUT)
+  assert.equal((await seats()).length, 4, '重试不能多加人')
+  assert.equal(sent(), 2)
+  // 有了明确结果，再登记一批就是新的
+  await staff.page.goto(`${BASE}/m/#/staff/S02Register/index?table_id=${t.table_id}&code=${t.code}&capacity=4`)
+  await staff.page.locator('text=确认登记，开始计时 >> visible=true').click(TIMEOUT)
+  for (let i = 0; i < 20 && (await seats()).length < 8; i++) await new Promise((r) => setTimeout(r, 250))
+  const all = await seats()
+  assert.equal(all.length, 8)
+  await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: all.map((s) => s.id), reason: '冒烟测试' } })
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+})
+
+for (const reached of [true, false]) {
+  test(`响应丢失（S37-AC-01、03、05）：登记部分现金，${reached ? '后端已提交' : '请求没到后端'}，确认结果后只有一笔`, async () => {
+    const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+    const t = await freeTable(mgr)
+    const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 3, identity_codes: [] } })
+    const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] } })
+    const id = co.data.order.id
+    const paid = async () => (await api(`/api/v1/txn/orders/${id}`, { token: mgr })).data.payments.map((p) => p.amount_fen)
+    const staff = await newPage()
+    await miniappLogin(staff.page, '演示店员')
+    await staff.page.locator('.board-table').first().waitFor(TIMEOUT)
+    await loseFirst(staff.page, `**/txn/orders/${id}/offline-payments`, reached)
+    await staff.page.goto(`${BASE}/m/#/staff/S07Checkout/index?id=${co.data.id}`)
+    const pay = async () => {
+      await staff.page.getByText('登记线下收款').click(TIMEOUT)
+      await staff.page.locator('input[type="number"], input[inputmode="decimal"], .field input').last().fill('1')
+      await staff.page.getByText('确认收款', { exact: true }).click(TIMEOUT)
+    }
+    await pay()
+    await staff.page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+    assert.equal(await staff.page.getByText('登记线下收款').count(), 0, '处理完之前不能再收款')
+    assert.deepEqual(await paid(), reached ? [100] : [])
+    await staff.page.getByText('确认结果', { exact: true }).click(TIMEOUT)
+    await staff.page.getByText('登记线下收款').waitFor(TIMEOUT)
+    assert.deepEqual(await paid(), [100])
+    // 再收一笔相同金额是新的一笔
+    await pay()
+    await staff.page.getByText('登记线下收款').waitFor(TIMEOUT)
+    assert.deepEqual(await paid(), [100, 100])
+    await api(`/api/v1/txn/orders/${id}/offline-payments`, {
+      method: 'POST',
+      token: mgr,
+      body: { channel: 'CASH', amount_fen: (await api(`/api/v1/txn/orders/${id}`, { token: mgr })).data.due_fen }
+    })
+    await waitReleased(mgr, t.table_id)
+    assert.deepEqual(staff.errors, [])
+    await staff.close()
+  })
+}
 
 test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟微信支付 → 付清、桌位释放', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token

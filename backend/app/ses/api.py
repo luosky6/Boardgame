@@ -155,13 +155,16 @@ async def get_session(session_id: uuid.UUID, session: DbSession) -> SessionOut:
 async def register_players(
     table_id: uuid.UUID, body: RegisterIn, session: DbSession, principal: Adder, key: IdemKey
 ) -> JSONResponse:
-    """入桌登记：空闲桌同时锁桌（还需 ses.table.lock）。"""
+    """入桌登记：空闲桌同时锁桌（还需 ses.table.lock）。
+
+    同一个键换了任何内容都报冲突；会员码只参与算摘要，幂等记录里没有明文（S37）。
+    """
     return await _idem(
         session,
         "register",
         principal,
         key,
-        {"table_id": str(table_id), "count": body.count, "codes": len(body.identity_codes)},
+        {"table_id": str(table_id), **body.model_dump(mode="json")},
         lambda: service.register_players(session, table_id, body, actor=principal),
         status=201,
     )
