@@ -575,10 +575,19 @@ test('在桌与归位：顾客扫盒子码登记到我的桌 → C-06 显示 →
   await miniappLogin(staff.page, '演示店员')
   await staff.page.waitForURL(/S01Tables/, TIMEOUT)
   await staff.page.goto(`${BASE}/m/#/staff/S05Games/index`)
+  // 让"在架"的响应比"待归位"晚到，确认切页签后不会被前一个页签的结果盖掉
+  let late = 0
+  await staff.page.route(/\/api\/v1\/gam\/copies\?.*status=ON_SHELF/, async (route) => {
+    await new Promise((r) => setTimeout(r, 2000))
+    await route.continue().catch(() => {})
+    late++
+  })
   await staff.page.reload()
   await staff.page.locator('.chips .chip', { hasText: '待归位' }).first().click(TIMEOUT)
   // S14f：待归位列表点勾选框多选（点名称进 S-06）
   const row = staff.page.locator('.game-copy', { hasText: copy.code }).first()
+  for (let i = 0; i < 20 && !late; i++) await new Promise((r) => setTimeout(r, 500))
+  await staff.page.waitForTimeout(500)
   await row.getByText(/原在/).first().waitFor(TIMEOUT)
   await row.locator('.check').click(TIMEOUT)
   await staff.page.getByText('批量归位', { exact: true }).first().click(TIMEOUT)

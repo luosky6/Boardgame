@@ -1,7 +1,7 @@
 import { dictLabel } from '@boardgame/labels'
 import { Button, Input, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { confirm, nav, toast } from '@/adapters'
 import { useT } from '@/i18n'
 import '@/components/GameBlocks/index.scss'
@@ -38,17 +38,21 @@ export default function S05Games() {
   const [todo, setTodo] = useState(0)
   const [chosen, setChosen] = useState<string[]>([])
 
+  // 只用最后一次请求的结果：切页签时，前一个页签的响应可能后到
+  const latest = useRef(0)
   const load = useCallback(
     async (s: CopyStatus, append?: string) => {
+      const seq = ++latest.current
       try {
         const page = await call<CopyOut[]>('/api/v1/gam/copies' + query({ status: s, q: q.trim() || undefined, after_code: append, limit: PAGE }))
+        if (seq !== latest.current) return
         setItems((prev) => (append ? [...prev, ...page] : page))
         setMore(page.length === PAGE)
         if (!append) setChosen([])
         // 没有 gam.reshelve 时接口 403，按 0 处理
         setTodo((await placement.toReshelveCount().catch(() => ({ count: 0 }))).count)
       } catch (e) {
-        toast(errorText(e))
+        if (seq === latest.current) toast(errorText(e))
       }
     },
     [q]
