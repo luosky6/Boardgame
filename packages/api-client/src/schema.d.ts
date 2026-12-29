@@ -14561,6 +14561,8 @@ export interface components {
              * @default []
              */
             line_ids: string[];
+            /** Offline Channel */
+            offline_channel?: ("CASH" | "OTHER_OFFLINE") | null;
             /**
              * Payment Id
              * Format: uuid
@@ -14577,6 +14579,8 @@ export interface components {
             full_only: boolean;
             /** Note */
             note: string;
+            /** Offline Only */
+            offline_only: boolean;
             /** Paid Fen */
             paid_fen: number;
             /**
@@ -14635,6 +14639,8 @@ export interface components {
         RefundRow: {
             /** Amount Fen */
             amount_fen: number;
+            /** By Name */
+            by_name: string | null;
             /** Channel */
             channel: string;
             /** Completed At */
@@ -14656,6 +14662,8 @@ export interface components {
              * Format: uuid
              */
             order_id: string;
+            /** Paid Channel */
+            paid_channel: string;
             /** Reason */
             reason: string;
             /** Status */

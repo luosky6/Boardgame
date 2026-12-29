@@ -679,7 +679,8 @@ async def create_refund(
         session,
         scope=f"txn.refund:{principal.actor_id}",
         key=key,
-        body={"id": str(order_id), **body.model_dump(mode="json")},
+        # 不写空值：S42 加字段之前发出的同一请求重试时仍算同一个
+        body={"id": str(order_id), **body.model_dump(mode="json", exclude_none=True)},
         fn=do,
     )
     if "refund_id" not in saved:  # S32 之前的幂等记录存的是整张订单

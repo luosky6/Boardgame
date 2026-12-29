@@ -1,4 +1,5 @@
 """退款（TXN-08，S5c spec §4.6）：按支付发起，退回原渠道；订单状态不变，refunded_fen 累加。
+储值付款人已注销时退不回储值，由店员线下退本金并登记，渠道记实际退出去的（S42）。
 
 线上退款先记为处理中并提交，提交后才调支付平台（S32 §3）：平台退了钱，本地一定有记录。
 平台可能先受理、稍后才有结果（S28e §4），由 sweep_pending 查到最后结果。
@@ -24,6 +25,7 @@ from app.plt.service import audit, events
 from app.txn.adapters.pay import RefundRequest, RefundResult, get_provider
 from app.txn.models import (
     CONFIRMED,
+    OFFLINE_CHANNELS,
     PAID,
     REDEEMED,
     REFUND_FAILED,
@@ -75,16 +77,35 @@ async def _payments(session: AsyncSession, order_id: uuid.UUID) -> list[Payment]
     return list(rows.scalars())
 
 
+async def _offline_left(session: AsyncSession, payment: Payment) -> int:
+    """储值付款人已注销，这笔还能线下退多少：没退回的本金 − 已登记的线下退款。赠送不折现。"""
+    done = await session.scalar(
+        select(func.coalesce(func.sum(Refund.amount_fen), 0)).where(
+            Refund.payment_id == payment.id,
+            Refund.channel.in_(OFFLINE_CHANNELS),
+            Refund.status == REFUND_SUCCEEDED,
+        )
+    )
+    return await mbr.payment_principal_left(session, payment.id) - int(done or 0)
+
+
 async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOptionsOut:
     order = await load_order(session, order_id)
     done = await _refunded_by_payment(session, order.id)
     out = []
     if _refundable_order(order):
-        for p in await _payments(session, order.id):
+        pays = await _payments(session, order.id)
+        gone = await iam.deleted_user_ids(
+            session, [p.payer_user_id for p in pays if p.payer_user_id and p.channel == WALLET]
+        )
+        for p in pays:
             left = p.amount_fen - done.get(p.id, 0)
+            offline = p.channel == WALLET and p.payer_user_id in gone
+            if offline:
+                left = min(left, await _offline_left(session, p))
             if left <= 0:
                 continue
-            suggested, note = left, "这笔支付未退的金额"
+            suggested, note = left, "这笔支付未退的本金" if offline else "这笔支付未退的金额"
             if order.source_type == SRC_MEMBERSHIP:
                 try:
                     suggested = min(
@@ -112,6 +133,7 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
                     refundable_fen=left,
                     suggested_fen=suggested,
                     full_only=p.channel == VOUCHER,
+                    offline_only=offline,
                     note="团购券只能整张撤销" if p.channel == VOUCHER else note,
                 )
             )
@@ -138,14 +160,23 @@ async def refund(
     ).scalar_one_or_none()
     if payment is None:
         raise NotFound("TXN_PAYMENT_NOT_FOUND", "这张订单没有这笔支付")
+    offline = False
     for uid in {order.bill_to_user_id, payment.payer_user_id} - {None}:
-        # 退款有结果前不能注销。已注销的只有储值不能退：钱会进没有主人的账号（S39 spec §3）
+        # 退款有结果前不能注销。已注销的只有储值退不回去：钱会进没有主人的账号（S39 spec §3）
         alive = await iam.hold_user(session, uid)
         if not alive and payment.channel == WALLET and uid == payment.payer_user_id:
-            raise Conflict(
-                "TXN_REFUND_USER_DELETED", "付款人已注销账号，不能退回储值，请线下退款给付款人"
-            )
+            offline = True
+    if offline and data.offline_channel is None:
+        raise Conflict(
+            "TXN_REFUND_USER_DELETED",
+            "付款人已注销账号，不能退回储值，请线下退款给付款人，并选择退款方式登记",
+        )
+    if not offline and data.offline_channel is not None:
+        raise Conflict("TXN_REFUND_OFFLINE_NOT_ALLOWED", "这笔支付要退回原来的支付方式")
+    channel = data.offline_channel if offline and data.offline_channel else payment.channel
     left = payment.amount_fen - (await _refunded_by_payment(session, order.id)).get(payment.id, 0)
+    if offline:
+        left = min(left, await _offline_left(session, payment))
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")
     if payment.channel == VOUCHER and data.amount_fen != left:
@@ -168,7 +199,7 @@ async def refund(
         store_id=order.store_id,
         order_id=order.id,
         payment_id=payment.id,
-        channel=payment.channel,
+        channel=channel,
         amount_fen=data.amount_fen,
         status=REFUND_PENDING,
         line_ids=[str(x) for x in data.line_ids],
@@ -191,7 +222,7 @@ async def refund(
             actor=actor,
         )
     status = REFUND_SUCCEEDED
-    if payment.channel == WALLET:
+    if channel == WALLET:
         assert payment.payer_user_id is not None
         await mbr.refund_payment(
             session,
@@ -235,7 +266,8 @@ async def refund(
         after={
             "refund_id": str(r.id),
             "payment_id": str(payment.id),
-            "channel": payment.channel,
+            "channel": channel,
+            "paid_channel": payment.channel,
             "amount_fen": data.amount_fen,
             "status": status,
         },

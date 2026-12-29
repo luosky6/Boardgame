@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFound
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.str import service as store
 from app.txn.models import CONFIRMED, VOIDED, Payment, Refund, SalesOrder
 from app.txn.schemas import OrderBrief, OrderOut, PaymentRow, RefundRow
@@ -46,8 +47,9 @@ async def list_refunds(
     session: AsyncSession, *, business_day: date | None, channel: str | None, limit: int
 ) -> list[RefundRow]:
     stmt = (
-        select(Refund, SalesOrder.code)
+        select(Refund, SalesOrder.code, Payment.channel)
         .join(SalesOrder, SalesOrder.id == Refund.order_id)
+        .join(Payment, Payment.id == Refund.payment_id)
         .where(Refund.store_id == current_store_id())
     )
     if business_day is not None:
@@ -55,20 +57,25 @@ async def list_refunds(
         stmt = stmt.where(Refund.created_at >= start, Refund.created_at < end)
     if channel is not None:
         stmt = stmt.where(Refund.channel == channel)
-    rows = await session.execute(stmt.order_by(Refund.created_at.desc()).limit(limit))
+    rows = (await session.execute(stmt.order_by(Refund.created_at.desc()).limit(limit))).all()
+    names = await iam.staff_names(
+        session, list({r.created_by for r, _, _ in rows if r.created_by is not None})
+    )
     return [
         RefundRow(
             id=r.id,
             order_id=r.order_id,
             order_code=code,
             channel=r.channel,
+            paid_channel=paid,
+            by_name=names.get(r.created_by) if r.created_by else None,
             amount_fen=r.amount_fen,
             status=r.status,
             reason=r.reason,
             created_at=r.created_at,
             completed_at=r.completed_at,
         )
-        for r, code in rows.all()
+        for r, code, paid in rows
     ]
 
 

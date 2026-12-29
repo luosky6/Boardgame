@@ -16,6 +16,8 @@ export interface RefundBody {
   payment_id: string
   amount_fen: number
   reason: string
+  /** 储值付款人已注销：钱实际怎么退的（S42） */
+  offline_channel?: 'CASH' | 'OTHER_OFFLINE'
 }
 export type RefundOptions = components['schemas']['RefundOptionsOut']
 

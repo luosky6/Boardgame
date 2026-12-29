@@ -21,12 +21,14 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
   const [paymentId, setPaymentId] = useState<string>()
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
+  const [via, setVia] = useState<Schemas['RefundIn']['offline_channel']>()
   const opt = options.find((o) => o.payment_id === paymentId)
   useEffect(() => {
     if (!paymentId && options.length) setPaymentId(options[0].payment_id)
   }, [options, paymentId])
   useEffect(() => {
     if (opt) setAmount(fenToYuan(opt.suggested_fen))
+    setVia(undefined)
   }, [opt])
 
   const refund = useSafeWrite<Schemas['RefundIn'], Schemas['OrderOut']>({
@@ -48,8 +50,9 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
   const submit = () => {
     const amount_fen = yuanToFen(amount)
     if (!opt || !amount_fen) return void MessagePlugin.error(t('金额格式不对'))
+    if (opt.offline_only && !via) return void MessagePlugin.error(t('请选择退款方式'))
     if (!reason.trim()) return void MessagePlugin.error(t('请填写退款原因'))
-    void refund.submit({ payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [] }, onClose)
+    void refund.submit({ payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [], ...(opt.offline_only && { offline_channel: via }) }, onClose)
   }
 
   return (
@@ -77,6 +80,17 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
               {t('参考金额 {{amount}}：', { amount: yuan(opt.suggested_fen) })}
               {tt(opt.note)}
             </Typography.Text>
+          )}
+          {opt?.offline_only && (
+            <>
+              <Typography.Text theme='warning'>{t('付款人已注销账号，不能退回储值。请线下把钱退给付款人，再在这里登记；赠送金额不退。')}</Typography.Text>
+              <Select
+                placeholder={t('请选择退款方式')}
+                value={via ?? undefined}
+                onChange={(v) => setVia(v as 'CASH' | 'OTHER_OFFLINE')}
+                options={(['CASH', 'OTHER_OFFLINE'] as const).map((c) => ({ value: c, label: dictLabel('txn.pay_channel', c) }))}
+              />
+            </>
           )}
           <Input suffix={t('元')} disabled={opt?.full_only} value={amount} onChange={(v) => setAmount(String(v))} />
           <Input placeholder={t('退款原因（必填）')} maxlength={64} value={reason} onChange={(v) => setReason(String(v))} />

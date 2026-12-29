@@ -18517,6 +18517,21 @@
             "title": "Line Ids",
             "type": "array"
           },
+          "offline_channel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CASH",
+                  "OTHER_OFFLINE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offline Channel"
+          },
           "payment_id": {
             "format": "uuid",
             "title": "Payment Id",
@@ -18551,6 +18566,10 @@
             "title": "Note",
             "type": "string"
           },
+          "offline_only": {
+            "title": "Offline Only",
+            "type": "boolean"
+          },
           "paid_fen": {
             "title": "Paid Fen",
             "type": "integer"
@@ -18576,6 +18595,7 @@
           "refundable_fen",
           "suggested_fen",
           "full_only",
+          "offline_only",
           "note"
         ],
         "title": "RefundOption",
@@ -18681,6 +18701,17 @@
             "title": "Amount Fen",
             "type": "integer"
           },
+          "by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Name"
+          },
           "channel": {
             "title": "Channel",
             "type": "string"
@@ -18716,6 +18747,10 @@
             "title": "Order Id",
             "type": "string"
           },
+          "paid_channel": {
+            "title": "Paid Channel",
+            "type": "string"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
@@ -18730,6 +18765,8 @@
           "order_id",
           "order_code",
           "channel",
+          "paid_channel",
+          "by_name",
           "amount_fen",
           "status",
           "reason",

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
-import { useT } from '../../i18n'
+import { tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { fmtTime } from '../common'
 import { OrderDrawer } from './OrderDrawer'
@@ -79,10 +79,11 @@ export function Refunds() {
         onRowClick={({ row }) => setOpen(row.order_id)}
         columns={[
           { colKey: 'order_code', title: t('订单号'), width: 160 },
-          { colKey: 'channel', title: t('退回'), width: 140, cell: ({ row }) => dictLabel('txn.pay_channel', row.channel) },
+          { colKey: 'channel', title: t('退回'), width: 200, cell: ({ row }) => (row.paid_channel === row.channel ? dictLabel('txn.pay_channel', row.channel) : t('{{channel}}（原{{paid}}支付）', { channel: dictLabel('txn.pay_channel', row.channel), paid: dictLabel('txn.pay_channel', row.paid_channel) })) },
           { colKey: 'amount_fen', title: t('金额'), width: 100, cell: ({ row }) => yuan(row.amount_fen) },
           { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <DictTag type='txn.refund_status' value={row.status} /> },
           { colKey: 'reason', title: t('原因') },
+          { colKey: 'by_name', title: t('经手人'), width: 110, cell: ({ row }) => (row.by_name ? tt(row.by_name) : '—') },
           { colKey: 'created_at', title: t('发起时间'), width: 170, cell: ({ row }) => fmtTime(row.created_at) }
         ]}
       />

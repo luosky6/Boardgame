@@ -73,6 +73,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   const [vseat, setVseat] = useState(0)
   const [refundOpts, setRefundOpts] = useState<RefundOptions>()
   const [refundIdx, setRefundIdx] = useState(0)
+  const [offline, setOffline] = useState<number>() // 线下退款方式，必须自己选（S42）
   const [channel, setChannel] = useState(0)
   const [amount, setAmount] = useState('')
   const [adjust, setAdjust] = useState(0)
@@ -210,6 +211,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       if (!opts.options.length) return toast(t('没有可退的支付'))
       setRefundOpts(opts)
       setRefundIdx(0)
+      setOffline(undefined)
       setAmount(fenToYuan(opts.options[0].suggested_fen))
       setReason('')
       setMode('refund')
@@ -224,9 +226,14 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     const fen = opt.full_only ? opt.refundable_fen : yuanToFen(amount)
     if (fen === null || fen <= 0) return toast(t('请输入正确的金额'))
     if (fen > opt.refundable_fen) return toast(t('不能超过 {{amount}}', { amount: yuan(opt.refundable_fen) }))
+    const via = opt.offline_only && offline !== undefined ? CHANNELS[offline] : undefined
+    if (opt.offline_only && !via) return toast(t('请选择退款方式'))
     if (!reason.trim()) return toast(t('请填写原因'))
-    if (!(await confirm(t('退款'), t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })))) return
-    await submit({ act: 'REFUND', data: { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() } })
+    const ask = via
+      ? t('登记线下退款：{{channel}} {{amount}}？请确认已把钱退给付款人，登记后不能撤销。', { channel: dictLabel('txn.pay_channel', via), amount: yuan(fen) })
+      : t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })
+    if (!(await confirm(t('退款'), ask))) return
+    await submit({ act: 'REFUND', data: { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim(), ...(via && { offline_channel: via }) } })
   }
 
   const doAdjust = () => {
@@ -401,6 +408,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
             onChange={(e) => {
               const i = Number(e.detail.value)
               setRefundIdx(i)
+              setOffline(undefined)
               setAmount(fenToYuan(refundOpts.options[i].suggested_fen))
             }}
           >
@@ -414,6 +422,21 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
           <Text className='muted'>
             {t('参考金额 {{amount}}（{{note}}）', { amount: yuan(refundOpts.options[refundIdx].suggested_fen), note: tt(refundOpts.options[refundIdx].note) })}
           </Text>
+          {refundOpts.options[refundIdx].offline_only && (
+            <>
+              <Text className='muted'>{t('付款人已注销账号，不能退回储值。请线下把钱退给付款人，再在这里登记；赠送金额不退。')}</Text>
+              <Picker
+                mode='selector'
+                range={CHANNELS.map((c) => dictLabel('txn.pay_channel', c))}
+                value={offline ?? 0}
+                onChange={(e) => setOffline(Number(e.detail.value))}
+              >
+                <View className='field'>
+                  {offline === undefined ? t('请选择退款方式') : t('退款方式：{{name}}', { name: dictLabel('txn.pay_channel', CHANNELS[offline]) })}
+                </View>
+              </Picker>
+            </>
+          )}
           {!refundOpts.options[refundIdx].full_only && (
             <Input className='field' type='digit' placeholder={t('退款金额（元）')} value={amount} onInput={(e) => setAmount(e.detail.value)} />
           )}

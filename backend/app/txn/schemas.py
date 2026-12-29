@@ -468,6 +468,8 @@ class RefundIn(BaseModel):
     amount_fen: Annotated[int, Field(strict=True, gt=0)]
     reason: Reason
     line_ids: Annotated[list[uuid.UUID], Field(max_length=50)] = []
+    # 储值付款人已注销时必填：钱实际从哪里退出去（S42）；其他情况不能填
+    offline_channel: Literal["CASH", "OTHER_OFFLINE"] | None = None
 
 
 class RefundOut(_Out):
@@ -489,6 +491,7 @@ class RefundOption(BaseModel):
     refundable_fen: int  # 这笔支付未退的金额
     suggested_fen: int  # 参考金额
     full_only: bool  # 团购券只能全额
+    offline_only: bool  # 储值付款人已注销：只能线下退本金并登记（S42）
     note: str  # 参考金额的算法说明
 
 
@@ -577,6 +580,8 @@ class RefundRow(BaseModel):
     order_id: uuid.UUID
     order_code: str
     channel: str
+    paid_channel: str  # 原支付渠道；和 channel 不同就是线下退的储值（S42）
+    by_name: str | None  # 经手人
     amount_fen: int
     status: str
     reason: str

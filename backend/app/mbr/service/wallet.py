@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -416,6 +416,22 @@ async def refund_payment(
         reason=None,
         actor=actor,
     )
+
+
+async def payment_principal_left(session: AsyncSession, payment_id: uuid.UUID) -> int:
+    """这笔储值支付扣掉的本金里，还没退回储值的部分（S42：付款人注销后只能线下退本金）。"""
+    spent = -sum(
+        e.amount_fen for e in await _already(session, f"pay:{payment_id}") if e.bucket == PRINCIPAL
+    )
+    back = await session.scalar(
+        select(func.coalesce(func.sum(WalletLedger.amount_fen), 0)).where(
+            WalletLedger.type == REFUND,
+            WalletLedger.bucket == PRINCIPAL,
+            WalletLedger.ref_type == "PAYMENT",
+            WalletLedger.ref_id == payment_id,
+        )
+    )
+    return spent - int(back or 0)
 
 
 async def _topup_amounts(session: AsyncSession, order_id: uuid.UUID) -> tuple[int, int]:
