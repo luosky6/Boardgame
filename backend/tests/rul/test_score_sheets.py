@@ -388,7 +388,7 @@ async def test_score_a_past_visit() -> None:
 async def test_moving_tables_keeps_the_visit() -> None:
     """S35-AC-24：填到一半换桌，还是同一次到店，能接着算和保存；原来那桌的桌游还在。"""
     st, sheet_id = await ready()
-    await seat("bob", st.tables)  # 原桌还有人，桌游留在原桌
+    bob = await seat("bob", st.tables)  # 原桌还有人，桌游留在原桌
     (before,) = await plays(st.alice)
     async with UnitOfWork() as s:
         await ses.move_seats(
@@ -399,6 +399,9 @@ async def test_moving_tables_keeps_the_visit() -> None:
     async with UnitOfWork() as s:
         got = await score_sheets.get(s, st.edition.id, principal=st.alice)
     assert got.seat_id == before.seat_id
+    left = [{"column": 1, "user_id": bob.user_id}]  # 已经不同桌了
+    e = await error(save(st.alice, sheet_id, seat_id=before.seat_id, mates=left))
+    assert e.code == "GAM_MATCH_PLAYERS"
     dave = await seat("dave", st.tables, "T002")
     await save(
         st.alice,

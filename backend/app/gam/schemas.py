@@ -820,7 +820,7 @@ class MatchPhotoOut(BaseModel):
 class PlayOut(BaseModel):
     """某次到店玩过的一款桌游（S35 §4.4），可以继续登分。"""
 
-    seat_id: uuid.UUID  # 那次到店的玩家编号
+    seat_id: uuid.UUID  # 那次到店的玩家编号；matches 按桌算，离开后又回到同一桌时两次都显示
     business_day: date
     current: bool  # 这次还在桌
     edition_id: uuid.UUID

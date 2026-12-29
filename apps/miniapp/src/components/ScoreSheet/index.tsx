@@ -60,7 +60,8 @@ export default function ScoreSheet({ editionId, staff = false, tableId, visit }:
   const [busy, setBusy] = useState(false)
   const [lesson, setLesson] = useState(false)
   const once = useRef({ body: '', key: '' })
-  const keep = lessonKey(editionId, staff ? tableId : undefined)
+  // 店员没选桌时另存一份，不和自己当顾客玩时填的混在一起
+  const keep = lessonKey(editionId, staff ? (tableId ?? 'staff') : undefined)
   usePageView(staff ? 'S-19' : 'C-24', undefined, undefined, d ? t('{{name}} · 结算分数', { name: d.sheet.name }) : undefined)
 
   const fetchSheet = () => score.sheet(editionId, staff ? tableId : undefined, visit)

@@ -76,7 +76,7 @@ export default function C18Matches() {
 
   const startNew = (from?: Play) => {
     const first = from ?? opts?.titles[0]
-    setVisit(from?.current ? undefined : from)
+    setVisit(from)
     setTitle(first ? { id: first.title_id, name: first.name } : undefined)
     setPlayers(opts?.at_table && (!from || from.current) ? String(Math.max(2, (opts.mates.length || 0) + 1)) : '2')
     setResult('NONE')
@@ -235,7 +235,7 @@ export default function C18Matches() {
       {open && (
         <View className='card'>
           <Text className='card__title'>{t('记一局')}</Text>
-          {visit && <View className='muted'>{t('记到 {{day}} 那次到店', { day: visit.business_day })}</View>}
+          {visit && !visit.current && <View className='muted'>{t('记到 {{day}} 那次到店', { day: visit.business_day })}</View>}
           <Text className='muted'>{t('桌游')}</Text>
           {!title && opts && opts.titles.length > 0 && (
             <View className='chips'>
@@ -269,7 +269,7 @@ export default function C18Matches() {
           </View>
           <Input className='field' placeholder={t('备注（选填，只有自己看得到）')} maxlength={100} value={note} onInput={(e) => setNote(e.detail.value)} />
           <Text className='muted'>{t('一起玩的人')}</Text>
-          {opts?.at_table && !visit ? (
+          {opts?.at_table && (!visit || visit.current) ? (
             <View className='chips'>
               {opts.mates.length === 0 && <Text className='muted'>{t('本桌没有其他登录的顾客')}</Text>}
               {opts.mates.map((m) => (
