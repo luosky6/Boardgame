@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from '@tarojs/components'
 import { dictLabel } from '@boardgame/labels'
 import { useEffect, useState } from 'react'
-import { N_, useT } from '@/i18n'
+import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { contents, demo, offer, queue, skipped as skippedOf, started, type Learning, type LessonPath, type Stage, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
@@ -218,7 +218,6 @@ export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, o
   )
 }
 
-const STAGES: Record<Stage, string> = { OPENING: N_('开局前'), ROLE: N_('我的角色'), LATER: N_('用到再看') }
 
 /** 章节目录（S35）：列出适合本桌的全部单元，点哪条打开哪条；看过的打勾，正在看的标出来 */
 export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; me?: Learning; open?: string; onOpen: (u: UnitRow) => void }) {
@@ -239,7 +238,7 @@ export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; 
         <View className='seg seg--light toc__seg'>
           {groups.map((g) => (
             <View key={g.stage} className={`seg__item ${g.stage === group.stage ? 'seg__item--active' : ''}`} onClick={() => setStage(g.stage)}>
-              {t(STAGES[g.stage])}
+              {g.stage === 'ROLE' ? t('我的角色') : dictLabel('rul.lesson_stage', g.stage)}
             </View>
           ))}
         </View>
