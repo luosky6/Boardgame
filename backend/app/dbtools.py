@@ -8,9 +8,9 @@ python -m app.dbtools grant-runtime
     用拥有者账号（DATABASE_URL）建立运行时账号 APP_DB_USER（密码 APP_DB_PASSWORD）并授权：
     只有增删改查，只追加的表没有 UPDATE / DELETE。每次迁移之后执行（容器启动时自动执行）。
 
-python -m app.dbtools verify <恢复库连接> [<正在用的库连接>]
-    恢复演练的核验（S9c spec §5，AC-18）：迁移版本等于代码最新版本；各模块 schema 的表都在、都能读；
-    给了正在用的库时逐表对比行数（恢复库多出来的行只提示，例如之后被清理的埋点）。只读，任何环境都能执行。
+python -m app.dbtools verify <恢复库连接>
+    恢复演练的结构核验（S9c spec §5，AC-18）：迁移版本等于代码最新版本，代码里的表都在。
+    数据由 scripts/restore-drill.sh 按备份时的清单核对（S43）。只读，任何环境都能执行。
 """
 
 import asyncio
@@ -23,7 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from app.core.config import get_settings
-from app.registry import SCHEMAS
+from app.registry import SCHEMAS, metadata
 
 
 async def reset(url: str) -> None:
@@ -43,53 +43,27 @@ def head_revision() -> str:
     return head
 
 
-async def _counts(conn: AsyncConnection) -> dict[str, int]:
-    rows = await conn.execute(
-        text(
-            "SELECT table_schema, table_name FROM information_schema.tables "
-            "WHERE table_type = 'BASE TABLE' AND table_schema = ANY(:schemas)"
-        ),
-        {"schemas": list(SCHEMAS)},
-    )
-    out = {}
-    for schema, table in rows.all():
-        # 表名来自 information_schema，不是外部输入
-        n = await conn.scalar(text(f'SELECT count(*) FROM "{schema}"."{table}"'))  # noqa: S608
-        out[f"{schema}.{table}"] = int(n or 0)
-    return out
-
-
-async def verify(restored_url: str, live_url: str | None) -> list[str]:
-    """返回问题列表（空 = 通过），同时打印报告。"""
+async def verify(restored_url: str) -> list[str]:
+    """返回问题列表（空 = 通过）。数据是否完整由备份时的清单核对（restore-drill.sh）。"""
     problems: list[str] = []
     engine = create_async_engine(restored_url)
     async with engine.connect() as conn:
         rev = await conn.scalar(text("SELECT version_num FROM public.alembic_version"))
-        restored = await _counts(conn)
+        rows = await conn.execute(
+            text(
+                "SELECT table_schema || '.' || table_name FROM information_schema.tables "
+                "WHERE table_type = 'BASE TABLE' AND table_schema = ANY(:schemas)"
+            ),
+            {"schemas": list(SCHEMAS)},
+        )
+        restored = set(rows.scalars())
     await engine.dispose()
     head = head_revision()
-    print(f"迁移版本：恢复库 {rev}，代码最新 {head}")
-    if rev != head:
-        problems.append(f"迁移版本不一致：{rev} ≠ {head}")
-    missing_schemas = {s for s in SCHEMAS} - {k.split(".")[0] for k in restored}
-    if missing_schemas:
-        problems.append(f"缺少 schema：{sorted(missing_schemas)}")
-    live: dict[str, int] = {}
-    if live_url:
-        engine = create_async_engine(live_url)
-        async with engine.connect() as conn:
-            live = await _counts(conn)
-        await engine.dispose()
-    for name in sorted(set(restored) | set(live)):
-        r, lv = restored.get(name), live.get(name)
-        if r is None:
-            problems.append(f"恢复库缺少表 {name}")
-            continue
-        note = ""
-        if lv is not None and r > lv:
-            note = f"（比正在用的库多 {r - lv} 行，可能是之后清理过）"
-        print(f"  {name}: {r}" + (f" / 正在用 {lv}" if lv is not None else "") + note)
-    print(f"共 {len(restored)} 张表，{sum(restored.values())} 行")
+    print(f"迁移版本：恢复库 {rev}，代码最新 {head}；共 {len(restored)} 张表")
+    if rev != head:  # 版本不同时表本来就可能不一样
+        return [f"迁移版本不一致：{rev} ≠ {head}"]
+    for name in sorted(set(metadata.tables) - restored):
+        problems.append(f"恢复库缺少表 {name}")
     return problems
 
 
@@ -220,8 +194,8 @@ async def _reset_admin_password() -> int:
 def main(argv: list[str]) -> int:
     settings = get_settings()
     args = argv[1:]
-    if args[:1] == ["verify"] and len(args) in (2, 3):
-        problems = asyncio.run(verify(args[1], args[2] if len(args) == 3 else None))
+    if args[:1] == ["verify"] and len(args) == 2:
+        problems = asyncio.run(verify(args[1]))
         for p in problems:
             print(f"核验失败：{p}", file=sys.stderr)
         return 1 if problems else 0
@@ -232,7 +206,7 @@ def main(argv: list[str]) -> int:
     if args != ["reset"]:
         print(
             "用法：python -m app.dbtools reset | reset-admin-password | grant-runtime"
-            " | verify <恢复库连接> [<正在用的库连接>]",
+            " | verify <恢复库连接>",
             file=sys.stderr,
         )
         return 2

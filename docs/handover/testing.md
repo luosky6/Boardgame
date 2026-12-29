@@ -75,7 +75,7 @@ make smoke
 make restore-drill
 ```
 
-先备份一次，把备份恢复到临时库 `<库名>_restore`，核验迁移版本和各表行数，然后删除临时库；不碰正在用的库。演练指定备份：`./scripts/restore-drill.sh backups/<文件>`。
+先备份一次，把备份恢复到临时库 `<库名>_restore`，核验迁移版本、表，并按备份时的清单逐表核对行数、内容和金额合计（S43），然后删除临时库；不碰正在用的库。演练指定备份：`./scripts/restore-drill.sh backups/<文件>`。`make check-restore` 在临时库里做出各种坏的恢复结果，确认都能查出来。
 
 ## 6. CI
 

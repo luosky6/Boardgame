@@ -1,4 +1,4 @@
-"""S32-AC-08：备份脚本。用假的 pg_dump 在临时目录里跑真实脚本，不需要容器。"""
+"""S32-AC-08：备份脚本。用假的数据库命令在临时目录里跑真实脚本，不需要容器。"""
 
 import os
 import subprocess
@@ -17,8 +17,13 @@ def env(tmp_path: Path) -> dict[str, str]:
     (tmp_path / "src/s/a b").write_text("A")
     (tmp_path / "src/s/rules/r").write_text("R")
     (tmp_path / "src/s/x.part").write_text("P")
-    dump = tmp_path / "bin/pg_dump"
-    dump.write_text('#!/bin/sh\nfor a; do f=$a; done\necho x >"$f"\n')
+    # 假 psql：备份内容写到标准输出，清单写到 -v manifest= 给的文件
+    (tmp_path / "bin/psql").write_text(
+        "#!/bin/sh\nfor a; do case $a in manifest=*) f=${a#manifest=};; esac; done\n"
+        'echo x; : >"$DONE_FLAG"\n'
+        '[ -z "${NO_MANIFEST:-}" ] || exit 3\n'
+        "printf '#manifest 1\\n#end\\n' >\"$f\"\n"
+    )
     (tmp_path / "bin/pg_restore").write_text("#!/bin/sh\nexit 0\n")
     for f in (tmp_path / "bin").iterdir():
         f.chmod(0o755)
@@ -60,6 +65,7 @@ def test_loop_prunes_pairs_but_keeps_last_complete(
     out = tmp_path / "out"
     for i in (1, 2, 3):  # bg-1 最旧；只有 bg-1、bg-2 是完整的
         (out / f"bg-{i}.dump").write_text("x")
+        (out / f"bg-{i}.manifest").write_text("m")
         os.utime(out / f"bg-{i}.dump", (i, i))
         if i < 3:
             (out / f"bg-{i}.files").mkdir()
@@ -80,5 +86,74 @@ def test_loop_prunes_pairs_but_keeps_last_complete(
         finally:
             p.kill()
     left = {x.name for x in out.iterdir() if x.stem in ("bg-1", "bg-2", "bg-3")}
-    kept_complete = {"bg-2.dump", "bg-2.files"}
-    assert left == ({"bg-3.dump"} | (set() if files_ok else kept_complete))
+    kept_complete = {"bg-2.dump", "bg-2.files", "bg-2.manifest"}
+    assert left == ({"bg-3.dump", "bg-3.manifest"} | (set() if files_ok else kept_complete))
+
+
+@pytest.mark.parametrize("manifest_ok", [True, False])
+def test_loop_writes_manifest(env: dict[str, str], tmp_path: Path, manifest_ok: bool) -> None:
+    """S43-AC-06：自动备份生成清单；清单失败时数据库备份照样保留，不留半份。"""
+    if not manifest_ok:
+        env["NO_MANIFEST"] = "1"
+    out, log = tmp_path / "out", tmp_path / "log"
+    with log.open("w") as f:
+        p = subprocess.Popen(["sh", str(SCRIPTS / "backup-loop.sh")], env=env, stdout=f, stderr=f)
+        try:
+            for _ in range(100):
+                if "文件备份完成" in log.read_text():
+                    break
+                time.sleep(0.05)
+        finally:
+            p.terminate()
+            p.wait(5)
+    kinds = sorted(x.suffix for x in out.iterdir())
+    assert kinds == ([".dump", ".files", ".manifest"] if manifest_ok else [".dump", ".files"])
+    assert ("核验清单没有生成" in log.read_text()) is not manifest_ok
+
+
+def _compare(tmp_path: Path, a: str, b: str) -> subprocess.CompletedProcess[str]:
+    for name, body in (("a", a), ("b", b)):
+        (tmp_path / name).write_text(body)
+    cmd = ["sh", str(SCRIPTS / "compare-manifest.sh"), str(tmp_path / "a"), str(tmp_path / "b")]
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+
+
+def _manifest(*rows: str) -> str:
+    return "\n".join(["#manifest 1", *rows, "#end", ""])
+
+
+def test_compare_manifest(tmp_path: Path) -> None:
+    """S43-AC-01、02、05：一致时通过；缺表、行数、金额、内容不同各自写明；清单不完整时失败。"""
+    good = _manifest("a.t\t2\t11\tpaid_fen=300", "b.u\t0\t0\t-")
+    assert _compare(tmp_path, good, good).returncode == 0
+    for other, message in [
+        (_manifest("a.t\t2\t11\tpaid_fen=300"), "缺少表 b.u（备份时 0 行）"),
+        (_manifest("a.t\t0\t0\tpaid_fen=0", "b.u\t0\t0\t-"), "a.t：备份时 2 行，恢复后 0 行"),
+        (
+            _manifest("a.t\t2\t12\tpaid_fen=200", "b.u\t0\t0\t-"),
+            "备份时 paid_fen=300，恢复后 paid_fen=200",
+        ),
+        (_manifest("a.t\t2\t12\tpaid_fen=300", "b.u\t0\t0\t-"), "a.t：行数相同，但内容"),
+        (_manifest("a.t\t2\t11\tpaid_fen=300", "b.u\t0\t0\t-", "c.v\t1\t1\t-"), "多出表 c.v"),
+        ("#manifest 1\na.t\t2\t11\tpaid_fen=300\n", "核验清单不完整"),
+    ]:
+        r = _compare(tmp_path, good, other)
+        assert r.returncode == 1 and message in r.stderr, r.stderr
+    assert _compare(tmp_path, "", good).returncode == 1
+
+
+def test_check_files(tmp_path: Path) -> None:
+    """S43-AC-04：缺附件、大小不对时失败。"""
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s/a b").write_text("AB")
+
+    def run(listing: str) -> subprocess.CompletedProcess[str]:
+        cmd = ["sh", str(SCRIPTS / "check-files.sh"), str(tmp_path)]
+        return subprocess.run(cmd, input=listing, capture_output=True, text=True, timeout=30)
+
+    assert run("2 s/a b\n").returncode == 0
+    assert run("").returncode == 0
+    r = run("2 s/a b\n3 s/none\n")
+    assert r.returncode == 1 and "缺少文件 s/none" in r.stderr
+    r = run("5 s/a b\n")
+    assert r.returncode == 1 and "登记 5 字节，备份里 2 字节" in r.stderr

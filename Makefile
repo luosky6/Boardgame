@@ -30,7 +30,7 @@ BACKEND := cd backend && uv run
 
 .PHONY: help up down logs dev dev-db dev-backend dev-miniapp dev-admin install \
         migrate migration seed seed-up bgg-catalog gstone-catalog api test test-backend test-frontend lint lint-backend \
-        lint-frontend lint-i18n lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote check-nginx
+        lint-frontend lint-i18n lint-docs verify weapp backup restore-drill reset smoke compose env-check dev-remote check-nginx check-restore
 
 help: ## 列出全部命令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -147,7 +147,10 @@ weapp: ## 把小程序编译成微信小程序产物（用于自检）
 backup: ## 备份数据库到 backups/
 	./scripts/backup.sh
 
-restore-drill: ## 恢复演练：最新备份恢复到临时库并核验，不碰正在用的库
+check-restore: ## 恢复核验自检：在临时库里做出各种坏的恢复结果，确认恢复演练都能查出来
+	./scripts/check-restore.sh
+
+restore-drill: ## 恢复演练：最新备份恢复到临时库，按备份时的清单核对，不碰正在用的库
 	./scripts/restore-drill.sh
 
 reset: ## 清空本地数据库，重新迁移并导入种子数据

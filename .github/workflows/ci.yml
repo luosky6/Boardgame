@@ -142,6 +142,13 @@ jobs:
           ls backups/boardgame-*.dump
       - name: 恢复演练：备份 → 恢复到临时库 → 核验（S1-AC-12、S9c-AC-06）
         run: make restore-drill
+      - name: 坏备份能查出来；没有清单的旧备份不算通过（S43）
+        run: |
+          make check-restore
+          old="$(ls -1t backups/boardgame-*.dump | head -n 1)"
+          rm -f "${old%.dump}.manifest"
+          code=0; ./scripts/restore-drill.sh "$old" || code=$?
+          test "$code" -eq 4
       - name: 失败时输出日志
         if: failure()
         run: make compose args="logs --tail=200"

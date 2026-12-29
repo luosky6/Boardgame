@@ -76,7 +76,7 @@
 
 - **自动备份**：Compose 增加 `backup` 服务（PostgreSQL 官方镜像自带 `pg_dump`），每 `BACKUP_INTERVAL_HOURS`（默认 24）小时一次，custom 格式写到 `BACKUP_DIR`（默认仓库下 `backups/`），先写 `.partial` 再改名，用 `pg_restore --list` 校验；保留最新 `BACKUP_KEEP`（默认 14）份，多的删除。`make backup` 照旧可以随时手动备份。
 - **恢复**：`scripts/restore.sh <备份文件>` 默认恢复到临时库 `boardgame_restore`（先删再建），不碰正在用的库；要覆盖正在用的库必须加 `--into-live` 并输入库名确认，且先自动做一次备份。
-- **恢复演练**：`make restore-drill` 先备份一次、用这份备份恢复到临时库（`scripts/restore-drill.sh <文件>` 可以演练指定的备份），运行 `python -m app.dbtools verify`：迁移版本等于代码最新版本；各模块 schema 的表都在、都能读；逐表行数与正在用的库对比（恢复库不应多于正在用的库），打印报告，失败时退出码非 0。
+- **恢复演练**：`make restore-drill` 先备份一次、用这份备份恢复到临时库（`scripts/restore-drill.sh <文件>` 可以演练指定的备份），运行 `python -m app.dbtools verify`：迁移版本等于代码最新版本；各模块 schema 的表都在、都能读；数据按备份时的核验清单逐表核对（S43 起，见 [S43 规格](../S43/spec.md)，不再和正在用的库比），失败时退出码非 0。
 - **备份列表**：后端只读挂载备份目录（设置 `backup_dir`），M-13 显示最近的备份文件（文件名、时间、大小）和保留设置；没有配置时显示"未配置备份目录"。
 
 ## 6. 接口
