@@ -7,7 +7,7 @@
 ## 当前进度
 
 - **S31 规则讲解和规则库**：51 款桌游的规则库、讲解、画面已上 dev（2026-12-28 新增 32 款，2026-12-29 新增 8 款：揭秘希特勒、下一站：东京、出包魔法师、马戏星探、夺狗囧事、暑假日记、星杯冒险谭、骇客潜行）。这 8 款按用户决定没做正式测试就发布，发布记录里写明了；都已各登记一盒并上架（进价、货架是演示数据），暑假日记的封面和介绍取自集石 16068。德国心脏病按正版改名"哈铃果铃"（集石 989，原名留作别名）。剩正式测试和店内试用；测试情况、下次要补的规则、本机材料位置见 [S31 tasks](../slices/S31/tasks.md)。
-- **S35 按桌游算分与讲解目录**：5 款桌游的计分表已发布；v1.1（离桌后继续登分、结算照片）进度见 [S35 tasks](../slices/S35/tasks.md)。
+- **S35 按桌游算分与讲解目录**：5 款桌游的计分表已发布；v1.1（离桌后继续登分、结算照片）已部署 dev（2026-12-29），见 [S35 tasks](../slices/S35/tasks.md)。
 - **S29**：只剩 T09 删除旧检索代码，见 [S29 tasks](../slices/S29/tasks.md)。S33 店员学习讲规还没写规格。
 - 新增桌游按 [new-game-rules.md](../domain/new-game-rules.md) 做。
 - 没有正在运行的子会话。
@@ -16,15 +16,15 @@
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | 网页 `54d42c6`，后端 `e652d9d`（2026-12-29；两者之间后端只改了测试），迁移到 0076 |
+| dev | `~/boardgame` | 8090 | `e67c3f1`（2026-12-29），迁移到 0077 |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
 - dev 的规则助手和门店助手用真实模型，密钥是用户自己填的测试密钥，和本机测试共用账户余额；"找规则"的网页搜索仍是 mock。冒烟里的"门店助手"用例按模拟模型写，对 dev 跑会花钱，也可能不过。
-- dev 回滚：只退回网页，把镜像 `boardgame-web:e652d9d` 标为 `latest` 后重启 `web`，数据库不用动（代码 `~/boardgame.rollback-e652d9d`）。退回 S35 之前：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`（要一起恢复）。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。
-- **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。改为在本机构建再传上去（`54d42c6` 已这样部署网页）：`git archive` 导出提交 → `docker build` → `docker save` 压缩后 `scp` → 服务器 `docker load`、标为 `latest` → `make compose env=dev args="up -d --no-build --no-deps web"`。不要在服务器上跑 `make up`，它会重新构建；后端镜像还没这样传过。
+- dev 回滚：退回 v1.1 之前，把镜像 `boardgame-web:54d42c6`、`boardgame-backend:e652d9d` 标为 `latest` 后重启，数据库恢复 `backups/boardgame-20261229T073846Z.dump`（旧后端不认识迁移 0077，要一起恢复；之后的数据会丢），代码 `~/boardgame.rollback-54d42c6`。退回 S35 之前：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。
+- **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。改为在本机构建再传上去（`e67c3f1` 的网页和后端都是这样部署的，后端镜像压缩后 256 MB）：`git archive` 导出提交 → `docker build` → `docker save` 压缩后 `scp` → 服务器 `docker load`、标为 `latest` → `make compose env=dev args="up -d --no-build --no-deps backend web"`。不要在服务器上跑 `make up`，它会重新构建。
 - dev 有站点密码，部署后没有亲眼看过页面；微信小程序真机还没试讲解画面。
-- 磁盘 2026-12-28 清理后用了 73%，剩 13 GB。
+- 磁盘 2026-12-29 用了 80%，剩 9.8 GB；每次部署后端约多占 1 GB，旧镜像要定期清。
 - 手工部署：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md)。
 
 ## 等用户决定或提供
