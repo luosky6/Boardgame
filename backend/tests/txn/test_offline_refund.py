@@ -1,5 +1,6 @@
 """S42：付款人注销后，储值付的钱线下退并登记。"""
 
+import asyncio
 import uuid
 
 import pytest
@@ -11,6 +12,8 @@ from app.core.errors import AppError
 from app.iam import service as iam
 from app.iam.models import AppUser
 from app.mbr.models import Membership, WalletAccount, WalletLedger
+from app.plt.models import AuditLog, IdempotencyRecord
+from app.plt.service.idempotency import request_hash
 from app.str import service as store
 from app.txn.models import Refund, SalesOrder
 from app.txn.schemas import RefundIn
@@ -136,6 +139,27 @@ async def test_partial_wallet_refund_before_deletion():
     await leave(alice)
     left = await option(oid)
     assert left is not None and left.refundable_fen == 500
+    with pytest.raises(AppError) as e:
+        await offline(oid, o.payment_id, 501)
+    assert e.value.code == "TXN_REFUND_TOO_MUCH"
+    await offline(oid, o.payment_id, 500)
+    assert await option(oid) is None
+
+
+async def test_concurrent_offline_refunds():
+    """AC-02：两个店员同时登记，合计不超过本金。"""
+    alice, oid = await wallet_paid()
+    await settle(oid)
+    await leave(alice)
+    o = await option(oid)
+    assert o is not None
+    res = await asyncio.gather(
+        *(offline(oid, o.payment_id, 700) for _ in range(2)), return_exceptions=True
+    )
+    failed = [x for x in res if isinstance(x, AppError)]
+    assert len(failed) == 1 and failed[0].code == "TXN_REFUND_TOO_MUCH"
+    left = await option(oid)
+    assert left is not None and left.refundable_fen == 300
 
 
 async def test_channel_rules():
@@ -152,10 +176,9 @@ async def test_channel_rules():
     with pytest.raises(AppError) as e:
         await do_refund(oid, pays["WALLET"].payment_id, 100)
     assert e.value.code == "TXN_REFUND_USER_DELETED"
-    if "CASH" in pays:
-        with pytest.raises(AppError) as e:
-            await offline(oid, pays["CASH"].payment_id, 100)
-        assert e.value.code == "TXN_REFUND_OFFLINE_NOT_ALLOWED"
+    with pytest.raises(AppError) as e:
+        await offline(oid, pays["CASH"].payment_id, 100)
+    assert e.value.code == "TXN_REFUND_OFFLINE_NOT_ALLOWED"
     async with UnitOfWork() as s:
         assert await s.scalar(select(func.count()).select_from(Refund)) == 0
 
@@ -198,6 +221,45 @@ async def test_api_idempotent_and_list():
         names = await iam.staff_names(s, [boss.staff_id])
     assert len(rows) == 1
     assert (rows[0].paid_channel, rows[0].by_name) == ("WALLET", names[boss.staff_id])
+
+
+async def test_audit_permission_and_old_key():
+    """规格 §2.4：没权限 403；审计记两个渠道；加字段之前发出的请求，重试仍算同一个。"""
+    alice, oid = await wallet_paid()
+    await settle(oid)
+    async with UnitOfWork() as s:
+        pays = {o.channel: o for o in (await refunds.refund_options(s, oid)).options}
+    await leave(alice)
+    url = f"/api/v1/txn/orders/{oid}/refunds"
+    body = {"payment_id": str(pays["WALLET"].payment_id), "amount_fen": 300, "reason": "已给现金"}
+    clerk = Principal(actor_type="USER", actor_id="clerk", staff_id=uuid.uuid4())
+    async with client(clerk) as c:
+        r = await c.post(
+            url, json={**body, "offline_channel": "CASH"}, headers={"Idempotency-Key": "x"}
+        )
+        assert r.status_code == 403
+    out = await offline(oid, pays["WALLET"].payment_id, 300)
+    async with UnitOfWork() as s:
+        log = (
+            await s.execute(select(AuditLog).where(AuditLog.action == "txn.refund"))
+        ).scalar_one()
+        assert log.after is not None and log.reason == "已给现金"
+        assert (log.after["channel"], log.after["paid_channel"]) == ("CASH", "WALLET")
+        old = {**body, "payment_id": str(pays["CASH"].payment_id), "line_ids": []}
+        s.add(
+            IdempotencyRecord(
+                id=uuid.uuid4(),
+                scope=f"txn.refund:{MANAGER.actor_id}",
+                key="old",
+                request_hash=request_hash({"id": str(oid), **old}),
+                response_status=200,
+                response_body={"refund_id": str(out.refunds[0].id)},
+            )
+        )
+    async with client(MANAGER) as c:
+        r = await c.post(url, json=old, headers={"Idempotency-Key": "old"})
+        assert r.status_code == 200, r.text
+        assert r.json()["refunded_fen"] == 300
 
 
 async def test_gift_membership_ends():

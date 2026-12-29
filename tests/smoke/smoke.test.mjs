@@ -959,6 +959,76 @@ test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → �
   assert.equal(ref.data.refunds[0].status, 'SUCCEEDED')
 })
 
+test('线下退款登记（S42-AC-07）：储值付款人注销后，小程序和后台都要先选退款方式才能登记，退款列表有经手人', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const gone = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: `mock:s42-${Date.now()}` } })).data
+  const cust = gone.token
+  const top = await api('/api/v1/txn/topup-orders', { method: 'POST', token: cust, body: { amount_fen: 30000 } })
+  await api(`/api/v1/txn/orders/${top.data.id}/offline-payments`, { method: 'POST', token: mgr, body: { channel: 'CASH', amount_fen: 30000 } })
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] } })
+  const order = co.data.order
+  const paid = await api(`/api/v1/txn/pay/${order.pay_url.split('/').at(-1)}/wallet`, { method: 'POST', token: cust })
+  assert.equal(paid.status, 200, JSON.stringify(paid.data))
+  await waitReleased(mgr, t.table_id)
+  // 余额清零才能注销
+  const left = (await api('/api/v1/mbr/me', { token: cust })).data.wallet
+  for (const [bucket, fen] of [['PRINCIPAL', left.principal_fen], ['BONUS', left.bonus_fen]]) {
+    if (fen) await api(`/api/v1/mbr/admin/users/${gone.user.id}/wallet-adjust`, { method: 'POST', token: mgr, body: { bucket, amount_fen: -fen, reason: '冒烟测试' } })
+  }
+  const bye = await api('/api/v1/iam/me/deletion', { method: 'POST', token: cust })
+  assert.equal(bye.status, 204, JSON.stringify(bye.data))
+  const read = async () => (await api(`/api/v1/txn/orders/${order.id}`, { token: mgr })).data
+
+  const p = await newPage()
+  await miniappLogin(p.page, '演示店长')
+  await p.page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
+  await p.page.goto(`${BASE}/m/#/staff/S07Checkout/index?id=${co.data.id}`)
+  await p.page.reload()
+  await p.page.getByText('退款', { exact: true }).first().click(TIMEOUT)
+  await p.page.getByText('付款人已注销账号，不能退回储值').first().waitFor(TIMEOUT)
+  await p.page.locator('input[placeholder="退款金额（元）"]').fill('1')
+  await p.page.locator('input[placeholder="原因（必填）"]').fill('冒烟测试')
+  await p.page.getByText('确认退款', { exact: true }).click(TIMEOUT)
+  await p.page.getByText('请选择退款方式', { exact: true }).nth(1).waitFor(TIMEOUT)
+  assert.equal((await read()).refunds.length, 0)
+  await p.page.getByText('请选择退款方式', { exact: true }).first().click(TIMEOUT)
+  await p.page.locator('.weui-picker__action', { hasText: '确定' }).last().click(TIMEOUT)
+  await p.page.getByText('退款方式：现金', { exact: true }).waitFor(TIMEOUT)
+  await p.page.getByText('确认退款', { exact: true }).click(TIMEOUT)
+  await p.page.getByText('登记线下退款：现金 ¥1.00').first().waitFor(TIMEOUT)
+  await p.page.getByText('确定', { exact: true }).last().click(TIMEOUT)
+  for (let i = 0; i < 40 && !(await read()).refunds.length; i++) await new Promise((r) => setTimeout(r, 250))
+  assert.deepEqual((await read()).refunds.map((r) => [r.channel, r.amount_fen, r.status]), [['CASH', 100, 'SUCCEEDED']])
+  assert.deepEqual(p.errors, [])
+  await p.close()
+
+  const a = await newPage()
+  await a.page.goto(`${BASE}/admin/`)
+  await a.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await a.page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
+  await a.page.goto(`${BASE}/admin/finance`)
+  await a.page.locator('.t-tabs__nav-item', { hasText: '退款' }).click(TIMEOUT)
+  const row = a.page.locator('tr', { hasText: order.code }).first()
+  await row.getByText('现金（原储值支付）').waitFor(TIMEOUT)
+  assert.match(await row.innerText(), /店长/)
+  await row.click(TIMEOUT)
+  await a.page.locator('.t-drawer').getByRole('button', { name: '退款', exact: true }).click(TIMEOUT)
+  const dialog = a.page.locator('.t-dialog:visible')
+  await dialog.getByText('付款人已注销账号，不能退回储值').waitFor(TIMEOUT)
+  await dialog.locator('input[placeholder="退款原因（必填）"]').fill('冒烟测试')
+  await dialog.getByRole('button', { name: '确认退款' }).click(TIMEOUT)
+  await a.page.locator('.t-message', { hasText: '请选择退款方式' }).waitFor(TIMEOUT)
+  await dialog.locator('input[placeholder="请选择退款方式"]').click(TIMEOUT)
+  await a.page.locator('.t-select-option:visible', { hasText: '店内收款码' }).click(TIMEOUT)
+  await dialog.getByRole('button', { name: '确认退款' }).click(TIMEOUT)
+  for (let i = 0; i < 40 && (await read()).refunds.length < 2; i++) await new Promise((r) => setTimeout(r, 250))
+  assert.deepEqual((await read()).refunds.map((r) => r.channel), ['CASH', 'OTHER_OFFLINE'])
+  assert.deepEqual(a.errors, [])
+  await a.close()
+})
+
 test('对账与账单：后台收入日报、对账分页；现金对账；顾客 C-13 我的账单', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })

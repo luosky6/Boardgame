@@ -35,7 +35,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
     op: `refund:${orderId}`,
     send: (body, key) =>
       unwrap(api.POST('/api/v1/txn/orders/{order_id}/refunds', { params: { path: { order_id: orderId } }, body, headers: { 'Idempotency-Key': key } })),
-    text: (b) => `${t('退款')} ${yuan(b.amount_fen)}`,
+    text: (b) => `${t('退款')} ${b.offline_channel ? `${dictLabel('txn.pay_channel', b.offline_channel)} ` : ''}${yuan(b.amount_fen)}`,
     current: async () => {
       const o = await unwrap(api.GET('/api/v1/txn/orders/{order_id}', { params: { path: { order_id: orderId } } }))
       // 平台还没出结果的退款不算在“已退”里，要另外写明

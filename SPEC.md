@@ -465,7 +465,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S39 注销前把钱和未完成的事处理完 | IAM-07 | S1、S4、S5a、S5b、S7a、S7b、S12b | 已完成（[spec](docs/slices/S39/spec.md) · [tasks](docs/slices/S39/tasks.md)） | S39-AC-01~07 |
 | S40 停用还没生效的价格后，计费仍能正确衔接 | TXN-01、TXN-02 | S5a | 开发完成，等 CI（[spec](docs/slices/S40/spec.md) · [tasks](docs/slices/S40/tasks.md)） | S40-AC-01~06 |
 | S41 “今天”按门店营业日算 | STR-01、DAT-07 | S9a、S14、S20 | 开发完成，等 CI（[spec](docs/slices/S41/spec.md) · [tasks](docs/slices/S41/tasks.md)） | S41-AC-01~05 |
-| S42 付款人注销后的线下退款登记 | TXN-08、IAM-07 | S5c、S5d、S39 | 开发完成，审查中（[spec](docs/slices/S42/spec.md) · [tasks](docs/slices/S42/tasks.md)） | S42-AC-01~07 |
+| S42 付款人注销后的线下退款登记 | TXN-08、IAM-07 | S5c、S5d、S39 | 开发完成，等 CI（[spec](docs/slices/S42/spec.md) · [tasks](docs/slices/S42/tasks.md)） | S42-AC-01~07 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 

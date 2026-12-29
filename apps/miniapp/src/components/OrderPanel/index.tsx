@@ -37,7 +37,7 @@ function actText({ act, data }: OrderAct): string {
   if (act === 'PAY') return `${dictLabel('txn.pay_channel', data.channel)} ${yuan(data.amount_fen)}`
   if (act === 'WALLET') return t('扣储值')
   if (act === 'VOUCHER') return `${t('核销团购券')} ${data.code}`
-  if (act === 'REFUND') return `${t('退款')} ${yuan(data.amount_fen)}`
+  if (act === 'REFUND') return `${t('退款')} ${data.offline_channel ? `${dictLabel('txn.pay_channel', data.offline_channel)} ` : ''}${yuan(data.amount_fen)}`
   if (data.kind === 'DISCOUNT') return `${t('打折')} ${data.rate_pct}%`
   return data.kind === 'ROUND_OFF' ? `${t('抹零')} ${yuan(data.amount_fen ?? 0)}` : t('免单')
 }
