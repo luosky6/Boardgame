@@ -244,7 +244,7 @@ Docker Hub 基础镜像用 Docker 守护进程的镜像加速（腾讯云：`/et
 git pull && make up env=<test|prod>
 ```
 
-- 后端容器启动时自动执行数据库迁移（`alembic upgrade head`），迁移失败时后端起不来，旧数据不变。
+- 后端容器启动时自动执行数据库迁移（`alembic upgrade head`），迁移失败时后端起不来，旧数据不变。迁移之前先做启动检查（§7.4），配置不合格时不动数据库。
 - 升级前先手工备份一次：`make backup env=<环境>`。
 - 回滚：`git checkout <旧版本> && make up env=<环境>`（或把旧提交推到对应分支）只回滚代码；**迁移不自动降级**。新版本带了迁移时，回滚要用升级前的备份恢复（[operations.md](operations.md) §4）。
 - 版本变化见 [CHANGELOG.md](../../CHANGELOG.md)。

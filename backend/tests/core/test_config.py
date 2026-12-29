@@ -4,10 +4,12 @@
 import pytest
 from pydantic import ValidationError
 
+from app import startup_check
 from app.core import config
 from app.core.config import AppEnv, Settings
 from app.core.errors import AppError
 from app.iam.adapters import wechat
+from app.main import create_app
 from app.txn.adapters import pay
 
 GOOD = {
@@ -40,6 +42,7 @@ def connected(monkeypatch: pytest.MonkeyPatch) -> None:
         ({"admin_initial_password": "123456"}, "ADMIN_INITIAL_PASSWORD"),
         ({"admin_initial_password": "short-pass1"}, "ADMIN_INITIAL_PASSWORD"),
         ({"admin_initial_password": ""}, "ADMIN_INITIAL_PASSWORD"),
+        ({"wechat_app_id": ""}, "WECHAT_APP_ID"),
         ({"wechat_app_id": " "}, "WECHAT_APP_ID"),
         ({"wechat_app_id": "mock-app"}, "WECHAT_APP_ID"),
     ],
@@ -119,3 +122,51 @@ def test_prod_never_gets_mock(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wechat, "get_settings", lambda: dev)
     assert isinstance(pay.get_provider(), pay.MockPayProvider)
     assert isinstance(wechat.get_wechat_auth(), wechat.MockWechatAuth)
+
+
+async def test_app_start_runs_the_check() -> None:
+    """S46-AC-02：应用启动时真的会检查，在连数据库之前退出。"""
+    app = create_app(Settings(**GOOD))  # type: ignore[arg-type]
+    with pytest.raises(RuntimeError, match="微信登录还没有接入"):
+        async with app.router.lifespan_context(app):
+            pass
+
+
+@pytest.mark.parametrize(
+    ("env", "message"),
+    [
+        ({"PAY_PROVIDER": "wechatpay"}, "PAY_PROVIDER"),
+        ({"PAY_PROVIDER": ""}, "PAY_PROVIDER"),
+        ({"WECHAT_AUTH_ADAPTER": "x"}, "WECHAT_AUTH_ADAPTER"),
+        ({"APP_ENV": "production"}, "app_env"),
+        ({"APP_ENV": ""}, "app_env"),
+        ({"APP_ENV": "prod", "APP_SECRET": "x" * 40}, "模拟登录"),
+        ({}, None),
+    ],
+)
+def test_container_check(
+    env: dict[str, str],
+    message: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """S46-AC-01、02：从环境变量读到的错误值，容器在迁移数据库之前就退出；报错不带填的值。"""
+    base = {"APP_ENV": "dev", "PAY_PROVIDER": "mock", "WECHAT_AUTH_ADAPTER": "mock"}
+    for k, v in {**base, **env}.items():
+        monkeypatch.setenv(k, v)
+    config.get_settings.cache_clear()
+    try:
+        assert startup_check.main() == (1 if message else 0)
+    finally:
+        config.get_settings.cache_clear()
+    err = capsys.readouterr().err
+    assert (message or "") in err
+    assert "wechatpay" not in err
+
+
+def test_mocked_channels() -> None:
+    assert Settings(pay_provider="mock", wechat_auth_adapter="mock").mocked_channels() == [
+        "支付",
+        "微信登录",
+    ]
+    assert Settings(pay_provider="wechat", wechat_auth_adapter="weapp").mocked_channels() == []

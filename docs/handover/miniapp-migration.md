@@ -31,7 +31,7 @@ TARO_APP_ADAPTER=weapp TARO_APP_API_ORIGIN=https://<正式域名> pnpm --filter 
 
 ## 3. 正式适配器
 
-每个能力的接口定义在 `index.ts`，模拟实现在 `mock.ts` 或 `Mock*` 类，正式实现的位置已经留好，目前抛出"未实现"。**只改适配器，不改调用方。** 微信登录和支付完成真机登录、回调、退款和对账验收后，再把 `weapp`、`wechat` 加进 `backend/app/core/config.py` 的 `READY_WECHAT_AUTH_ADAPTERS`、`READY_PAY_PROVIDERS`；不加，正式环境不能启动（[S46](../slices/S46/spec.md)）。
+每个能力的接口定义在 `index.ts`，模拟实现在 `mock.ts` 或 `Mock*` 类，正式实现的位置已经留好，目前抛出"未实现"。**只改适配器，不改调用方。** 微信登录和支付完成真机登录、回调、退款和对账验收后，再把 `weapp`、`wechat` 加进 `backend/app/core/config.py` 的 `READY_WECHAT_AUTH_ADAPTERS`、`READY_PAY_PROVIDERS`；不加，正式环境不能启动；验收时在 `APP_ENV=dev` 的环境填 `weapp`、`wechat` 即可，不用先改名单（[S46](../slices/S46/spec.md)）。
 
 ### 3.1 后端
 

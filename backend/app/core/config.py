@@ -31,7 +31,11 @@ MOCK_APP_ID = "mock-app"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=("../.env", ".env"),
+        extra="ignore",
+        hide_input_in_errors=True,  # 报错里不带填的值，防止误贴的密钥进日志
+    )
 
     app_env: AppEnv = AppEnv.DEV
     database_url: str = "postgresql+psycopg://boardgame:boardgame@localhost:5433/boardgame"
@@ -125,6 +129,17 @@ class Settings(BaseSettings):
         if not self.app_db_password:
             return self.database_url
         return runtime_url(self.database_url, self.app_db_user, self.app_db_password)
+
+    def mocked_channels(self) -> list[str]:
+        """正在用模拟实现的支付、登录，启动时写进日志。"""
+        return [
+            label
+            for label, value in (
+                ("支付", self.pay_provider),
+                ("微信登录", self.wechat_auth_adapter),
+            )
+            if value == "mock"
+        ]
 
     def check_production_safety(self) -> None:
         """生产环境的启动检查：缺少密钥，或支付、微信登录还没接好时拒绝启动。"""

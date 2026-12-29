@@ -21,6 +21,6 @@ RUN useradd --system --uid 10001 app && \
 USER app
 
 EXPOSE 8000
-# 启动前用拥有者账号执行迁移，再给运行时账号授权（APP_DB_PASSWORD，安全审查 H2）；任一步失败则容器启动失败。
+# 先检查配置，不合格就退出、不动数据库（S46）。启动前用拥有者账号执行迁移，再给运行时账号授权（APP_DB_PASSWORD，安全审查 H2）；任一步失败则容器启动失败。
 # 之后应用本身只用受限的运行时账号连库（Settings.runtime_database_url）
-CMD ["sh", "-c", "alembic upgrade head && python -m app.dbtools grant-runtime && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --no-access-log --timeout-graceful-shutdown 5"]
+CMD ["sh", "-c", "python -m app.startup_check && alembic upgrade head && python -m app.dbtools grant-runtime && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --no-access-log --timeout-graceful-shutdown 5"]

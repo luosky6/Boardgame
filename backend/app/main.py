@@ -68,6 +68,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from app.plt.runtime import BackgroundRuntime
 
         settings.check_production_safety()
+        mocked = settings.mocked_channels()
+        if mocked and settings.app_env != AppEnv.TEST:
+            logger.warning("正在使用模拟实现（不会真的收款或登录微信）：%s", "、".join(mocked))
         if settings.is_prod:
             await db.check_runtime_role()
         async with db.UnitOfWork() as session:
