@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import exists, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -295,8 +295,10 @@ async def list_orders(
     business_day: date | None = None,
     status: str | None = None,
     before: datetime | None = None,
+    before_id: uuid.UUID | None = None,
     limit: int = 50,
 ) -> list[OrderBrief]:
+    """新的在前。翻页用 before_id（上一页最后一张的 id）：同一时刻的订单不漏、不重复（S47）。"""
     stmt = select(SalesOrder).where(SalesOrder.store_id == current_store_id())
     if business_day is not None:
         stmt = stmt.where(SalesOrder.business_day == business_day)
@@ -304,7 +306,18 @@ async def list_orders(
         stmt = stmt.where(SalesOrder.status == status)
     if before is not None:
         stmt = stmt.where(SalesOrder.created_at < before)
-    rows = await session.execute(stmt.order_by(SalesOrder.created_at.desc()).limit(limit))
+    if before_id is not None:
+        last = await session.scalar(
+            select(SalesOrder.created_at).where(
+                SalesOrder.id == before_id, SalesOrder.store_id == current_store_id()
+            )
+        )
+        if last is None:
+            raise NotFound("TXN_ORDER_NOT_FOUND", "订单不存在")
+        stmt = stmt.where(tuple_(SalesOrder.created_at, SalesOrder.id) < tuple_(last, before_id))
+    rows = await session.execute(
+        stmt.order_by(SalesOrder.created_at.desc(), SalesOrder.id.desc()).limit(limit)
+    )
     return [OrderBrief.model_validate(o) for o in rows.scalars()]
 
 

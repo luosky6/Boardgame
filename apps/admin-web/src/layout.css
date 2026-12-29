@@ -440,3 +440,17 @@ body {
 .app-lang:hover {
   color: var(--bg-color-primary, #3b5bdb);
 }
+
+/* 有内容没读出来（S47） */
+.app-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--td-error-color-3);
+  border-radius: 8px;
+  background: var(--td-error-color-1);
+  color: var(--td-error-color-7);
+}

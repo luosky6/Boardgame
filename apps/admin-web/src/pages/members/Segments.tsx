@@ -2,6 +2,7 @@ import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Card, Dialog, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { Truncated } from '../../components/Truncated'
 import { api, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { yuan } from '../../money'
@@ -177,12 +178,13 @@ export function SegmentsPanel() {
           options={dictOptions('mbr.member_filter')}
         />
         <Typography.Text theme='secondary'>{t('按消费从高到低，最多显示 200 人')}</Typography.Text>
+        <Truncated count={users.data?.length ?? 0} max={200} />
       </Space>
       <Table
         rowKey='user_id'
         size='small'
         data={users.data ?? []}
-        empty={t('没有符合条件的顾客')}
+        empty={users.error ? t('没有读出来') : t('没有符合条件的顾客')}
         pagination={{ defaultPageSize: 20, total: users.data?.length ?? 0 }}
         columns={[
           {

@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, Card, Select, Space, Table, Tooltip, Typography } from 'tdesign-react'
-import { api, unwrap, type Schemas } from '../../api'
+import { api, errorText, unwrap, type Schemas } from '../../api'
 import { fmtMonthDay, fmtTime, N_, t, tt, useT } from '../../i18n'
+import { loadState, sumKnown, type LoadState } from '../../loadState'
 import { yuan } from '../../money'
 import { useRecentDays, useToday } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
@@ -58,6 +59,21 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
   )
 }
 
+/** 数字下面的说明：没读出来、没有权限、旧数据时先说这个（S47） */
+function stateText(s: LoadState): string | undefined {
+  if (s === 'failed') return t('没有读出来')
+  if (s === 'denied') return t('没有权限查看')
+  if (s === 'stale') return t('没有更新成功，可能不是最新')
+  return undefined
+}
+
+/** 一部分的数量；不知道时写原因 */
+function partText(s: LoadState, n: number): string {
+  if (s === 'denied') return t('无权限')
+  if (s === 'failed') return t('没读出来')
+  return s === 'loading' ? '…' : String(n)
+}
+
 function KpiRow() {
   const { t } = useT()
   const opt = { refetchInterval: 30_000, retry: false }
@@ -73,7 +89,7 @@ function KpiRow() {
 
   const rev = ov.data?.current.money.report.revenue_fen
   const before = prev.data?.current.money.report.revenue_fen
-  const vs = rev !== undefined && before ? t('比上周同日 {{sign}}{{pct}}%', { sign: rev >= before ? '+' : '−', pct: Math.round((Math.abs(rev - before) / before) * 100) }) : t('上周同日没有营收')
+  const vs = rev !== undefined && before ? t('比上周同日 {{sign}}{{pct}}%', { sign: rev >= before ? '+' : '−', pct: Math.round((Math.abs(rev - before) / before) * 100) }) : before !== undefined ? t('上周同日没有营收') : prev.error ? t('上周同日的营收没有读出来') : undefined
   // 在店人数按楼层分（顾客首页同一份桌位数据）
   const byFloor = new Map<string, number>()
   const fd = floor.data
@@ -85,24 +101,29 @@ function KpiRow() {
   const checkout = live.data?.tables.filter((tb) => tb.state === 'CHECKOUT').length ?? 0
   const rsv = arr.data?.reservations.length ?? 0
   const party = arr.data?.parties.length ?? 0
+  const sExc = loadState(exc)
+  const sTk = loadState(tk)
   const nExc = exc.data?.length ?? 0
   const nTk = tk.data?.length ?? 0
+  const todo = sumKnown([{ state: sExc, n: nExc }, { state: sTk, n: nTk }])
+  const held = fd?.tables.filter((tb) => tb.status === 'HELD').length ?? 0
+  const busy = fd ? fd.total - fd.free - held : 0
   return (
     <div className='m01-kpis'>
-      <Kpi label={t('今日营收（经营收入）')} value={rev === undefined ? '—' : yuan(rev)} sub={rev === undefined ? undefined : vs} />
+      <Kpi label={t('今日营收（经营收入）')} value={rev === undefined ? '—' : yuan(rev)} sub={stateText(loadState(ov)) ?? vs} />
       <Kpi
         label={t('在店人数')}
         value={live.data ? String(live.data.live_billing) : '—'}
-        sub={byFloor.size > 1 ? [...byFloor].map(([f, n]) => `${f} ${n}`).join(' · ') : t('计费中的玩家')}
+        sub={stateText(loadState(live)) ?? (byFloor.size > 1 ? [...byFloor].map(([f, n]) => `${f} ${n}`).join(' · ') : t('计费中的玩家'))}
       />
       <Kpi
         label={t('桌位占用')}
-        value={fd ? `${fd.total - fd.free} / ${fd.total}` : '—'}
+        value={fd ? `${busy} / ${fd.total}` : '—'}
         tone='brand'
-        sub={fd ? `${t('空 {{n}}', { n: fd.free })}${checkout ? ` · ${t('结账中 {{n}}', { n: checkout })}` : ''}` : undefined}
+        sub={stateText(loadState(floor)) ?? (fd ? `${t('空 {{n}}', { n: fd.free })}${held ? ` · ${t('预留 {{n}}', { n: held })}` : ''}${checkout ? ` · ${t('结账中 {{n}}', { n: checkout })}` : ''}` : undefined)}
       />
-      <Kpi label={t('今日预约 / 拼团')} value={arr.data ? `${rsv} / ${party}` : '—'} sub={arr.data ? t('待到店 {{n}} 组', { n: rsv + party }) : undefined} />
-      <Kpi label={t('待处理')} value={String(nExc + nTk)} tone={nExc + nTk ? 'warn' : undefined} sub={t('异常 {{exc}} · 工单 {{tk}}', { exc: nExc, tk: nTk })} />
+      <Kpi label={t('待到店预约 / 拼团')} value={arr.data ? `${rsv} / ${party}` : '—'} sub={stateText(loadState(arr)) ?? (arr.data ? t('今天还没到 {{n}} 组', { n: rsv + party }) : undefined)} />
+      <Kpi label={t('待处理')} value={todo === undefined ? '—' : String(todo)} tone={todo ? 'warn' : undefined} sub={`${t('异常 {{exc}} · 工单 {{tk}}', { exc: partText(sExc, nExc), tk: partText(sTk, nTk) })}${sExc === 'stale' || sTk === 'stale' ? ` · ${t('可能不是最新')}` : ''}`} />
     </div>
   )
 }
@@ -112,7 +133,10 @@ function HourlyCard() {
   const { t } = useT()
   const day = useToday()
   const ov = useQuery({ queryKey: ['dat-overview', [day, day], 30], queryFn: () => unwrap(api.GET('/api/v1/dat/overview', { params: { query: { start: day, end: day, idle_days: 30 } } })) })
+  const state = loadState(ov)
   const hours = ov.data?.current.money.revenue_hourly ?? []
+  // 总营收比各小时加起来多出的部分：会员卡摊销按天计，没有时刻
+  const rest = (ov.data?.current.money.report.revenue_fen ?? 0) - hours.reduce((a, h) => a + h.revenue_fen, 0)
   // 只画有营收的时段（前后各留一格），至少 12 格，从营业日开始算起
   const hit = hours.map((h, i) => (h.revenue_fen !== 0 ? i : -1)).filter((i) => i >= 0)
   let from = hit.length ? Math.max(0, hit[0] - 1) : 6
@@ -132,7 +156,7 @@ function HourlyCard() {
         <span className='m01-panel__note'>{t('截至 {{now}} · 经营收入，不含充值', { now })}</span>
       </div>
       <div className='m01-bars' role='img' aria-label={t('今日每小时经营收入')}>
-        {hit.length === 0 && <span className='m01-bars__empty'>{t('今天还没有按时刻入账的经营收入')}</span>}
+        {hit.length === 0 && <span className='m01-bars__empty'>{ov.data ? t('今天还没有按时刻入账的经营收入') : state === 'loading' ? '' : stateText(state)}</span>}
         {shown.map((h) => (
           <div key={h.start_at} className='m01-bars__col' title={`${h.hour}:00 ~ ${h.hour + 1}:00  ${yuan(h.revenue_fen)}`}>
             <div className='m01-bars__plot'>
@@ -143,6 +167,12 @@ function HourlyCard() {
           </div>
         ))}
       </div>
+      {ov.data && (rest !== 0 || state === 'stale') && (
+        <div className='m01-panel__note'>
+          {rest !== 0 && t('总营收里另有 {{amount}} 是会员卡摊销，按天计，不分到小时。', { amount: yuan(rest) })}
+          {state === 'stale' && ` ${stateText(state)}`}
+        </div>
+      )}
     </div>
   )
 }
@@ -168,17 +198,24 @@ function Seg({ value, options, onChange }: { value: string; options: { value: st
 
 function FloorCard() {
   const { t } = useT()
-  const { data } = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), refetchInterval: 30_000 })
+  const fq = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), refetchInterval: 30_000 })
+  const { data } = fq
   const [level, setLevel] = useState('all')
   const [flat, setFlat] = useState(false)
-  if (!data || data.elements.length === 0) return <div className='m01-panel m01-map' />
+  if (!data || data.elements.length === 0) {
+    return (
+      <div className='m01-panel m01-map'>
+        <div className='m01-pending__empty'>{data ? t('还没有画门店地图') : stateText(loadState(fq))}</div>
+      </div>
+    )
+  }
   // 单层的店没有"全店"；"全店"总是立体叠放（S14h，同顾客首页）
   const lv = level !== 'all' && data.floors.some((f) => f.code === level) ? level : data.floors.length > 1 ? 'all' : data.floors[0]?.code ?? '1F'
   return (
     <div className='m01-panel m01-map'>
       <div className='m01-panel__head'>
         <span className='m01-panel__title'>
-          {t('实时桌况')} <span className='m01-panel__note'>· {t('与顾客首页同一份数据，每 30 秒刷新')}</span>
+          {t('实时桌况')} <span className='m01-panel__note'>· {stateText(loadState(fq)) ?? t('与顾客首页同一份数据，每 30 秒刷新')}</span>
         </span>
         <span className='m01-panel__tools'>
           {lv !== 'all' && (
@@ -223,6 +260,8 @@ function PendingCard() {
   const exc = useQuery({ queryKey: ['m01-exc'], queryFn: () => unwrap(api.GET('/api/v1/ops/exceptions', { params: { query: { view: 'open' } } })), ...opt })
   const tk = useQuery({ queryKey: ['m01-tickets'], queryFn: () => unwrap(api.GET('/api/v1/ops/tickets', { params: { query: { view: 'open' } } })), ...opt })
   const arr = useQuery({ queryKey: ['m01-arrivals'], queryFn: () => unwrap(api.GET('/api/v1/rsv/arrivals')), ...opt })
+  const states = [exc, tk, arr].map(loadState)
+  const missing = [t('异常'), t('工单'), t('预约和拼团')].filter((_, i) => states[i] === 'failed')
   const items: PendingItem[] = [
     ...(exc.data ?? []).map((e) => ({
       key: `e${e.id}`,
@@ -263,7 +302,12 @@ function PendingCard() {
           {t('去现场管理')} ›
         </span>
       </div>
-      {items.length === 0 && <div className='m01-pending__empty'>{t('暂无待处理事项')}</div>}
+      {missing.length > 0 && (
+        <div className='m01-pending__empty'>{t('{{kinds}}没有读出来，这里不全', { kinds: missing.join(t('、')) })}</div>
+      )}
+      {items.length === 0 && !missing.length && states.every((s) => s !== 'loading') && (
+        <div className='m01-pending__empty'>{states.every((s) => s === 'denied') ? t('没有权限查看') : t('暂无待处理事项')}</div>
+      )}
       <div className='m01-pending__list'>
         {items.slice(0, 20).map((i) => (
           <div key={i.key} className='m01-pending__row'>
@@ -447,7 +491,7 @@ export function OverviewPage() {
             <Button variant='outline' loading={isFetching} onClick={() => refetch()}>
               {t('刷新')}
             </Button>
-            {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
+            {error && <Typography.Text theme='error'>{errorText(error)}</Typography.Text>}
           </Space>
         </div>
         {data && (

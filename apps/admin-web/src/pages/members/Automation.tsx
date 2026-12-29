@@ -2,6 +2,7 @@ import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Dialog, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
+import { Truncated } from '../../components/Truncated'
 import { api, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { runSkipReason } from '../../reasons'
@@ -129,6 +130,7 @@ export function AutomationPanel() {
           </Button>
         )}
       </Space>
+      <Truncated count={runs.data?.length ?? 0} max={100} />
       <Table
         rowKey='id'
         size='small'

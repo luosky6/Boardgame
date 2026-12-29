@@ -3,13 +3,16 @@ import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Select, Space, Table, Typography } from 'tdesign-react'
+import { Truncated } from '../../components/Truncated'
 import { api, unwrap } from '../../api'
 import { tt, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { fmtTime } from '../common'
 import { OrderDrawer } from './OrderDrawer'
 
-function Filters(props: { day: string; setDay: (v: string) => void; channel?: string; setChannel: (v?: string) => void; total: number; loading: boolean; refetch: () => void }) {
+const MAX = 200
+
+function Filters(props: { day: string; setDay: (v: string) => void; channel?: string; setChannel: (v?: string) => void; total: number; count: number; loading: boolean; refetch: () => void }) {
   const { t } = useT()
   return (
     <Space align='center'>
@@ -25,7 +28,8 @@ function Filters(props: { day: string; setDay: (v: string) => void; channel?: st
       <Button variant='outline' loading={props.loading} onClick={props.refetch}>
         {t('刷新')}
       </Button>
-      <Typography.Text theme='secondary'>{t('合计 {{total}}（最多显示 200 条）', { total: yuan(props.total) })}</Typography.Text>
+      <Typography.Text theme='secondary'>{props.count < MAX ? t('合计 {{total}}', { total: yuan(props.total) }) : t('合计 {{total}}（只算显示的 {{n}} 条）', { total: yuan(props.total), n: MAX })}</Typography.Text>
+      <Truncated count={props.count} max={MAX} />
     </Space>
   )
 }
@@ -38,11 +42,11 @@ export function Payments() {
   const [open, setOpen] = useState<string>()
   const { data = [], isFetching, refetch } = useQuery({
     queryKey: ['payments', day, channel],
-    queryFn: () => unwrap(api.GET('/api/v1/txn/payments', { params: { query: { business_day: day || undefined, channel } } }))
+    queryFn: () => unwrap(api.GET('/api/v1/txn/payments', { params: { query: { business_day: day || undefined, channel, limit: MAX } } }))
   })
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
-      <Filters day={day} setDay={setDay} channel={channel} setChannel={setChannel} total={data.reduce((a, p) => a + p.amount_fen, 0)} loading={isFetching} refetch={() => refetch()} />
+      <Filters day={day} setDay={setDay} channel={channel} setChannel={setChannel} total={data.reduce((a, p) => a + p.amount_fen, 0)} count={data.length} loading={isFetching} refetch={() => refetch()} />
       <Table
         rowKey='id'
         data={data}
@@ -68,11 +72,11 @@ export function Refunds() {
   const [open, setOpen] = useState<string>()
   const { data = [], isFetching, refetch } = useQuery({
     queryKey: ['refunds', day, channel],
-    queryFn: () => unwrap(api.GET('/api/v1/txn/refunds', { params: { query: { business_day: day || undefined, channel } } }))
+    queryFn: () => unwrap(api.GET('/api/v1/txn/refunds', { params: { query: { business_day: day || undefined, channel, limit: MAX } } }))
   })
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
-      <Filters day={day} setDay={setDay} channel={channel} setChannel={setChannel} total={data.filter((r) => r.status === 'SUCCEEDED').reduce((a, r) => a + r.amount_fen, 0)} loading={isFetching} refetch={() => refetch()} />
+      <Filters day={day} setDay={setDay} channel={channel} setChannel={setChannel} total={data.filter((r) => r.status === 'SUCCEEDED').reduce((a, r) => a + r.amount_fen, 0)} count={data.length} loading={isFetching} refetch={() => refetch()} />
       <Table
         rowKey='id'
         data={data}

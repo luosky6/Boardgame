@@ -8,6 +8,7 @@ import { CrumbContext } from './crumb'
 import { LangSwitch, tt, useT } from './i18n'
 import { HealthTag } from './HealthTag'
 import { NavIcon } from './NavIcon'
+import { LoadErrors } from './components/LoadErrors'
 import { Brand } from './components/StoreLogo'
 import { errorText } from './api'
 import { menuTitle, useLogout, useMenus, useSession } from './session'
@@ -94,6 +95,7 @@ export function Layout() {
           {current ? (
             <CrumbContext.Provider value={setSub}>
               <BusinessDayProvider>
+                <LoadErrors />
                 <Outlet />
               </BusinessDayProvider>
             </CrumbContext.Provider>

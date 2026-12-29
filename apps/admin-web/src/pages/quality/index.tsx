@@ -3,6 +3,7 @@ import { dictLabel, dictOptions } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button, Card, Dialog, Input, InputNumber, Select, Space, Table, Typography } from 'tdesign-react'
+import { Truncated } from '../../components/Truncated'
 import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
@@ -122,12 +123,13 @@ function Issues() {
             options={[{ label: t('全部种类'), value: '' }, ...dictOptions('dat.quality_kind')]}
           />
           {error && <Typography.Text theme='error'>{(error as Error).message}</Typography.Text>}
+          <Truncated count={data?.length ?? 0} max={200} />
         </Space>
         <Table
           rowKey='id'
           size='small'
           data={data ?? []}
-          empty={t('没有问题')}
+          empty={error ? t('没有读出来') : t('没有问题')}
           pagination={{ defaultPageSize: 20, total: data?.length ?? 0 }}
           columns={[
             { colKey: 'status', title: t('状态'), width: 110, cell: ({ row }) => <DictTag type='dat.quality_status' value={row.status} /> },

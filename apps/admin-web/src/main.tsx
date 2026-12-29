@@ -16,6 +16,7 @@ import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { LangProvider } from './i18n'
+import { ApiError } from './api'
 import { restoreAccent } from './accent'
 import { startDicts } from './dicts'
 import { Layout } from './Layout'
@@ -75,7 +76,13 @@ const router = createBrowserRouter(
   { basename: '/admin' }
 )
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } })
+const queryClient = new QueryClient({ defaultOptions: { queries: {
+      refetchOnWindowFocus: false,
+      // 断网时也照常请求并报错，不然页面会一直停在旧数据上又不提示（S47）
+      networkMode: 'always',
+      // 4xx 再试也一样，直接显示；其余再试两次
+      retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status < 500)
+    } } })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

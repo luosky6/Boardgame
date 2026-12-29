@@ -32268,6 +32268,7 @@ export interface operations {
                 business_day?: string | null;
                 status?: string | null;
                 before?: string | null;
+                before_id?: string | null;
                 limit?: number;
             };
             header?: never;

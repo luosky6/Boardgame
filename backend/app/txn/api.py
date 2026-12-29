@@ -257,10 +257,16 @@ async def list_orders(
     business_day: date | None = None,
     status: str | None = None,
     before: datetime | None = None,
+    before_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[OrderBrief]:
     return await orders.list_orders(
-        session, business_day=business_day, status=status, before=before, limit=limit
+        session,
+        business_day=business_day,
+        status=status,
+        before=before,
+        before_id=before_id,
+        limit=limit,
     )
 
 

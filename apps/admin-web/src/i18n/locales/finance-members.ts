@@ -40,7 +40,10 @@ const dict: Dict = {
   还没有付款: ['No payments yet', '入金はまだありません'],
   '{{source}} · 营业日 {{day}} · {{time}}': ['{{source}} · Business day {{day}} · {{time}}', '{{source}} · 営業日 {{day}} · {{time}}'],
   '坏账订单不计入收入；作废的订单只保留记录。': ['Written-off orders are not counted as revenue. Voided orders are kept as records only.', '貸倒れの注文は売上に含まれません。無効にした注文は記録のみ残ります。'],
-  '合计 {{total}}（最多显示 200 条）': ['Total {{total}} (up to 200 shown)', '合計 {{total}}（最大200件表示）'],
+  '合计 {{total}}': ['Total {{total}}', '合計 {{total}}'],
+  '合计 {{total}}（只算显示的 {{n}} 条）': ['Total {{total}} (only the {{n}} shown)', '合計 {{total}}（表示中の{{n}}件のみ）'],
+  '已显示 {{n}} 张，还有更早的': ['{{n}} orders shown; older ones available', '{{n}}件を表示中。さらに古い注文があります'],
+  '共 {{n}} 张，已全部显示': [{ one: '{{n}} order, all shown', other: '{{n}} orders, all shown' }, '全{{n}}件を表示しました'],
   '登记|payment': ['Recorded by', '登録者'],
 
   // ---------- 财务：退款 ----------

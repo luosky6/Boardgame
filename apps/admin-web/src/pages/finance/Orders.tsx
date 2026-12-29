@@ -1,6 +1,6 @@
 import { DictTag } from '../../dicts'
 import { dictLabel, dictOptions } from '@boardgame/labels'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DatePicker, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
@@ -9,17 +9,22 @@ import { yuan } from '../../money'
 import { fmtTime } from '../common'
 import { OrderDrawer } from './OrderDrawer'
 
+const PAGE = 100
+
 /** M-08 · 订单：列表与详情（明细、支付、团购券、退款）。退款按支付逐笔退（S5c）。 */
 export function Orders() {
   const { t } = useT()
   const [day, setDay] = useState('')
   const [status, setStatus] = useState<string>()
   const [open, setOpen] = useState<string>()
-  const { data = [], isFetching, refetch } = useQuery({
+  const { data: pages, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, refetch, error } = useInfiniteQuery({
     queryKey: ['orders', day, status],
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/txn/orders', { params: { query: { business_day: day || undefined, status, limit: 200 } } }))
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(api.GET('/api/v1/txn/orders', { params: { query: { business_day: day || undefined, status, limit: PAGE, before_id: pageParam } } })),
+    getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined)
   })
+  const data = pages?.pages.flat() ?? []
 
   return (
     <>
@@ -42,6 +47,7 @@ export function Orders() {
         <Table
           rowKey='id'
           data={data}
+          empty={error ? t('没有读出来') : undefined}
           onRowClick={({ row }) => setOpen(row.id)}
           columns={[
             { colKey: 'code', title: t('订单号'), width: 160 },
@@ -61,6 +67,16 @@ export function Orders() {
             { colKey: 'created_at', title: t('创建时间'), cell: ({ row }) => fmtTime(row.created_at) }
           ]}
         />
+        <Space align='center'>
+          {hasNextPage && (
+            <Button variant='outline' loading={isFetchingNextPage} onClick={() => fetchNextPage()}>
+              {t('加载更多')}
+            </Button>
+          )}
+          {data.length > 0 && (
+            <Typography.Text theme='secondary'>{hasNextPage ? t('已显示 {{n}} 张，还有更早的', { n: data.length }) : t('共 {{n}} 张，已全部显示', { n: data.length })}</Typography.Text>
+          )}
+        </Space>
       </Space>
       <OrderDrawer orderId={open} onClose={() => setOpen(undefined)} />
     </>

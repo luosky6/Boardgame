@@ -26,7 +26,10 @@ const dict: Dict = {
   账号密码: ['Username & password', 'ID・パスワード'],
   刷新二维码: ['Refresh QR code', 'QRコードを更新'],
   '开发环境：模拟扫码': ['Dev environment: simulate scan', '開発環境：スキャンをシミュレート'],
-  模拟扫码并确认: ['Simulate scan and confirm', 'スキャン確認（模擬）']
+  模拟扫码并确认: ['Simulate scan and confirm', 'スキャン確認（模擬）'],
+  '有内容没有读出来，页面上的 0 或空列表可能不准确。原因：{{reason}}': ['Some content could not be loaded, so zeros or empty lists on this page may be wrong. Reason: {{reason}}', '一部を読み込めませんでした。このページの 0 や空の一覧は正しくない可能性があります。理由：{{reason}}'],
+  '连不上服务器，请检查网络': ['Cannot reach the server. Check the network', 'サーバーに接続できません。ネットワークを確認してください'],
+  '只显示了 {{n}} 条，可能还有没显示的，请用筛选条件缩小范围。': ['Only {{n}} are shown and there may be more. Use the filters to narrow the list.', '{{n}}件のみ表示しています。ほかにもある可能性があるため、条件で絞り込んでください。']
 }
 
 export default dict

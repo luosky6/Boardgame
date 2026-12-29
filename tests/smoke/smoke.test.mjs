@@ -1426,6 +1426,73 @@ test('店铺状况与埋点：顾客浏览 C-02 → 埋点批量上报；后台 
   await admin.close()
 })
 
+test('S47：后台首页读不出来时不显示 0，点重试后恢复；没有权限和旧数据分开写明', async () => {
+  const admin = await newPage()
+  let mode = 'fail'
+  const answer = { fail: { status: 500, json: { code: 'CORE_INTERNAL', message: '服务出错' } }, denied: { status: 403, json: { code: 'IAM_FORBIDDEN', message: '没有权限' } }, none: { status: 200, json: [] } }
+  await admin.page.route('**/api/v1/ops/exceptions**', (r) => r.fulfill(answer[mode]))
+  await admin.page.route('**/api/v1/ops/tickets**', (r) => r.fulfill(answer.none))
+  // 总营收比各小时之和多 6.64 元：小时图下写明是会员卡摊销
+  await admin.page.route('**/api/v1/dat/overview?**', async (r) => {
+    const res = await r.fetch()
+    const body = await res.json()
+    const m = body.current.money
+    m.report.revenue_fen = (m.revenue_hourly ?? []).reduce((a, h) => a + h.revenue_fen, 0) + 664
+    await r.fulfill({ response: res, json: body })
+  })
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  const card = admin.page.locator('.m01-kpi', { hasText: '待处理' })
+  const alert = admin.page.locator('.app-load-error')
+  await card.getByText('异常 没读出来 · 工单 0').waitFor(TIMEOUT)
+  assert.equal(await card.locator('.m01-kpi__value').innerText(), '—')
+  await admin.page.getByText('异常没有读出来，这里不全').waitFor(TIMEOUT)
+  await admin.page.getByText('总营收里另有 ¥6.64 是会员卡摊销').waitFor(TIMEOUT)
+  await alert.waitFor(TIMEOUT)
+
+  mode = 'none'
+  await alert.getByText('重试').click(TIMEOUT)
+  await card.getByText('异常 0 · 工单 0').waitFor(TIMEOUT)
+  assert.equal(await card.locator('.m01-kpi__value').innerText(), '0')
+  await alert.waitFor({ state: 'detached', ...TIMEOUT })
+
+  // 读过一次之后再失败：保留原来的数字，写明可能不是最新
+  await admin.page.locator('.app-nav__item', { hasText: '财务' }).click(TIMEOUT)
+  mode = 'fail'
+  await admin.page.locator('.app-nav__item', { hasText: '店铺状况' }).click(TIMEOUT)
+  await card.getByText('异常 0 · 工单 0 · 可能不是最新').waitFor(TIMEOUT)
+
+  mode = 'denied'
+  await admin.page.reload()
+  await card.getByText('异常 无权限 · 工单 0').waitFor(TIMEOUT)
+  assert.equal(await alert.count(), 0)
+  await admin.page.unrouteAll({ behavior: 'ignoreErrors' })
+  await admin.close()
+})
+
+test('S47：后台订单能一直加载到最后，没有漏的', async () => {
+  const all = Array.from({ length: 205 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, code: `S47-${i}`, pay_code: 'x', business_day: '2026-12-01', source_type: 'CHECKOUT', status: 'PAID', total_fen: 100, paid_fen: 100, refunded_fen: 0, created_at: '2026-12-01T10:00:00Z' }))
+  const admin = await newPage()
+  await admin.page.route('**/api/v1/txn/orders?**', (r) => {
+    const q = new URL(r.request().url()).searchParams
+    const from = all.findIndex((o) => o.id === q.get('before_id')) + 1
+    return r.fulfill({ json: all.slice(from, from + Number(q.get('limit'))) })
+  })
+  await admin.page.goto(`${BASE}/admin/`)
+  await admin.page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await admin.page.locator('.m01-kpi').first().waitFor(TIMEOUT)
+  await admin.page.goto(`${BASE}/admin/finance`)
+  for (const n of [100, 200]) {
+    await admin.page.getByText(`已显示 ${n} 张，还有更早的`).waitFor(TIMEOUT)
+    await admin.page.getByText('加载更多', { exact: true }).click(TIMEOUT)
+  }
+  await admin.page.getByText('共 205 张，已全部显示').waitFor(TIMEOUT)
+  const codes = await admin.page.locator('tbody tr td:first-child').allInnerTexts()
+  assert.deepEqual(codes.filter((c) => c.startsWith('S47-')), all.map((o) => o.code))
+  assert.deepEqual(admin.errors, [])
+  await admin.close()
+})
+
 test('个人数据：顾客 C-11 进入 C-14 → 统计与报告列表', async () => {
   const c = await newPage()
   await miniappLogin(c.page, '演示顾客')
