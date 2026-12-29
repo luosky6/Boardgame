@@ -1,0 +1,32 @@
+.c18__play {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1PX solid var(--color-border);
+}
+
+.c18__play-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.c18__play-go {
+  flex: none;
+  margin: 0;
+  padding: 0 28px;
+}
+
+.c18__more {
+  padding-top: 20px;
+  color: var(--color-primary);
+  text-align: center;
+}
+
+.c18__photo {
+  width: 100%;
+  margin-top: 16px;
+  border-radius: var(--radius-md);
+}

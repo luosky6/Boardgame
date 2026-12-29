@@ -3,6 +3,7 @@
 import base64
 import uuid
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -10,9 +11,10 @@ from sqlalchemy import func, select
 
 from app.core.auth import Principal
 from app.core.db import UnitOfWork
+from app.gam import service as gam
 from app.gam.models import GameMatch, GameTitle
-from app.gam.schemas import MyResultIn
-from app.gam.service import matches
+from app.gam.schemas import MyResultIn, PlaceIn
+from app.gam.service import match_photos, matches
 from app.plt.models import AuditLog
 from app.rul.models import ScoreSheet
 from app.rul.schemas import RuleArtIn
@@ -20,7 +22,10 @@ from app.rul.score import SheetFile
 from app.rul.score_schemas import ScoreMatchIn
 from app.rul.service import art, score_sheets
 from app.rul.service import kb as kbs
-from tests.gam.helpers import CLERK, MANAGER
+from app.ses import service as ses
+from app.ses.schemas import MoveIn
+from tests.gam.helpers import CLERK, MANAGER, make_copy
+from tests.gam.test_match_photos import PHOTO
 from tests.plt.helpers import client
 from tests.rul.helpers import SECTIONS, Setup, draft, publish, seat, setup
 from tests.rul.test_whole import expansion
@@ -29,6 +34,7 @@ from tests.ses.helpers import customer, error
 pytestmark = pytest.mark.asyncio
 
 API = "/api/v1/rul/sheets"
+DAY = timedelta(days=1)
 
 
 def cells(lights: int, gold: int) -> dict[str, int]:
@@ -177,19 +183,28 @@ async def test_saved_total_is_recalculated() -> None:
         assert await s.scalar(select(func.count()).select_from(GameMatch)) == 1
 
 
+async def photo_of(p: Principal, match_id: uuid.UUID) -> str:
+    async with UnitOfWork() as s:
+        return await match_photos.get(s, p.user_id, match_id)  # type: ignore[arg-type]
+
+
 async def test_tablemates_get_scores() -> None:
     """S35-AC-09：同桌顾客的对局里也有得分和胜负，对方可以移出；不在同桌的不能选。"""
     st, sheet_id = await ready()
     bob = await seat("bob", st.tables)
     dave = await seat("dave", st.tables, "T002")
-    await save(st.alice, sheet_id, mates=[{"column": 1, "user_id": bob.user_id}])
+    m = await save(st.alice, sheet_id, mates=[{"column": 1, "user_id": bob.user_id}])
+    async with UnitOfWork() as s:
+        await match_photos.put(s, st.alice.user_id, m.id, PHOTO)  # type: ignore[arg-type]
+    assert (await error(photo_of(bob, m.id))).status_code == 404  # 照片只有记录人能看
     async with UnitOfWork() as s:
         (his,) = (await matches.mine(s, bob.user_id)).items  # type: ignore[arg-type]
+        assert his.counted
         assert (his.my_score, his.my_result, his.recorded_by_me) == (6, "LOSE", False)
         assert his.detail and his.detail.columns[1].total == 6 and his.my_column == 1
         mine = MyResultIn(result="WIN", score=7)
         fixed = await matches.set_my_result(s, bob.user_id, his.id, mine)  # type: ignore[arg-type]
-        assert (fixed.my_score, fixed.my_result) == (7, "WIN")
+        assert (fixed.my_score, fixed.my_result, fixed.counted) == (7, "WIN", False)
         await matches.leave(s, bob.user_id, his.id)  # type: ignore[arg-type]
     async with UnitOfWork() as s:
         assert (await matches.mine(s, bob.user_id)).items == []  # type: ignore[arg-type]
@@ -305,6 +320,131 @@ async def test_unchecked_patch_is_not_a_basis() -> None:
     st = await setup()
     e = await error(release(await add(st, refs=["P03"])))
     assert e.code == "RUL_SHEET_PROBLEMS" and "P03" in e.message
+
+
+async def past_visit(p: Principal, days: int = 1) -> uuid.UUID:
+    """把这位顾客现在的座位改成几天前的到店，已经离桌；返回玩家编号。"""
+    from app.ses.models import CLOSED, Seat
+
+    async with UnitOfWork() as s:
+        x = (await s.scalars(select(Seat).where(Seat.user_id == p.user_id))).one()
+        x.status, x.business_day = CLOSED, x.business_day - timedelta(days=days)
+        x.billing_end_at = x.closed_at = x.started_at
+        return x.id
+
+
+async def plays(p: Principal) -> list[Any]:
+    async with UnitOfWork() as s:
+        return await matches.plays(s, p.user_id)  # type: ignore[arg-type]
+
+
+async def test_score_a_past_visit() -> None:
+    """S35-AC-17、18、19：离桌后给上次到店玩过的桌游登分，记在那一天；别人的和没玩过的不行。"""
+    st, sheet_id = await ready()
+    bob = await seat("bob", st.tables, "T002")
+    other, _, copy = await make_copy(st.world, "别的桌游")
+    async with UnitOfWork() as s:
+        await gam.place(s, copy.id, PlaceIn(table_id=st.tables.ids["T002"]), actor=CLERK)
+    (now,) = await plays(st.alice)
+    assert (now.edition_id, now.current, now.matches) == (st.edition.id, True, 0)
+    mine, bobs = await past_visit(st.alice), await past_visit(bob)
+    assert now.seat_id == mine
+    body = {"rounds": [[cells(2, 3), cells(1, 1)]]}
+    q = {"seat_id": str(mine)}
+    async with client(st.alice) as c:
+        assert (await c.get(f"{API}/{st.edition.id}")).status_code == 403
+        assert (await c.get("/api/v1/rul/me/sheets")).json() == [str(st.edition.id)]
+        r = await c.get(f"{API}/{st.edition.id}", params=q)
+        assert r.status_code == 200 and r.json()["seat_id"] == str(mine)
+        assert (await c.post(f"{API}/{sheet_id}/score", params=q, json=body)).status_code == 200
+        r = await c.post(f"{API}/{sheet_id}/score", params={"seat_id": str(bobs)}, json=body)
+        assert r.status_code == 403 and r.json()["code"] == "RUL_NOT_PLAYED"
+        r = await c.post(
+            "/api/v1/gam/me/matches",
+            json={"title_id": str(other.id), "players": 2, "seat_id": str(bobs)},
+            headers={"Idempotency-Key": "other"},
+        )
+        assert r.status_code == 403 and r.json()["code"] == "GAM_MATCH_VISIT"
+    assert (await error(save(st.alice, sheet_id, seat_id=bobs))).code == "RUL_NOT_PLAYED"
+    # bob 自己的到店，但那桌没有放过这款桌游
+    assert (await error(save(bob, sheet_id, seat_id=bobs))).code == "RUL_NOT_PLAYED"
+    m = await save(st.alice, sheet_id, seat_id=mine)
+    (old,) = await plays(st.alice)
+    assert (old.current, old.matches, old.business_day) == (False, 1, now.business_day - DAY)
+    assert m.business_day == old.business_day
+    # 又来了一次，坐在别的桌：上次的对局不能选这次同桌的人
+    await seat("alice", st.tables, "T002")
+    dave = await seat("dave", st.tables, "T002")
+    pick = [{"column": 1, "user_id": dave.user_id}]
+    e = await error(save(st.alice, sheet_id, seat_id=mine, mates=pick))
+    assert (e.code, e.status_code) == ("GAM_MATCH_PLAYERS", 422)
+    # 每日上限按那次到店的日期算
+    for _ in range(29):
+        await save(st.alice, sheet_id, seat_id=mine)
+    assert (await error(save(st.alice, sheet_id, seat_id=mine))).code == "GAM_MATCH_LIMIT"
+    await save(st.alice, sheet_id)
+
+
+async def test_moving_tables_keeps_the_visit() -> None:
+    """S35-AC-24：填到一半换桌，还是同一次到店，能接着算和保存；原来那桌的桌游还在。"""
+    st, sheet_id = await ready()
+    await seat("bob", st.tables)  # 原桌还有人，桌游留在原桌
+    (before,) = await plays(st.alice)
+    async with UnitOfWork() as s:
+        await ses.move_seats(
+            s,
+            MoveIn(seat_ids=[before.seat_id], target_table_id=st.tables.ids["T002"]),
+            actor=MANAGER,
+        )
+    async with UnitOfWork() as s:
+        got = await score_sheets.get(s, st.edition.id, principal=st.alice)
+    assert got.seat_id == before.seat_id
+    dave = await seat("dave", st.tables, "T002")
+    await save(
+        st.alice,
+        sheet_id,
+        seat_id=before.seat_id,
+        mates=[{"column": 1, "user_id": dave.user_id}],
+    )
+    await past_visit(st.alice)
+    await save(st.alice, sheet_id, seat_id=before.seat_id)
+    (after,) = await plays(st.alice)
+    assert (after.seat_id, after.edition_id, after.matches) == (before.seat_id, st.edition.id, 2)
+
+
+async def test_staff_playing_as_customer() -> None:
+    """员工自己入座玩：算分页也要认得这次到店；带桌号的店员速算不认。"""
+    st, _ = await ready()
+    clerk = replace(st.alice, permissions=frozenset({"rul.ask"}))
+    (now,) = await plays(st.alice)
+    async with UnitOfWork() as s:
+        mine = await score_sheets.get(s, st.edition.id, principal=clerk)
+        quick = await score_sheets.get(
+            s, st.edition.id, principal=clerk, table_id=st.tables.ids["T001"]
+        )
+    assert (mine.seat_id, quick.seat_id) == (now.seat_id, None)
+
+
+async def test_hand_edit_is_not_counted() -> None:
+    """S35-AC-21：有照片才计入；手动改过得分的不计入，改回来又计入。"""
+    st, sheet_id = await ready()
+    uid = st.alice.user_id
+    m = await save(st.alice, sheet_id)
+    assert (m.has_photo, m.counted) == (False, False)
+    async with UnitOfWork() as s:
+        await match_photos.put(s, uid, m.id, PHOTO)  # type: ignore[arg-type]
+
+    async def edit(result: str, score: int) -> bool:
+        async with UnitOfWork() as s:
+            data = MyResultIn(result=result, score=score)  # type: ignore[arg-type]
+            out = await matches.set_my_result(s, uid, m.id, data)  # type: ignore[arg-type]
+            st_ = (await matches.mine(s, uid)).stats  # type: ignore[arg-type]
+        assert st_.total == 1 and st_.decided == int(out.counted)
+        return out.counted
+
+    assert not await edit("WIN", 99)
+    assert not await edit("LOSE", 13)
+    assert await edit("WIN", 13)
 
 
 async def test_early_end_needs_confirm() -> None:

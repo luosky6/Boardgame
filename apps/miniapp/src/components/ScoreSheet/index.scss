@@ -532,6 +532,28 @@ body:has(.taro-navigation-bar-show) .score .score__count {
   padding: 14px 24px;
 }
 
+.score__photo {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0;
+}
+
+.score__photo-img {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border-radius: var(--radius-md);
+}
+
+.score__photo-img--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--color-border);
+  color: var(--color-text-secondary);
+}
+
 .score__cite {
   display: flex;
   flex-direction: column;

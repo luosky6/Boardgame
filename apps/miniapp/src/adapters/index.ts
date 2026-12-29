@@ -11,6 +11,9 @@ import { weappNotify } from './notify/weapp'
 import type { PayAdapter } from './pay'
 import { mockPay } from './pay/mock'
 import { weappPay } from './pay/weapp'
+import type { PhotoAdapter } from './photo'
+import { mockPhoto } from './photo/mock'
+import { weappPhoto } from './photo/weapp'
 import type { ScanAdapter } from './scan'
 import { mockScan } from './scan/mock'
 import { weappScan } from './scan/weapp'
@@ -23,6 +26,7 @@ const isWeapp = adapterMode === 'weapp'
 
 export const auth: AuthAdapter = isWeapp ? weappAuth : mockAuth
 export const pay: PayAdapter = isWeapp ? weappPay : mockPay
+export const photo: PhotoAdapter = isWeapp ? weappPhoto : mockPhoto
 export const scan: ScanAdapter = isWeapp ? weappScan : mockScan
 export const notify: NotifyAdapter = isWeapp ? weappNotify : mockNotify
 export const track: TrackAdapter = isWeapp ? weappTrack : mockTrack
@@ -30,4 +34,4 @@ export const track: TrackAdapter = isWeapp ? weappTrack : mockTrack
 export { theme } from './platform/theme'
 export { clipboard, confirm, layout, layoutMode, nav, realtime, request, share, sound, storage, toast } from './platform'
 export type { HttpResponse, LayoutMode, MeasuredRect } from './platform'
-export type { AuthAdapter, NotifyAdapter, PayAdapter, ScanAdapter, TrackAdapter, TrackContext, TrackEntry, TrackProps }
+export type { AuthAdapter, NotifyAdapter, PayAdapter, PhotoAdapter, ScanAdapter, TrackAdapter, TrackContext, TrackEntry, TrackProps }

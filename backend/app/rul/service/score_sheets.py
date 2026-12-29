@@ -55,11 +55,24 @@ async def available(session: AsyncSession) -> set[uuid.UUID]:
 # ---------- 玩家使用 ----------
 
 
-async def _enter(session: AsyncSession, principal: Principal) -> None:
-    """和规则问答一样要入座，但当天离桌后仍能把分算完（spec §7）。"""
+async def _enter(
+    session: AsyncSession,
+    principal: Principal,
+    edition_id: uuid.UUID | None = None,
+    visit: uuid.UUID | None = None,
+) -> None:
+    """和规则问答一样要入座，但当天离桌后仍能把分算完（spec §7）。
+
+    visit：给哪次到店登分，用当时的玩家编号；更早的到店只能算那次玩过的桌游（spec §4.4）。
+    """
     if not (await get_settings(session)).enabled:
         raise Forbidden("RUL_DISABLED", "桌游助手没有开启")
     if principal.has("rul.ask"):
+        return
+    if edition_id is not None and visit is not None and principal.user_id is not None:
+        kb = await _kb(session, edition_id)
+        if await gam.visit(session, principal.user_id, visit, kb.title_id) is None:
+            raise Forbidden("RUL_NOT_PLAYED", "只能算自己那次到店玩过的桌游")
         return
     day = await str_service.business_day(session)
     if principal.user_id is None or not await ses.was_seated(session, principal.user_id, day):
@@ -88,11 +101,30 @@ async def _usable(session: AsyncSession, sheet_id: uuid.UUID) -> ScoreSheet:
     raise Conflict("RUL_SHEET_OFF", "这款桌游的计分表已停用，暂时不能算分")
 
 
+async def _open(
+    session: AsyncSession, sheet_id: uuid.UUID, principal: Principal, visit: uuid.UUID | None
+) -> ScoreSheet:
+    """先查能不能用，再查计分表的状态。"""
+    x = await session.get(ScoreSheet, sheet_id)
+    mine = x is not None and x.store_id == current_store_id()
+    await _enter(session, principal, x.edition_id if x and mine else None, visit)
+    return await _usable(session, sheet_id)
+
+
 async def _kb(session: AsyncSession, edition_id: uuid.UUID) -> RuleKb:
     kb = await kbs.published(session, edition_id)
     if kb is None:
         raise NotFound("RUL_SHEET_NOT_FOUND", "这款桌游暂时不能算分")
     return kb
+
+
+async def _visit(session: AsyncSession, user_id: uuid.UUID) -> uuid.UUID | None:
+    """现在这次到店；已经离桌的取今天最近一次。"""
+    here = await ses.get_active_seat(session, user_id)
+    if here:
+        return here.seat_id
+    seats = await ses.user_seats(session, user_id, await str_service.business_day(session))
+    return seats[-1].seat_id if seats else None
 
 
 async def _counts(session: AsyncSession, kb: RuleKb) -> list[int]:
@@ -108,8 +140,9 @@ async def get(
     *,
     principal: Principal,
     table_id: uuid.UUID | None = None,
+    visit: uuid.UUID | None = None,
 ) -> SheetOut:
-    await _enter(session, principal)
+    await _enter(session, principal, edition_id, visit)
     x = await _published(session, edition_id)
     if x is None:
         raise NotFound("RUL_SHEET_NOT_FOUND", "这款桌游暂时不能算分")
@@ -118,6 +151,11 @@ async def get(
     if not principal.has("rul.ask") or table_id is None:
         seat = await ses.get_active_seat(session, principal.user_id) if principal.user_id else None
         table_id = seat.table_id if seat else None
+        if principal.user_id:  # 店员自己当顾客玩时也要记到这次到店
+            now = await _visit(session, principal.user_id)
+            if visit not in (None, now):
+                table_id = None  # 给以前的到店登分，不看现在这桌的人数和扩展
+            visit = visit or now
     here = (await ses.people_at_tables(session)).get(table_id) if table_id else None
     counts = await _counts(session, kb)
     exts = await gam.expansions_on_table(session, table_id, kb.title_id) if table_id else {}
@@ -125,6 +163,7 @@ async def get(
     return SheetOut(
         id=x.id,
         edition_id=x.edition_id,
+        seat_id=visit,
         name=sheet.name,
         mode=sheet.mode,
         win=sheet.win,
@@ -159,10 +198,14 @@ def _calculate(sheet: Sheet, data: ScoreInput) -> ScoreResult:
 
 
 async def calculate(
-    session: AsyncSession, sheet_id: uuid.UUID, data: ScoreInput, *, principal: Principal
+    session: AsyncSession,
+    sheet_id: uuid.UUID,
+    data: ScoreInput,
+    *,
+    principal: Principal,
+    visit: uuid.UUID | None = None,
 ) -> ScoreResult:
-    await _enter(session, principal)
-    x = await _usable(session, sheet_id)
+    x = await _open(session, sheet_id, principal, visit)
     await _check_count(session, x, data)
     return _calculate(Sheet.model_validate(x.content), data)
 
@@ -178,10 +221,9 @@ async def save_match(
     session: AsyncSession, sheet_id: uuid.UUID, data: ScoreMatchIn, *, principal: Principal
 ) -> gam.MatchOut:
     """按提交的数量重新算一遍再存，不接收前端的总分。第一列是本人。"""
-    await _enter(session, principal)
+    x = await _open(session, sheet_id, principal, data.seat_id)
     if principal.user_id is None:
         raise Forbidden("RUL_NOT_SEATED", "登录后才能保存对局")
-    x = await _usable(session, sheet_id)
     kb = await _check_count(session, x, data.input)
     sheet = Sheet.model_validate(x.content)
     got = _calculate(sheet, data.input)
@@ -215,7 +257,14 @@ async def save_match(
     return await gam.record_scored(
         session,
         principal.user_id,
-        gam.MatchIn(title_id=kb.title_id, players=n, result=me.result, score=me.total, mates=users),
+        gam.MatchIn(
+            title_id=kb.title_id,
+            players=n,
+            result=me.result,
+            score=me.total,
+            mates=users,
+            seat_id=data.seat_id,
+        ),
         sheet_id=x.id,
         detail=detail,
         results={

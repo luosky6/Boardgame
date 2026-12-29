@@ -24,6 +24,7 @@ class SheetCite(BaseModel):
 class SheetOut(BaseModel):
     id: uuid.UUID
     edition_id: uuid.UUID
+    seat_id: uuid.UUID | None  # 这局记在哪次到店上（当时的玩家编号）；店员速算为空
     name: str
     mode: Literal["ONCE", "ROUNDS"]
     win: Literal["HIGH", "LOW"]
@@ -50,6 +51,7 @@ class ScoreMatchIn(BaseModel):
     labels: Annotated[list[PlayerColor | None], Field(max_length=20)]
     mates: Annotated[list[ScoreMate], Field(max_length=19)] = Field(default_factory=list)
     early: bool = False  # 还没达到结束条件，玩家确认提前结束
+    seat_id: uuid.UUID | None = None  # 哪次到店玩的（§4.4）；不给就是现在
 
 
 class ScorePhotoIn(BaseModel):

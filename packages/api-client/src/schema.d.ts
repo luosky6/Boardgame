@@ -1639,6 +1639,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gam/me/matches/{match_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Match Photo
+         * @description 结算照片（S35 §4.5）：只有记录人能看。
+         */
+        get: operations["my_match_photo_api_v1_gam_me_matches__match_id__photo_get"];
+        /**
+         * Put My Match Photo
+         * @description 上传或替换结算照片（覆盖写，天然幂等）。
+         */
+        put: operations["put_my_match_photo_api_v1_gam_me_matches__match_id__photo_put"];
+        post?: never;
+        /** Drop My Match Photo */
+        delete: operations["drop_my_match_photo_api_v1_gam_me_matches__match_id__photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gam/me/placements": {
         parameters: {
             query?: never;
@@ -1651,6 +1676,26 @@ export interface paths {
          * @description 我所在桌的在桌桌游（C-06）；不在计时返回空。
          */
         get: operations["my_placements_api_v1_gam_me_placements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/me/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Plays
+         * @description 玩过的桌游（S35 §4.4）：最近几次到店桌上登记过的，离桌后也可以继续登分。
+         */
+        get: operations["my_plays_api_v1_gam_me_plays_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5377,6 +5422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/me/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Sheets
+         * @description 哪些桌游版本可以算分（§4.4）：离桌后看"玩过的桌游"时用，不要求在桌。
+         */
+        get: operations["my_sheets_api_v1_rul_me_sheets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/messages/{message_id}/entries": {
         parameters: {
             query?: never;
@@ -5479,7 +5544,7 @@ export interface paths {
         };
         /**
          * Sheet
-         * @description 这款桌游的计分表；table_id 只对店员有效。
+         * @description 这款桌游的计分表；table_id 只对店员有效，seat_id 是给哪次到店登分（§4.4）。
          */
         get: operations["sheet_api_v1_rul_sheets__edition_id__get"];
         put?: never;
@@ -11986,6 +12051,8 @@ export interface components {
             result: "WIN" | "LOSE" | "DRAW" | "NONE";
             /** Score */
             score?: number | null;
+            /** Seat Id */
+            seat_id?: string | null;
             /**
              * Title Id
              * Format: uuid
@@ -12008,6 +12075,8 @@ export interface components {
             at_table: boolean;
             /** Mates */
             mates: components["schemas"]["MatchMate"][];
+            /** Seat Id */
+            seat_id: string | null;
             /** Titles */
             titles: components["schemas"]["MatchTitle"][];
         };
@@ -12018,6 +12087,8 @@ export interface components {
              * Format: date
              */
             business_day: string;
+            /** Counted */
+            counted: boolean;
             /**
              * Created At
              * Format: date-time
@@ -12026,6 +12097,8 @@ export interface components {
             detail: components["schemas"]["ScoreDetail"] | null;
             /** Duration Minutes */
             duration_minutes: number | null;
+            /** Has Photo */
+            has_photo: boolean;
             /**
              * Id
              * Format: uuid
@@ -12055,6 +12128,16 @@ export interface components {
             title_id: string;
             /** Title Name */
             title_name: string;
+        };
+        /** MatchPhotoIn */
+        MatchPhotoIn: {
+            /** Data Url */
+            data_url: string;
+        };
+        /** MatchPhotoOut */
+        MatchPhotoOut: {
+            /** Data Url */
+            data_url: string;
         };
         /** MatchStats */
         MatchStats: {
@@ -13438,6 +13521,40 @@ export interface components {
             title_id: string;
             /** Title Name */
             title_name: string;
+        };
+        /**
+         * PlayOut
+         * @description 某次到店玩过的一款桌游（S35 §4.4），可以继续登分。
+         */
+        PlayOut: {
+            /**
+             * Business Day
+             * Format: date
+             */
+            business_day: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Current */
+            current: boolean;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /** Matches */
+            matches: number;
+            /** Name */
+            name: string;
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Title Id
+             * Format: uuid
+             */
+            title_id: string;
         };
         /** PlayedTitle */
         PlayedTitle: {
@@ -15964,6 +16081,8 @@ export interface components {
             labels: (("红" | "蓝" | "绿" | "黄" | "黑" | "白" | "紫" | "橙" | "灰" | "棕" | "粉") | null)[];
             /** Mates */
             mates?: components["schemas"]["ScoreMate"][];
+            /** Seat Id */
+            seat_id?: string | null;
         };
         /** ScoreMate */
         ScoreMate: {
@@ -16381,6 +16500,8 @@ export interface components {
             players: number | null;
             /** Scope */
             scope: string;
+            /** Seat Id */
+            seat_id: string | null;
             /** Tie Note */
             tie_note: string;
             /** Ties */
@@ -21835,6 +21956,99 @@ export interface operations {
             };
         };
     };
+    my_match_photo_api_v1_gam_me_matches__match_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchPhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_my_match_photo_api_v1_gam_me_matches__match_id__photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchPhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_my_match_photo_api_v1_gam_me_matches__match_id__photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_placements_api_v1_gam_me_placements_get: {
         parameters: {
             query?: never;
@@ -21851,6 +22065,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyTableGames"];
+                };
+            };
+        };
+    };
+    my_plays_api_v1_gam_me_plays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayOut"][];
                 };
             };
         };
@@ -29210,6 +29444,26 @@ export interface operations {
             };
         };
     };
+    my_sheets_api_v1_rul_me_sheets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
     entries_api_v1_rul_messages__message_id__entries_get: {
         parameters: {
             query?: never;
@@ -29388,6 +29642,7 @@ export interface operations {
         parameters: {
             query?: {
                 table_id?: string | null;
+                seat_id?: string | null;
             };
             header?: never;
             path: {
@@ -29557,7 +29812,9 @@ export interface operations {
     };
     sheet_score_api_v1_rul_sheets__sheet_id__score_post: {
         parameters: {
-            query?: never;
+            query?: {
+                seat_id?: string | null;
+            };
             header?: never;
             path: {
                 sheet_id: string;

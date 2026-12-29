@@ -91,6 +91,7 @@
 | `title_rating` | store_id, title_id(FK game_title), user_id(IAM，不建外键), stars(1~5), updated_at | 顾客评分（S16，GAM-15，迁移 0043）。唯一 (store_id, title_id, user_id)，改分覆盖；玩过才能打；人数达到 `gam.settings` 的下限（默认 3）才显示平均分；注销时删除；只作参考，不进经营指标 |
 | `game_match` | store_id, title_id(FK game_title), business_day, players(1~20), duration_minutes, note, created_by(可空：记录人注销且还有其他参与者), table_session_id(SES，可空，不建外键), score_sheet_id(RUL 计分表，可空，不建外键), score_detail(jsonb：各列颜色、各项得分、总分，不含是谁), deleted_at, created_at | S13c（迁移 0037），S35 加最后两个得分字段（迁移 0076）。顾客自愿填写，仅作参考，不进经营指标；记录人删除为软删除 |
 | `match_participant` | match_id(FK), user_id, result(WIN/LOSE/DRAW/NONE), score, is_recorder, score_column(S35：得分明细里的第几列，可空) | S13c。主键 (match_id, user_id)；索引 (user_id)；注销时删除 |
+| `match_photo` | match_id(PK，FK game_match，级联删除), data(JPEG，已去掉附加信息), created_at | S35 §4.5。每局最多一张，只有记录人能看；删除对局、注销时一起删 |
 | `inspection_task` | store_id, copy_id(FK game_copy), reason(USAGE/AGE/MANUAL), status(OPEN/DONE/CANCELLED), uses_at_create, created_at, created_by, closed_at, closed_by, result(OK/MISSING/DAMAGED), missing(jsonb 配件名), note | S13c。部分唯一 (copy_id) WHERE status='OPEN'；索引 (copy_id, closed_at)。配置 `gam.inspection` |
 
 ## 5. TXN 计费与交易

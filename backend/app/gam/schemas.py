@@ -753,6 +753,7 @@ class MatchMate(BaseModel):
 
 class MatchOptions(BaseModel):
     at_table: bool
+    seat_id: uuid.UUID | None  # 我现在是哪位玩家；只有这次到店的对局能选同桌的人
     titles: list[MatchTitle]  # 本桌登记的桌游
     mates: list[MatchMate]
 
@@ -765,6 +766,7 @@ class MatchIn(BaseModel):
     score: Score | None = None
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
     mates: list[uuid.UUID] = Field(default_factory=list, max_length=19)
+    seat_id: uuid.UUID | None = None  # 哪次到店玩的，用当时的玩家编号（S35 §4.4）；不给就是现在
 
 
 class MyResultIn(BaseModel):
@@ -802,7 +804,30 @@ class MatchOut(BaseModel):
     mates: list[str]  # 记录人看到的一起玩的人（展示名）；被记的人看不到
     detail: ScoreDetail | None  # 用计分表算的才有
     my_column: int | None  # 明细里哪一列是自己
+    has_photo: bool  # 有结算照片
+    counted: bool  # 我的这份成绩计入胜率、得分统计和排行（S35 §4.5）
     created_at: datetime
+
+
+class MatchPhotoIn(BaseModel):
+    data_url: Annotated[str, StringConstraints(max_length=1_000_000)]
+
+
+class MatchPhotoOut(BaseModel):
+    data_url: str
+
+
+class PlayOut(BaseModel):
+    """某次到店玩过的一款桌游（S35 §4.4），可以继续登分。"""
+
+    seat_id: uuid.UUID  # 那次到店的玩家编号
+    business_day: date
+    current: bool  # 这次还在桌
+    edition_id: uuid.UUID
+    title_id: uuid.UUID
+    name: str
+    cover_url: str | None
+    matches: int  # 我在这次到店已经有几局
 
 
 class TitleCount(BaseModel):

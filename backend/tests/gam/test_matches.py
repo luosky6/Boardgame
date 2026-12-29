@@ -8,9 +8,10 @@ from app.core.auth import Principal
 from app.core.db import UnitOfWork
 from app.gam import hooks as _gam_hooks  # noqa: F401 — 订阅 USER_DELETED
 from app.gam.schemas import MatchIn, MyResultIn
-from app.gam.service import matches
+from app.gam.service import match_photos, matches
 from app.iam import service as iam
 from tests.gam.helpers import make_copy, make_world
+from tests.gam.test_match_photos import PHOTO
 from tests.gam.test_placements import drain, place, release
 from tests.plt.helpers import client
 from tests.ses.helpers import customer, error, identity_code, make_tables, register
@@ -97,13 +98,18 @@ async def test_participants_view_edit_leave(table) -> None:  # type: ignore[no-u
 
 
 async def test_stats_only_count_decided(table) -> None:  # type: ignore[no-untyped-def]
-    """S13c-AC-03：总局数、常玩、胜率只算记了胜负的局。"""
+    """S13c-AC-03：总局数、常玩算全部；胜率只算记了胜负、有结算照片的局（S35 §4.5）。"""
     people, title, w, _ = table
     alice = people["alice"]
     other, _, _ = await make_copy(w, "璀璨宝石")
     await record(alice, title.id, result="WIN")
     await record(alice, title.id, result="LOSE")
     await record(alice, other.id, result="NONE")
+    before = await mine(alice)
+    assert (before.stats.total, before.stats.decided) == (3, 0)
+    async with UnitOfWork() as s:
+        for m in before.items:
+            await match_photos.put(s, alice.user_id, m.id, PHOTO)
     st = (await mine(alice)).stats
     assert (st.total, st.decided, st.wins, st.win_rate) == (3, 2, 1, 0.5)
     assert [(t.name, t.matches) for t in st.top_titles] == [("卡坦", 2), ("璀璨宝石", 1)]

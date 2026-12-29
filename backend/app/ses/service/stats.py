@@ -192,6 +192,22 @@ async def user_seats(
     return [_binding(s) for s in await session.scalars(stmt.order_by(Seat.started_at))]
 
 
+async def seat_sessions(
+    session: AsyncSession, seat_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """每位玩家先后待过的桌位会话：换桌、并桌会改玩家当前的会话，这里连之前的也算（S35 §4.4）。"""
+    out: dict[uuid.UUID, set[uuid.UUID]] = {}
+    if seat_ids:
+        rows = await session.execute(
+            select(SeatEvent.seat_id, SeatEvent.table_session_id)
+            .where(SeatEvent.seat_id.in_(seat_ids))
+            .union(select(Seat.id, Seat.table_session_id).where(Seat.id.in_(seat_ids)))
+        )
+        for seat_id, ts_id in rows.all():
+            out.setdefault(seat_id, set()).add(ts_id)
+    return out
+
+
 async def session_bindings(
     session: AsyncSession, table_session_ids: list[uuid.UUID]
 ) -> list[Binding]:

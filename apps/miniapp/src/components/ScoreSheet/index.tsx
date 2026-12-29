@@ -1,6 +1,6 @@
 import { Image, Input, ScrollView, Text, View } from '@tarojs/components'
 import { useEffect, useRef, useState } from 'react'
-import { confirm, layout, nav, toast } from '@/adapters'
+import { confirm, layout, nav, photo as camera, toast } from '@/adapters'
 import Icon from '@/components/Icon'
 import Sheet from '@/components/Sheet'
 import { usePageView } from '@/hooks/usePageView'
@@ -21,6 +21,8 @@ interface Props {
   /** 店员速算：第一列叫"玩家 1"，不能保存 */
   staff?: boolean
   tableId?: string
+  /** 给哪次到店登分；不给就是现在这次 */
+  visit?: string
 }
 
 type Over = 'setup' | 'resume' | 'ask' | 'save' | 'rule'
@@ -36,7 +38,7 @@ export const PlayerDot = ({ color, big = false }: { color?: string | null; big?:
  * 结算分数（S35）：C-24 顾客端和 S-19 店员端共用。
  * 一次填一项，数字键盘固定在底部；得分、名次、平局都由后端算，页面只显示。
  */
-export default function ScoreSheet({ editionId, staff = false, tableId }: Props) {
+export default function ScoreSheet({ editionId, staff = false, tableId, visit }: Props) {
   const { t } = useT()
   const [d, setD] = useState<Draft>()
   const [art, setArt] = useState<Record<string, string>>({})
@@ -53,25 +55,29 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
   const [asking, setAsking] = useState<ScoreResult['ask']>(null)
   const [opts, setOpts] = useState<MatchOptions>()
   const [saved, setSaved] = useState(false)
+  /** 结算照片只在这次打开时留着，不存在手机里 */
+  const [photo, setPhoto] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [lesson, setLesson] = useState(false)
   const once = useRef({ body: '', key: '' })
   const keep = lessonKey(editionId, staff ? tableId : undefined)
   usePageView(staff ? 'S-19' : 'C-24', undefined, undefined, d ? t('{{name}} · 结算分数', { name: d.sheet.name }) : undefined)
 
+  const fetchSheet = () => score.sheet(editionId, staff ? tableId : undefined, visit)
   const load = async () => {
-    const kept = keptScore.get(keep)
-    const old = kept && touched(kept) ? kept : undefined
+    let old: Draft | undefined
     setFailed('')
     try {
-      const sheet = await score.sheet(editionId, staff ? tableId : undefined)
+      const sheet = await fetchSheet()
       setArt(Object.fromEntries(sheet.art.map((x) => [x.name, x.src])))
-      if (!old) {
+      old = keptScore.get(keep, sheet.seat_id)
+      if (!old || !touched(old)) {
         setD(newDraft(sheet))
-        setOver('setup')
+        return setOver('setup')
       }
     } catch (e) {
-      if (!old) return setFailed(errorText(e))
+      old = keptScore.latest(keep, visit)
+      if (!old || !touched(old)) return setFailed(errorText(e))
     }
     if (old) {
       once.current = old.once ?? once.current
@@ -86,7 +92,7 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       .then((r) => setLesson(r.games.some((g) => g.edition_id === editionId && g.has_lesson)))
       .catch(() => undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editionId])
+  }, [editionId, visit])
 
   // 填的内容一变就记在本机
   useEffect(() => {
@@ -102,7 +108,7 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     let live = true
     const timer = setTimeout(() => {
       score
-        .calculate(d.sheet.id, input)
+        .calculate(d.sheet.id, input, d.sheet.seat_id)
         .then((r) => {
           if (!live) return
           setGot({ key, r })
@@ -196,9 +202,10 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     if (busy) return
     setBusy(true)
     try {
-      const got2 = await score.sheet(editionId, staff ? tableId : undefined)
+      const got2 = await fetchSheet()
       const fresh = newDraft(got2, got2.counts.includes(n) ? n : undefined)
-      keptScore.clear(keep)
+      keptScore.clear(keep, sheet.seat_id)
+      setPhoto(undefined)
       once.current = { body: '', key: '' }
       setArt(Object.fromEntries(got2.art.map((y) => [y.name, y.src])))
       setD(got2.counts.includes(n) ? { ...fresh, colors: d.colors, end: d.end } : fresh)
@@ -237,11 +244,12 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     keptScore.set(keep, { ...d, once: once.current })
     setBusy(true)
     try {
-      await score.save(sheet.id, body, once.current.key)
-      keptScore.clear(keep)
+      const m = await score.save(sheet.id, body, once.current.key)
+      const lost = photo ? await matches.putPhoto(m.id, photo).then(() => false, () => true) : false
+      keptScore.clear(keep, sheet.seat_id)
       setSaved(true)
       setOver(undefined)
-      toast(t('已保存到我的对局'))
+      toast(lost ? t('对局已保存，照片没有传上去，可以在“我的对局”里补上') : t('已保存到我的对局'))
     } catch (e) {
       if (e instanceof ApiError && e.code === 'GAM_MATCH_PLAYERS') {
         setMates({})
@@ -252,6 +260,13 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       setBusy(false)
     }
   }
+  const takePhoto = () =>
+    camera
+      .pick()
+      .then((x2) => x2 && setPhoto(x2))
+      .catch((e) => toast(errorText(e)))
+  /** 只有现在这次到店能选同桌的人 */
+  const seated = opts?.at_table && opts.seat_id === sheet.seat_id ? opts.mates : []
   const openLesson = () =>
     nav.to(
       staff
@@ -609,8 +624,8 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
         {head(gap ? t('上次没有填完') : t('上次的得分还在'))}
         <Text className='muted'>
           {!gap
-            ? t('《{{name}}》，{{n}} 人，已经填完。填写的内容会在这部手机上保留 6 小时。', { name: sheet.name, n })
-            : t('《{{name}}》，{{n}} 人，填到“{{item}}”。填写的内容会在这部手机上保留 6 小时。', { name: sheet.name, n, item: byRound ? t('第 {{n}} 轮', { n: d.round + 1 }) : x.name })}
+            ? t('《{{name}}》，{{n}} 人，已经填完。填写的内容会在这部手机上保留 7 天。', { name: sheet.name, n })
+            : t('《{{name}}》，{{n}} 人，填到“{{item}}”。填写的内容会在这部手机上保留 7 天。', { name: sheet.name, n, item: byRound ? t('第 {{n}} 轮', { n: d.round + 1 }) : x.name })}
         </Text>
         <View className='score__ops'>
           {button(t('重新开始'), () => void restart())}
@@ -654,7 +669,7 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       <Sheet open={over === 'save'} onClose={() => !busy && setOver(undefined)} dim>
         {head(t('保存到我的对局'))}
         {r && !r.ended && <Text className='note note--warn'>{t('这一局还没有达到结束条件，会按现在的分数提前结束。')}</Text>}
-        {!!opts?.at_table && opts.mates.length > 0 && <Text className='muted'>{t('可以选择同桌的人是哪一位玩家。选中后，得分和胜负也会写进对方的对局，对方可以修改，也可以把自己移出。')}</Text>}
+        {seated.length > 0 && <Text className='muted'>{t('可以选择同桌的人是哪一位玩家。选中后，得分和胜负也会写进对方的对局，对方可以修改，也可以把自己移出。')}</Text>}
         <View className='score__colors'>
           {who.map((i) => (
             <View key={i} className='score__mate'>
@@ -665,12 +680,12 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
                 </View>
                 <Text className='score__gain'>{t('{{n}} 分', { n: total(i) ?? '—' })}</Text>
               </View>
-              {i > 0 && !!opts?.at_table && opts.mates.length > 0 && (
+              {i > 0 && seated.length > 0 && (
                 <View className='chips'>
                   <Text className={`chip ${mates[i] ? '' : 'chip--on'}`} onClick={() => setMates(Object.fromEntries(Object.entries(mates).filter(([k]) => Number(k) !== i)))}>
                     {t('不选择')}
                   </Text>
-                  {opts.mates.map((m) => (
+                  {seated.map((m) => (
                     <Text
                       key={m.user_id}
                       className={`chip ${mates[i] === m.user_id ? 'chip--on' : ''}`}
@@ -683,6 +698,13 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
               )}
             </View>
           ))}
+        </View>
+        <View className='score__photo' onClick={() => !busy && void takePhoto()}>
+          {photo ? <Image className='score__photo-img' src={photo} mode='aspectFill' /> : <View className='score__photo-img score__photo-img--none'><Icon name='plus' size={44} /></View>}
+          <View className='score__title'>
+            <Text>{photo ? t('重新选择结算照片') : t('添加结算照片')}</Text>
+            <Text className='score__how'>{t('拍下结算时的桌面。没有照片也能保存，但不计入胜率和以后的排行。')}</Text>
+          </View>
         </View>
         {button(t('保存'), () => void save(), true, busy || !r)}
         <Text className='muted center'>{t('对局只供自己查看，不影响任何费用')}</Text>

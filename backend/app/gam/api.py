@@ -51,6 +51,8 @@ from app.gam.schemas import (
     MatchIn,
     MatchOptions,
     MatchOut,
+    MatchPhotoIn,
+    MatchPhotoOut,
     MechanicAliasIn,
     MechanicAliasOut,
     MyMatches,
@@ -59,6 +61,7 @@ from app.gam.schemas import (
     PlaceIn,
     PlacementOut,
     PlaceOut,
+    PlayOut,
     PurchaseOrderIn,
     PurchaseOrderOut,
     RateIn,
@@ -93,6 +96,7 @@ from app.gam.service import (
     aliases,
     inspections,
     lookup,
+    match_photos,
     matches,
     ratings,
     rentals,
@@ -884,6 +888,37 @@ async def record_match(
         body=body.model_dump(mode="json"),
         fn=do,
     )
+
+
+@router.get("/me/plays")
+async def my_plays(session: DbSession, principal: CurrentPrincipal) -> list[PlayOut]:
+    """玩过的桌游（S35 §4.4）：最近几次到店桌上登记过的，离桌后也可以继续登分。"""
+    return await matches.plays(session, _me(principal))
+
+
+@router.get("/me/matches/{match_id}/photo")
+async def my_match_photo(
+    match_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> MatchPhotoOut:
+    """结算照片（S35 §4.5）：只有记录人能看。"""
+    return MatchPhotoOut(data_url=await match_photos.get(session, _me(principal), match_id))
+
+
+@router.put("/me/matches/{match_id}/photo", status_code=204)
+async def put_my_match_photo(
+    match_id: uuid.UUID, body: MatchPhotoIn, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    """上传或替换结算照片（覆盖写，天然幂等）。"""
+    await match_photos.put(session, _me(principal), match_id, body.data_url)
+    return Response(status_code=204)
+
+
+@router.delete("/me/matches/{match_id}/photo", status_code=204)
+async def drop_my_match_photo(
+    match_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> Response:
+    await match_photos.drop(session, _me(principal), match_id)
+    return Response(status_code=204)
 
 
 @router.put("/me/matches/{match_id}/me", response_model=MatchOut)

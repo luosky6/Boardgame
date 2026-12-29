@@ -90,6 +90,10 @@ SELF = {
     "GET /api/v1/gam/rentals/{rental_id}",
     "GET /api/v1/gam/me/match-options",
     "GET /api/v1/gam/me/matches",
+    "GET /api/v1/gam/me/plays",
+    "GET /api/v1/gam/me/matches/{match_id}/photo",
+    "PUT /api/v1/gam/me/matches/{match_id}/photo",
+    "DELETE /api/v1/gam/me/matches/{match_id}/photo",
     "POST /api/v1/gam/me/matches",
     "PUT /api/v1/gam/me/matches/{match_id}/me",
     "DELETE /api/v1/gam/me/matches/{match_id}/me",
@@ -131,6 +135,7 @@ SELF = {
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}",
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}/events",
     # 算分（S35）：入过座的顾客或有 rul.ask 的员工，由 service 判断
+    "GET /api/v1/rul/me/sheets",
     "GET /api/v1/rul/sheets/{edition_id}",
     "POST /api/v1/rul/sheets/{sheet_id}/score",
     "POST /api/v1/rul/sheets/{sheet_id}/photo",

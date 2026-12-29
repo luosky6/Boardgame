@@ -48,7 +48,7 @@ from app.gam.service.importer import preview, run_import, template
 from app.gam.service.intake import EditionHit, TitleHit, enter_order, match_titles
 from app.gam.service.intake import norm as norm_name
 from app.gam.service.lookup import draft_from_gstone
-from app.gam.service.matches import record_scored
+from app.gam.service.matches import record_scored, visit
 from app.gam.service.placements import (
     expansions_on_table,
     list_placements,
@@ -97,6 +97,7 @@ __all__ = [
     "draft_from_gstone",
     "enter_order",
     "match_titles",
+    "visit",
     "norm_name",
     "load_default_aliases",
     "TitleBrief",

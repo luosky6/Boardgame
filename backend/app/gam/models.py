@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -583,6 +584,19 @@ class MatchParticipant(Base):
     score: Mapped[int | None]
     is_recorder: Mapped[bool]
     score_column: Mapped[int | None]  # 得分明细里的第几列（S35）
+
+
+class MatchPhoto(Base):
+    """对局的结算照片（S35 §4.5）：有照片才计入胜率、得分统计和排行。只有记录人能看。"""
+
+    __tablename__ = "match_photo"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    match_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.game_match.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime]
 
 
 # ---------- 配件检查（S13c，GAM-09） ----------

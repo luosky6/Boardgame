@@ -157,23 +157,38 @@ async def sheets(session: DbSession, _: Admin) -> list[SheetRow]:
     return await score_sheets.listed(session)
 
 
+@router.get("/me/sheets")
+async def my_sheets(session: DbSession, _: CurrentPrincipal) -> list[uuid.UUID]:
+    """哪些桌游版本可以算分（§4.4）：离桌后看"玩过的桌游"时用，不要求在桌。"""
+    if not (await settings.get_settings(session)).enabled:
+        return []
+    return sorted(await score_sheets.available(session))
+
+
 @router.get("/sheets/{edition_id}")
 async def sheet(
     edition_id: uuid.UUID,
     session: DbSession,
     principal: CurrentPrincipal,
     table_id: uuid.UUID | None = None,
+    seat_id: uuid.UUID | None = None,
 ) -> SheetOut:
-    """这款桌游的计分表；table_id 只对店员有效。"""
-    return await score_sheets.get(session, edition_id, principal=principal, table_id=table_id)
+    """这款桌游的计分表；table_id 只对店员有效，seat_id 是给哪次到店登分（§4.4）。"""
+    return await score_sheets.get(
+        session, edition_id, principal=principal, table_id=table_id, visit=seat_id
+    )
 
 
 @router.post("/sheets/{sheet_id}/score")
 async def sheet_score(
-    sheet_id: uuid.UUID, body: ScoreInput, session: DbSession, principal: CurrentPrincipal
+    sheet_id: uuid.UUID,
+    body: ScoreInput,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    seat_id: uuid.UUID | None = None,
 ) -> ScoreResult:
     """算一次总分、名次和平局，不写数据库。"""
-    return await score_sheets.calculate(session, sheet_id, body, principal=principal)
+    return await score_sheets.calculate(session, sheet_id, body, principal=principal, visit=seat_id)
 
 
 @router.post("/sheets/{sheet_id}/photo")

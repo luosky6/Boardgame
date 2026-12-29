@@ -12160,6 +12160,18 @@
             ],
             "title": "Score"
           },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
           "title_id": {
             "format": "uuid",
             "title": "Title Id",
@@ -12205,6 +12217,18 @@
             "title": "Mates",
             "type": "array"
           },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
           "titles": {
             "items": {
               "$ref": "#/components/schemas/MatchTitle"
@@ -12215,6 +12239,7 @@
         },
         "required": [
           "at_table",
+          "seat_id",
           "titles",
           "mates"
         ],
@@ -12227,6 +12252,10 @@
             "format": "date",
             "title": "Business Day",
             "type": "string"
+          },
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",
@@ -12253,6 +12282,10 @@
               }
             ],
             "title": "Duration Minutes"
+          },
+          "has_photo": {
+            "title": "Has Photo",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -12341,9 +12374,38 @@
           "mates",
           "detail",
           "my_column",
+          "has_photo",
+          "counted",
           "created_at"
         ],
         "title": "MatchOut",
+        "type": "object"
+      },
+      "MatchPhotoIn": {
+        "properties": {
+          "data_url": {
+            "maxLength": 1000000,
+            "title": "Data Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_url"
+        ],
+        "title": "MatchPhotoIn",
+        "type": "object"
+      },
+      "MatchPhotoOut": {
+        "properties": {
+          "data_url": {
+            "title": "Data Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_url"
+        ],
+        "title": "MatchPhotoOut",
         "type": "object"
       },
       "MatchStats": {
@@ -15866,6 +15928,66 @@
           "end_reason"
         ],
         "title": "PlacementOut",
+        "type": "object"
+      },
+      "PlayOut": {
+        "description": "某次到店玩过的一款桌游（S35 §4.4），可以继续登分。",
+        "properties": {
+          "business_day": {
+            "format": "date",
+            "title": "Business Day",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seat_id": {
+            "format": "uuid",
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "title_id": {
+            "format": "uuid",
+            "title": "Title Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seat_id",
+          "business_day",
+          "current",
+          "edition_id",
+          "title_id",
+          "name",
+          "cover_url",
+          "matches"
+        ],
+        "title": "PlayOut",
         "type": "object"
       },
       "PlayedTitle": {
@@ -22248,6 +22370,18 @@
             "maxItems": 19,
             "title": "Mates",
             "type": "array"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
           }
         },
         "required": [
@@ -23449,6 +23583,18 @@
             "title": "Scope",
             "type": "string"
           },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
           "tie_note": {
             "title": "Tie Note",
             "type": "string"
@@ -23472,6 +23618,7 @@
         "required": [
           "id",
           "edition_id",
+          "seat_id",
           "name",
           "mode",
           "win",
@@ -34594,6 +34741,129 @@
         ]
       }
     },
+    "/api/v1/gam/me/matches/{match_id}/photo": {
+      "delete": {
+        "operationId": "drop_my_match_photo_api_v1_gam_me_matches__match_id__photo_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drop My Match Photo",
+        "tags": [
+          "gam"
+        ]
+      },
+      "get": {
+        "description": "结算照片（S35 §4.5）：只有记录人能看。",
+        "operationId": "my_match_photo_api_v1_gam_me_matches__match_id__photo_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchPhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Match Photo",
+        "tags": [
+          "gam"
+        ]
+      },
+      "put": {
+        "description": "上传或替换结算照片（覆盖写，天然幂等）。",
+        "operationId": "put_my_match_photo_api_v1_gam_me_matches__match_id__photo_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchPhotoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Match Photo",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
     "/api/v1/gam/me/placements": {
       "get": {
         "description": "我所在桌的在桌桌游（C-06）；不在计时返回空。",
@@ -34611,6 +34881,32 @@
           }
         },
         "summary": "My Placements",
+        "tags": [
+          "gam"
+        ]
+      }
+    },
+    "/api/v1/gam/me/plays": {
+      "get": {
+        "description": "玩过的桌游（S35 §4.4）：最近几次到店桌上登记过的，离桌后也可以继续登分。",
+        "operationId": "my_plays_api_v1_gam_me_plays_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayOut"
+                  },
+                  "title": "Response My Plays Api V1 Gam Me Plays Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Plays",
         "tags": [
           "gam"
         ]
@@ -46622,6 +46918,33 @@
         ]
       }
     },
+    "/api/v1/rul/me/sheets": {
+      "get": {
+        "description": "哪些桌游版本可以算分（§4.4）：离桌后看\"玩过的桌游\"时用，不要求在桌。",
+        "operationId": "my_sheets_api_v1_rul_me_sheets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "title": "Response My Sheets Api V1 Rul Me Sheets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Sheets",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
     "/api/v1/rul/messages/{message_id}/entries": {
       "get": {
         "description": "这条回答依据的规则条目全文。只能看自己的回答。",
@@ -46890,7 +47213,7 @@
     },
     "/api/v1/rul/sheets/{edition_id}": {
       "get": {
-        "description": "这款桌游的计分表；table_id 只对店员有效。",
+        "description": "这款桌游的计分表；table_id 只对店员有效，seat_id 是给哪次到店登分（§4.4）。",
         "operationId": "sheet_api_v1_rul_sheets__edition_id__get",
         "parameters": [
           {
@@ -46918,6 +47241,23 @@
                 }
               ],
               "title": "Table Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seat_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seat Id"
             }
           }
         ],
@@ -47217,6 +47557,23 @@
               "format": "uuid",
               "title": "Sheet Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seat_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seat Id"
             }
           }
         ],

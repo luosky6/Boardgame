@@ -1,7 +1,7 @@
 // S35 结算分数的填写过程（GAM-18）：没填不当 0、键盘输入、改人数、同分数字作废
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addRound, alive, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, newDraft, onceFor, paint, press, put, read, resize, taken, toInput, toMatch, touched, TTL_MS } from '../src/services/scoreSheet.ts'
+import { addRound, alive, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, newDraft, keyOf, latest, onceFor, paint, press, put, read, resize, taken, toInput, toMatch, touched, TTL_MS } from '../src/services/scoreSheet.ts'
 
 const base = { name: 'x', how: 'x', refs: ['R1'], art: null }
 const points = { ...base, kind: 'POINTS', key: 'p', min: -20, max: 120 }
@@ -95,12 +95,22 @@ test('比第二名多几分：低分获胜也对，同分不显示', () => {
   assert.equal(lead(r([42, 42], [0, 1])), undefined)
 })
 
-test('填到一半的内容保留 6 小时，连同当时的计分表；过期和坏数据丢掉（S35-AC-14）', () => {
+test('填到一半的内容保留 7 天，连同当时的计分表；过期和坏数据丢掉（S35-AC-14）', () => {
   const d = put(start(2), 0, points, 9)
   const got = alive({ a: { ...d, on: 1000 }, b: { ...d, on: 1000 - TTL_MS }, c: { on: 1000 } }, 1001)
   assert.deepEqual(Object.keys(got), ['a'])
   assert.equal(got.a.sheet.id, '1')
   assert.equal(got.a.rounds[0][0].p, 9)
+})
+
+test('两次到店玩同一款分开存；取不到计分表时用最近填的那份（S35 §4.4）', () => {
+  const at = (visit, v) => put({ ...start(2), sheet: { ...start(2).sheet, seat_id: visit } }, 0, points, v)
+  const all = { [keyOf('e', 'old')]: { ...at('old', 1), on: 1 }, [keyOf('e', 'new')]: { ...at('new', 2), on: 2 }, [keyOf('e2', 'x')]: { ...at('x', 3), on: 9 } }
+  assert.equal(latest(all, 'e', 3).rounds[0][0].p, 2)
+  assert.equal(latest(all, 'e', TTL_MS - 1, 'old').rounds[0][0].p, 1)
+  assert.equal(latest(all, 'e', 3, 'none'), undefined)
+  assert.equal(latest(all, 'e', 7 * 3600 * 1000), undefined)
+  assert.equal(toMatch(at('old', 1), false).seat_id, 'old')
 })
 
 test('多记的一轮可以删掉，回到上一轮，前面填的还在', () => {

@@ -28,11 +28,17 @@ export interface Draft {
   once?: { body: string; key: string }
 }
 
-/** 填到一半的内容保留 6 小时，和讲解进度一样 */
-export const TTL_MS = 6 * 3600 * 1000
+/** 填到一半的内容保留 7 天：离桌后还能从"我的对局"接着填（spec §4.4） */
+export const TTL_MS = 7 * 24 * 3600 * 1000
 export type Kept = Record<string, Draft & { on: number }>
 export const alive = (all: Kept, now: number): Kept => Object.fromEntries(Object.entries(all).filter(([, k]) => k.sheet && k.rounds && now - k.on < TTL_MS))
-
+/** 同一款桌游按到店分开存；店员速算没有到店 */
+export const keyOf = (keep: string, visit?: string | null) => `${keep}/${visit ?? ''}`
+/** 取不到计分表时用：这款桌游（这次到店）最近填的那份。不知道是哪次到店时，只认最近 6 小时的，免得拿出上次来玩的 */
+export const latest = (all: Kept, keep: string, now: number, visit?: string): Draft | undefined =>
+  Object.entries(all)
+    .filter(([key, k]) => (visit ? key === keyOf(keep, visit) : key.startsWith(keyOf(keep)) && now - k.on < 6 * 3600 * 1000))
+    .sort(([, a], [, b]) => b.on - a.on)[0]?.[1]
 
 export const COLORS: Color[] = ['红', '蓝', '绿', '黄', '黑', '白', '紫'] // i18n-exempt 接口规定的取值，不直接显示
 
@@ -149,7 +155,8 @@ export const toMatch = (d: Draft, early: boolean): S['ScoreMatchIn'] => ({
   input: toInput(d),
   labels: d.colors,
   mates: Object.entries(d.mates ?? {}).map(([column, user_id]) => ({ column: Number(column), user_id })),
-  early
+  early,
+  seat_id: d.sheet.seat_id
 })
 
 /** 这次保存用的幂等键：内容和上次一样就沿用，没收到结果再存仍是同一局 */
