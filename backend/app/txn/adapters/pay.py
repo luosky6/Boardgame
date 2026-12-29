@@ -162,7 +162,13 @@ class WechatPayProvider:
 
 
 def get_provider() -> PayProvider:
-    return WechatPayProvider() if get_settings().pay_provider == "wechat" else MockPayProvider()
+    settings = get_settings()
+    if settings.pay_provider == "wechat":
+        return WechatPayProvider()
+    # 启动检查已经拦住；这里再拦一次，正式环境绝不用模拟支付（S46）
+    if settings.pay_provider == "mock" and not settings.is_prod:
+        return MockPayProvider()
+    raise RuntimeError("支付渠道没有配置好")
 
 
 def mock_provider() -> MockPayProvider:

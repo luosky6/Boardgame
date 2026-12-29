@@ -304,10 +304,13 @@ git pull && make up env=<test|prod>
 `APP_ENV=prod` 时后端在以下情况拒绝启动（测试：`backend/tests/core/test_config.py`，S11-AC-06）：
 
 - `APP_SECRET` 为空或少于 32 个字符；
-- `WECHAT_AUTH_ADAPTER=mock`；
-- `PAY_PROVIDER=mock`；
+- `WECHAT_AUTH_ADAPTER` 是 `mock`，或者填了 `weapp` 但还没接入；
+- `PAY_PROVIDER` 是 `mock`，或者填了 `wechat` 但还没接入；
+- `WECHAT_APP_ID` 没填或还是 `mock-app`；
 - `ADMIN_INITIAL_PASSWORD` 是默认的 `123456`、为空或少于 12 个字符（安全审查 H1：改密码接口不需要登录，用公开的初始密码就能抢先改掉 `admin` 的密码）；
 - `APP_DB_PASSWORD` 为空或少于 16 个字符；连上数据库后再检查一次：应用用的账号是超级用户，或者能改审计日志（说明没有执行授权）时拒绝启动（[ADR 0011](../architecture/adr/0011-runtime-db-role.md)，测试：`backend/tests/core/test_runtime_role.py`）。
+
+**微信登录和支付目前都没接入，所以 `prod` 现在不能启动**（用户 2026-12-30 决定接好再上线，[S46](../slices/S46/spec.md)）；接入后怎么放行见 [miniapp-migration.md](miniapp-migration.md) §3。这两项填了不认识的值时，任何环境都不能启动。
 
 后台的"模拟扫码"在 `prod` 下也会被后端拒绝。
 

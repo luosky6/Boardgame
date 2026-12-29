@@ -20,6 +20,15 @@ DEV_SECRET = "dev-only-secret-do-not-use-in-prod"  # noqa: S105
 DEV_ADMIN_PASSWORD = "123456"  # noqa: S105
 PROD_ADMIN_PASSWORD_MIN = 12
 
+# 支付、微信登录能填的值。填错时任何环境都不能启动，不会悄悄换成模拟实现（S46）
+PAY_PROVIDERS = ("mock", "wechat")
+WECHAT_AUTH_ADAPTERS = ("mock", "weapp")
+# 已经接入、正式环境可以用的渠道。接手方完成真机登录、回调、退款和对账验收后才能加进来
+# （docs/handover/miniapp-migration.md §3）；名单为空时正式环境不能启动
+READY_PAY_PROVIDERS: frozenset[str] = frozenset()
+READY_WECHAT_AUTH_ADAPTERS: frozenset[str] = frozenset()
+MOCK_APP_ID = "mock-app"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
@@ -40,7 +49,7 @@ class Settings(BaseSettings):
     # 应用密钥：手机号加密等。只放 .env，生产环境必须设置为足够长的随机值
     app_secret: str = DEV_SECRET
     # 微信小程序 AppID 与登录适配器（mock 仅限开发 / 测试环境）
-    wechat_app_id: str = "mock-app"
+    wechat_app_id: str = MOCK_APP_ID
     wechat_auth_adapter: str = "mock"
     # 会话有效期
     app_session_days: int = 30
@@ -82,6 +91,20 @@ class Settings(BaseSettings):
         # .env 或 compose 里留空表示用开发密钥（生产环境启动检查会拒绝它）
         return DEV_SECRET if v in (None, "") else v
 
+    @field_validator("pay_provider")
+    @classmethod
+    def _known_pay_provider(cls, v: str) -> str:
+        if v not in PAY_PROVIDERS:
+            raise ValueError(f"PAY_PROVIDER 只能填 {'、'.join(PAY_PROVIDERS)}")
+        return v
+
+    @field_validator("wechat_auth_adapter")
+    @classmethod
+    def _known_wechat_auth(cls, v: str) -> str:
+        if v not in WECHAT_AUTH_ADAPTERS:
+            raise ValueError(f"WECHAT_AUTH_ADAPTER 只能填 {'、'.join(WECHAT_AUTH_ADAPTERS)}")
+        return v
+
     @field_validator("public_base_url")
     @classmethod
     def _strip_slash(cls, v: str) -> str:
@@ -104,7 +127,7 @@ class Settings(BaseSettings):
         return runtime_url(self.database_url, self.app_db_user, self.app_db_password)
 
     def check_production_safety(self) -> None:
-        """生产环境的启动检查：缺少密钥或仍在用模拟登录时拒绝启动。"""
+        """生产环境的启动检查：缺少密钥，或支付、微信登录还没接好时拒绝启动。"""
         if not self.is_prod:
             return
         if self.app_secret == DEV_SECRET or len(self.app_secret) < 32:
@@ -113,6 +136,17 @@ class Settings(BaseSettings):
             raise RuntimeError("生产环境不能使用模拟登录（WECHAT_AUTH_ADAPTER=mock）")
         if self.pay_provider == "mock":
             raise RuntimeError("生产环境不能使用模拟支付（PAY_PROVIDER=mock）")
+        if self.wechat_auth_adapter not in READY_WECHAT_AUTH_ADAPTERS:
+            raise RuntimeError(
+                f"微信登录还没有接入（WECHAT_AUTH_ADAPTER={self.wechat_auth_adapter}），"
+                "生产环境不能启动"
+            )
+        if self.pay_provider not in READY_PAY_PROVIDERS:
+            raise RuntimeError(
+                f"微信支付还没有接入（PAY_PROVIDER={self.pay_provider}），生产环境不能启动"
+            )
+        if self.wechat_app_id.strip() in ("", MOCK_APP_ID):
+            raise RuntimeError("生产环境必须设置 WECHAT_APP_ID")
         if len(self.app_db_password) < 16:
             raise RuntimeError(
                 "生产环境必须设置 APP_DB_PASSWORD（至少 16 个字符的随机值）："

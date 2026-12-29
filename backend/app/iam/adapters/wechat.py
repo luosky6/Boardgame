@@ -51,6 +51,6 @@ def get_wechat_auth() -> WechatAuth:
     settings = get_settings()
     if settings.wechat_auth_adapter == "weapp":
         return WeappWechatAuth()
-    if settings.is_prod:
+    if settings.wechat_auth_adapter != "mock" or settings.is_prod:
         raise AppError("IAM_LOGIN_UNAVAILABLE", "登录服务未配置", status_code=503)
     return MockWechatAuth()
