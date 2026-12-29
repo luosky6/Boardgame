@@ -27,6 +27,7 @@ MANIFEST="${OUT_FILE%.dump}.manifest"
 REMOTE="/tmp/${DB_NAME}-${STAMP}-$$.manifest"
 $COMPOSE exec -T -e PGUSER="$DB_USER" -e PGDATABASE="$DB_NAME" db sh -s dump "$REMOTE" \
   <infra/backup/backup-db.sh >"$TMP_FILE"
+sync "$TMP_FILE"
 mv "$TMP_FILE" "$OUT_FILE"
 chmod 640 "$OUT_FILE"
 if $COMPOSE exec -T db sh -c 'test -f "$1" && cat "$1" && rm -f "$1"' sh "$REMOTE" </dev/null >"$MANIFEST.partial"; then

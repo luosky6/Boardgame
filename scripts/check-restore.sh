@@ -17,10 +17,13 @@ db() { $COMPOSE exec -T -e PGUSER="$DB_USER" -e PGDATABASE="$1" db "${@:2}"; }
 sql() { db "$1" psql -X -q -At -v ON_ERROR_STOP=1 -c "$2" </dev/null; }
 drop() { db postgres psql -X -q -v ON_ERROR_STOP=1 -c "SET client_min_messages = warning" -c "DROP DATABASE IF EXISTS \"$1\" WITH (FORCE)" </dev/null; }
 cleanup() {
-  rm -rf "$TMP"
-  drop "$SRC"
-  drop "$DST"
-  db postgres rm -f "$REMOTE" </dev/null
+  local code=$?
+  # 库里是真实数据的副本：某一步失败也要继续删其余的
+  drop "$SRC" || code=1
+  drop "$DST" || code=1
+  db postgres rm -f "$REMOTE" </dev/null || code=1
+  rm -rf "$TMP" || code=1
+  exit "$code"
 }
 trap cleanup EXIT
 

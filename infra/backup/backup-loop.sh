@@ -14,12 +14,22 @@ trap '[ -z "$nap" ] || kill "$nap"; exit 0' TERM INT
 umask 027
 chmod 750 "$DIR" 2>/dev/null || true
 
+# 导出数据库和清单。代码更新后容器没重建时还没有挂上 backup-db.sh：照旧只备份数据库，不能停掉备份
+dump_db() {
+  if [ -f "$(dirname "$0")/backup-db.sh" ]; then
+    sh "$(dirname "$0")/backup-db.sh" dump "$1.manifest.partial" >"$1.partial"
+  else
+    echo "没有 backup-db.sh，这份备份没有核验清单，请重建 backup 容器（make up）" >&2
+    pg_dump --format=custom --no-owner --no-privileges -f "$1.partial"
+  fi
+}
+
 while true; do
   # 中途被强制结束留下的半份；正在写的不会超过几小时
   find "$DIR" -maxdepth 1 -name "${PGDATABASE}-*.partial" -mmin +360 -exec rm -rf {} +
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   out="$DIR/${PGDATABASE}-${stamp}.dump"
-  if sh "$(dirname "$0")/backup-db.sh" dump "$out.manifest.partial" >"$out.partial" && pg_restore --list "$out.partial" >/dev/null; then
+  if dump_db "$out" && pg_restore --list "$out.partial" >/dev/null && sync "$out.partial"; then
     # 核验清单（S43）：没生成时脚本已经提示，备份照样保留
     [ ! -f "$out.manifest.partial" ] || mv "$out.manifest.partial" "${out%.dump}.manifest"
     mv "$out.partial" "$out"

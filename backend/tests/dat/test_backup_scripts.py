@@ -135,6 +135,10 @@ def test_compare_manifest(tmp_path: Path) -> None:
         ),
         (_manifest("a.t\t2\t12\tpaid_fen=300", "b.u\t0\t0\t-"), "a.t：行数相同，但内容"),
         (_manifest("a.t\t2\t11\tpaid_fen=300", "b.u\t0\t0\t-", "c.v\t1\t1\t-"), "多出表 c.v"),
+        (
+            _manifest("a.t\t2\t12\tpaid_fen=300,x_fen=1", "b.u\t0\t0\t-"),
+            "a.t：金额列和备份时不一样",
+        ),
         ("#manifest 1\na.t\t2\t11\tpaid_fen=300\n", "核验清单不完整"),
     ]:
         r = _compare(tmp_path, good, other)
@@ -157,3 +161,33 @@ def test_check_files(tmp_path: Path) -> None:
     assert r.returncode == 1 and "缺少文件 s/none" in r.stderr
     r = run("5 s/a b\n")
     assert r.returncode == 1 and "登记 5 字节，备份里 2 字节" in r.stderr
+
+
+def test_compare_long_hash(tmp_path: Path) -> None:
+    """校验值只差末位也要查出来（不能按浮点数比）。"""
+    a, b = (_manifest(f"a.t\t2\t1234567890123456789012{x}\t-") for x in "34")
+    assert _compare(tmp_path, a, b).returncode == 1
+
+
+def test_loop_without_manifest_script(env: dict[str, str], tmp_path: Path) -> None:
+    """S43-AC-06：代码更新后容器没重建（没挂 backup-db.sh），照旧备份数据库。"""
+    old = tmp_path / "old"
+    old.mkdir()
+    for name in ("backup-loop.sh", "backup-files.sh"):
+        (old / name).write_text((SCRIPTS / name).read_text())
+    dump = tmp_path / "bin/pg_dump"
+    dump.write_text('#!/bin/sh\nfor a; do f=$a; done\necho x >"$f"\n')
+    dump.chmod(0o755)
+    log = tmp_path / "log"
+    with log.open("w") as f:
+        p = subprocess.Popen(["sh", str(old / "backup-loop.sh")], env=env, stdout=f, stderr=f)
+        try:
+            for _ in range(100):
+                if "文件备份完成" in log.read_text():
+                    break
+                time.sleep(0.05)
+        finally:
+            p.terminate()
+            p.wait(5)
+    assert sorted(x.suffix for x in (tmp_path / "out").iterdir()) == [".dump", ".files"]
+    assert "请重建 backup 容器" in log.read_text()
