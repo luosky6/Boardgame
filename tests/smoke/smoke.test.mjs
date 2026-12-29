@@ -997,15 +997,19 @@ test('会员码用过即作废（S45-AC-04、05）：点一下换新码；扣储
   const less = await api(`/api/v1/txn/orders/${co.data.order.id}/adjust`, { method: 'POST', token: mgr, body: { kind: 'DISCOUNT', rate_pct: 90, reason: '冒烟测试' } })
   assert.equal(less.status, 200, JSON.stringify(less.data))
   code = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
-  const charge = async () => {
+  const charge = async (fen) => {
     await p.page.getByText('扫会员码扣储值', { exact: true }).first().click(TIMEOUT)
-    await p.page.getByText(/从顾客储值扣款支付/).last().waitFor(TIMEOUT)
+    await p.page.getByText(`从顾客储值扣款支付 ¥${(fen / 100).toFixed(2)}`).last().waitFor(TIMEOUT)
     await modalOk(p.page)
   }
-  await charge()
+  await charge(co.data.order.due_fen)
   await p.page.getByText('订单金额已经变了，请核对新的金额再扣').first().waitFor(TIMEOUT)
   assert.equal((await read()).payments.length, 0)
-  await charge() // 没扣成，同一个码还能用
+  // 页面换成新金额后再扣；没扣成，同一个码还能用
+  await p.page.locator('.option', { hasText: '扫会员码扣储值' }).first().waitFor(TIMEOUT)
+  await p.page.getByText(`¥${(less.data.due_fen / 100).toFixed(2)}`).first().waitFor(TIMEOUT)
+  await p.page.waitForTimeout(500)
+  await charge(less.data.due_fen)
   for (let i = 0; i < 60 && (await read()).status !== 'PAID'; i++) await new Promise((r) => setTimeout(r, 250))
   assert.equal((await read()).status, 'PAID')
   const again = await api('/api/v1/iam/identity-codes/resolve', { method: 'POST', token: mgr, body: { text: code } })
