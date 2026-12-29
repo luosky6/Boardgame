@@ -75,7 +75,7 @@ async def register_players(
     staff_id = _require_staff(actor)
     if len(data.identity_codes) > data.count:
         raise AppError("SES_TOO_MANY_CODES", "扫的会员码比登记人数多", status_code=400)
-    table = await str_service.get_table(session, table_id)
+    table = await str_service.hold_table(session, table_id)
     check_in_service(table)
 
     # 先解析会员码（失败就整体失败，不留下一半）

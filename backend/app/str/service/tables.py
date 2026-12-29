@@ -44,6 +44,16 @@ MaintenanceCheck = Callable[[AsyncSession, uuid.UUID], Awaitable[str | None]]
 _maintenance_checks: list[MaintenanceCheck] = []
 
 
+# 给桌位换桌型前的检查（S44）。桌位不为空时是改桌型，为空时是新建桌位；不行时抛出冲突
+TypeCheck = Callable[[AsyncSession, uuid.UUID | None, uuid.UUID], Awaitable[None]]
+_type_checks: list[TypeCheck] = []
+
+
+def register_type_check(check: TypeCheck) -> None:
+    if check not in _type_checks:
+        _type_checks.append(check)
+
+
 def register_maintenance_check(check: MaintenanceCheck) -> None:
     if check not in _maintenance_checks:
         _maintenance_checks.append(check)
@@ -139,6 +149,13 @@ async def _check_table_type(session: AsyncSession, type_id: uuid.UUID) -> None:
         raise AppError("STR_TABLE_TYPE_NOT_FOUND", "桌型不存在")
 
 
+async def _check_type_use(
+    session: AsyncSession, table_id: uuid.UUID | None, type_id: uuid.UUID
+) -> None:
+    for check in _type_checks:
+        await check(session, table_id, type_id)
+
+
 # ---------- 桌位 ----------
 
 
@@ -164,6 +181,19 @@ async def get_table(session: AsyncSession, table_id: uuid.UUID) -> TableOut:
     return TableOut.model_validate(await _load_table(session, table_id))
 
 
+async def hold_table(session: AsyncSession, table_id: uuid.UUID) -> TableOut:
+    """读桌位并加共享锁到事务结束：入桌、换桌期间不能改桌型或停用（S44）。"""
+    row = await session.scalar(
+        select(StoreTable)
+        .where(StoreTable.id == table_id, StoreTable.store_id == current_store_id())
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
+    if row is None:
+        raise NotFound("STR_TABLE_NOT_FOUND", "桌位不存在")
+    return TableOut.model_validate(row)
+
+
 async def _check_short_code(
     session: AsyncSession, data: TableIn, exclude: uuid.UUID | None = None
 ) -> None:
@@ -182,6 +212,7 @@ async def _check_short_code(
 
 async def create_table(session: AsyncSession, data: TableIn, *, actor: Principal) -> TableOut:
     await _check_table_type(session, data.table_type_id)
+    await _check_type_use(session, None, data.table_type_id)
     await _check_short_code(session, data)
     row = StoreTable(id=new_id(), store_id=current_store_id(), **data.model_dump())
     session.add(row)
@@ -201,6 +232,8 @@ async def update_table(
     if row.version != data.version:
         raise Conflict("STR_VERSION_CONFLICT", "桌位已被他人修改，请刷新后重试")
     await _check_table_type(session, data.table_type_id)
+    if data.table_type_id != row.table_type_id:
+        await _check_type_use(session, row.id, data.table_type_id)
     await _check_short_code(session, data, exclude=row.id)
     before = TableOut.model_validate(row).model_dump(mode="json")
     for field, value in data.model_dump(exclude={"version"}).items():

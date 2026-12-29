@@ -34,7 +34,7 @@ from app.str import service as str_service
 async def move_seats(session: AsyncSession, data: MoveIn, *, actor: Principal) -> MoveOut:
     if actor.staff_id is None:
         raise Forbidden("CORE_STAFF_REQUIRED", "只有店员可以换桌")
-    table = await str_service.get_table(session, data.target_table_id)
+    table = await str_service.hold_table(session, data.target_table_id)
     check_in_service(table)
     wanted = list(dict.fromkeys(data.seat_ids))
 

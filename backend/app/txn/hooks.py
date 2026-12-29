@@ -1,4 +1,5 @@
-"""TXN 登记到 IAM 的注销检查（S39 spec §2）：欠款、没付清的订单、没完成的退款、没退的押金。
+"""TXN 登记到其他模块的检查：IAM 注销（S39 spec §2：欠款、没付清的订单、没完成的退款、没退的押金）、
+STR 桌型要有价格（S44）。
 
 导入本模块即完成登记（app.main 导入一次）。
 """
@@ -7,9 +8,11 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import Conflict
 from app.core.reasons import Reason
 from app.iam import service as iam
-from app.txn.service import leaving
+from app.str import service as str_service
+from app.txn.service import leaving, pricing
 from app.txn.service.orders import has_outstanding_debt
 
 
@@ -40,3 +43,17 @@ async def deposit_held(session: AsyncSession, user_id: uuid.UUID) -> str | None:
 
 for _check in (debt, open_order, refund_pending, deposit_held):
     iam.register_deletion_check(_check)
+
+
+async def table_type_priced(
+    session: AsyncSession, table_id: uuid.UUID | None, type_id: uuid.UUID
+) -> None:
+    """没有价格的桌型给桌位用了，玩家入桌后没法结账。"""
+    if not await pricing.type_priced(session, type_id):
+        raise Conflict(
+            "STR_TABLE_TYPE_NOT_PRICED",
+            "这个桌型还没有价格，请先发布包含它的价格版本，再给桌位使用",
+        )
+
+
+str_service.register_type_check(table_type_priced)

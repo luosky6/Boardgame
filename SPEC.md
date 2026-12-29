@@ -467,6 +467,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S41 “今天”按门店营业日算 | STR-01、DAT-07 | S9a、S14、S20 | 已完成（[spec](docs/slices/S41/spec.md) · [tasks](docs/slices/S41/tasks.md)） | S41-AC-01~05 |
 | S42 付款人注销后的线下退款登记 | TXN-08、IAM-07 | S5c、S5d、S39 | 已完成（[spec](docs/slices/S42/spec.md) · [tasks](docs/slices/S42/tasks.md)） | S42-AC-01~07 |
 | S43 恢复演练核对备份内容 | DAT-06 | S9c、S32 | 开发完成，审查中（[spec](docs/slices/S43/spec.md) · [tasks](docs/slices/S43/tasks.md)） | S43-AC-01~06 |
+| S44 有人计时时不能改计费桌型 | TXN-01、TXN-02、STR-02 | S2、S4、S5a | 开发完成，审查中（[spec](docs/slices/S44/spec.md) · [tasks](docs/slices/S44/tasks.md)） | S44-AC-01~05 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -627,6 +628,7 @@ docs/
 | v1.111-draft | 2026-12-30 | 新增切片 [S41](docs/slices/S41/spec.md)（营业可靠性审查 P0-07）：后台首页、各报表和小程序店长总览、店员工作记录的“今天”按门店营业日算，凌晨营业时不再显示 0 元（STR-01、DAT-07） |
 | v1.112-draft | 2026-12-30 | 新增切片 [S42](docs/slices/S42/spec.md)：储值支付的付款人注销后，店员线下退的钱在系统登记，只退本金，计入收入日报和现金对账（TXN-08、IAM-07，用户 2026-12-30 决定） |
 | v1.113-draft | 2026-12-30 | 新增切片 [S43](docs/slices/S43/spec.md)（营业可靠性审查 P0-05）：备份时生成核验清单，恢复演练按它逐表核对数据，空库不再显示通过（DAT-06） |
+| v1.114-draft | 2026-12-30 | 新增切片 [S44](docs/slices/S44/spec.md)（营业可靠性审查 P0-03b）：桌位有没结账的玩家时不能改桌型，没有价格的桌型不能给桌位使用（TXN-01、TXN-02、STR-02，用户 2026-12-30 决定） |
 | v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户同日追加离桌后继续登分、结算照片（没有照片的对局不计入胜率和以后的排行）；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |

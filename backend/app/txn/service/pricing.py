@@ -120,6 +120,22 @@ async def create_version(
     return _out(v)
 
 
+async def type_priced(session: AsyncSession, type_id: uuid.UUID) -> bool:
+    """桌型在现行价格和以后生效的已发布价格里都有单价（S44）。还没发布过价格时不检查。"""
+    rows = await session.scalars(
+        select(PricingVersion).where(
+            PricingVersion.store_id == current_store_id(), PricingVersion.status == PUBLISHED
+        )
+    )
+    versions = {v.id: v for v in rows}
+    now = clock.now()
+    return all(
+        not PricingConfig.model_validate(versions[vid].config).missing([str(type_id)])
+        for vid, end in _until(list(versions.values())).items()
+        if end is None or end > now
+    )
+
+
 async def update_version(
     session: AsyncSession, version_id: uuid.UUID, data: PricingVersionUpdate, *, actor: Principal
 ) -> PricingVersionOut:

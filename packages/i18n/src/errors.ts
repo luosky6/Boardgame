@@ -329,6 +329,8 @@ const errors: Dict = {
   STR_STORE_NOT_FOUND: ['The store does not exist.', '店舗が存在しません。'],
   STR_TABLE_IN_USE: ['This table still has players. Check out or move all players before taking it out of service.', 'このテーブルにはまだプレイヤーがいます。会計するか全員を移動してから停止してください。'],
   STR_TABLE_NOT_FOUND: ['The table does not exist.', 'テーブルが存在しません。'],
+  STR_TABLE_TYPE_IN_USE: ['This table still has players who have not checked out, including players who moved to another table. Change the table type after they all check out.', 'このテーブルには未会計のプレイヤーがいます（他のテーブルへ移動した方を含む）。全員の会計後にテーブルタイプを変更してください。'],
+  STR_TABLE_TYPE_NOT_PRICED: ['This table type has no price yet. Publish a pricing version that includes it before using it for a table.', 'このテーブルタイプにはまだ料金がありません。料金を含むバージョンを公開してからテーブルに設定してください。'],
   STR_TABLE_TYPE_NOT_FOUND: ['The table type does not exist.', 'テーブルタイプが存在しません。'],
   STR_TAG_NOT_FOUND: ['The table tag was not recognized.', 'テーブルのタグを認識できません。'],
   STR_TAG_REVOKED: ['This tag is no longer valid. Please contact staff.', 'このタグは無効になりました。スタッフにお問い合わせください。'],
