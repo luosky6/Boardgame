@@ -159,7 +159,10 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
         due: yuan(latest.due_fen),
         text: actText(unsure.body)
       })
-      if (!(await confirm(t('不再提交'), content))) return
+      // 平台还没出结果的退款不算在“已退”里，要另外写明
+      const waiting = latest.refunds.filter((r) => r.status === 'PENDING').map((r) => yuan(r.amount_fen))
+      const more = waiting.length ? `${t('另有退款正在处理：{{list}}。', { list: waiting.join(t('、')) })} ` : ''
+      if (!(await confirm(t('不再提交'), more + content))) return
       store.drop(op)
     } catch (e) {
       toast(errorText(e))

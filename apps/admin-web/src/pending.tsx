@@ -82,7 +82,7 @@ export function useSafeWrite<B, R>({ op, send, text, current, invalidate, done }
     setBusy(true)
     try {
       const now = await current(unsure.body)
-      if (confirmed === now && !store.busy(op)) {
+      if (confirmed === now && !store.busy(op) && store.get(op)?.key === unsure.key) {
         store.drop(op)
         setDropping(undefined)
       } else {

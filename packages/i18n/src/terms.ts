@@ -177,6 +177,7 @@ const terms: Dict = {
   '后台现在的积分是 {{balance}}，“{{name}}”有 {{n}} 条兑换记录。确定后清除提示，不再兑换这一次。': ['Your balance is currently {{balance}} points, with {{n}} redemption(s) of “{{name}}”. Confirm to clear this notice without redeeming again.', '現在のポイントは {{balance}}、「{{name}}」の交換記録は {{n}}件です。確定するとこの通知を消し、この交換は行いません。'],
   '用 {{cost}} 积分兑换「{{name}}」': ['Redeem “{{name}}” for {{cost}} points', '{{cost}} ポイントで「{{name}}」と交換'],
   '后台现在的记录：已付 {{paid}}，已退 {{refunded}}。': ['The system currently shows {{paid}} paid and {{refunded}} refunded.', '現在の記録：支払い済み {{paid}}、返金済み {{refunded}}。'],
+  '另有退款正在处理：{{list}}。': ['Refunds still being processed: {{list}}.', '処理中の返金があります：{{list}}。'],
   '后台现在的积分是 {{n}}。': ['The current balance is {{n}} points.', '現在のポイントは {{n}} です。'],
   '后台现在的储值：本金 {{principal}}，赠送 {{bonus}}。': ['Current stored value: principal {{principal}}, bonus {{bonus}}.', '現在の残高：元金 {{principal}}、ボーナス {{bonus}}。'],
   '给 {{user}} 发「{{name}}」{{n}} 张': ['Issue {{n}} × “{{name}}” to {{user}}', '{{user}} に「{{name}}」を {{n}}枚発行'],

@@ -36,7 +36,10 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
     text: (b) => `${t('退款')} ${yuan(b.amount_fen)}`,
     current: async () => {
       const o = await unwrap(api.GET('/api/v1/txn/orders/{order_id}', { params: { path: { order_id: orderId } } }))
-      return t('后台现在的记录：已付 {{paid}}，已退 {{refunded}}。', { paid: yuan(o.paid_fen), refunded: yuan(o.refunded_fen) })
+      // 平台还没出结果的退款不算在“已退”里，要另外写明
+      const waiting = o.refunds.filter((r) => r.status === 'PENDING').map((r) => yuan(r.amount_fen))
+      const now = t('后台现在的记录：已付 {{paid}}，已退 {{refunded}}。', { paid: yuan(o.paid_fen), refunded: yuan(o.refunded_fen) })
+      return waiting.length ? `${now} ${t('另有退款正在处理：{{list}}。', { list: waiting.join(t('、')) })}` : now
     },
     invalidate: [['order', orderId], ['orders'], ['refunds'], ['refund-options', orderId]],
     // 线上退款可能要等平台处理：结果由后台任务查，失败会进异常中心
