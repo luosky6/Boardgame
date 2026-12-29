@@ -490,7 +490,27 @@ async function confirmResult(page) {
   await btn.waitFor({ state: 'hidden', ...TIMEOUT })
 }
 
-test('响应丢失（S38-AC-01、02、07）：打折、部分退款，确认结果后都只有一次', async () => {
+/** 订单有未确认的操作时，别的入口都不显示 */
+async function onlyConfirm(page) {
+  for (const entry of ['出示订单码', '扫会员码扣储值', '登记线下收款', '核销团购券', '改价', '退款']) {
+    // 关掉的确认框还留在页面里，标题也叫“退款”，不算入口
+    const found = await page.getByText(entry, { exact: true }).evaluateAll((els) => els.filter((e) => !e.closest('.taro__modal')).map((e) => e.outerHTML))
+    assert.deepEqual(found, [], `没确认之前不能${entry}`)
+  }
+}
+
+/** 小程序 H5 的确认框：点确定 */
+const modalOk = (page) => page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+
+/** 点“不再提交”，核对后台现在的情况后确定 */
+async function giveUp(page, now) {
+  await page.getByText('不再提交', { exact: true }).first().click(TIMEOUT)
+  await page.getByText(now).waitFor(TIMEOUT)
+  await modalOk(page)
+  await page.getByText('确认结果', { exact: true }).first().waitFor({ state: 'hidden', ...TIMEOUT })
+}
+
+test('响应丢失（S38-AC-01、02、07、08）：打折、部分退款，确认结果后都只有一次', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const t = await freeTable(mgr)
   const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
@@ -502,15 +522,21 @@ test('响应丢失（S38-AC-01、02、07）：打折、部分退款，确认结�
   await page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
   await page.goto(`${BASE}/m/#/staff/S07Checkout/index?order=${id}`)
 
-  const adjusts = await loseFirst(page, `**/txn/orders/${id}/adjust`)
-  await page.getByText('改价', { exact: true }).click(TIMEOUT)
-  await page.locator('input[placeholder^="折扣"]').fill('90')
-  await page.locator('input[placeholder^="原因"]').fill('冒烟测试')
-  await page.getByText('确认', { exact: true }).click(TIMEOUT)
-  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
-  for (const entry of ['出示订单码', '扫会员码扣储值', '登记线下收款', '核销团购券', '改价', '退款']) {
-    assert.equal(await page.getByText(entry, { exact: true }).count(), 0, `没确认之前不能${entry}`)
+  const discount = async () => {
+    await page.getByText('改价', { exact: true }).click(TIMEOUT)
+    await page.locator('input[placeholder^="折扣"]').fill('90')
+    await page.locator('input[placeholder^="原因"]').fill('冒烟测试')
+    await page.getByText('确认', { exact: true }).click(TIMEOUT)
+    await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
   }
+  // 没到后端：放弃后可以重新打折
+  await loseFirst(page, `**/txn/orders/${id}/adjust`, false)
+  await discount()
+  await giveUp(page, /后台现在的记录：合计 .+不再提交“打折 90%”/)
+  await page.unroute(`**/txn/orders/${id}/adjust`)
+  const adjusts = await loseFirst(page, `**/txn/orders/${id}/adjust`)
+  await discount()
+  await onlyConfirm(page)
   await confirmResult(page)
   assert.equal(adjusts(), 2)
   assert.equal((await order()).lines.filter((l) => l.kind === 'ADJUSTMENT').length, 1, '只能打一次折')
@@ -524,8 +550,9 @@ test('响应丢失（S38-AC-01、02、07）：打折、部分退款，确认结�
   await page.locator('input[placeholder^="退款金额"]').fill('1')
   await page.locator('input[placeholder^="原因"]').fill('冒烟测试')
   await page.getByText('确认退款', { exact: true }).click(TIMEOUT)
-  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+  await modalOk(page)
   await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await onlyConfirm(page)
   await confirmResult(page)
   assert.equal(refunds(), 2)
   assert.deepEqual((await order()).refunds.map((r) => r.amount_fen), [100], '只能退一次')
@@ -566,7 +593,7 @@ test('响应丢失（S38-AC-03、08）：代点单确认结果后只记一份；
   await page.unroute('**/charges')
   await drop.click(TIMEOUT)
   await page.getByText(/后台现在还没结账的点单：.+ ×1。/).waitFor(TIMEOUT)
-  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+  await modalOk(page)
   await submit() // 放弃后选好的商品还在
   for (let i = 0; i < 20 && (await charges()).length < 2; i++) await new Promise((r) => setTimeout(r, 250))
   assert.deepEqual(await charges(), [1, 1])
@@ -575,7 +602,7 @@ test('响应丢失（S38-AC-03、08）：代点单确认结果后只记一份；
   await close()
 })
 
-test('响应丢失（S38-AC-04）：积分兑换，确认结果后只扣一次', async () => {
+test('响应丢失（S38-AC-04、08）：积分兑换，确认结果后只扣一次；不再提交后可以重新兑换', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const me = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data
   const product = (await api('/api/v1/txn/catalog', { token: mgr })).data.categories.flatMap((c) => c.products)[0]
@@ -590,11 +617,18 @@ test('响应丢失（S38-AC-04）：积分兑换，确认结果后只扣一次',
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示顾客')
   await page.locator('.home__status').first().waitFor(TIMEOUT)
-  const sent = await loseFirst(page, '**/points/redeem')
   await page.goto(`${BASE}/m/#/customer/C21Points/index`)
-  await page.locator('.card.row', { hasText: name }).getByText('兑换', { exact: true }).click(TIMEOUT)
-  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
-  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  const redeem = async () => {
+    await page.locator('.card.row', { hasText: name }).getByText('兑换', { exact: true }).click(TIMEOUT)
+    await modalOk(page)
+    await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  }
+  await loseFirst(page, '**/points/redeem', false)
+  await redeem()
+  await giveUp(page, /有 0 条兑换记录/)
+  await page.unroute('**/points/redeem')
+  const sent = await loseFirst(page, '**/points/redeem')
+  await redeem()
   await confirmResult(page)
   assert.equal(sent(), 2)
   assert.equal((await mine()).length, 1, '只能有一张兑换单')
@@ -634,6 +668,58 @@ test('响应丢失（S38-AC-05）：后台调整储值，重新打开对话框�
   assert.equal(sent(), 2)
   assert.equal((await total()) - before, 100)
   await api(`/api/v1/mbr/admin/users/${user.id}/wallet-adjust`, { method: 'POST', token: mgr, body: { bucket: 'PRINCIPAL', amount_fen: -100, reason: '冒烟测试' } })
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('响应丢失（S38-AC-05、08）：后台发券，重新打开页面后确认结果只发一次；不再提交前读后台现有张数', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const user = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.user
+  const tpl = { kind: 'AMOUNT_OFF', name: `冒烟券 ${Date.now().toString(36)}`, config: { threshold_fen: 0, off_fen: 100 }, valid_days: 1, stackable: false }
+  const made = await api('/api/v1/txn/admin/coupon-templates', { method: 'POST', token: mgr, body: { ...tpl, active: true } })
+  assert.ok(made.status < 300, JSON.stringify(made.data))
+  const mine = async () => (await api(`/api/v1/txn/admin/coupons?user_code=${user.code}`, { token: mgr })).data.filter((c) => c.template_id === made.data.id)
+  const { page, errors, close } = await newPage()
+  await page.goto(`${BASE}/admin/`)
+  await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
+  const dialog = page.locator('.t-dialog:visible')
+  const open = async () => {
+    await page.goto(`${BASE}/admin/rules`)
+    await page.getByText('优惠券', { exact: true }).first().click(TIMEOUT)
+    await page.getByRole('button', { name: '发券', exact: true }).click(TIMEOUT)
+  }
+  const issue = async () => {
+    await open()
+    await dialog.locator('.t-select').click(TIMEOUT)
+    await page.locator('.t-select-option:visible', { hasText: tpl.name }).click(TIMEOUT)
+    await dialog.locator('input[placeholder^="用户编号"]').fill(user.code)
+    await dialog.getByRole('button', { name: '发放', exact: true }).click(TIMEOUT)
+    await dialog.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  }
+  const sent = await loseFirst(page, '**/admin/coupons/issue')
+  await issue()
+  await open()
+  await dialog.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await confirmResult(page)
+  assert.equal(sent(), 2)
+  assert.equal((await mine()).length, 1, '只能发一张')
+
+  // 没到后端：读到张数以后后台又变了，要按新的张数再确认一次才清除
+  await page.unroute('**/admin/coupons/issue')
+  await loseFirst(page, '**/admin/coupons/issue', false)
+  await issue()
+  await dialog.getByText('不再提交', { exact: true }).click(TIMEOUT)
+  await dialog.getByText(/」1 张。/).waitFor(TIMEOUT)
+  await api('/api/v1/txn/admin/coupons/issue', { method: 'POST', token: mgr, body: { template_id: made.data.id, user_code: user.code, count: 1, reason: null } })
+  await dialog.getByText('确定不再提交', { exact: true }).click(TIMEOUT)
+  await dialog.getByText(/」2 张。/).waitFor(TIMEOUT)
+  await dialog.getByText('确定不再提交', { exact: true }).click(TIMEOUT)
+  await dialog.locator('input[placeholder^="用户编号"]').waitFor(TIMEOUT)
+  assert.equal((await mine()).length, 2)
+
+  for (const c of await mine()) await api(`/api/v1/txn/admin/coupons/${c.id}/revoke`, { method: 'POST', token: mgr, body: { reason: '冒烟测试' } })
+  await api(`/api/v1/txn/admin/coupon-templates/${made.data.id}`, { method: 'PUT', token: mgr, body: { ...tpl, active: false, version: made.data.version } })
   assert.deepEqual(errors, [])
   await close()
 })

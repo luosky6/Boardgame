@@ -67,7 +67,7 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
 export default function OrderPanel({ order, can, userId, offset, onChanged }: Props) {
   useT() // 订阅语言切换
   const [now, setNow] = useState(() => Date.now() + offset)
-  const [mode, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
+  const [form, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
   const [vtypes, setVtypes] = useState<VoucherType[]>([])
   const [vtype, setVtype] = useState(0)
   const [vseat, setVseat] = useState(0)
@@ -89,6 +89,8 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   const op = orderOp(order.id)
   const store = userId ? pendingOf(userId) : undefined
   const unsure = store?.unsure<OrderAct>(op)
+  // 已经打开的表单和订单码，在有未确认的操作时也要收起
+  const mode = unsure ? undefined : form
 
   const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
   const remain = remainText(order.quote_expires_at, now)

@@ -93,6 +93,7 @@ export function Coupons() {
     },
     [['coupon-templates']]
   )
+  const nameOf = (id: string) => templates.find((tp) => tp.id === id)?.name ?? '—'
   const issuing = useSafeWrite<Schemas['CouponIssueIn'], Schemas['AdminCouponOut'][]>({
     op: 'coupon-issue',
     send: (body, key) => unwrap(api.POST('/api/v1/txn/admin/coupons/issue', { body, headers: { 'Idempotency-Key': key } })),
@@ -111,7 +112,6 @@ export function Coupons() {
     t('已作废')
   )
   const set = (patch: Partial<Form>) => form && setForm({ ...form, ...patch })
-  const nameOf = (id: string) => templates.find((tp) => tp.id === id)?.name ?? '—'
 
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>

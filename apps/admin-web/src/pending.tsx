@@ -75,25 +75,26 @@ export function useSafeWrite<B, R>({ op, send, text, current, invalidate, done }
     if (!store || !unsure || busy || store.busy(op)) return
     return settle(unsure.body, store.retry(op, send), () => undefined)
   }
-  const check = async () => {
-    if (!unsure || busy) return
+  /** 读后台现在的情况；确定时再读一次，和刚才看到的不一样就让操作人重新核对，一样才清除 */
+  const check = async (confirmed?: string) => {
+    if (!store || !unsure || busy) return
+    if (store.busy(op)) return void MessagePlugin.warning(t('正在提交，请稍候'))
     setBusy(true)
     try {
-      setDropping({ op, now: await current(unsure.body) })
+      const now = await current(unsure.body)
+      if (confirmed === now && !store.busy(op)) {
+        store.drop(op)
+        setDropping(undefined)
+      } else {
+        if (confirmed !== undefined) MessagePlugin.warning(t('后台的情况刚刚变了，请重新核对'))
+        setDropping({ op, now })
+      }
       invalidate.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
     } catch (e) {
       MessagePlugin.error(errorText(e))
     } finally {
       setBusy(false)
     }
-  }
-  const drop = () => {
-    try {
-      store?.drop(op)
-    } catch (e) {
-      MessagePlugin.error(errorText(e))
-    }
-    setDropping(undefined)
   }
 
   const notice = unsure ? (
@@ -110,7 +111,7 @@ export function useSafeWrite<B, R>({ op, send, text, current, invalidate, done }
           <Button theme='primary' loading={busy} onClick={retry}>
             {t('确认结果')}
           </Button>
-          <Button variant='outline' disabled={busy} onClick={check}>
+          <Button variant='outline' disabled={busy} onClick={() => check()}>
             {t('不再提交')}
           </Button>
         </Space>
@@ -120,10 +121,10 @@ export function useSafeWrite<B, R>({ op, send, text, current, invalidate, done }
             {dropping.now} {t('确定后清除提示，不再提交这一次。')}
           </span>
           <Space>
-            <Button theme='danger' onClick={drop}>
+            <Button theme='danger' loading={busy} onClick={() => check(dropping.now)}>
               {t('确定不再提交')}
             </Button>
-            <Button variant='outline' onClick={() => setDropping(undefined)}>
+            <Button variant='outline' disabled={busy} onClick={() => setDropping(undefined)}>
               {t('返回')}
             </Button>
           </Space>

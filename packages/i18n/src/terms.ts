@@ -164,6 +164,7 @@ const terms: Dict = {
   '{{time}} 提交的“{{text}}”没有收到结果，可能已经生效。点“确认结果”：已经生效的不会重复执行，没有生效的会现在执行。': ['No response was received for “{{text}}” submitted at {{time}}. It may already have gone through. Choose “Check result”: if it went through it will not be repeated; if not, it will be carried out now.', '{{time}} に送信した「{{text}}」の結果を受信できませんでした。すでに反映されている可能性があります。「結果を確認」を押すと、反映済みの場合は二重に実行されず、未反映の場合は今実行されます。'],
   确认结果: ['Check result', '結果を確認'],
   不再提交: ['Do not submit', '送信をやめる'],
+  '后台的情况刚刚变了，请重新核对': ['The records just changed. Please check again.', '記録が変わりました。もう一度確認してください。'],
   确定不再提交: ['Confirm, do not submit', '送信をやめることを確定'],
   '确定后清除提示，不再提交这一次。': ['Confirm to clear this notice without submitting it again.', '確定するとこの通知を消し、この操作は送信しません。'],
   '正在提交，请稍候': ['Submitting, please wait', '送信中です。お待ちください'],
