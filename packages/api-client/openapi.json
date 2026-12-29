@@ -3572,6 +3572,59 @@
         "title": "CheckIn",
         "type": "object"
       },
+      "CheckItem": {
+        "additionalProperties": false,
+        "description": "达成得固定分。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "CHECK",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Points",
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "points"
+        ],
+        "title": "CheckItem",
+        "type": "object"
+      },
       "ChecklistItem": {
         "properties": {
           "key": {
@@ -4091,6 +4144,62 @@
           "end_reason"
         ],
         "title": "CheckoutSeatOut",
+        "type": "object"
+      },
+      "ChoiceItem": {
+        "additionalProperties": false,
+        "description": "几个选项里选一个，可以限制某个选项最多几人选。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "CHOICE",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "options"
+        ],
+        "title": "ChoiceItem",
         "type": "object"
       },
       "ChurnIn": {
@@ -4906,6 +5015,73 @@
           "reserved_micro"
         ],
         "title": "CostRow",
+        "type": "object"
+      },
+      "CountItem": {
+        "additionalProperties": false,
+        "description": "个数 × 每个几分。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "COUNT",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max": {
+            "default": 99,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Min",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "per": {
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Per",
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "per"
+        ],
+        "title": "CountItem",
         "type": "object"
       },
       "CountOut": {
@@ -6429,6 +6605,40 @@
         "title": "EndOverride",
         "type": "object"
       },
+      "EndRule": {
+        "additionalProperties": false,
+        "description": "逐轮记分什么时候结束：有人达到多少分，或打满几轮。",
+        "properties": {
+          "points": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          },
+          "rounds": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rounds"
+          }
+        },
+        "title": "EndRule",
+        "type": "object"
+      },
       "Evidence": {
         "properties": {
           "avg_rssi": {
@@ -7512,6 +7722,80 @@
           "reshelve_avg_minutes"
         ],
         "title": "Games",
+        "type": "object"
+      },
+      "GroupItem": {
+        "additionalProperties": false,
+        "description": "每几个一组，舍去余数。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "GROUP",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max": {
+            "default": 99,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Min",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "per": {
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Per",
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "size": {
+            "maximum": 99.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "size",
+          "per"
+        ],
+        "title": "GroupItem",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -11901,6 +12185,16 @@
             "title": "Created At",
             "type": "string"
           },
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "duration_minutes": {
             "anyOf": [
               {
@@ -11923,6 +12217,17 @@
             },
             "title": "Mates",
             "type": "array"
+          },
+          "my_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Column"
           },
           "my_result": {
             "enum": [
@@ -11986,6 +12291,8 @@
           "my_result",
           "my_score",
           "mates",
+          "detail",
+          "my_column",
           "created_at"
         ],
         "title": "MatchOut",
@@ -13405,6 +13712,48 @@
           }
         },
         "title": "OpsSettings",
+        "type": "object"
+      },
+      "Option": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Players"
+          },
+          "points": {
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "points"
+        ],
+        "title": "Option",
         "type": "object"
       },
       "OrderBrief": {
@@ -15501,6 +15850,79 @@
         "title": "PlayedTitle",
         "type": "object"
       },
+      "PlayerScore": {
+        "properties": {
+          "parts": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "result": {
+            "enum": [
+              "WIN",
+              "LOSE",
+              "DRAW",
+              "NONE"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rounds": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "parts",
+          "rounds",
+          "total",
+          "rank",
+          "result"
+        ],
+        "title": "PlayerScore",
+        "type": "object"
+      },
       "PointsAdjustIn": {
         "properties": {
           "delta": {
@@ -15521,6 +15943,66 @@
           "reason"
         ],
         "title": "PointsAdjustIn",
+        "type": "object"
+      },
+      "PointsItem": {
+        "additionalProperties": false,
+        "description": "照填的分数。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "POINTS",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max": {
+            "default": 99,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Min",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind"
+        ],
+        "title": "PointsItem",
         "type": "object"
       },
       "PointsLedgerOut": {
@@ -20692,6 +21174,10 @@
             "title": "Has Lesson",
             "type": "boolean"
           },
+          "has_sheet": {
+            "title": "Has Sheet",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -20721,7 +21207,8 @@
           "rulebook_version",
           "at_table",
           "starters",
-          "has_lesson"
+          "has_lesson",
+          "has_sheet"
         ],
         "title": "RuleGame",
         "type": "object"
@@ -21495,6 +21982,324 @@
         "title": "SchoolPeriodUpdate",
         "type": "object"
       },
+      "ScoreColumn": {
+        "description": "一位玩家的各项得分。label 是颜色，没选颜色时为空，由前端显示“玩家 2”。",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "parts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "parts",
+          "total",
+          "rank"
+        ],
+        "title": "ScoreColumn",
+        "type": "object"
+      },
+      "ScoreDetail": {
+        "description": "用计分表算出来的明细（S35）。不含昵称和用户编号。",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "columns"
+        ],
+        "title": "ScoreDetail",
+        "type": "object"
+      },
+      "ScoreInput": {
+        "additionalProperties": false,
+        "description": "填写的数量：每轮、每人、每项。一次结算的桌游只有一轮。",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rounds": {
+            "items": {
+              "items": {
+                "maxProperties": 30,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,23}$": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "maxLength": 24,
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "maxItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "maxItems": 20,
+              "minItems": 1,
+              "type": "array"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Rounds",
+            "type": "array"
+          },
+          "ties": {
+            "maxProperties": 10,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,23}$": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 20,
+                "type": "array"
+              }
+            },
+            "title": "Ties",
+            "type": "object"
+          }
+        },
+        "required": [
+          "rounds"
+        ],
+        "title": "ScoreInput",
+        "type": "object"
+      },
+      "ScoreMatchIn": {
+        "properties": {
+          "early": {
+            "default": false,
+            "title": "Early",
+            "type": "boolean"
+          },
+          "input": {
+            "$ref": "#/components/schemas/ScoreInput"
+          },
+          "labels": {
+            "items": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "红",
+                    "蓝",
+                    "绿",
+                    "黄",
+                    "黑",
+                    "白",
+                    "紫",
+                    "橙",
+                    "灰",
+                    "棕",
+                    "粉"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "title": "Labels",
+            "type": "array"
+          },
+          "mates": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreMate"
+            },
+            "maxItems": 19,
+            "title": "Mates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "input",
+          "labels"
+        ],
+        "title": "ScoreMatchIn",
+        "type": "object"
+      },
+      "ScoreMate": {
+        "properties": {
+          "column": {
+            "maximum": 19.0,
+            "minimum": 1.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "user_id"
+        ],
+        "title": "ScoreMate",
+        "type": "object"
+      },
+      "ScorePhotoIn": {
+        "properties": {
+          "data_url": {
+            "maxLength": 4000000,
+            "title": "Data Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_url"
+        ],
+        "title": "ScorePhotoIn",
+        "type": "object"
+      },
+      "ScorePhotoOut": {
+        "description": "识别出的一位玩家的数量，只用来预先填好，由玩家核对。",
+        "properties": {
+          "cells": {
+            "additionalProperties": true,
+            "title": "Cells",
+            "type": "object"
+          },
+          "unsure": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsure",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cells",
+          "unsure"
+        ],
+        "title": "ScorePhotoOut",
+        "type": "object"
+      },
+      "ScoreResult": {
+        "properties": {
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TieAsk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerScore"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "winners": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "players",
+          "missing",
+          "ended",
+          "ask",
+          "winners"
+        ],
+        "title": "ScoreResult",
+        "type": "object"
+      },
       "SeatEventOut": {
         "properties": {
           "actor_type": {
@@ -22262,6 +23067,78 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SetItem": {
+        "additionalProperties": false,
+        "description": "成套符号：各自个数的平方相加，再加完整套数 × 每套几分。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "SET",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max": {
+            "default": 20,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "per_set": {
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Per Set",
+            "type": "integer"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "symbols": {
+            "items": {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Symbols",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "symbols",
+          "per_set"
+        ],
+        "title": "SetItem",
+        "type": "object"
+      },
       "ShadowStats": {
         "properties": {
           "accept_rate": {
@@ -22310,6 +23187,356 @@
           "accept_rate"
         ],
         "title": "ShadowStats",
+        "type": "object"
+      },
+      "SheetCaseRow": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "totals": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Totals",
+            "type": "array"
+          },
+          "winners": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "totals",
+          "winners"
+        ],
+        "title": "SheetCaseRow",
+        "type": "object"
+      },
+      "SheetCite": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "title",
+          "text"
+        ],
+        "title": "SheetCite",
+        "type": "object"
+      },
+      "SheetOut": {
+        "properties": {
+          "cites": {
+            "items": {
+              "$ref": "#/components/schemas/SheetCite"
+            },
+            "title": "Cites",
+            "type": "array"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "array"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expansions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expansions",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "CHECK": "#/components/schemas/CheckItem",
+                  "CHOICE": "#/components/schemas/ChoiceItem",
+                  "COUNT": "#/components/schemas/CountItem",
+                  "GROUP": "#/components/schemas/GroupItem",
+                  "POINTS": "#/components/schemas/PointsItem",
+                  "SET": "#/components/schemas/SetItem",
+                  "TABLE": "#/components/schemas/TableItem"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PointsItem"
+                },
+                {
+                  "$ref": "#/components/schemas/CountItem"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupItem"
+                },
+                {
+                  "$ref": "#/components/schemas/CheckItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChoiceItem"
+                },
+                {
+                  "$ref": "#/components/schemas/TableItem"
+                },
+                {
+                  "$ref": "#/components/schemas/SetItem"
+                }
+              ]
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "ONCE",
+              "ROUNDS"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo": {
+            "title": "Photo",
+            "type": "boolean"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "tie_note": {
+            "title": "Tie Note",
+            "type": "string"
+          },
+          "ties": {
+            "items": {
+              "$ref": "#/components/schemas/Tie"
+            },
+            "title": "Ties",
+            "type": "array"
+          },
+          "win": {
+            "enum": [
+              "HIGH",
+              "LOW"
+            ],
+            "title": "Win",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edition_id",
+          "name",
+          "mode",
+          "win",
+          "items",
+          "ties",
+          "tie_note",
+          "end",
+          "scope",
+          "counts",
+          "players",
+          "expansions",
+          "cites",
+          "photo"
+        ],
+        "title": "SheetOut",
+        "type": "object"
+      },
+      "SheetRow": {
+        "description": "后台的一行：内容、试算题和还不能发布的原因。",
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/SheetCaseRow"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edition_id": {
+            "format": "uuid",
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "CHECK": "#/components/schemas/CheckItem",
+                  "CHOICE": "#/components/schemas/ChoiceItem",
+                  "COUNT": "#/components/schemas/CountItem",
+                  "GROUP": "#/components/schemas/GroupItem",
+                  "POINTS": "#/components/schemas/PointsItem",
+                  "SET": "#/components/schemas/SetItem",
+                  "TABLE": "#/components/schemas/TableItem"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PointsItem"
+                },
+                {
+                  "$ref": "#/components/schemas/CountItem"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupItem"
+                },
+                {
+                  "$ref": "#/components/schemas/CheckItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChoiceItem"
+                },
+                {
+                  "$ref": "#/components/schemas/TableItem"
+                },
+                {
+                  "$ref": "#/components/schemas/SetItem"
+                }
+              ]
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "REVIEW",
+              "DISABLED",
+              "RETIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tie_note": {
+            "title": "Tie Note",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "edition_id",
+          "name",
+          "version_no",
+          "status",
+          "items",
+          "tie_note",
+          "scope",
+          "cases",
+          "problems",
+          "changed",
+          "created_at",
+          "published_at"
+        ],
+        "title": "SheetRow",
         "type": "object"
       },
       "ShelfIn": {
@@ -23719,6 +24946,73 @@
         "title": "TableIn",
         "type": "object"
       },
+      "TableItem": {
+        "additionalProperties": false,
+        "description": "按表取分：第 n 个数是 n 个时的得分，从 0 个开始。",
+        "properties": {
+          "how": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "TABLE",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "over": {
+            "enum": [
+              "LAST",
+              "REJECT"
+            ],
+            "title": "Over",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "scores": {
+            "items": {
+              "maximum": 999.0,
+              "minimum": -999.0,
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 2,
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "refs",
+          "kind",
+          "scores",
+          "over"
+        ],
+        "title": "TableItem",
+        "type": "object"
+      },
       "TableOut": {
         "properties": {
           "capacity": {
@@ -24527,6 +25821,134 @@
           "status"
         ],
         "title": "TicketStatusOut",
+        "type": "object"
+      },
+      "Tie": {
+        "additionalProperties": false,
+        "description": "平局比什么：填过的计分项（比填的数量），或另外追问一个数字。",
+        "properties": {
+          "ask": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,23}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
+          },
+          "how": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,23}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "max": {
+            "default": 99,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": -999.0,
+            "title": "Min",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Refs",
+            "type": "array"
+          },
+          "win": {
+            "default": "HIGH",
+            "enum": [
+              "HIGH",
+              "LOW"
+            ],
+            "title": "Win",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "refs"
+        ],
+        "title": "Tie",
+        "type": "object"
+      },
+      "TieAsk": {
+        "properties": {
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "how",
+          "min",
+          "max",
+          "players"
+        ],
+        "title": "TieAsk",
         "type": "object"
       },
       "Tier": {
@@ -45323,6 +46745,401 @@
           }
         },
         "summary": "Put Settings",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets": {
+      "get": {
+        "operationId": "sheets_api_v1_rul_sheets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SheetRow"
+                  },
+                  "title": "Response Sheets Api V1 Rul Sheets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sheets",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{edition_id}": {
+      "get": {
+        "description": "这款桌游的计分表；table_id 只对店员有效。",
+        "operationId": "sheet_api_v1_rul_sheets__edition_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Table Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{sheet_id}/disable": {
+      "post": {
+        "description": "停用：顾客不再看到\"算分\"。",
+        "operationId": "sheet_disable_api_v1_rul_sheets__sheet_id__disable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SheetRow"
+                  },
+                  "title": "Response Sheet Disable Api V1 Rul Sheets  Sheet Id  Disable Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet Disable",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{sheet_id}/match": {
+      "post": {
+        "description": "重新算一遍，存到我的对局；选中的同桌顾客也写上得分和胜负。",
+        "operationId": "sheet_match_api_v1_rul_sheets__sheet_id__match_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreMatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet Match",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{sheet_id}/photo": {
+      "post": {
+        "description": "拍照识别一位玩家的数量（预留，现在返回 409 RUL_PHOTO_OFF）。",
+        "operationId": "sheet_photo_api_v1_rul_sheets__sheet_id__photo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sheet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScorePhotoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorePhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet Photo",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{sheet_id}/publish": {
+      "post": {
+        "description": "发布，或复核后恢复。",
+        "operationId": "sheet_publish_api_v1_rul_sheets__sheet_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SheetRow"
+                  },
+                  "title": "Response Sheet Publish Api V1 Rul Sheets  Sheet Id  Publish Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet Publish",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/sheets/{sheet_id}/score": {
+      "post": {
+        "description": "算一次总分、名次和平局，不写数据库。",
+        "operationId": "sheet_score_api_v1_rul_sheets__sheet_id__score_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sheet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet Score",
         "tags": [
           "rul"
         ]

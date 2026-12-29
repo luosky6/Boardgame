@@ -130,6 +130,11 @@ SELF = {
     "POST /api/v1/rul/lessons/{edition_id}/path",
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}",
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}/events",
+    # 算分（S35）：入过座的顾客或有 rul.ask 的员工，由 service 判断
+    "GET /api/v1/rul/sheets/{edition_id}",
+    "POST /api/v1/rul/sheets/{sheet_id}/score",
+    "POST /api/v1/rul/sheets/{sheet_id}/photo",
+    "POST /api/v1/rul/sheets/{sheet_id}/match",
     "POST /api/v1/rul/ask",
     "GET /api/v1/rul/sessions/{session_id}",
     "POST /api/v1/rul/messages/{message_id}/feedback",

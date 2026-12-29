@@ -32,6 +32,7 @@ from app.gam.schemas import (
     MatchTitle,
     MyMatches,
     MyResultIn,
+    ScoreDetail,
     TitleCount,
 )
 from app.gam.service.settings import get_settings
@@ -76,6 +77,35 @@ async def options(session: AsyncSession, user_id: uuid.UUID) -> MatchOptions:
     )
     titles = [MatchTitle(title_id=t, name=n) for t, n in rows.all()]
     return MatchOptions(at_table=True, titles=titles, mates=mates)
+
+
+async def record_scored(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    data: MatchIn,
+    *,
+    sheet_id: uuid.UUID,
+    detail: ScoreDetail,
+    results: dict[uuid.UUID, tuple[int, str, int]],
+) -> MatchOut:
+    """用计分表算出的一局（S35）：同桌顾客的得分和胜负一起写上，对方可以改，也可以移出。
+    results：同桌顾客 → （第几列，胜负，得分）；第一列（0）是记录人。
+
+    人数、每日上限和谁能选，与自己填写的一样检查。
+    """
+    out = await record(session, user_id, data)
+    m = await session.get_one(GameMatch, out.id)
+    m.score_sheet_id, m.score_detail = sheet_id, detail.model_dump()
+    for p in await session.scalars(
+        select(MatchParticipant).where(MatchParticipant.match_id == m.id)
+    ):
+        if p.user_id in results:
+            p.score_column, p.result, p.score = results[p.user_id]
+        else:
+            p.score_column = 0
+    await session.flush()
+    (out,) = await _outs(session, user_id, [m.id])
+    return out
 
 
 async def record(session: AsyncSession, user_id: uuid.UUID, data: MatchIn) -> MatchOut:
@@ -184,6 +214,8 @@ async def _outs(
                 my_result=me.result if me else "NONE",  # type: ignore[arg-type]
                 my_score=me.score if me else None,
                 mates=[name(u) for u in others.get(m.id, [])] if recorder else [],
+                my_column=me.score_column if me else None,
+                detail=ScoreDetail.model_validate(m.score_detail) if m.score_detail else None,
                 created_at=m.created_at,
             )
         )

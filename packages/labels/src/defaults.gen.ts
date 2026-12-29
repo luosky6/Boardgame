@@ -402,6 +402,13 @@ export const DEFAULTS = {
     ['PUBLISHED', '已发布', 'Published', '公開中', 'green'],
     ['RETIRED', '已退役', 'Retired', '旧版', 'gray']
   ],
+  'rul.sheet_status': [
+    ['DRAFT', '草稿', 'Draft', '下書き', 'orange'],
+    ['PUBLISHED', '已发布', 'Published', '公開中', 'green'],
+    ['REVIEW', '等待复核', 'Needs review', '要確認', 'red'],
+    ['DISABLED', '已停用', 'Disabled', '停止中', 'gray'],
+    ['RETIRED', '已被新版取代', 'Replaced', '旧版', 'gray']
+  ],
   'rul.patch_kind': [
     ['ERRATA', '勘误', 'Errata', '正誤表', null],
     ['FAQ', '官方问答', 'Official Q&A', '公式 Q&A', null],

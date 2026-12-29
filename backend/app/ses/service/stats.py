@@ -261,6 +261,23 @@ class Tablemates:
     others: tuple[Tablemate, ...]
 
 
+async def was_seated(session: AsyncSession, user_id: uuid.UUID, day: date) -> bool:
+    """这位顾客这个营业日入过座，或现在还在座（S35：离桌后仍能把分算完）。"""
+    found = await session.scalar(
+        select(Seat.id)
+        .where(
+            Seat.store_id == current_store_id(),
+            Seat.user_id == user_id,
+            or_(
+                Seat.status.in_(BILLING_STATUSES),
+                and_(Seat.business_day == day, Seat.status != REMOVED),
+            ),
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 async def tablemates(session: AsyncSession, user_id: uuid.UUID) -> Tablemates | None:
     """用户当前计费中玩家所在桌位会话里，其他已绑定、计费中的顾客（S13c 对局记录）。"""
     mine = await session.scalar(

@@ -38,6 +38,7 @@ from app.plt.models import AuditLog, Notification, SysDictData, SysDictType
 from app.plt.service import dicts
 from app.rsv import models as rsv
 from app.rul import schemas as rul_s
+from app.rul.score_schemas import SheetStatus
 from app.str import models as store
 from app.txn import models as txn
 from app.txn import promotions
@@ -159,6 +160,7 @@ CODE_VALUES: dict[str, set[str]] = {
     "rul.level": set(get_args(rul_s.Level)),
     "rul.source_kind": set(get_args(rul_s.SourceKind)),
     "rul.kb_status": {"DRAFT", "PUBLISHED", "RETIRED"},
+    "rul.sheet_status": set(get_args(SheetStatus)),
     "rul.patch_kind": set(get_args(rul_s.PatchKind)),
     "rul.patch_status": {"AUTO", "STAFF", "UNCLEAR", "PENDING"},
     "rul.test_kind": set(get_args(rul_s.TestKind)),

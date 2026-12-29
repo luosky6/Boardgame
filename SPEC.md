@@ -216,7 +216,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | GAM-15 | 顾客评分（玩过才能打，1~5 星，平均分与分布，结账后打分） | ✅（S16；open-questions 145、146、148） |
 | GAM-16 | 库存采购信息：每份库存记采购价（分）、采购日期、渠道，作品层自动汇总 | ✅（S17） |
 | GAM-17 | 后台新增作品时粘贴集石链接自动填表（名称、人数、时长、难度、机制、推荐标签、封面、简介），店长确认后保存；机制名称对照可在词表维护 | ✅（S19、S28d） |
-| GAM-18 | 按桌游算分：在桌顾客逐项填数量，后端算出总分、名次和平局，可以存成对局记录 | ◐（规格讨论中，[S35](docs/slices/S35/spec.md)） |
+| GAM-18 | 按桌游算分：在桌顾客逐项填数量，后端算出总分、名次和平局，可以存成对局记录 | ◐（规格已冻结，开发中，[S35](docs/slices/S35/spec.md)） |
 | GAM-13 | 租借（带出店）：租出登记、租期、到期提醒、归还验收、逾期 | ✅（S12b；条件和金额为可配置占位，默认见 open-questions 93~100） |
 
 ### 5.7 TXN 计费与交易
@@ -459,7 +459,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，已部署 dev（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
-| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 规格讨论中，未冻结（[spec](docs/slices/S35/spec.md)） | S35-AC-01~16 |
+| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 规格已冻结，开发中（[spec](docs/slices/S35/spec.md)） | S35-AC-01~16 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -613,7 +613,7 @@ docs/
 | v1.71-draft | 2026-12-15 | 新增 S23：密码最少字符数、预约想玩桌游上限、登记可删除时间、积分即将过期窗口、点单单项上限、导出 / 报表最长日期范围、渠道码本机保留天数改为店长可配置（默认值 = 原值），后端按配置执行，前端读接口显示；新配置键 `iam.settings`、`txn.settings`；时区偏移在前端只定义一处 |
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
-| v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（规格讨论中），讲解目录（RUL-04）一并放入；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
+| v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |
 | v1.102-draft | 2026-12-25 | ★ 用户决定（GAM-01、GAM-02，[assets.md](docs/domain/assets.md) §2）：桌游资料和店铺分开，未上架也没有库存的作品只留在资料库、店里不显示，入库第一盒时自动上架；规则库上限调到 120 个角色、200 个讲解单元（RUL-02，[S31](docs/slices/S31/spec.md) §4） |

@@ -59,6 +59,7 @@ class RuleGame(BaseModel):
     at_table: bool  # 正在这张桌上
     starters: list[str]  # 开场显示的常问问题，易错点在前
     has_lesson: bool  # 有可以自己分步学的讲解：至少一种人数和扩展可用（S24b、S31）
+    has_sheet: bool  # 有已发布的计分表，可以算分（S35）
 
 
 class RuleGames(BaseModel):

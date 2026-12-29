@@ -780,6 +780,18 @@ TYPES: tuple[DictType, ...] = (
         ),
     ),
     _T(
+        "rul.sheet_status",
+        "计分表状态",
+        EDITABLE,
+        (
+            _I("DRAFT", "草稿", "Draft", "下書き", "orange"),
+            _I("PUBLISHED", "已发布", "Published", "公開中", "green"),
+            _I("REVIEW", "等待复核", "Needs review", "要確認", "red"),
+            _I("DISABLED", "已停用", "Disabled", "停止中", "gray"),
+            _I("RETIRED", "已被新版取代", "Replaced", "旧版", "gray"),
+        ),
+    ),
+    _T(
         "rul.patch_kind",
         "补丁卡种类",
         NONE,

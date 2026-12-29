@@ -1,0 +1,292 @@
+{
+ "refs": [
+  "R6",
+  "P19"
+ ],
+ "edition_code": "G0104-V01",
+ "name": "展翅翱翔",
+ "items": [
+  {
+   "kind": "POINTS",
+   "key": "birds",
+   "name": "鸟牌",
+   "how": "面朝上的鸟牌上的分数加起来",
+   "refs": [
+    "R6",
+    "P19"
+   ],
+   "min": 0,
+   "max": 200
+  },
+  {
+   "kind": "POINTS",
+   "key": "bonus",
+   "name": "奖励卡",
+   "how": "奖励卡得到的分数加起来",
+   "refs": [
+    "R6",
+    "P19"
+   ],
+   "min": 0,
+   "max": 100
+  },
+  {
+   "kind": "POINTS",
+   "key": "goals",
+   "name": "每轮目标",
+   "how": "四轮目标的得分加起来",
+   "refs": [
+    "R6",
+    "P19"
+   ],
+   "min": 0,
+   "max": 40
+  },
+  {
+   "kind": "COUNT",
+   "key": "eggs",
+   "name": "蛋",
+   "how": "鸟牌上的蛋，每个1分",
+   "refs": [
+    "R6",
+    "P19"
+   ],
+   "per": 1,
+   "min": 0,
+   "max": 120
+  },
+  {
+   "kind": "COUNT",
+   "key": "cached",
+   "name": "存放的食物",
+   "how": "存放在鸟牌上的食物，每个1分",
+   "refs": [
+    "R6",
+    "P15"
+   ],
+   "per": 1,
+   "min": 0,
+   "max": 100
+  },
+  {
+   "kind": "COUNT",
+   "key": "tucked",
+   "name": "压在鸟牌下的牌",
+   "how": "压在鸟牌下面的牌，每张1分",
+   "refs": [
+    "R6",
+    "P15"
+   ],
+   "per": 1,
+   "min": 0,
+   "max": 100
+  }
+ ],
+ "ties": [
+  {
+   "ask": "food",
+   "name": "剩下的食物",
+   "how": "没用掉的食物标记有几个，不算存放在鸟牌上的",
+   "refs": [
+    "R6",
+    "P19"
+   ],
+   "min": 0,
+   "max": 99
+  }
+ ],
+ "tie_note": "分数相同，剩下的食物多的获胜；仍相同，共同获胜",
+ "scope": "只算基础版，不含扩展",
+ "cases": [
+  {
+   "name": "普通一局",
+   "input": {
+    "rounds": [
+     [
+      {
+       "birds": 45,
+       "bonus": 8,
+       "goals": 11,
+       "eggs": 12,
+       "cached": 3,
+       "tucked": 4
+      },
+      {
+       "birds": 30,
+       "bonus": 12,
+       "goals": 8,
+       "eggs": 20,
+       "cached": 0,
+       "tucked": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     83,
+     70
+    ],
+    "winners": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "同分，还没填剩下的食物",
+   "input": {
+    "rounds": [
+     [
+      {
+       "birds": 40,
+       "bonus": 0,
+       "goals": 0,
+       "eggs": 10,
+       "cached": 0,
+       "tucked": 0
+      },
+      {
+       "birds": 30,
+       "bonus": 10,
+       "goals": 0,
+       "eggs": 5,
+       "cached": 5,
+       "tucked": 0
+      },
+      {
+       "birds": 20,
+       "bonus": 0,
+       "goals": 0,
+       "eggs": 0,
+       "cached": 0,
+       "tucked": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     50,
+     50,
+     20
+    ],
+    "winners": [],
+    "ask": "food"
+   }
+  },
+  {
+   "name": "同分，食物多的胜",
+   "input": {
+    "rounds": [
+     [
+      {
+       "birds": 40,
+       "bonus": 0,
+       "goals": 0,
+       "eggs": 10,
+       "cached": 0,
+       "tucked": 0
+      },
+      {
+       "birds": 30,
+       "bonus": 10,
+       "goals": 0,
+       "eggs": 5,
+       "cached": 5,
+       "tucked": 0
+      },
+      {
+       "birds": 20,
+       "bonus": 0,
+       "goals": 0,
+       "eggs": 0,
+       "cached": 0,
+       "tucked": 0
+      }
+     ]
+    ],
+    "ties": {
+     "food": [
+      1,
+      3,
+      null
+     ]
+    }
+   },
+   "expect": {
+    "totals": [
+     50,
+     50,
+     20
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "同分，食物也相同",
+   "input": {
+    "rounds": [
+     [
+      {
+       "birds": 40,
+       "bonus": 0,
+       "goals": 0,
+       "eggs": 10,
+       "cached": 0,
+       "tucked": 0
+      },
+      {
+       "birds": 30,
+       "bonus": 10,
+       "goals": 0,
+       "eggs": 5,
+       "cached": 5,
+       "tucked": 0
+      }
+     ]
+    ],
+    "ties": {
+     "food": [
+      2,
+      2
+     ]
+    }
+   },
+   "expect": {
+    "totals": [
+     50,
+     50
+    ],
+    "winners": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "name": "一个人玩",
+   "input": {
+    "rounds": [
+     [
+      {
+       "birds": 45,
+       "bonus": 8,
+       "goals": 11,
+       "eggs": 12,
+       "cached": 3,
+       "tucked": 4
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     83
+    ],
+    "winners": []
+   }
+  }
+ ]
+}

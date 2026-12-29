@@ -446,6 +446,41 @@ class RuleArt(Base):
     updated_at: Mapped[datetime]
 
 
+class ScoreSheet(Base):
+    """计分表（S35）：某个桌游版本怎么算总分和名次，内容见 app/rul/score.py 的 Sheet。
+
+    PUBLISHED 在用 / REVIEW 引用的规则改了，等店长复核 / DISABLED 店长停用 /
+    RETIRED 被新版取代（填到一半的还能算完）。
+    """
+
+    __tablename__ = "score_sheet"
+    __table_args__ = (
+        UniqueConstraint("store_id", "edition_id", "version_no"),
+        Index(
+            "uq_score_sheet_published",
+            "store_id",
+            "edition_id",
+            unique=True,
+            postgresql_where=sql("status = 'PUBLISHED'"),
+        ),
+        CheckConstraint(
+            "status IN ('DRAFT', 'PUBLISHED', 'REVIEW', 'DISABLED', 'RETIRED')", name="status"
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    store_id: Mapped[uuid.UUID]
+    edition_id: Mapped[uuid.UUID]
+    version_no: Mapped[int]
+    status: Mapped[str] = mapped_column(String(12))
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # 发布时引用的规则条目：编号 → 内容指纹；规则库换版时用来判断有没有改动
+    basis: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql("'{}'"), default=dict)
+    created_at: Mapped[datetime]
+    published_at: Mapped[datetime | None]
+
+
 class RuleLessonStat(Base):
     """每个单元每个营业日的次数（S31），不记是谁。"""
 

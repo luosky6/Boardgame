@@ -186,6 +186,7 @@ async def record_eval(session: AsyncSession, kb_id: uuid.UUID, result: EvalResul
 
 async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> RuleKb:
     """发布一份草稿，旧版退役。最近一次测试没达标，或测试用的模型不是现在这个，都不能发布。"""
+    from app.rul.service import score_sheets
     from app.rul.service.ask import engine_name
 
     kb = await session.get(RuleKb, kb_id)
@@ -218,6 +219,7 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
         await session.flush()  # 先退役再发布，满足部分唯一索引
     kb.status = PUBLISHED
     kb.published_at = clock.now()
+    await score_sheets.recheck(session, kb, actor=actor)
     await audit.record(
         session,
         actor=actor,
@@ -275,6 +277,7 @@ async def list_games(
     功能关闭，或既不在桌也不是店员时 enabled=False，前端据此不显示入口（AC-12）。
     """
     from app.rul.service import lesson as lessons
+    from app.rul.service import score_sheets
 
     conf = await get_settings(session)
     off = RuleGames(
@@ -313,6 +316,7 @@ async def list_games(
     ):
         starters.setdefault(q.kb_id, []).append(q.text)
     taught = await lessons.steps_by_kb(session, [k.id for k in kbs])
+    sheets = await score_sheets.available(session)
     covers = await gam.title_covers(session, [k.title_id for k in kbs])
     games = [
         RuleGame(
@@ -324,6 +328,7 @@ async def list_games(
             at_table=k.edition_id in here,
             starters=starters.get(k.id, [])[:STARTERS_MAX],
             has_lesson=lessons.ready(k, taught.get(k.id, [])),
+            has_sheet=k.edition_id in sheets,
         )
         for k in kbs
     ]

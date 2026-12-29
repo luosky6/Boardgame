@@ -12,6 +12,7 @@ python -m app.rul.cli grade <知识库 ID> <结果.json>
                                           填好 grade 后按门槛记录是否达标；可以给几份，以后面的为准
 python -m app.rul.cli publish <知识库 ID>  发布（最近一次测试达标才行）
 python -m app.rul.cli art <版本编号> <目录>  导入讲解图片素材，文件名就是素材名称，同名的替换
+python -m app.rul.cli sheet <计分表.json>…  导入计分表草稿（S35），店长在后台核对后发布
 """
 
 import argparse
@@ -29,7 +30,8 @@ from app.core.store import current_store_id
 from app.gam import service as gam
 from app.rul.models import RuleKb
 from app.rul.schemas import KbFile, RuleArtIn
-from app.rul.service import art, evaluate
+from app.rul.score import SheetFile
+from app.rul.service import art, evaluate, score_sheets
 from app.rul.service import kb as kbs
 
 CLI = Principal(actor_type="SYSTEM", actor_id="rul-cli")
@@ -59,6 +61,14 @@ async def _art(code: str, folder: Path) -> None:
     print(f"{code} 已导入 {len(files)} 张素材")
 
 
+async def _sheets(files: list[Path]) -> None:
+    for f in files:
+        data = SheetFile.model_validate_json(f.read_text(encoding="utf-8"))
+        async with db.UnitOfWork() as s:
+            x = await score_sheets.import_sheet(s, data, actor=CLI)
+            print(f"已导入计分表草稿 {x.id}：{data.name} 第 {x.version_no} 版")
+
+
 async def _list() -> None:
     async with db.UnitOfWork() as s:
         for kb in await s.scalars(
@@ -84,6 +94,8 @@ async def _main(args: argparse.Namespace) -> None:
             await _publish(args.kb_id)
         elif args.command == "art":
             await _art(args.code, args.folder)
+        elif args.command == "sheet":
+            await _sheets(args.files)
         elif args.command == "eval":
             await evaluate.run(
                 args.kb_id, args.questions, args.out, args.max_yuan, args.runs, common=args.common
@@ -111,6 +123,7 @@ if __name__ == "__main__":
     p = sub.add_parser("art")
     p.add_argument("code")
     p.add_argument("folder", type=Path)
+    sub.add_parser("sheet").add_argument("files", type=Path, nargs="+")
     p = sub.add_parser("eval")
     p.add_argument("kb_id", type=uuid.UUID)
     p.add_argument("questions", type=Path)

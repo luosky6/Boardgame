@@ -60,9 +60,11 @@ from app.ses.service.stats import (
     user_seats,
     users_with_seats,
     visit_summary,
+    was_seated,
 )
 
 __all__ = [
+    "was_seated",
     "SeatSpan",
     "seat_spans",
     "Tablemate",

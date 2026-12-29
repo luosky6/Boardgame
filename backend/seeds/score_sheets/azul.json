@@ -1,0 +1,171 @@
+{
+ "refs": [
+  "R4"
+ ],
+ "edition_code": "G0021-V01",
+ "name": "花砖物语",
+ "items": [
+  {
+   "kind": "POINTS",
+   "key": "track",
+   "name": "计分板分数",
+   "how": "最后一轮贴墙和扣分后，计分板上的分数",
+   "refs": [
+    "R4",
+    "P12"
+   ],
+   "min": 0,
+   "max": 300
+  },
+  {
+   "kind": "COUNT",
+   "key": "rows",
+   "name": "完整横行",
+   "how": "墙上放满5块的横行，每行2分",
+   "refs": [
+    "R4",
+    "P14"
+   ],
+   "per": 2,
+   "min": 0,
+   "max": 5
+  },
+  {
+   "kind": "COUNT",
+   "key": "columns",
+   "name": "完整竖列",
+   "how": "墙上放满5块的竖列，每列7分",
+   "refs": [
+    "R4",
+    "P14"
+   ],
+   "per": 7,
+   "min": 0,
+   "max": 5
+  },
+  {
+   "kind": "COUNT",
+   "key": "colors",
+   "name": "集齐的颜色",
+   "how": "5块都放上墙的颜色，每种10分",
+   "refs": [
+    "R4",
+    "P14"
+   ],
+   "per": 10,
+   "min": 0,
+   "max": 5
+  }
+ ],
+ "ties": [
+  {
+   "item": "rows",
+   "name": "完整横行",
+   "refs": [
+    "R4"
+   ]
+  }
+ ],
+ "tie_note": "分数相同，完整横行多的获胜；仍相同，共同获胜",
+ "scope": "只算基础版的加分",
+ "cases": [
+  {
+   "name": "普通一局",
+   "input": {
+    "rounds": [
+     [
+      {
+       "track": 48,
+       "rows": 2,
+       "columns": 1,
+       "colors": 1
+      },
+      {
+       "track": 50,
+       "rows": 1,
+       "columns": 0,
+       "colors": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     69,
+     52
+    ],
+    "winners": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "同分，横行多的胜",
+   "input": {
+    "rounds": [
+     [
+      {
+       "track": 40,
+       "rows": 1,
+       "columns": 0,
+       "colors": 0
+      },
+      {
+       "track": 38,
+       "rows": 2,
+       "columns": 0,
+       "colors": 0
+      },
+      {
+       "track": 0,
+       "rows": 0,
+       "columns": 0,
+       "colors": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     42,
+     42,
+     0
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "同分，横行也相同",
+   "input": {
+    "rounds": [
+     [
+      {
+       "track": 47,
+       "rows": 1,
+       "columns": 0,
+       "colors": 0
+      },
+      {
+       "track": 40,
+       "rows": 1,
+       "columns": 1,
+       "colors": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     49,
+     49
+    ],
+    "winners": [
+     0,
+     1
+    ]
+   }
+  }
+ ]
+}

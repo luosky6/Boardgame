@@ -1,0 +1,286 @@
+{
+ "refs": [
+  "R8",
+  "P16"
+ ],
+ "edition_code": "G0101-V01",
+ "name": "七大奇迹",
+ "items": [
+  {
+   "kind": "POINTS",
+   "key": "wonder",
+   "name": "奇迹",
+   "how": "建成的奇迹阶段上的分数加起来",
+   "refs": [
+    "R8"
+   ],
+   "min": 0,
+   "max": 60
+  },
+  {
+   "kind": "GROUP",
+   "key": "coins",
+   "name": "金币",
+   "how": "数剩下的金币价值，每3个得1分",
+   "refs": [
+    "R8",
+    "P14"
+   ],
+   "size": 3,
+   "per": 1,
+   "min": 0,
+   "max": 200
+  },
+  {
+   "kind": "POINTS",
+   "key": "military",
+   "name": "军事",
+   "how": "胜利标记减去失败标记，可以是负数",
+   "refs": [
+    "R8",
+    "P13"
+   ],
+   "min": -6,
+   "max": 18
+  },
+  {
+   "kind": "POINTS",
+   "key": "blue",
+   "name": "蓝色牌",
+   "how": "蓝色牌上的分数加起来",
+   "refs": [
+    "R8"
+   ],
+   "min": 0,
+   "max": 100
+  },
+  {
+   "kind": "POINTS",
+   "key": "yellow",
+   "name": "黄色牌",
+   "how": "黄色牌写明的得分，没有就填0",
+   "refs": [
+    "R8"
+   ],
+   "min": 0,
+   "max": 60
+  },
+  {
+   "kind": "SET",
+   "key": "green",
+   "name": "绿色牌",
+   "how": "数每种科技符号；可以任选的符号，先决定算哪一种",
+   "refs": [
+    "R8",
+    "P15"
+   ],
+   "symbols": [
+    "圆规",
+    "齿轮",
+    "石板"
+   ],
+   "per_set": 7,
+   "max": 12
+  },
+  {
+   "kind": "POINTS",
+   "key": "purple",
+   "name": "紫色牌",
+   "how": "紫色牌按效果得的分数加起来",
+   "refs": [
+    "R8"
+   ],
+   "min": 0,
+   "max": 100
+  }
+ ],
+ "ties": [
+  {
+   "item": "coins",
+   "name": "金币",
+   "refs": [
+    "R8",
+    "P16"
+   ]
+  }
+ ],
+ "tie_note": "分数相同，金币多的获胜；仍相同，共同获胜",
+ "scope": "只算基础版，不含扩展",
+ "cases": [
+  {
+   "name": "普通一局",
+   "input": {
+    "rounds": [
+     [
+      {
+       "wonder": 10,
+       "coins": 7,
+       "military": 5,
+       "blue": 12,
+       "yellow": 3,
+       "green": [
+        3,
+        2,
+        1
+       ],
+       "purple": 6
+      },
+      {
+       "wonder": 7,
+       "coins": 5,
+       "military": -3,
+       "blue": 20,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 4
+      },
+      {
+       "wonder": 3,
+       "coins": 3,
+       "military": 1,
+       "blue": 8,
+       "yellow": 2,
+       "green": [
+        4,
+        1,
+        0
+       ],
+       "purple": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     59,
+     29,
+     32
+    ],
+    "winners": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "同分，金币多的胜",
+   "input": {
+    "rounds": [
+     [
+      {
+       "wonder": 10,
+       "coins": 4,
+       "military": 0,
+       "blue": 10,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 0
+      },
+      {
+       "wonder": 10,
+       "coins": 5,
+       "military": 0,
+       "blue": 10,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 0
+      },
+      {
+       "wonder": 0,
+       "coins": 0,
+       "military": 0,
+       "blue": 0,
+       "yellow": 0,
+       "green": [
+        1,
+        0,
+        0
+       ],
+       "purple": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     21,
+     21,
+     1
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "同分，金币也相同",
+   "input": {
+    "rounds": [
+     [
+      {
+       "wonder": 10,
+       "coins": 3,
+       "military": 0,
+       "blue": 0,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 0
+      },
+      {
+       "wonder": 0,
+       "coins": 3,
+       "military": 0,
+       "blue": 10,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 0
+      },
+      {
+       "wonder": 0,
+       "coins": 2,
+       "military": -6,
+       "blue": 0,
+       "yellow": 0,
+       "green": [
+        0,
+        0,
+        0
+       ],
+       "purple": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     11,
+     11,
+     -6
+    ],
+    "winners": [
+     0,
+     1
+    ]
+   }
+  }
+ ]
+}

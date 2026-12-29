@@ -1,0 +1,225 @@
+{
+ "refs": [
+  "R6",
+  "P17"
+ ],
+ "edition_code": "G0088-V01",
+ "name": "富饶之城",
+ "items": [
+  {
+   "kind": "POINTS",
+   "key": "cost",
+   "name": "建筑费用",
+   "how": "城市里每座建筑的费用加起来",
+   "refs": [
+    "R6",
+    "P16"
+   ],
+   "min": 0,
+   "max": 150
+  },
+  {
+   "kind": "CHECK",
+   "key": "types",
+   "name": "五种类型齐全",
+   "how": "黄、蓝、绿、红、紫五种建筑都有，得3分",
+   "refs": [
+    "R6",
+    "P16",
+    "P23"
+   ],
+   "points": 3
+  },
+  {
+   "kind": "CHOICE",
+   "key": "city",
+   "name": "完成城市",
+   "how": "4人以上建满7座、2到3人建满8座算完成；第一个4分，其他完成的2分",
+   "refs": [
+    "R6",
+    "P15",
+    "P16"
+   ],
+   "options": [
+    {
+     "key": "none",
+     "label": "没有完成",
+     "points": 0
+    },
+    {
+     "key": "first",
+     "label": "第一个完成",
+     "points": 4,
+     "max_players": 1
+    },
+    {
+     "key": "other",
+     "label": "也完成了",
+     "points": 2
+    }
+   ]
+  },
+  {
+   "kind": "POINTS",
+   "key": "extra",
+   "name": "特殊建筑加分",
+   "how": "特殊建筑上另外写明的分数，没有就填0",
+   "refs": [
+    "R6",
+    "P16",
+    "P25"
+   ],
+   "min": 0,
+   "max": 60
+  }
+ ],
+ "ties": [
+  {
+   "ask": "rank",
+   "name": "角色编号",
+   "how": "最后一轮亮出的角色编号；亮出两张的填大的",
+   "refs": [
+    "R6",
+    "P17"
+   ],
+   "min": 1,
+   "max": 9
+  }
+ ],
+ "tie_note": "分数相同，最后一轮亮出的角色编号大的获胜",
+ "scope": "只算这一版盒子里的内容",
+ "cases": [
+  {
+   "name": "普通一局",
+   "input": {
+    "rounds": [
+     [
+      {
+       "cost": 21,
+       "types": true,
+       "city": "first",
+       "extra": 2
+      },
+      {
+       "cost": 20,
+       "types": false,
+       "city": "other",
+       "extra": 0
+      },
+      {
+       "cost": 15,
+       "types": true,
+       "city": "none",
+       "extra": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     30,
+     22,
+     18
+    ],
+    "winners": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "同分，还没填角色编号",
+   "input": {
+    "rounds": [
+     [
+      {
+       "cost": 20,
+       "types": false,
+       "city": "first",
+       "extra": 0
+      },
+      {
+       "cost": 21,
+       "types": true,
+       "city": "none",
+       "extra": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     24,
+     24
+    ],
+    "winners": [],
+    "ask": "rank"
+   }
+  },
+  {
+   "name": "同分，编号大的胜",
+   "input": {
+    "rounds": [
+     [
+      {
+       "cost": 20,
+       "types": false,
+       "city": "first",
+       "extra": 0
+      },
+      {
+       "cost": 21,
+       "types": true,
+       "city": "none",
+       "extra": 0
+      }
+     ]
+    ],
+    "ties": {
+     "rank": [
+      4,
+      8
+     ]
+    }
+   },
+   "expect": {
+    "totals": [
+     24,
+     24
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "都没有完成",
+   "input": {
+    "rounds": [
+     [
+      {
+       "cost": 0,
+       "types": false,
+       "city": "none",
+       "extra": 0
+      },
+      {
+       "cost": 1,
+       "types": false,
+       "city": "none",
+       "extra": 0
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     0,
+     1
+    ],
+    "winners": [
+     1
+    ]
+   }
+  }
+ ]
+}

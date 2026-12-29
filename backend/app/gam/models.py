@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     ARRAY,
@@ -560,6 +561,9 @@ class GameMatch(Base):
     table_session_id: Mapped[uuid.UUID | None]
     deleted_at: Mapped[datetime | None]
     created_at: Mapped[datetime]
+    # 用计分表算出来的（S35）：RUL 的计分表编号（不建外键）和各项得分；玩家只有代号
+    score_sheet_id: Mapped[uuid.UUID | None]
+    score_detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class MatchParticipant(Base):
@@ -578,6 +582,7 @@ class MatchParticipant(Base):
     result: Mapped[str] = mapped_column(String(8))
     score: Mapped[int | None]
     is_recorder: Mapped[bool]
+    score_column: Mapped[int | None]  # 得分明细里的第几列（S35）
 
 
 # ---------- 配件检查（S13c，GAM-09） ----------

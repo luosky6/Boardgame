@@ -1,6 +1,13 @@
 """GAM 对外公开的接口。其他模块只能从这里导入（docs/architecture/modules.md）。"""
 
-from app.gam.schemas import PlaceIn, TitleBrief
+from app.gam.schemas import (
+    MatchIn,
+    MatchOut,
+    PlaceIn,
+    ScoreColumn,
+    ScoreDetail,
+    TitleBrief,
+)
 from app.gam.service.aliases import load_defaults as load_default_aliases
 from app.gam.service.catalog import (
     PlayerCounts,
@@ -41,6 +48,7 @@ from app.gam.service.importer import preview, run_import, template
 from app.gam.service.intake import EditionHit, TitleHit, enter_order, match_titles
 from app.gam.service.intake import norm as norm_name
 from app.gam.service.lookup import draft_from_gstone
+from app.gam.service.matches import record_scored
 from app.gam.service.placements import (
     expansions_on_table,
     list_placements,
@@ -79,6 +87,11 @@ from app.gam.service.stats import (
 from app.gam.service.upkeep import add_record, set_manifest, update_record
 
 __all__ = [
+    "MatchIn",
+    "MatchOut",
+    "ScoreColumn",
+    "ScoreDetail",
+    "record_scored",
     "EditionHit",
     "TitleHit",
     "draft_from_gstone",

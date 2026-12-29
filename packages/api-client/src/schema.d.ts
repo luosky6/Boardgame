@@ -5453,6 +5453,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sheets */
+        get: operations["sheets_api_v1_rul_sheets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{edition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sheet
+         * @description 这款桌游的计分表；table_id 只对店员有效。
+         */
+        get: operations["sheet_api_v1_rul_sheets__edition_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{sheet_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sheet Disable
+         * @description 停用：顾客不再看到"算分"。
+         */
+        post: operations["sheet_disable_api_v1_rul_sheets__sheet_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{sheet_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sheet Match
+         * @description 重新算一遍，存到我的对局；选中的同桌顾客也写上得分和胜负。
+         */
+        post: operations["sheet_match_api_v1_rul_sheets__sheet_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{sheet_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sheet Photo
+         * @description 拍照识别一位玩家的数量（预留，现在返回 409 RUL_PHOTO_OFF）。
+         */
+        post: operations["sheet_photo_api_v1_rul_sheets__sheet_id__photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{sheet_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sheet Publish
+         * @description 发布，或复核后恢复。
+         */
+        post: operations["sheet_publish_api_v1_rul_sheets__sheet_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rul/sheets/{sheet_id}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sheet Score
+         * @description 算一次总分、名次和平局，不写数据库。
+         */
+        post: operations["sheet_score_api_v1_rul_sheets__sheet_id__score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/sources": {
         parameters: {
             query?: never;
@@ -8617,6 +8754,27 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /**
+         * CheckItem
+         * @description 达成得固定分。
+         */
+        CheckItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "CHECK";
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Refs */
+            refs: string[];
+        };
         /** ChecklistItem */
         ChecklistItem: {
             /** Key */
@@ -8819,6 +8977,27 @@ export interface components {
             status: "ACTIVE" | "QUOTED" | "CLOSED" | "CLOSED_WITH_DEBT" | "WRITTEN_OFF" | "REMOVED";
             /** Table Code */
             table_code: string;
+        };
+        /**
+         * ChoiceItem
+         * @description 几个选项里选一个，可以限制某个选项最多几人选。
+         */
+        ChoiceItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "CHOICE";
+            /** Name */
+            name: string;
+            /** Options */
+            options: components["schemas"]["Option"][];
+            /** Refs */
+            refs: string[];
         };
         /** ChurnIn */
         ChurnIn: {
@@ -9090,6 +9269,37 @@ export interface components {
             settled_micro: number;
             /** Subject Kind */
             subject_kind: string;
+        };
+        /**
+         * CountItem
+         * @description 个数 × 每个几分。
+         */
+        CountItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "COUNT";
+            /**
+             * Max
+             * @default 99
+             */
+            max: number;
+            /**
+             * Min
+             * @default 0
+             */
+            min: number;
+            /** Name */
+            name: string;
+            /** Per */
+            per: number;
+            /** Refs */
+            refs: string[];
         };
         /** CountOut */
         CountOut: {
@@ -9787,6 +9997,16 @@ export interface components {
              */
             seat_id: string;
         };
+        /**
+         * EndRule
+         * @description 逐轮记分什么时候结束：有人达到多少分，或打满几轮。
+         */
+        EndRule: {
+            /** Points */
+            points?: number | null;
+            /** Rounds */
+            rounds?: number | null;
+        };
         /** Evidence */
         Evidence: {
             /** Avg Rssi */
@@ -10176,6 +10396,39 @@ export interface components {
             top_titles: components["schemas"]["TitleRow"][];
             /** Turnover */
             turnover: number | null;
+        };
+        /**
+         * GroupItem
+         * @description 每几个一组，舍去余数。
+         */
+        GroupItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "GROUP";
+            /**
+             * Max
+             * @default 99
+             */
+            max: number;
+            /**
+             * Min
+             * @default 0
+             */
+            min: number;
+            /** Name */
+            name: string;
+            /** Per */
+            per: number;
+            /** Refs */
+            refs: string[];
+            /** Size */
+            size: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -11762,6 +12015,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            detail: components["schemas"]["ScoreDetail"] | null;
             /** Duration Minutes */
             duration_minutes: number | null;
             /**
@@ -11771,6 +12025,8 @@ export interface components {
             id: string;
             /** Mates */
             mates: string[];
+            /** My Column */
+            my_column: number | null;
             /**
              * My Result
              * @enum {string}
@@ -12361,6 +12617,17 @@ export interface components {
              * @default 31
              */
             work_report_max_days: number;
+        };
+        /** Option */
+        Option: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Max Players */
+            max_players?: number | null;
+            /** Points */
+            points: number;
         };
         /** OrderBrief */
         OrderBrief: {
@@ -13181,12 +13448,57 @@ export interface components {
              */
             title_id: string;
         };
+        /** PlayerScore */
+        PlayerScore: {
+            /** Parts */
+            parts: (number | null)[];
+            /** Rank */
+            rank: number | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "WIN" | "LOSE" | "DRAW" | "NONE";
+            /** Rounds */
+            rounds: (number | null)[];
+            /** Total */
+            total: number | null;
+        };
         /** PointsAdjustIn */
         PointsAdjustIn: {
             /** Delta */
             delta: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * PointsItem
+         * @description 照填的分数。
+         */
+        PointsItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "POINTS";
+            /**
+             * Max
+             * @default 99
+             */
+            max: number;
+            /**
+             * Min
+             * @default 0
+             */
+            min: number;
+            /** Name */
+            name: string;
+            /** Refs */
+            refs: string[];
         };
         /** PointsLedgerOut */
         PointsLedgerOut: {
@@ -15271,6 +15583,8 @@ export interface components {
             edition_id: string;
             /** Has Lesson */
             has_lesson: boolean;
+            /** Has Sheet */
+            has_sheet: boolean;
             /** Name */
             name: string;
             /** Rulebook Version */
@@ -15589,6 +15903,97 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ScoreColumn
+         * @description 一位玩家的各项得分。label 是颜色，没选颜色时为空，由前端显示“玩家 2”。
+         */
+        ScoreColumn: {
+            /** Label */
+            label: string | null;
+            /** Parts */
+            parts: number[];
+            /** Rank */
+            rank: number | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ScoreDetail
+         * @description 用计分表算出来的明细（S35）。不含昵称和用户编号。
+         */
+        ScoreDetail: {
+            /** Columns */
+            columns: components["schemas"]["ScoreColumn"][];
+            /** Items */
+            items: string[];
+        };
+        /**
+         * ScoreInput
+         * @description 填写的数量：每轮、每人、每项。一次结算的桌游只有一轮。
+         */
+        ScoreInput: {
+            end?: components["schemas"]["EndRule"] | null;
+            /** Rounds */
+            rounds: {
+                [key: string]: boolean | number | string | (number | null)[] | null;
+            }[][];
+            /** Ties */
+            ties?: {
+                [key: string]: (number | null)[];
+            };
+        };
+        /** ScoreMatchIn */
+        ScoreMatchIn: {
+            /**
+             * Early
+             * @default false
+             */
+            early: boolean;
+            input: components["schemas"]["ScoreInput"];
+            /** Labels */
+            labels: (("红" | "蓝" | "绿" | "黄" | "黑" | "白" | "紫" | "橙" | "灰" | "棕" | "粉") | null)[];
+            /** Mates */
+            mates?: components["schemas"]["ScoreMate"][];
+        };
+        /** ScoreMate */
+        ScoreMate: {
+            /** Column */
+            column: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** ScorePhotoIn */
+        ScorePhotoIn: {
+            /** Data Url */
+            data_url: string;
+        };
+        /**
+         * ScorePhotoOut
+         * @description 识别出的一位玩家的数量，只用来预先填好，由玩家核对。
+         */
+        ScorePhotoOut: {
+            /** Cells */
+            cells: {
+                [key: string]: unknown;
+            };
+            /** Unsure */
+            unsure: string[];
+        };
+        /** ScoreResult */
+        ScoreResult: {
+            ask: components["schemas"]["TieAsk"] | null;
+            /** Ended */
+            ended: boolean;
+            /** Missing */
+            missing: number;
+            /** Players */
+            players: components["schemas"]["PlayerScore"][];
+            /** Winners */
+            winners: number[];
+        };
         /** SeatEventOut */
         SeatEventOut: {
             /** Actor Type */
@@ -15861,6 +16266,34 @@ export interface components {
             /** Timeline */
             timeline?: components["schemas"]["SeatEventOut"][];
         };
+        /**
+         * SetItem
+         * @description 成套符号：各自个数的平方相加，再加完整套数 × 每套几分。
+         */
+        SetItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "SET";
+            /**
+             * Max
+             * @default 20
+             */
+            max: number;
+            /** Name */
+            name: string;
+            /** Per Set */
+            per_set: number;
+            /** Refs */
+            refs: string[];
+            /** Symbols */
+            symbols: string[];
+        };
         /** ShadowStats */
         ShadowStats: {
             /** Accept Rate */
@@ -15877,6 +16310,114 @@ export interface components {
             open: number;
             /** Suggested */
             suggested: number;
+        };
+        /** SheetCaseRow */
+        SheetCaseRow: {
+            /** Name */
+            name: string;
+            /** Totals */
+            totals: number[];
+            /** Winners */
+            winners: number[];
+        };
+        /** SheetCite */
+        SheetCite: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** SheetOut */
+        SheetOut: {
+            /** Cites */
+            cites: components["schemas"]["SheetCite"][];
+            /** Counts */
+            counts: number[];
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            end: components["schemas"]["EndRule"] | null;
+            /** Expansions */
+            expansions: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: (components["schemas"]["PointsItem"] | components["schemas"]["CountItem"] | components["schemas"]["GroupItem"] | components["schemas"]["CheckItem"] | components["schemas"]["ChoiceItem"] | components["schemas"]["TableItem"] | components["schemas"]["SetItem"])[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ONCE" | "ROUNDS";
+            /** Name */
+            name: string;
+            /** Photo */
+            photo: boolean;
+            /** Players */
+            players: number | null;
+            /** Scope */
+            scope: string;
+            /** Tie Note */
+            tie_note: string;
+            /** Ties */
+            ties: components["schemas"]["Tie"][];
+            /**
+             * Win
+             * @enum {string}
+             */
+            win: "HIGH" | "LOW";
+        };
+        /**
+         * SheetRow
+         * @description 后台的一行：内容、试算题和还不能发布的原因。
+         */
+        SheetRow: {
+            /** Cases */
+            cases: components["schemas"]["SheetCaseRow"][];
+            /** Changed */
+            changed: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: (components["schemas"]["PointsItem"] | components["schemas"]["CountItem"] | components["schemas"]["GroupItem"] | components["schemas"]["CheckItem"] | components["schemas"]["ChoiceItem"] | components["schemas"]["TableItem"] | components["schemas"]["SetItem"])[];
+            /** Name */
+            name: string;
+            /** Problems */
+            problems: string[];
+            /** Published At */
+            published_at: string | null;
+            /** Scope */
+            scope: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "PUBLISHED" | "REVIEW" | "DISABLED" | "RETIRED";
+            /** Tie Note */
+            tie_note: string;
+            /** Version No */
+            version_no: number;
         };
         /** ShelfIn */
         ShelfIn: {
@@ -16424,6 +16965,32 @@ export interface components {
             /** Zone */
             zone?: string | null;
         };
+        /**
+         * TableItem
+         * @description 按表取分：第 n 个数是 n 个时的得分，从 0 个开始。
+         */
+        TableItem: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "TABLE";
+            /** Name */
+            name: string;
+            /**
+             * Over
+             * @enum {string}
+             */
+            over: "LAST" | "REJECT";
+            /** Refs */
+            refs: string[];
+            /** Scores */
+            scores: number[];
+        };
         /** TableOut */
         TableOut: {
             /** Capacity */
@@ -16749,6 +17316,53 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "SCANNED" | "CONFIRMED" | "CLAIMED" | "REJECTED" | "EXPIRED";
+        };
+        /**
+         * Tie
+         * @description 平局比什么：填过的计分项（比填的数量），或另外追问一个数字。
+         */
+        Tie: {
+            /** Ask */
+            ask?: string | null;
+            /** How */
+            how?: string | null;
+            /** Item */
+            item?: string | null;
+            /**
+             * Max
+             * @default 99
+             */
+            max: number;
+            /**
+             * Min
+             * @default 0
+             */
+            min: number;
+            /** Name */
+            name: string;
+            /** Refs */
+            refs: string[];
+            /**
+             * Win
+             * @default HIGH
+             * @enum {string}
+             */
+            win: "HIGH" | "LOW";
+        };
+        /** TieAsk */
+        TieAsk: {
+            /** How */
+            how: string;
+            /** Key */
+            key: string;
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /** Name */
+            name: string;
+            /** Players */
+            players: number[];
         };
         /** Tier */
         Tier: {
@@ -28717,6 +29331,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheets_api_v1_rul_sheets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetRow"][];
+                };
+            };
+        };
+    };
+    sheet_api_v1_rul_sheets__edition_id__get: {
+        parameters: {
+            query?: {
+                table_id?: string | null;
+            };
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheet_disable_api_v1_rul_sheets__sheet_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheet_match_api_v1_rul_sheets__sheet_id__match_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreMatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheet_photo_api_v1_rul_sheets__sheet_id__photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScorePhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorePhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheet_publish_api_v1_rul_sheets__sheet_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sheet_score_api_v1_rul_sheets__sheet_id__score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreResult"];
                 };
             };
             /** @description Validation Error */

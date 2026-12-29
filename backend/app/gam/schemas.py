@@ -772,6 +772,22 @@ class MyResultIn(BaseModel):
     score: Score | None = None
 
 
+class ScoreColumn(BaseModel):
+    """一位玩家的各项得分。label 是颜色，没选颜色时为空，由前端显示“玩家 2”。"""
+
+    label: str | None
+    parts: list[int]
+    total: int
+    rank: int | None
+
+
+class ScoreDetail(BaseModel):
+    """用计分表算出来的明细（S35）。不含昵称和用户编号。"""
+
+    items: list[str]
+    columns: list[ScoreColumn]  # 第一列是记录人
+
+
 class MatchOut(BaseModel):
     id: uuid.UUID
     title_id: uuid.UUID
@@ -784,6 +800,8 @@ class MatchOut(BaseModel):
     my_result: MatchResult
     my_score: int | None
     mates: list[str]  # 记录人看到的一起玩的人（展示名）；被记的人看不到
+    detail: ScoreDetail | None  # 用计分表算的才有
+    my_column: int | None  # 明细里哪一列是自己
     created_at: datetime
 
 

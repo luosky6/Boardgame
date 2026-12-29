@@ -89,8 +89,8 @@
 | `game_match` / `match_participant` | table_session_id, title_id, started_at, ended_at / user_id, result(jsonb) | 顾客自填，仅作参考 |
 | `rental` | store_id, copy_id(FK game_copy), user_id, **status**(PENDING/ACTIVE/OVERDUE/RETURNED/CANCELLED/LOST), days, note, deposit_fen, deposit_order_id, rented_at, started_at, due_at, reminded_at, returned_at, condition(OK/MISSING/DAMAGED), condition_note, rent_fen, overdue_fen, damage_fen, fee_order_id, cancel_reason, created_by, returned_by, status_at, version | S12b。部分唯一 (copy_id) WHERE 未结束；索引 (user_id, status)、(store_id, status, due_at)。押金不另建账本：押金订单（TXN，来源 RENTAL_DEPOSIT）就是记录 |
 | `title_rating` | store_id, title_id(FK game_title), user_id(IAM，不建外键), stars(1~5), updated_at | 顾客评分（S16，GAM-15，迁移 0043）。唯一 (store_id, title_id, user_id)，改分覆盖；玩过才能打；人数达到 `gam.settings` 的下限（默认 3）才显示平均分；注销时删除；只作参考，不进经营指标 |
-| `game_match` | store_id, title_id(FK game_title), business_day, players(1~20), duration_minutes, note, created_by(可空：记录人注销且还有其他参与者), table_session_id(SES，可空，不建外键), deleted_at, created_at | S13c（迁移 0037）。顾客自愿填写，仅作参考，不进经营指标；记录人删除为软删除 |
-| `match_participant` | match_id(FK), user_id, result(WIN/LOSE/DRAW/NONE), score, is_recorder | S13c。主键 (match_id, user_id)；索引 (user_id)；注销时删除 |
+| `game_match` | store_id, title_id(FK game_title), business_day, players(1~20), duration_minutes, note, created_by(可空：记录人注销且还有其他参与者), table_session_id(SES，可空，不建外键), score_sheet_id(RUL 计分表，可空，不建外键), score_detail(jsonb：各列颜色、各项得分、总分，不含是谁), deleted_at, created_at | S13c（迁移 0037），S35 加最后两个得分字段（迁移 0076）。顾客自愿填写，仅作参考，不进经营指标；记录人删除为软删除 |
+| `match_participant` | match_id(FK), user_id, result(WIN/LOSE/DRAW/NONE), score, is_recorder, score_column(S35：得分明细里的第几列，可空) | S13c。主键 (match_id, user_id)；索引 (user_id)；注销时删除 |
 | `inspection_task` | store_id, copy_id(FK game_copy), reason(USAGE/AGE/MANUAL), status(OPEN/DONE/CANCELLED), uses_at_create, created_at, created_by, closed_at, closed_by, result(OK/MISSING/DAMAGED), missing(jsonb 配件名), note | S13c。部分唯一 (copy_id) WHERE status='OPEN'；索引 (copy_id, closed_at)。配置 `gam.inspection` |
 
 ## 5. TXN 计费与交易
@@ -241,6 +241,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 | `rule_art` | id, store_id, edition_id, name, mime, data, updated_at | S31：讲解用的图片素材（抠出的图标、牌面、配件），按桌游版本存，唯一 (store_id, edition_id, name)；图片不进仓库 |
 | `rule_lesson_stat` | step_id, business_day, seen, example, asked, staff | S31：每个单元每个营业日看过、看例子、中途提问、请店员的次数，不记是谁；主键 (step_id, business_day)；随单元删除 |
 | `rule_lesson_test` | kb_id, position, question, expect, refs(jsonb), when(jsonb：人数和扩展), answer, grade（RIGHT/WRONG/MISS）, note | S31："学完会不会"的题和最近一次结果；唯一 (kb_id, position)；随规则库删除 |
+| `score_sheet` | id, store_id, edition_id, version_no, status（DRAFT/PUBLISHED/REVIEW/DISABLED/RETIRED）, content(jsonb：计分项、平局、结束条件、试算题), basis(jsonb：引用的规则条目 → 内容指纹), created_at, published_at | S35 迁移 0076：计分表；唯一 (store_id, edition_id, version_no)，同一版本最多一份 PUBLISHED；规则库换版后引用的条目有改动就转 REVIEW |
 | `qa_session` | store_id, edition_id, user_id, created_at | 注销、到期时删除 |
 | `qa_message` | session_id, kb_id, user_id, table_id（店员为空）, business_day, idempotency_key, status（PENDING/DONE/FAILED）, question（已去掉手机号等）, result, conclusion, answer, details(jsonb), related(jsonb), cites(jsonb：编号、出处、引文), inferred, fallback, reused, helpful, feedback_reason, handled、handled_at（S24c：反馈的处理结果）, reserved_micro, cost_micro, duration_ms, review（S29：二次核对结果）, tokens_in、tokens_cached（S29：输入用量）, exts（S29：提问时桌上在用的扩展版本，不同时不复用回答）, unit_id（S31：提问时正在看的讲解单元，不设外键）, explain（S31，jsonb：回答附的讲解单元） | 唯一 (user_id, idempotency_key)；注销、到期时删除 |
 | ~~`qa_daily_cost`~~ | — | S27a 迁移 0056 删除：旧数据迁入 `agt.agt_cost_ledger`（`ref_type=RUL_MIGRATED`）和 `agt_daily_cost` 的全店行 |

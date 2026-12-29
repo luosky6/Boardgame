@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal, OptionalPrincipal, Principal, require_permission
 from app.core.db import DbSession, UnitOfWork
+from app.gam.service import MatchOut
 from app.plt.service import idempotency
 from app.rul.schemas import (
     BasicHome,
@@ -51,7 +52,15 @@ from app.rul.schemas import (
     TestReview,
     TitleRules,
 )
-from app.rul.service import art, basic, kb, lesson, library, settings, sources
+from app.rul.score import ScoreInput, ScoreResult
+from app.rul.score_schemas import (
+    ScoreMatchIn,
+    ScorePhotoIn,
+    ScorePhotoOut,
+    SheetOut,
+    SheetRow,
+)
+from app.rul.service import art, basic, kb, lesson, library, score_sheets, settings, sources
 from app.rul.service import ask as service
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
@@ -138,6 +147,102 @@ async def lesson_event(
 ) -> None:
     """看了例子、请了店员：只加次数，不记是谁。"""
     await lesson.record(session, edition_id, unit_id, body, body.event, principal=principal)
+
+
+# ---------- 按桌游算分（S35） ----------
+
+
+@router.get("/sheets")
+async def sheets(session: DbSession, _: Admin) -> list[SheetRow]:
+    return await score_sheets.listed(session)
+
+
+@router.get("/sheets/{edition_id}")
+async def sheet(
+    edition_id: uuid.UUID,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    table_id: uuid.UUID | None = None,
+) -> SheetOut:
+    """这款桌游的计分表；table_id 只对店员有效。"""
+    return await score_sheets.get(session, edition_id, principal=principal, table_id=table_id)
+
+
+@router.post("/sheets/{sheet_id}/score")
+async def sheet_score(
+    sheet_id: uuid.UUID, body: ScoreInput, session: DbSession, principal: CurrentPrincipal
+) -> ScoreResult:
+    """算一次总分、名次和平局，不写数据库。"""
+    return await score_sheets.calculate(session, sheet_id, body, principal=principal)
+
+
+@router.post("/sheets/{sheet_id}/photo")
+async def sheet_photo(
+    sheet_id: uuid.UUID, body: ScorePhotoIn, session: DbSession, principal: CurrentPrincipal
+) -> ScorePhotoOut:
+    """拍照识别一位玩家的数量（预留，现在返回 409 RUL_PHOTO_OFF）。"""
+    return await score_sheets.read_photo(session, sheet_id, body, principal=principal)
+
+
+@router.post("/sheets/{sheet_id}/match", response_model=MatchOut, status_code=201)
+async def sheet_match(
+    sheet_id: uuid.UUID,
+    body: ScoreMatchIn,
+    session: DbSession,
+    principal: CurrentPrincipal,
+    key: IdemKey,
+) -> JSONResponse:
+    """重新算一遍，存到我的对局；选中的同桌顾客也写上得分和胜负。"""
+
+    async def do() -> idempotency.Result:
+        out = await score_sheets.save_match(session, sheet_id, body, principal=principal)
+        return 201, out.model_dump(mode="json")
+
+    return await idempotency.respond(
+        session,
+        scope=f"rul.sheet.match:{principal.actor_id}",
+        key=key,
+        body={"sheet_id": str(sheet_id), **body.model_dump(mode="json")},
+        fn=do,
+    )
+
+
+@router.post("/sheets/{sheet_id}/publish", response_model=list[SheetRow])
+async def sheet_publish(
+    sheet_id: uuid.UUID, session: DbSession, principal: Admin, key: IdemKey
+) -> JSONResponse:
+    """发布，或复核后恢复。"""
+
+    async def do() -> idempotency.Result:
+        await score_sheets.publish(session, sheet_id, actor=principal)
+        return 200, [x.model_dump(mode="json") for x in await score_sheets.listed(session)]
+
+    return await idempotency.respond(
+        session,
+        scope=f"rul.sheet.publish:{principal.actor_id}",
+        key=key,
+        body={"sheet_id": str(sheet_id)},
+        fn=do,
+    )
+
+
+@router.post("/sheets/{sheet_id}/disable", response_model=list[SheetRow])
+async def sheet_disable(
+    sheet_id: uuid.UUID, session: DbSession, principal: Admin, key: IdemKey
+) -> JSONResponse:
+    """停用：顾客不再看到"算分"。"""
+
+    async def do() -> idempotency.Result:
+        await score_sheets.disable(session, sheet_id, actor=principal)
+        return 200, [x.model_dump(mode="json") for x in await score_sheets.listed(session)]
+
+    return await idempotency.respond(
+        session,
+        scope=f"rul.sheet.disable:{principal.actor_id}",
+        key=key,
+        body={"sheet_id": str(sheet_id)},
+        fn=do,
+    )
 
 
 @router.get("/settings")

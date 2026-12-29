@@ -1,0 +1,203 @@
+{
+ "refs": [
+  "R5",
+  "P10",
+  "P11"
+ ],
+ "edition_code": "G0092-V01",
+ "name": "谁是牛头王",
+ "mode": "ROUNDS",
+ "win": "LOW",
+ "items": [
+  {
+   "kind": "POINTS",
+   "key": "heads",
+   "name": "牛头",
+   "how": "这一轮牛头堆里的牛头数，每个1分",
+   "refs": [
+    "R4",
+    "P08",
+    "P09"
+   ],
+   "min": 0,
+   "max": 171
+  }
+ ],
+ "ties": [],
+ "tie_note": "分数最少的获胜，相同就共同获胜",
+ "end": {
+  "points": 66
+ },
+ "scope": "只算基础规则，不含周年特殊卡变体",
+ "cases": [
+  {
+   "name": "第三轮达到66",
+   "input": {
+    "rounds": [
+     [
+      {
+       "heads": 12
+      },
+      {
+       "heads": 8
+      }
+     ],
+     [
+      {
+       "heads": 30
+      },
+      {
+       "heads": 15
+      }
+     ],
+     [
+      {
+       "heads": 25
+      },
+      {
+       "heads": 20
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     67,
+     43
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "正好66",
+   "input": {
+    "rounds": [
+     [
+      {
+       "heads": 40
+      },
+      {
+       "heads": 0
+      }
+     ],
+     [
+      {
+       "heads": 26
+      },
+      {
+       "heads": 9
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     66,
+     9
+    ],
+    "winners": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "65分还没结束",
+   "input": {
+    "rounds": [
+     [
+      {
+       "heads": 40
+      },
+      {
+       "heads": 0
+      }
+     ],
+     [
+      {
+       "heads": 25
+      },
+      {
+       "heads": 9
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     65,
+     9
+    ],
+    "winners": [
+     1
+    ],
+    "ended": false
+   }
+  },
+  {
+   "name": "最少的两人相同",
+   "input": {
+    "rounds": [
+     [
+      {
+       "heads": 70
+      },
+      {
+       "heads": 10
+      },
+      {
+       "heads": 10
+      }
+     ]
+    ]
+   },
+   "expect": {
+    "totals": [
+     70,
+     10,
+     10
+    ],
+    "winners": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "name": "约定只玩两轮",
+   "input": {
+    "rounds": [
+     [
+      {
+       "heads": 5
+      },
+      {
+       "heads": 6
+      }
+     ],
+     [
+      {
+       "heads": 0
+      },
+      {
+       "heads": 3
+      }
+     ]
+    ],
+    "end": {
+     "rounds": 2
+    }
+   },
+   "expect": {
+    "totals": [
+     5,
+     9
+    ],
+    "winners": [
+     0
+    ]
+   }
+  }
+ ]
+}
