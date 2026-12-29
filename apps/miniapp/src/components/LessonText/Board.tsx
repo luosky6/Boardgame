@@ -42,7 +42,8 @@ export default function Board({ frames, n, art }: { frames: LessonScene[]; n: nu
       <View className='lb__cam' style={{ fontSize: `${top}em`, width: em(w), height: em(h), transform: `rotateX(${tilt}deg) scale3d(${zoom / top}, ${zoom / top}, ${zoom / top}) translate(${50 - x}%, ${50 - y}%)` }}>
         {bases.map((b) =>
           art[b] ? (
-            <Image key={b} className={`lb__base ${b === now.base ? '' : 'lb__base--off'}`} src={art[b]} mode='scaleToFill' onLoad={(e) => setRatio((v) => ({ ...v, [b]: Number(e.detail.width) / Number(e.detail.height) || 1.4 }))} />
+            // 必须用 widthFix：H5 的 onLoad 给的是显示尺寸不是原图尺寸，拉伸填满时量到的永远是画框自己的比例，图会一直是扁的
+            <Image key={b} className={`lb__base ${b === now.base ? '' : 'lb__base--off'}`} src={art[b]} mode='widthFix' onLoad={(e) => setRatio((v) => ({ ...v, [b]: Number(e.detail.width) / Number(e.detail.height) || 1.4 }))} />
           ) : (
             <View key={b} className={`lb__base lb__base--none ${b === now.base ? '' : 'lb__base--off'}`} />
           )

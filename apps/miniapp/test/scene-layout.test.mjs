@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { lessonBlocks } from '@boardgame/labels'
 import { TABLE_W, layoutBoard, layoutScene, spotAt } from '../src/components/LessonText/sceneLayout.ts'
@@ -86,4 +87,11 @@ test('大图：放在厚板块上的东西垫高，旁边的不垫', () => {
   assert.deepEqual([tile.solid, hq.solid, man.solid], ['thick', 'up', 'up'])
   assert.ok(hq.lift > 0)
   assert.deepEqual([tile.lift, man.lift], [0, 0])
+})
+
+test('大图按图片真实比例显示：量尺寸的图不能拉伸填满，否则 H5 量到的是画框自己的比例，牌会被压扁', () => {
+  const source = readFileSync(new URL('../src/components/LessonText/Board.tsx', import.meta.url), 'utf8')
+  const measured = source.match(/<Image [^\n]*onLoad=[^\n]*/g)
+  assert.equal(measured?.length, 1)
+  assert.match(measured[0], /mode='widthFix'/)
 })
