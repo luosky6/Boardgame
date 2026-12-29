@@ -16,13 +16,13 @@
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `e652d9d`（2026-12-29），迁移到 0076 |
+| dev | `~/boardgame` | 8090 | 网页 `54d42c6`，后端 `e652d9d`（2026-12-29；两者之间后端只改了测试），迁移到 0076 |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
 - dev 的规则助手和门店助手用真实模型，密钥是用户自己填的测试密钥，和本机测试共用账户余额；"找规则"的网页搜索仍是 mock。冒烟里的"门店助手"用例按模拟模型写，对 dev 跑会花钱，也可能不过。
-- dev 回滚：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`（要一起恢复）。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。
-- **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。下次部署前先改成在别处构建镜像再传上去。
+- dev 回滚：只退回网页，把镜像 `boardgame-web:e652d9d` 标为 `latest` 后重启 `web`，数据库不用动（代码 `~/boardgame.rollback-e652d9d`）。退回 S35 之前：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`（要一起恢复）。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。
+- **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。改为在本机构建再传上去（`54d42c6` 已这样部署网页）：`git archive` 导出提交 → `docker build` → `docker save` 压缩后 `scp` → 服务器 `docker load`、标为 `latest` → `make compose env=dev args="up -d --no-build --no-deps web"`。不要在服务器上跑 `make up`，它会重新构建；后端镜像还没这样传过。
 - dev 有站点密码，部署后没有亲眼看过页面；微信小程序真机还没试讲解画面。
 - 磁盘 2026-12-28 清理后用了 73%，剩 13 GB。
 - 手工部署：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md)。
