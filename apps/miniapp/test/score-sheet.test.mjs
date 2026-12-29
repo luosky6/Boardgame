@@ -1,7 +1,7 @@
 // S35 结算分数的填写过程（GAM-18）：没填不当 0、键盘输入、改人数、同分数字作废
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addRound, alive, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, newDraft, paint, press, put, read, resize, taken, toInput, touched, TTL_MS } from '../src/services/scoreSheet.ts'
+import { addRound, alive, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, newDraft, onceFor, paint, press, put, read, resize, taken, toInput, toMatch, touched, TTL_MS } from '../src/services/scoreSheet.ts'
 
 const base = { name: 'x', how: 'x', refs: ['R1'], art: null }
 const points = { ...base, kind: 'POINTS', key: 'p', min: -20, max: 120 }
@@ -108,4 +108,20 @@ test('多记的一轮可以删掉，回到上一轮，前面填的还在', () =>
   assert.equal(d.round, 0)
   assert.equal(d.rounds.length, 1)
   assert.equal(d.rounds[0][0].p, 9)
+})
+
+test('没收到保存结果就退出：回来再保存，选的人还在，幂等键不变；改了内容才算新的一局', () => {
+  let n = 0
+  const make = () => `k${++n}`
+  const d = { ...put(start(3), 0, points, 9), mates: { 2: 'bob', 1: 'amy' } }
+  const once = onceFor(toMatch(d, false), { body: '', key: '' }, make)
+  const back = alive(JSON.parse(JSON.stringify({ a: { ...d, once, on: 1 } })), 2).a
+  assert.deepEqual(toMatch(back, false).mates, [{ column: 1, user_id: 'amy' }, { column: 2, user_id: 'bob' }])
+  assert.equal(onceFor(toMatch(back, false), back.once, make).key, once.key)
+  assert.notEqual(onceFor(toMatch(put(back, 0, points, 8), false), back.once, make).key, once.key)
+  assert.notEqual(onceFor(toMatch({ ...back, mates: {} }, false), back.once, make).key, once.key)
+})
+
+test('改人数后，之前选的同桌的人作废', () => {
+  assert.deepEqual(toMatch(resize({ ...start(3), mates: { 2: 'bob' } }, 2), false).mates, [])
 })

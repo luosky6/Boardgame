@@ -158,6 +158,8 @@ const dict: Dict = {
   '查看总分': ['See totals', '合計を見る'],
   '下一位：{{name}}': ['Next: {{name}}', '次の人：{{name}}'],
   '减少人数': ['Fewer players', '人数を減らす'],
+  '这一局还没有保存': ['This game isn’t saved', 'このゲームはまだ保存されていません'],
+  '再算一局会清掉现在填写的分数。': ['Starting another game clears the scores you have entered.', '新しく計算すると、入力した得点は消えます。'],
   '去掉的玩家填过的数字会清掉。': ['Numbers entered for the removed players will be cleared.', '外したプレイヤーの入力内容は消えます。'],
   '已保存到我的对局': ['Saved to my matches', '対戦記録に保存しました'],
   '未填': ['Empty', '未入力'],

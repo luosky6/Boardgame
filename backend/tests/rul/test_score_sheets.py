@@ -245,6 +245,33 @@ async def test_new_version_and_disable() -> None:
     assert actions == {"rul.sheet.import", "rul.sheet.publish", "rul.sheet.disable"}
 
 
+async def test_publish_and_disable_replay() -> None:
+    """发布、停用走接口：返回最新列表；同一个幂等键重放不再执行一次，也不会把停用的恢复。"""
+    st = await setup()
+    sheet_id = await add(st)
+    async with client(MANAGER) as c:
+
+        async def call(action: str, key: str) -> Any:
+            r = await c.post(f"{API}/{sheet_id}/{action}", headers={"Idempotency-Key": key})
+            assert r.status_code == 200, r.text
+            return r.json()
+
+        first = await call("publish", "p1")
+        assert [(x["id"], x["status"]) for x in first] == [(str(sheet_id), "PUBLISHED")]
+        assert await call("publish", "p1") == first
+        off = await call("disable", "d1")
+        assert [x["status"] for x in off] == ["DISABLED"]
+        assert await call("disable", "d1") == off
+        assert await call("publish", "p1") == first
+        assert await status(sheet_id) == "DISABLED"
+        r = await c.post(f"{API}/{sheet_id}/disable", headers={"Idempotency-Key": "d2"})
+        assert r.status_code == 409 and r.json()["code"] == "RUL_SHEET_STATE"
+    async with UnitOfWork() as s:
+        q = select(AuditLog.action).where(AuditLog.target_type == "score_sheet")
+        done = sorted(await s.scalars(q))
+    assert done == ["rul.sheet.disable", "rul.sheet.import", "rul.sheet.publish"]
+
+
 async def test_kb_change_needs_review() -> None:
     """S35-AC-12：规则库发新版，引用的条目没动照常用，改了就停下来等复核。"""
     st, sheet_id = await ready()

@@ -9,9 +9,9 @@ import { ROUTES } from '@/routes'
 import { ApiError, errorText, newIdempotencyKey } from '@/services/api'
 import { matches, type MatchOptions } from '@/services/matches'
 import { lessonKey, rules } from '@/services/rules'
-import { keptScore, score, type ScoreMatchIn } from '@/services/score'
+import { keptScore, score } from '@/services/score'
 import {
-  addRound, COLORS, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, MAX_ROUNDS, newDraft, paint, parts, press, put, read, resize, roundDone, taken, toInput, touched, typed,
+  addRound, COLORS, dropRound, fillZero, filled, firstGap, itemDone, lead, loses, MAX_ROUNDS, newDraft, onceFor, paint, parts, press, put, read, resize, roundDone, taken, toInput, toMatch, touched, typed,
   type Cell, type Draft, type Item, type ScoreResult
 } from '@/services/scoreSheet'
 import './index.scss'
@@ -52,7 +52,6 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
   const [stopped, setStopped] = useState(false)
   const [asking, setAsking] = useState<ScoreResult['ask']>(null)
   const [opts, setOpts] = useState<MatchOptions>()
-  const [mates, setMates] = useState<Record<number, string>>({})
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [lesson, setLesson] = useState(false)
@@ -134,6 +133,8 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     )
 
   const sheet = d.sheet
+  const mates = d.mates ?? {}
+  const setMates = (m: Record<number, string>) => setD({ ...d, mates: m })
   const x: Item = sheet.items[d.item]
   const n = d.colors.length
   const who = Array.from({ length: n }, (_, i) => i)
@@ -189,7 +190,6 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     if (count < n && loses(d, count) && !(await confirm(t('减少人数'), t('去掉的玩家填过的数字会清掉。')))) return
     setD(resize(d, count))
     setAt(TOP)
-    setMates({})
   }
   /** 再算一局：沿用人数、颜色和结束条件。先取到计分表再清掉这一局，取不到就留在原处 */
   const restart = async () => {
@@ -206,7 +206,6 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       setSummary(false)
       setAt(TOP)
       setFixing(false)
-      setMates({})
       setGot(undefined)
       setOffline('')
       setStopped(false)
@@ -217,23 +216,24 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       setBusy(false)
     }
   }
-  const openSave = () => {
-    setOver('save')
+  /** 没保存就再算一局，填的内容找不回来，先问一声 */
+  const askRestart = async () => {
+    if (!saved && !(await confirm(t('这一局还没有保存'), t('再算一局会清掉现在填写的分数。')))) return
+    await restart()
+  }
+  const loadMates = () =>
     matches
       .options()
       .then(setOpts)
       .catch(() => undefined) // 取不到同桌的人时仍可以只保存自己的
+  const openSave = () => {
+    setOver('save')
+    void loadMates()
   }
   const save = async () => {
     if (!r || busy) return
-    const body: ScoreMatchIn = {
-      input: toInput(d),
-      labels: d.colors,
-      mates: Object.entries(mates).map(([column, user_id]) => ({ column: Number(column), user_id })),
-      early: !r.ended
-    }
-    const text = JSON.stringify(body)
-    if (once.current.body !== text) once.current = { body: text, key: newIdempotencyKey() } // 没存成再点，还是同一局
+    const body = toMatch(d, !r.ended)
+    once.current = onceFor(body, once.current, newIdempotencyKey)
     keptScore.set(keep, { ...d, once: once.current })
     setBusy(true)
     try {
@@ -243,7 +243,10 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
       setOver(undefined)
       toast(t('已保存到我的对局'))
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'GAM_MATCH_PLAYERS') setMates({})
+      if (e instanceof ApiError && e.code === 'GAM_MATCH_PLAYERS') {
+        setMates({})
+        void loadMates()
+      }
       toast(errorText(e))
     } finally {
       setBusy(false)
@@ -505,7 +508,7 @@ export default function ScoreSheet({ editionId, staff = false, tableId }: Props)
     if (staff) return button(t('再算一局'), () => void restart(), true)
     return (
       <>
-        {button(t('再算一局'), () => void restart())}
+        {button(t('再算一局'), () => void askRestart())}
         {saved ? button(t('查看我的对局'), () => nav.to(ROUTES.customer.C18Matches), true) : button(t('保存到我的对局'), openSave, true, !done)}
       </>
     )

@@ -22,6 +22,8 @@ export interface Draft {
   /** 正在填第几轮、第几项 */
   round: number
   item: number
+  /** 保存时选的同桌的人（第几位玩家 → 用户）。一起记着，回来再保存内容才不变 */
+  mates?: Record<number, string>
   /** 上次点保存的内容和幂等键：没收到结果就退出，回来再保存仍是同一局 */
   once?: { body: string; key: string }
 }
@@ -119,7 +121,7 @@ export const loses = (d: Draft, n: number): boolean => touched({ ...d, rounds: d
 export function resize(d: Draft, n: number): Draft {
   const fit = <T>(list: T[], make: (i: number) => T) => Array.from({ length: n }, (_, i) => (i < list.length ? list[i] : make(i)))
   const free = COLORS.filter((c) => !d.colors.slice(0, n).includes(c))
-  return { ...d, ties: {}, colors: fit(d.colors, () => free.shift() ?? null), rounds: d.rounds.map((r) => fit(r, () => ({}))) }
+  return { ...d, ties: {}, mates: undefined, colors: fit(d.colors, () => free.shift() ?? null), rounds: d.rounds.map((r) => fit(r, () => ({}))) }
 }
 
 /** 选颜色：再点一次取消；别人正在用的换给自己，对方变成没选 */
@@ -141,6 +143,20 @@ export const toInput = (d: Draft): ScoreInput => ({
   ties: d.ties,
   end: d.end ?? null
 })
+
+/** 保存到我的对局的内容；早退保存（没到结束条件）要标明 */
+export const toMatch = (d: Draft, early: boolean): S['ScoreMatchIn'] => ({
+  input: toInput(d),
+  labels: d.colors,
+  mates: Object.entries(d.mates ?? {}).map(([column, user_id]) => ({ column: Number(column), user_id })),
+  early
+})
+
+/** 这次保存用的幂等键：内容和上次一样就沿用，没收到结果再存仍是同一局 */
+export const onceFor = (body: S['ScoreMatchIn'], last: Draft['once'], make: () => string): NonNullable<Draft['once']> => {
+  const text = JSON.stringify(body)
+  return last?.body === text ? last : { body: text, key: make() }
+}
 
 /** 比第二名多（少）几分；有同分时不显示 */
 export function lead(r: ScoreResult): number | undefined {
