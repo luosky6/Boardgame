@@ -15,6 +15,7 @@ from app.core.auth import Principal
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.plt.service import audit, events
 from app.str import service as str_service
 from app.txn.models import (
@@ -104,6 +105,8 @@ async def place_product_order(
 
     buyer_user_id：商品订单的付款人（顾客本人；店员代点时为玩家绑定的用户，可以为空）。
     """
+    if buyer_user_id is not None and seat is None:
+        await iam.require_user(session, buyer_user_id)
     resolved, cut = await _resolve(session, items)
     later = [x for x in resolved if x[1].pay_timing == AT_CHECKOUT]
     now_items = [x for x in resolved if x[1].pay_timing != AT_CHECKOUT]

@@ -6,6 +6,8 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Principal
+from app.core.reasons import Reason
+from app.iam import service as iam
 from app.plt.service import notify
 from app.plt.service.events import Event, subscribe
 from app.rsv.service import links, parties, reservations
@@ -54,6 +56,21 @@ async def _mark(
     else:
         await links.mark_arrived(session, ref_id, table_session_id=table_session_id, actor=actor)
 
+
+async def upcoming(session: AsyncSession, user_id: uuid.UUID) -> str | None:
+    if await reservations.has_active(session, user_id):
+        return Reason("你还有没到店的预约，请先取消预约再注销", "RSV_UPCOMING")
+    return None
+
+
+async def in_party(session: AsyncSession, user_id: uuid.UUID) -> str | None:
+    if await parties.has_active(session, user_id):
+        return Reason("你还在拼团里，请先退出或取消拼团再注销", "RSV_PARTY_ACTIVE")
+    return None
+
+
+iam.register_deletion_check(upcoming)
+iam.register_deletion_check(in_party)
 
 ses_service.register_reservation_links(held=_held, check=_check, mark=_mark)
 

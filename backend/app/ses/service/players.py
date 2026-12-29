@@ -250,6 +250,7 @@ async def _bind(
 ) -> None:
     """把用户绑定到一个计费中、未绑定的玩家（调用方已锁住 ts 和 seat）。不改变 started_at。"""
     require_active(seat)
+    await iam_service.require_user(session, user_id)
     if seat.user_id is not None:
         raise Conflict("SES_SEAT_TAKEN", f"{seat.label} 已经绑定了别人，请刷新后重选")
     await ensure_not_seated(session, user_id)

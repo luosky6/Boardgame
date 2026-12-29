@@ -53,6 +53,23 @@ async def _me(session: AsyncSession, principal: Principal, *, lock: bool = False
     return user
 
 
+async def hold_user(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """共享锁住用户记录到事务结束，和注销（独占锁）互斥；返回账号是否没有注销（S39 spec §3）。
+
+    只会让注销等待，不影响其他人同时操作。已经收到的钱入账时用它，不因账号状态拒绝。
+    """
+    status = await session.scalar(
+        select(AppUser.status).where(AppUser.id == user_id).with_for_update(read=True)
+    )
+    return status != DELETED
+
+
+async def require_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """给用户新增订单、玩家、预约、租借之前调用：已注销就拒绝，没注销就拦住同时进行的注销。"""
+    if not await hold_user(session, user_id):
+        raise Conflict("IAM_USER_DELETED", "该账号已注销")
+
+
 async def get_me(session: AsyncSession, principal: Principal) -> MeOut:
     return MeOut.model_validate(await _me(session, principal))
 
@@ -74,6 +91,8 @@ async def set_phone(session: AsyncSession, code: str, *, principal: Principal) -
     if not PHONE_RE.match(phone):
         raise AppError("IAM_PHONE_INVALID", "手机号格式不正确")
     user = await _me(session, principal, lock=True)
+    if user.status == DELETED:  # 等锁期间注销了，不能把手机号写回去
+        raise Conflict("IAM_USER_DELETED", "该账号已注销")
     user.phone_enc = encrypt_phone(phone, get_settings().app_secret)
     user.phone_masked = mask_phone(phone)
     user.version += 1
@@ -119,6 +138,8 @@ async def identify_by_code(session: AsyncSession, text: str) -> UserBrief:
             select(IdentityCode, AppUser)
             .join(AppUser, AppUser.id == IdentityCode.user_id)
             .where(IdentityCode.token_hash == hash_token(text.removeprefix(IDENTITY_PREFIX)))
+            .with_for_update(read=True, of=AppUser)  # 识别后的操作和注销互斥（S39）
+            .execution_options(populate_existing=True)
         )
     ).first()
     if row is None or row[0].expires_at <= clock.now() or row[1].status != ACTIVE:

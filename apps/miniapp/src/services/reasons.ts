@@ -24,6 +24,24 @@ function byCode(item: ReasonItem): string | undefined {
       return t('你还是门店员工，请先让店长解除员工身份')
     case 'SES_PLAYING':
       return t('你正在计时中，请先到前台结账再注销')
+    case 'TXN_DEBT':
+      return t('你还有没结清的欠款，请先付清再注销')
+    case 'MBR_WALLET_LEFT':
+      return t('你的储值还有余额，请先用完或到前台退款，再注销')
+    case 'MBR_CARD_VALID':
+      return t('你的会员卡还没到期，请到前台退卡，或到期后再注销')
+    case 'TXN_ORDER_OPEN':
+      return t('你还有没付清的订单，请先付清，或等订单过期后再注销')
+    case 'TXN_REFUND_PENDING':
+      return t('你有一笔退款还没完成，完成后才能注销')
+    case 'TXN_DEPOSIT_HELD':
+      return t('你的押金还没退回，退回后才能注销')
+    case 'RSV_UPCOMING':
+      return t('你还有没到店的预约，请先取消预约再注销')
+    case 'RSV_PARTY_ACTIVE':
+      return t('你还在拼团里，请先退出或取消拼团再注销')
+    case 'GAM_RENTAL_OPEN':
+      return t('你租借的桌游还没归还，请先到前台归还再注销')
     case 'EXPANSION_NO_BASE':
       return t('这是《{{base}}》的扩展，本桌还没有登记基础版', { base: str(p.base) })
     case 'EXPANSION_NO_PARTNER':

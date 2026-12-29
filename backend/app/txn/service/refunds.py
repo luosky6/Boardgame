@@ -18,6 +18,7 @@ from app.core.db import UnitOfWork, on_commit
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.mbr import service as mbr
 from app.plt.service import audit, events
 from app.txn.adapters.pay import RefundRequest, RefundResult, get_provider
@@ -137,6 +138,8 @@ async def refund(
     ).scalar_one_or_none()
     if payment is None:
         raise NotFound("TXN_PAYMENT_NOT_FOUND", "这张订单没有这笔支付")
+    for uid in {order.bill_to_user_id, payment.payer_user_id} - {None}:
+        await iam.hold_user(session, uid)  # 退款有结果前不能注销；已注销的仍可以退（S39）
     left = payment.amount_fen - (await _refunded_by_payment(session, order.id)).get(payment.id, 0)
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")

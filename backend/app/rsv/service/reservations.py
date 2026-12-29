@@ -346,6 +346,7 @@ async def _new(
 async def create(session: AsyncSession, data: ReservationIn, *, actor: Principal) -> ReservationOut:
     """顾客为自己创建预约。押金 > 0 时先待支付。"""
     assert actor.user_id is not None
+    await iam.require_user(session, actor.user_id)
     s = await get_settings(session)
     start, end = await _check_time(session, s, data.start_at, data.minutes)
     _check_party(s, data.party_size)
@@ -611,3 +612,11 @@ async def sweep(session: AsyncSession) -> int:
             )
             n += 1
     return n
+
+
+async def has_active(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """有待付押金或待到店的预约（注销前检查，S39）。"""
+    stmt = select(Reservation.id).where(
+        Reservation.user_id == user_id, Reservation.status.in_(ACTIVE)
+    )
+    return bool(await session.scalar(stmt.limit(1)))

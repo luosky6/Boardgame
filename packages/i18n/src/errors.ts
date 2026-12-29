@@ -116,6 +116,7 @@ const errors: Dict = {
   IAM_STAFF_NOT_FOUND: ['The staff member does not exist.', 'スタッフが存在しません。'],
   IAM_USERNAME_TAKEN: ['This username is already in use.', 'このアカウント名はすでに使われています。'],
   IAM_USER_DISABLED: ['This account has been disabled. Please contact the store.', 'アカウントは無効化されています。店舗にお問い合わせください。'],
+  IAM_USER_DELETED: ['This account has been deleted.', 'このアカウントは削除されています。'],
   IAM_USER_NOT_ACTIVE: ['This user is not available.', 'このユーザーは利用できません。'],
   IAM_USER_NOT_FOUND: ['The user does not exist.', 'ユーザーが存在しません。'],
   IAM_VERSION_CONFLICT: ['It was modified by someone else. Please refresh and try again.', 'ほかの人が更新しました。再読み込みしてからやり直してください。'],

@@ -19,6 +19,7 @@ from app.core.errors import AppError, Conflict
 from app.core.ids import new_id
 from app.core.money import round_half_up
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.mbr.benefits import WalletSettings
 from app.mbr.models import (
     BONUS,
@@ -133,6 +134,8 @@ async def _account(
     session: AsyncSession, user_id: uuid.UUID, *, lock: bool, create: bool
 ) -> WalletAccount | None:
     store = current_store_id()
+    if lock:
+        await iam.hold_user(session, user_id)  # 改余额时不能同时注销（S39）
     if create:
         await session.execute(
             insert(WalletAccount)
@@ -316,6 +319,8 @@ async def adjust(
     """店长调整储值（冲正，S5b spec §4.7）：追加 REVERSAL 流水，审计；余额不能小于 0。"""
     if amount_fen == 0:
         raise AppError("MBR_WALLET_ADJUST_ZERO", "调整金额不能为 0")
+    if amount_fen > 0:  # 以前注销的账号仍可以清零
+        await iam.require_user(session, user_id)
     account = await _account(session, user_id, lock=True, create=True)
     assert account is not None
     before = _wallet_out(account).model_dump()

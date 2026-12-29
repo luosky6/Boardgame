@@ -16,6 +16,7 @@ from app.core.auth import Principal
 from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
 from app.core.store import current_store_id
+from app.iam import service as iam
 from app.mbr.benefits import BenefitConfig
 from app.mbr.models import (
     ACTIVE,
@@ -84,6 +85,7 @@ async def activate_from_order(
     ).scalar_one_or_none()
     if existing is not None:
         return existing
+    await iam.hold_user(session, user_id)  # 钱已收到，只拦住同时进行的注销（S39）
     v = (
         await session.execute(select(BenefitVersion).where(BenefitVersion.id == benefit_version_id))
     ).scalar_one()
@@ -319,6 +321,7 @@ async def suspend(
 async def resume(
     session: AsyncSession, membership_id: uuid.UUID, reason: str, *, actor: Principal
 ) -> None:
+    await iam.require_user(session, await user_of(session, membership_id))  # S39
     await _set_status(
         session, membership_id, expect=SUSPENDED, to=ACTIVE, reason=reason, actor=actor
     )
@@ -385,3 +388,15 @@ async def refund_membership(
         entity_refs={"user_id": str(m.user_id), "membership_id": str(m.id)},
         actor=actor,
     )
+
+
+async def has_unexpired(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """有没到期的会员卡，包括还没开始的续费卡；停用、已退的不算（S39 spec §2）。"""
+    last = await session.scalar(
+        select(func.max(Membership.valid_to_day)).where(
+            Membership.user_id == user_id,
+            Membership.store_id == current_store_id(),
+            Membership.status == ACTIVE,
+        )
+    )
+    return last is not None and last >= await str_service.business_day(session)

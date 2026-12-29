@@ -227,6 +227,9 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
     过期的旧支付由调用方先用 settle_stale 处理；这里碰到就拒绝，不在本地直接关掉。
     """
     order = await _order_by_code(session, pay_code, user, lock=True)
+    # 等平台下单时报价可能过期，拿着锁，注销要等这笔支付有记录（S39）
+    assert user.user_id is not None
+    await iam.require_user(session, user.user_id)
     ensure_payable(order)
     due = order.total_fen - order.paid_fen
     if due <= 0:
@@ -245,7 +248,6 @@ async def initiate(session: AsyncSession, pay_code: str, *, user: Principal) -> 
                 payment_id=current.id, amount_fen=current.amount_fen, payload=current.prepay or {}
             )
         raise _unsettled()
-    assert user.user_id is not None
     openid = await iam.wechat_openid(session, user.user_id)
     payment = Payment(
         id=new_id(),

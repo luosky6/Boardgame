@@ -44,6 +44,7 @@ from app.iam.service.permissions import (
     require_manager,
     staff_default_codes,
 )
+from app.iam.service.profile import require_user
 from app.plt.service import audit, events
 
 INVITE_PREFIX = "bg:invite:"
@@ -265,6 +266,7 @@ async def _bind(
     """把用户设为员工；已有（停用的）员工记录则恢复并更新角色。"""
     if user.status != ACTIVE:
         raise AppError("IAM_USER_NOT_ACTIVE", "该用户不可用")
+    await require_user(session, user.id)  # 和注销互斥（S39）
     staff = (
         await session.execute(
             select(Staff)

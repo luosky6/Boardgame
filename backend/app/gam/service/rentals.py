@@ -700,6 +700,12 @@ async def sweep(session: AsyncSession) -> int:
     return n
 
 
+async def has_open(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """有没归还的租借，包括待付押金的（注销前检查，S39）。"""
+    stmt = select(Rental.id).where(Rental.user_id == user_id, Rental.status.in_(RENTAL_OPEN))
+    return bool(await session.scalar(stmt.limit(1)))
+
+
 __all__ = [
     "RentalStats",
     "stats",
@@ -709,6 +715,7 @@ __all__ = [
     "ensure_default_settings",
     "extend",
     "get_settings",
+    "has_open",
     "list_rentals",
     "lost",
     "mine",

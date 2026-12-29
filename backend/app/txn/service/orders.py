@@ -20,6 +20,7 @@ from app.core.ids import new_id
 from app.core.money import round_half_up
 from app.core.store import current_store_id
 from app.core.tokens import new_token
+from app.iam import service as iam
 from app.mbr import service as mbr
 from app.plt.service import audit, events
 from app.str import service as str_service
@@ -678,6 +679,9 @@ async def _create_order(
     pricing_version_ids: list[str] | None = None,
     seat_ids: list[uuid.UUID] | None = None,
 ) -> SalesOrder:
+    if bill_to_user_id is not None:
+        # 只拦住同时进行的注销；以前注销的人仍要能结账、归还租借（S39 spec §3）
+        await iam.hold_user(session, bill_to_user_id)
     now = clock.now()
     day = await str_service.business_day(session, now)
     subtotal = sum(x.amount_fen for x in lines if x.amount_fen > 0)

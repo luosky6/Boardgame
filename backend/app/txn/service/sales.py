@@ -61,6 +61,7 @@ async def create_membership_order(
     session: AsyncSession, product_id: uuid.UUID, *, user_id: uuid.UUID | None, actor: Principal
 ) -> OrderOut:
     buyer = _buyer(actor, user_id)
+    await iam.require_user(session, buyer)
     plan = await mbr.prepare_purchase(session, buyer, product_id)
     order = await _create_order(
         session,
@@ -96,6 +97,7 @@ async def create_topup_order(
     session: AsyncSession, amount_fen: int, *, user_id: uuid.UUID | None, actor: Principal
 ) -> OrderOut:
     buyer = _buyer(actor, user_id)
+    await iam.require_user(session, buyer)
     plan = await mbr.prepare_topup(session, amount_fen)
     desc = f"储值充值 ¥{plan.principal_fen // 100}"
     if plan.bonus_fen:

@@ -256,6 +256,7 @@ async def _check_debt(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 async def create(session: AsyncSession, data: PartyIn, *, actor: Principal) -> PartyOut:
     assert actor.user_id is not None
+    await iam.require_user(session, actor.user_id)
     s = await get_settings(session)
     start, end = await _check_time(session, s, data.start_at, data.minutes)
     deadline = start - timedelta(minutes=s.party_deadline_minutes)
@@ -320,6 +321,7 @@ def _check_open(p: Party, what: str) -> None:
 
 async def join(session: AsyncSession, pid: uuid.UUID, *, actor: Principal) -> PartyOut:
     assert actor.user_id is not None
+    await iam.require_user(session, actor.user_id)
     p = await _load(session, pid, lock=True)
     _check_open(p, "加入")
     existing = await session.scalar(
@@ -508,3 +510,17 @@ async def mark_arrived(
     p.arrived_table_session_id = table_session_id
     await session.flush()
     await _publish(session, p, "PARTY_ARRIVED", actor, table_session_id=str(table_session_id))
+
+
+async def has_active(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """发起或加入的拼团还没结束（注销前检查，S39）；发起人也是成员。"""
+    stmt = (
+        select(PartyMember.id)
+        .join(Party, Party.id == PartyMember.party_id)
+        .where(
+            PartyMember.user_id == user_id,
+            PartyMember.status == JOINED,
+            Party.status.in_(PARTY_ACTIVE),
+        )
+    )
+    return bool(await session.scalar(stmt.limit(1)))

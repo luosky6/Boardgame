@@ -88,7 +88,7 @@ AGT ──► RUL（基础查询、规则问答、费用账本协议）、SES、
 | `start_checkout` / `cancel_checkout` / `renew_quote` / `get_checkout` / `list_open_checkouts` | 结账单（S5a，店员接口调用） |
 | `close_with_debt` / `write_off` | 代结账转欠款、登记坏账（S5a） |
 
-SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计时不能注销"的检查，并注册"有欠款不能绑定"（调用 `txn.has_outstanding_debt`，R18）和 `ORDER_PAID` 的订阅者 `ses.checkout`（结账订单付清 → 关闭玩家、完成结账、释放桌位），都在 `app/ses/hooks.py`。依赖方向始终是 SES → TXN：TXN 不知道 SES 的存在。
+SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计时不能注销"的检查（TXN、MBR、RSV、GAM 也在各自的 `hooks.py` 登记注销检查；给用户新增订单、余额、玩家、预约、租借前先调 `iam.require_user` 或 `iam.hold_user`，和注销互斥，S39），并注册"有欠款不能绑定"（调用 `txn.has_outstanding_debt`，R18）和 `ORDER_PAID` 的订阅者 `ses.checkout`（结账订单付清 → 关闭玩家、完成结账、释放桌位），都在 `app/ses/hooks.py`。依赖方向始终是 SES → TXN：TXN 不知道 SES 的存在。
 
 ### GAM 桌游资产
 

@@ -7,9 +7,20 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reasons import Reason
 from app.gam.service import matches, ratings, rentals, wishlist
 from app.gam.service.placements import on_table_released
+from app.iam import service as iam
 from app.plt.service.events import Event, subscribe
+
+
+async def rental_open(session: AsyncSession, user_id: uuid.UUID) -> str | None:
+    if await rentals.has_open(session, user_id):
+        return Reason("你租借的桌游还没归还，请先到前台归还再注销", "GAM_RENTAL_OPEN")
+    return None
+
+
+iam.register_deletion_check(rental_open)
 
 
 @subscribe("gam.placement", "TABLE_RELEASED")
