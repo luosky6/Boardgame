@@ -80,7 +80,7 @@ def _check_end(seat: Seat, end: datetime, now: datetime) -> None:
         )
 
 
-async def _segments(
+async def seat_segments(
     session: AsyncSession, seat: Seat, end: datetime
 ) -> tuple[txn.SeatSegment, ...]:
     """玩家的计费分段：[(桌位, 起, 止)]，按换桌时刻切开（R23 计时不中断）。"""
@@ -128,7 +128,7 @@ async def _items(
             seat_id=s.id,
             label=s.label,
             user_id=s.user_id,
-            segments=await _segments(session, s, ends[s.id]),
+            segments=await seat_segments(session, s, ends[s.id]),
         )
         for s in seats
     ]

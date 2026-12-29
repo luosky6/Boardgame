@@ -2,17 +2,19 @@
 
 import asyncio
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy import update
 
 import app.txn.hooks  # noqa: F401  登记桌型价格检查
 from app.core import clock
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
 from app.ses import service
-from app.ses.schemas import RegisterIn, RemoveIn
+from app.ses.schemas import CorrectStartIn, RegisterIn, RemoveIn
 from app.str import service as str_service
+from app.str.models import StoreTable
 from app.str.schemas import TableIn, TableTypeIn, TableUpdate
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import PricingVersionIn, PublishIn
@@ -20,7 +22,7 @@ from app.txn.service import pricing
 from tests.ses.helpers import CLERK, error, register
 from tests.ses.test_checkout import _cash, _start, drain
 from tests.ses.test_moves import _move
-from tests.txn.helpers import MANAGER, config, setup_pricing
+from tests.txn.helpers import HOURLY, MANAGER, config, setup_pricing
 
 
 async def new_type(code: str = "VIP") -> uuid.UUID:
@@ -160,3 +162,106 @@ async def test_change_and_register_race():
     with pytest.raises(AppError) as e:
         await b
     assert e.value.code == "STR_TABLE_TYPE_IN_USE"
+
+
+def later(**kw: int) -> None:
+    clock.set_clock(clock.FrozenClock(clock.now() + timedelta(**kw)))
+
+
+async def quoted(seat_id: uuid.UUID) -> int:
+    return (await _start([seat_id])).order.total_fen
+
+
+async def test_start_version_without_type():
+    """AC-06：玩家开始后才有价格的桌型，换过去、改开始时间都不行，原玩家仍能结账。"""
+    t = await setup_pricing()
+    a = await register(t.ids["T001"], 1)
+    began = clock.now()
+    vip = await new_type()
+    later(minutes=1)
+    await publish()
+    await change(t.ids["T002"], vip)
+    later(minutes=59)
+    assert (await error(_move(t.ids["T002"], a.seats[0].id))).code == "TXN_START_NOT_PRICED"
+    b = await register(t.ids["T002"], 1)
+
+    async def correct(at: datetime) -> None:
+        async with UnitOfWork() as s:
+            await service.correct_start(
+                s,
+                CorrectStartIn(seat_ids=[b.seats[0].id], started_at=at, reason="早到"),
+                actor=CLERK,
+            )
+
+    assert (await error(correct(began))).code == "TXN_START_NOT_PRICED"
+    await correct(began + timedelta(minutes=1))
+    assert await quoted(a.seats[0].id) == HOURLY
+    assert await quoted(b.seats[0].id) > 0
+
+
+async def test_register_needs_price():
+    """AC-06：以前留下的、桌型没有价格的桌位不能入桌。"""
+    t = await setup_pricing()
+    vip = await new_type()
+    async with UnitOfWork() as s:
+        await s.execute(
+            update(StoreTable).where(StoreTable.id == t.ids["T001"]).values(table_type_id=vip)
+        )
+    assert (await error(register(t.ids["T001"], 1))).code == "TXN_TABLE_NOT_PRICED"
+    later(minutes=1)
+    await publish()
+    await register(t.ids["T001"], 1)
+
+
+async def test_middle_table_and_cancel():
+    """AC-01、AC-02：多次换桌时中间那桌也不能改；取消结账后仍不能改；转欠款后可以改。"""
+    t = await setup_pricing("T001", "T002", "T003")
+    vip = await new_type()
+    later(minutes=1)
+    await publish()
+    seat = (await register(t.ids["T001"], 1)).seats[0].id
+    for code in ("T002", "T003"):
+        later(minutes=30)
+        await _move(t.ids[code], seat)
+    later(minutes=30)
+    co = await _start([seat])
+    assert co.order.total_fen == HOURLY * 3 // 2  # 全程按原桌型
+    async with UnitOfWork() as s:
+        await service.cancel_checkout(s, co.id, actor=CLERK)
+    for code in ("T001", "T002", "T003"):
+        assert (await error(change(t.ids[code], vip))).code == "STR_TABLE_TYPE_IN_USE"
+    await pay_all(await _start([seat]))
+    await change(t.ids["T002"], vip)
+
+
+@pytest.mark.parametrize("moving", [False, True])
+async def test_change_first_then_enter(moving: bool):
+    """AC-04：改桌型先拿到锁时，入桌、换桌要等它。"""
+    t = await setup_pricing()
+    vip = await new_type()
+    later(minutes=1)
+    await publish()
+    old = await type_of(t.ids["T001"])
+    seat = (await register(t.ids["T002"], 1)).seats[0].id
+    holding, go = asyncio.Event(), asyncio.Event()
+
+    async def edit() -> None:
+        async with UnitOfWork() as s:
+            row = await str_service.get_table(s, t.ids["T001"])
+            data = {k: getattr(row, k) for k in TableUpdate.model_fields} | {"table_type_id": vip}
+            await str_service.update_table(s, row.id, TableUpdate(**data), actor=MANAGER)
+            holding.set()
+            await go.wait()
+
+    a = asyncio.create_task(edit())
+    await holding.wait()
+    b = asyncio.create_task(
+        _move(t.ids["T001"], seat) if moving else register(t.ids["T001"], 1)  # type: ignore[arg-type]
+    )
+    await asyncio.sleep(0.5)
+    assert not b.done()
+    go.set()
+    await a
+    await b
+    assert await type_of(t.ids["T001"]) == vip
+    assert (await error(change(t.ids["T001"], old))).code == "STR_TABLE_TYPE_IN_USE"

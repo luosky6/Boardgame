@@ -47,6 +47,7 @@ from app.txn.service.orders import (
 )
 from app.txn.service.pricing import (
     create_version,
+    ensure_tables_priced,
     holidays_between,
     list_versions,
     public_prices,
@@ -125,6 +126,7 @@ __all__ = [
     "SeatSegment",
     "create_debt_orders",
     "create_version",
+    "ensure_tables_priced",
     "list_versions",
     "publish_version",
     "create_write_off_orders",

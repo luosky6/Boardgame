@@ -16,6 +16,7 @@ from app.ses.models import (
     REMOVED,
 )
 from app.ses.schemas import CorrectStartIn, NoteIn, RemoveIn, SessionOut
+from app.ses.service.checkout import seat_segments
 from app.ses.service.common import (
     add_seat_event,
     lock_sessions_of,
@@ -135,6 +136,9 @@ async def correct_start(
         seat.started_at = new
         seat.version += 1
     await session.flush()
+    for seat in seats:
+        tables = [s.table_id for s in await seat_segments(session, seat, now)]
+        await txn.ensure_tables_priced(session, tables, started_at=new, entering=False)
     by_session: dict[uuid.UUID, list[str]] = {}
     for seat in seats:
         by_session.setdefault(seat.table_session_id, []).append(str(seat.id))

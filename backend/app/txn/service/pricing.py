@@ -1,7 +1,7 @@
 """价格版本与节假日日历（billing-rules §2.1，S5a spec §4.1）。"""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime
 
 from sqlalchemy import delete, func, select
@@ -275,6 +275,33 @@ async def version_at(session: AsyncSession, at: datetime) -> tuple[uuid.UUID, Pr
     if v is None:
         return None
     return v.id, PricingConfig.model_validate(v.config)
+
+
+async def ensure_tables_priced(
+    session: AsyncSession, table_ids: Iterable[uuid.UUID], *, started_at: datetime, entering: bool
+) -> None:
+    """玩家按开始时刻选价格版本，那一版要有这些桌的桌型单价，否则以后没法结账（S44）。
+
+    那一刻还没有任何价格版本时不检查，和以前一样到结账时提示先发布价格。
+    """
+    found = await version_at(session, started_at)
+    if found is None:
+        return
+    for table_id in table_ids:
+        table = await str_service.get_table(session, table_id)
+        if not found[1].missing([str(table.table_type_id)]):
+            continue
+        if entering:
+            raise Conflict(
+                "TXN_TABLE_NOT_PRICED",
+                f"{table.code} 的桌型还没有价格，请店长先发布包含它的价格版本",
+                details={"table": table.code},
+            )
+        raise Conflict(
+            "TXN_START_NOT_PRICED",
+            f"玩家开始计时时用的价格版本里没有 {table.code} 的桌型，这样改会没法结账",
+            details={"table": table.code},
+        )
 
 
 # ---------- 节假日 ----------

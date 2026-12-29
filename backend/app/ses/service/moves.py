@@ -29,6 +29,7 @@ from app.ses.service.common import (
     session_out,
 )
 from app.str import service as str_service
+from app.txn import service as txn
 
 
 async def move_seats(session: AsyncSession, data: MoveIn, *, actor: Principal) -> MoveOut:
@@ -73,6 +74,11 @@ async def move_seats(session: AsyncSession, data: MoveIn, *, actor: Principal) -
     moving = [s for s in seats if target is None or s.table_session_id != target.id]
     if not moving:
         raise AppError("SES_MOVE_SAME_TABLE", f"这些玩家已经在 {table.code}", status_code=400)
+
+    for seat in moving:
+        await txn.ensure_tables_priced(
+            session, [table.id], started_at=seat.started_at, entering=False
+        )
 
     now = clock.now()
     newly_locked = target is None

@@ -54,6 +54,7 @@ from app.ses.service.common import (
     session_out,
 )
 from app.str import service as str_service
+from app.txn import service as txn
 
 
 def _require_staff(actor: Principal) -> uuid.UUID:
@@ -92,6 +93,7 @@ async def register_players(
         await reservation_links.check_arrivable(session, *link)
 
     now = clock.now()
+    await txn.ensure_tables_priced(session, [table.id], started_at=now, entering=True)
     ts = await open_session_of_table(session, table.id, lock=True)
     locked = ts is None
     if ts is None:

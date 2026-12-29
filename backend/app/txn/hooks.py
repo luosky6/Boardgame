@@ -52,7 +52,7 @@ async def table_type_priced(
     if not await pricing.type_priced(session, type_id):
         raise Conflict(
             "STR_TABLE_TYPE_NOT_PRICED",
-            "这个桌型还没有价格，请先发布包含它的价格版本，再给桌位使用",
+            "这个桌型在现行或以后生效的价格里没有单价，请先发布包含它的价格，生效后再给桌位使用",
         )
 
 
