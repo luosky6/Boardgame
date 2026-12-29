@@ -76,7 +76,6 @@ export default function S02Register() {
   // 上一次登记没收到结果时，先确认再登记下一批（S37）
   const op = registerOp(tableId)
   const store = session ? pendingOf(session.user.id) : undefined
-  const [, refresh] = useState(0)
   const unsure = store?.unsure<RegisterBody>(op)
   const send = (body: RegisterBody, key: string) => ses.register(tableId, body, key)
 
@@ -87,7 +86,7 @@ export default function S02Register() {
   const failed = (e: unknown) => toast(store?.get(op) ? t('没有收到结果，请先确认') : errorText(e))
 
   const retry = async () => {
-    if (!store || !unsure || store.busy(op)) return
+    if (!store || !unsure || busy || store.busy(op)) return
     setBusy(true)
     try {
       done(await store.retry<RegisterBody, Session>(op, send), unsure.body.count)
@@ -99,15 +98,17 @@ export default function S02Register() {
   }
 
   const drop = async () => {
-    if (!store || !unsure) return
+    if (!store || !unsure || busy || store.busy(op)) return
+    setBusy(true) // 对话框关掉之前不能点“确认结果”
     try {
       const n = (await ses.board()).tables.find((x) => x.table_id === tableId)?.seats.length ?? 0
       const content = t('这桌现在有 {{n}} 位玩家在计时。确定后清除提示，不再登记这 {{count}} 位。', { n, count: unsure.body.count })
       if (!(await confirm(t('不再登记'), content))) return
       store.drop(op)
-      refresh((x) => x + 1)
     } catch (e) {
       toast(errorText(e))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -128,7 +129,7 @@ export default function S02Register() {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SES_TABLE_HELD') {
         setBusy(false)
-        if (await confirm(t('此桌已预定'), errorText(e))) return submit(true)
+        if (await confirm(t('此桌已预定'), errorText(e))) return await submit(true)
         return
       }
       failed(e)

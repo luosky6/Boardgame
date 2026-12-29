@@ -6095,6 +6095,8 @@ export interface paths {
         /**
          * Register Players
          * @description 入桌登记：空闲桌同时锁桌（还需 ses.table.lock）。
+         *
+         *     同一个键换了任何内容都报冲突；会员码只参与算摘要，幂等记录里没有明文（S37）。
          */
         post: operations["register_players_api_v1_ses_tables__table_id__players_post"];
         delete?: never;

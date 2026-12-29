@@ -62,7 +62,6 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   // 上一次收款没收到结果时，先确认再收下一笔（S37）
   const op = payOp(order.id)
   const store = userId ? pendingOf(userId) : undefined
-  const [, refresh] = useState(0)
   const unsure = store?.unsure<OfflineBody>(op)
 
   const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
@@ -119,12 +118,13 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   }
 
   const retryPay = () => {
-    if (!store || store.busy(op)) return
+    if (!store || busy || store.busy(op)) return
     return settle(store.retry<OfflineBody, Order>(op, sendPay), true)
   }
 
   const dropPay = async () => {
-    if (!store || !unsure) return
+    if (!store || !unsure || busy || store.busy(op)) return
+    setBusy(true) // 对话框关掉之前不能点“确认结果”
     try {
       const latest = await txn.order(order.id)
       onChanged(latest)
@@ -135,9 +135,10 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       })
       if (!(await confirm(t('不再登记'), content))) return
       store.drop(op)
-      refresh((n) => n + 1)
     } catch (e) {
       toast(errorText(e))
+    } finally {
+      setBusy(false)
     }
   }
 

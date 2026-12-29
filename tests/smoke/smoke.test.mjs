@@ -362,6 +362,9 @@ async function loseFirst(page, pattern, reached = true) {
   return () => n
 }
 
+/** 登录信息读到之前按钮是禁用的，等它可用 */
+const registerButton = (page) => page.locator('taro-button-core:not([disabled]):visible', { hasText: '确认登记，开始计时' })
+
 test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重新打开页面后确认结果仍是 4 人', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const t = await freeTable(mgr)
@@ -371,7 +374,7 @@ test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重�
   await staff.page.locator('.board-table').first().waitFor(TIMEOUT)
   const sent = await loseFirst(staff.page, `**/ses/tables/${t.table_id}/players`)
   await staff.page.goto(`${BASE}/m/#/staff/S02Register/index?table_id=${t.table_id}&code=${t.code}&capacity=4`)
-  await staff.page.getByText('确认登记，开始计时').click(TIMEOUT)
+  await registerButton(staff.page).click(TIMEOUT)
   await staff.page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
   assert.equal((await seats()).length, 4)
   await staff.page.reload()
@@ -381,10 +384,56 @@ test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重�
   assert.equal(sent(), 2)
   // 有了明确结果，再登记一批就是新的
   await staff.page.goto(`${BASE}/m/#/staff/S02Register/index?table_id=${t.table_id}&code=${t.code}&capacity=4`)
-  await staff.page.locator('text=确认登记，开始计时 >> visible=true').click(TIMEOUT)
+  await registerButton(staff.page).click(TIMEOUT)
   for (let i = 0; i < 20 && (await seats()).length < 8; i++) await new Promise((r) => setTimeout(r, 250))
   const all = await seats()
   assert.equal(all.length, 8)
+  await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: all.map((s) => s.id), reason: '冒烟测试' } })
+  assert.deepEqual(staff.errors, [])
+  await staff.close()
+})
+
+test('响应丢失（S37-AC-09）：快捷加人后到登记页处理；读不到后台不清除；换店员看不到；不再登记后可重新登记', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const seats = async () => (await api('/api/v1/ses/board', { token: mgr })).data.tables.find((x) => x.table_id === t.table_id).seats
+  const staff = await newPage()
+  await miniappLogin(staff.page, '演示店员')
+  const plus = (await staffTable(staff.page, t.table_id)).locator('.board-table__enter, .board-table__plus').first()
+  await loseFirst(staff.page, `**/ses/tables/${t.table_id}/players`)
+  await plus.click(TIMEOUT)
+  await staff.page.getByText('没有收到结果，再点一次加人去确认').waitFor(TIMEOUT)
+  await plus.click(TIMEOUT)
+  const drop = staff.page.getByText('不再登记', { exact: true }).first()
+  await drop.waitFor(TIMEOUT)
+  assert.equal((await seats()).length, 1)
+
+  // 同一台设备换店长登录：看不到店员的提示
+  const url = staff.page.url()
+  const as = async (token) => {
+    await staff.page.evaluate((v) => localStorage.setItem('session.token', JSON.stringify({ data: v })), token)
+    await staff.page.goto(url)
+    await staff.page.reload()
+  }
+  const mine = await staff.page.evaluate(() => JSON.parse(localStorage.getItem('session.token')).data)
+  await as(mgr)
+  await staff.page.locator('text=确认登记，开始计时 >> visible=true').waitFor(TIMEOUT)
+  assert.equal(await drop.count(), 0)
+  await as(mine)
+
+  // 读不到后台：提示还在
+  await staff.page.route('**/ses/board', (route) => route.abort())
+  await drop.click(TIMEOUT)
+  await staff.page.getByText('网络不可用，请稍后重试').waitFor(TIMEOUT)
+  assert.equal(await staff.page.getByText(/这桌现在有/).count(), 0)
+  await staff.page.unroute('**/ses/board')
+
+  await drop.click(TIMEOUT)
+  await staff.page.getByText(/这桌现在有 1 位玩家/).waitFor(TIMEOUT)
+  await staff.page.getByText('确定', { exact: true }).last().click(TIMEOUT)
+  await staff.page.locator('text=确认登记，开始计时 >> visible=true').waitFor(TIMEOUT)
+  const all = await seats()
+  assert.equal(all.length, 1)
   await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: all.map((s) => s.id), reason: '冒烟测试' } })
   assert.deepEqual(staff.errors, [])
   await staff.close()

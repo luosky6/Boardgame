@@ -68,6 +68,8 @@ test('确认结果的过程中提示一直在，有结果才消失', async () =>
   let finish
   const again = s.retry('pay:1', () => new Promise((r) => (finish = r)))
   assert.ok(s.unsure('pay:1'))
+  assert.throws(() => s.drop('pay:1'), /still sending/)
+  assert.ok(s.get('pay:1'), '正在确认时不能清除')
   finish('ok')
   await again
   assert.equal(s.unsure('pay:1'), undefined)

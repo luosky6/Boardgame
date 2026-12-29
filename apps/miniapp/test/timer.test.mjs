@@ -64,3 +64,10 @@ test('换桌确认提示原桌释放', async () => {
   const t = { code: 'T002', free: false, activeCount: 1, capacity: 4 }
   assert.equal(moveText([a], 't2', t, ['T001']), '把 T1-01 移到 T002；T001 将释放；计时不中断')
 })
+
+test('提交时间：当天只写时分，隔天带日期（按上海时间，S37）', async () => {
+  const { sinceText } = await import('../src/services/timer.ts')
+  const at = Date.parse('2026-12-29T15:50:00Z') // 上海 23:50
+  assert.equal(sinceText(at, at + 5 * 60_000), '23:50')
+  assert.equal(sinceText(at, at + 20 * 60_000), '12-29 23:50')
+})

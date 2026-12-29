@@ -161,7 +161,7 @@ const terms: Dict = {
   操作失败: ['Operation failed', '操作に失敗しました'],
   '操作失败，请重试': ['Operation failed. Please try again.', '操作に失敗しました。もう一度お試しください。'],
   '网络不可用，请稍后重试': ['Network unavailable. Please try again later.', 'ネットワークに接続できません。しばらくしてから再度お試しください。'],
-  '{{time}} 提交的“{{text}}”没有收到结果，可能已经登记。点“确认结果”核对，不会重复登记。': ['No response was received for “{{text}}” submitted at {{time}}. It may already be recorded. Tap “Check result” to verify; it will not be recorded twice.', '{{time}} に送信した「{{text}}」の結果を受信できませんでした。すでに登録されている可能性があります。「結果を確認」を押すと確認でき、二重に登録されることはありません。'],
+  '{{time}} 提交的“{{text}}”没有收到结果，可能已经登记。点“确认结果”：已经登记过的不会重复，没有登记过的会现在登记。': ['No response was received for “{{text}}” submitted at {{time}}. It may already be recorded. Tap “Check result”: if it was already recorded it will not be recorded twice; if not, it will be recorded now.', '{{time}} に送信した「{{text}}」の結果を受信できませんでした。すでに登録されている可能性があります。「結果を確認」を押すと、登録済みの場合は二重に登録されず、未登録の場合は今登録されます。'],
   确认结果: ['Check result', '結果を確認'],
   不再登记: ['Do not record', '登録しない'],
   '没有收到结果，请先确认': ['No response received. Please check the result first.', '結果を受信できませんでした。先に結果を確認してください。'],

@@ -32,17 +32,17 @@ export function createPending({ read, write, makeKey, now }: PendingDeps) {
   /** 正在发送的操作；值为 true 表示是在确认结果 */
   const flying = new Map<string, boolean>()
   const get = <B>(op: string) => read().find((p) => p.op === op) as Pending<B> | undefined
-  const drop = (op: string) => write(read().filter((p) => p.op !== op))
+  const remove = (op: string) => write(read().filter((p) => p.op !== op))
 
   const go = async <B, R>(p: Pending<B>, retry: boolean, send: Send<B, R>): Promise<R> => {
     if (flying.has(p.op)) throw new Error(`still sending: ${p.op}`)
     flying.set(p.op, retry)
     try {
       const out = await send(p.body, p.key)
-      drop(p.op)
+      remove(p.op)
       return out
     } catch (e) {
-      if (!isUnsure(e, retry)) drop(p.op)
+      if (!isUnsure(e, retry)) remove(p.op)
       throw e
     } finally {
       flying.delete(p.op)
@@ -53,7 +53,11 @@ export function createPending({ read, write, makeKey, now }: PendingDeps) {
     get,
     /** 要让店员处理的记录：第一次发送还没返回时不算，确认结果的过程中仍然算 */
     unsure: <B>(op: string) => (flying.get(op) === false ? undefined : get<B>(op)),
-    drop,
+    /** 不再登记。正在发送时不能清除，否则结果回来前记录就没了，再提交会重复 */
+    drop(op: string) {
+      if (flying.has(op)) throw new Error(`still sending: ${op}`)
+      remove(op)
+    },
     /** 上一次还没返回；页面据此忽略重复点击 */
     busy: (op: string) => flying.has(op),
     /** 新的操作。同一个 op 有未确认的记录时不允许，页面要先让店员处理 */

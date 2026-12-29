@@ -32,6 +32,13 @@ export function clockText(iso: string): string {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
+/** 上海时间：当天只写 "HH:MM"，不是当天写 "MM-DD HH:MM" */
+export function sinceText(at: number, now: number): string {
+  const iso = new Date(at).toISOString()
+  const sameDay = dayText(iso) === dayText(new Date(now).toISOString())
+  return sameDay ? clockText(iso) : `${dayText(iso)} ${clockText(iso)}`
+}
+
 /**
  * 店员选的 "HH:MM"（上海时间）→ 不晚于 now 的最近一次该时刻（ISO）。
  * 例如现在 01:10，选 23:30 表示昨天 23:30。
