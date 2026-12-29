@@ -380,7 +380,9 @@ test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重�
   assert.equal((await seats()).length, 4)
   await staff.page.reload()
   await staff.page.getByText('确认结果', { exact: true }).click(TIMEOUT)
-  await staff.page.waitForURL(/staff\/S03Session/, TIMEOUT)
+  // 地址先变、页面后显示；没等显示就改地址，后到的页面会盖住新页面
+  await staff.page.getByText('本桌桌游').waitFor(TIMEOUT)
+  assert.match(staff.page.url(), /staff\/S03Session/)
   assert.equal((await seats()).length, 4, '重试不能多加人')
   assert.equal(sent(), 2)
   // 有了明确结果，再登记一批就是新的
