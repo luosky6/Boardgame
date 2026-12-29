@@ -278,10 +278,11 @@ async def version_at(session: AsyncSession, at: datetime) -> tuple[uuid.UUID, Pr
 
 
 async def ensure_tables_priced(
-    session: AsyncSession, table_ids: Iterable[uuid.UUID], *, started_at: datetime, entering: bool
+    session: AsyncSession, table_ids: Iterable[uuid.UUID], *, started_at: datetime, seat: str | None
 ) -> None:
     """玩家按开始时刻选价格版本，那一版要有这些桌的桌型单价，否则以后没法结账（S44）。
 
+    seat 是已经在玩的玩家编号（换桌、改开始时间），None 表示正要入桌。
     那一刻还没有任何价格版本时不检查，和以前一样到结账时提示先发布价格。
     """
     found = await version_at(session, started_at)
@@ -291,16 +292,16 @@ async def ensure_tables_priced(
         table = await str_service.get_table(session, table_id)
         if not found[1].missing([str(table.table_type_id)]):
             continue
-        if entering:
+        if seat is None:
             raise Conflict(
                 "TXN_TABLE_NOT_PRICED",
-                f"{table.code} 的桌型还没有价格，请店长先发布包含它的价格版本",
+                f"{table.code} 的桌型在现行价格里没有单价，请店长先发布包含它的价格",
                 details={"table": table.code},
             )
         raise Conflict(
             "TXN_START_NOT_PRICED",
-            f"玩家开始计时时用的价格版本里没有 {table.code} 的桌型，这样改会没法结账",
-            details={"table": table.code},
+            f"{seat} 开始计时时用的价格里没有 {table.code} 的桌型，这样改会没法结账",
+            details={"seat": seat, "table": table.code},
         )
 
 

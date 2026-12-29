@@ -130,7 +130,7 @@ async def issue_identity_code(session: AsyncSession, *, principal: Principal) ->
 
 
 async def identify_by_code(session: AsyncSession, text: str) -> UserBrief:
-    """店员扫顾客身份码 → 用户。只识别身份，不触发任何业务操作（硬性规则 7）。"""
+    """店员扫顾客会员码 → 用户。只用于查询，不作废；要办事时用 consume_code。"""
     if not text.startswith(IDENTITY_PREFIX):
         raise AppError("IAM_IDENTITY_CODE_INVALID", "不是有效的身份码")
     row = (
@@ -143,8 +143,25 @@ async def identify_by_code(session: AsyncSession, text: str) -> UserBrief:
         )
     ).first()
     if row is None or row[0].expires_at <= clock.now() or row[1].status != ACTIVE:
-        raise AppError("IAM_IDENTITY_CODE_EXPIRED", "身份码已过期，请让顾客刷新后重新出示")
+        raise AppError("IAM_IDENTITY_CODE_EXPIRED", "会员码已过期或已经用过，请让顾客点一下换新码")
     return UserBrief.model_validate(row[1])
+
+
+async def consume_code(session: AsyncSession, text: str) -> UserBrief:
+    """用会员码办一件事：识别顾客并作废这个码（core-flow R16、S45）。
+
+    作废和业务写在同一事务：没办成就一起撤销；同一个码同时办两件事，只有先提交的成功。
+    先锁用户再删码，和注销的顺序一致；调用方要在锁会话、订单之前调用，避免互相等待。
+    """
+    user = await identify_by_code(session, text)
+    used = await session.scalar(
+        delete(IdentityCode)
+        .where(IdentityCode.token_hash == hash_token(text.removeprefix(IDENTITY_PREFIX)))
+        .returning(IdentityCode.id)
+    )
+    if used is None:
+        raise AppError("IAM_IDENTITY_CODE_EXPIRED", "会员码已过期或已经用过，请让顾客点一下换新码")
+    return user
 
 
 async def purge_expired_codes(session: AsyncSession) -> int:

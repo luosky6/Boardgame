@@ -7,7 +7,7 @@ import Icon from '@/components/Icon'
 import PendingNote from '@/components/PendingNote'
 import QrCode from '@/components/QrCode'
 import { N_, t, tt, useT } from '@/i18n'
-import { errorText } from '@/services/api'
+import { ApiError, errorText } from '@/services/api'
 import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
 import { orderOp, pendingOf } from '@/services/pending'
@@ -28,7 +28,7 @@ interface Props {
 /** 订单上会重复生效的操作；没收到结果时连内容一起记在本机，用原来的键重试（S38） */
 type OrderAct =
   | { act: 'PAY'; data: OfflineBody }
-  | { act: 'WALLET'; data: { text: string } }
+  | { act: 'WALLET'; data: { text: string; expected_fen?: number } }
   | { act: 'VOUCHER'; data: VoucherBody }
   | { act: 'REFUND'; data: RefundBody }
   | { act: 'ADJUST'; data: AdjustBody }
@@ -110,7 +110,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
 
   const send = ({ act, data }: OrderAct, key: string) => {
     if (act === 'PAY') return txn.offline(order.id, data, key)
-    if (act === 'WALLET') return txn.walletPay(order.id, data.text, key)
+    if (act === 'WALLET') return txn.walletPay(order.id, data, key)
     if (act === 'VOUCHER') return shop.redeemVoucher(order.id, data, key)
     if (act === 'REFUND') return shop.refund(order.id, data, key)
     return txn.adjust(order.id, data, key)
@@ -136,7 +136,11 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       if (store?.get(op)) {
         setMode(undefined)
         toast(t('没有收到结果，请先确认'))
-      } else toast(errorText(e))
+      } else {
+        toast(errorText(e))
+        // 金额变了：换成最新的订单，核对后再扣（S45）
+        if (e instanceof ApiError && e.code === 'TXN_ORDER_CHANGED') onChanged(await txn.order(order.id).catch(() => order))
+      }
     } finally {
       setBusy(false)
     }
@@ -179,7 +183,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     const price = order.wallet_price_fen < order.due_fen ? t('（储值价 {{amount}}）', { amount: yuan(order.wallet_price_fen) }) : ''
     if (!(await confirm(t('扣储值'), t('从顾客储值扣款支付 {{amount}}{{price}}？余额不足时扣完余额，剩余再收。', { amount: yuan(order.due_fen), price }))))
       return
-    await submit({ act: 'WALLET', data: { text: result.value } })
+    await submit({ act: 'WALLET', data: { text: result.value, expected_fen: order.wallet_price_fen } })
   }
 
   const openVoucher = async () => {

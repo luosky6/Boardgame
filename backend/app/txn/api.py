@@ -302,8 +302,8 @@ async def staff_wallet_payment(
         "wallet",
         principal,
         key,
-        {"order_id": str(order_id), **body.model_dump()},
-        lambda: sales.staff_wallet_pay(session, order_id, body.text, actor=principal),
+        {"order_id": str(order_id), **body.model_dump(exclude_none=True)},
+        lambda: sales.staff_wallet_pay(session, order_id, body, actor=principal),
     )
 
 

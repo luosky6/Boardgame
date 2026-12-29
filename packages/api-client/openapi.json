@@ -28516,6 +28516,18 @@
       "WalletPayIn": {
         "description": "店员扫顾客动态会员码扣储值。",
         "properties": {
+          "expected_fen": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Fen"
+          },
           "text": {
             "maxLength": 256,
             "minLength": 1,

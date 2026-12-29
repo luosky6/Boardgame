@@ -158,7 +158,14 @@ async def test_rent_preconditions(world) -> None:  # type: ignore[no-untyped-def
     await settings(enabled=False)
     bob = await customer("bob")
     assert (await error(rent(bob, c2.id))).code == "GAM_RENTAL_DISABLED"
-    assert await copy_status(c2.id) == "ON_SHELF"
+    await settings(max_active_per_user=5, max_days=7, default_days=3)
+    code = await identity_code(bob)  # S45-AC-01：租出后会员码作废
+    data = RentalIn(copy_id=c2.id, identity_code=code, days=3)
+    async with UnitOfWork() as s:
+        await rentals.create(s, data, actor=CLERK)
+    async with UnitOfWork() as s:
+        e = await error(rentals.create(s, data, actor=CLERK))
+    assert e.code == "IAM_IDENTITY_CODE_EXPIRED"
 
 
 # ---------- S12b-AC-03 ----------

@@ -391,7 +391,7 @@ async def staff_create(
     wish = await _check_wish(session, data.wish_title_ids)
     user_id = None
     if data.identity_code:
-        user_id = (await iam.identify_by_code(session, data.identity_code)).id
+        user_id = (await iam.consume_code(session, data.identity_code)).id
         await _check_user(session, user_id, None)
     if data.held_table_id:
         await _check_table(session, data.held_table_id, start, end)

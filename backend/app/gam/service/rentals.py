@@ -327,7 +327,7 @@ async def create(session: AsyncSession, data: RentalIn, *, actor: Principal) -> 
         raise AppError("GAM_RENTAL_DISABLED", "本店暂不提供租借")
     if data.days > s.max_days:
         raise AppError("GAM_RENTAL_DAYS", f"租期最多 {s.max_days} 天")
-    user = await iam.identify_by_code(session, data.identity_code)
+    user = await iam.consume_code(session, data.identity_code)
     # 同一位顾客并发租出时串行，保证"同时未结束的租借"上限
     await session.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"gam.rental.user:{user.id}"}

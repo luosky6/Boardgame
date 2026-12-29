@@ -236,6 +236,10 @@ async def start_checkout(
     overrides = {o.seat_id: o for o in data.end_overrides}
     if not set(overrides) <= set(wanted):
         raise AppError("SES_END_OUT_OF_RANGE", "离开时间只能填给选中的玩家", status_code=400)
+    # 会员码先于会话加锁，和绑定、登记的顺序一致（S45）
+    payer = (
+        (await iam_service.consume_code(session, data.payer_text)).id if data.payer_text else None
+    )
     sessions, seats = await lock_sessions_of(session, wanted)
     for seat in seats:
         require_active(seat)
@@ -246,11 +250,6 @@ async def start_checkout(
         if o is not None:
             _check_end(seat, o.ended_at, now)
         ends[seat.id] = o.ended_at if o is not None else now
-    payer = (
-        (await iam_service.identify_by_code(session, data.payer_text)).id
-        if data.payer_text
-        else None
-    )
     co = Checkout(
         id=new_id(),
         store_id=current_store_id(),

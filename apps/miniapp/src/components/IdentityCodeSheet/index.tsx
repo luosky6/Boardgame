@@ -30,6 +30,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
   const [user, setUser] = useState<MeOut | null>(null)
   const [member, setMember] = useState<MemberPanel>()
   const [now, setNow] = useState(Date.now())
+  const [round, setRound] = useState(0) // 点一下换新码（用过的码要换）
 
   useEffect(() => {
     if (!open) return
@@ -41,6 +42,14 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
       .me()
       .then((m) => alive && setMember(m))
       .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    let alive = true
     const stop = startCodeRefresh(() => {
       call<IdentityCode>('/api/v1/iam/me/identity-code', { method: 'POST', idempotent: false })
         .then((c) => {
@@ -57,7 +66,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
       clearInterval(tick)
       setCode(null)
     }
-  }, [open])
+  }, [open, round])
 
   if (!open) return null
   const card = member?.memberships.find((m) => m.state === 'VALID') ?? member?.memberships[0]
@@ -90,9 +99,9 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
         <View className='code-sheet__qr'>
           {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>{t('正在生成…')}</View>}
         </View>
-        <View className='code-sheet__refresh'>
+        <View className='code-sheet__refresh' onClick={() => setRound((n) => n + 1)}>
           <Icon name='refresh' size={28} />
-          <Text>{t('动态码')}{code ? ` · ${t('{{n}} 秒后自动刷新，截图无效', { n: secondsLeft(code.expires_at, now) })}` : ''}</Text>
+          <Text>{t('动态码')}{code ? ` · ${t('{{n}} 秒后自动刷新，点这里马上换', { n: secondsLeft(code.expires_at, now) })}` : ''}</Text>
         </View>
         {/* 网页演示没有相机：店员那边的模拟扫码要粘贴码值 */}
         {adapterMode === 'mock' && code && (
@@ -109,7 +118,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
           </View>
         )}
         <View className='code-sheet__tip'>
-          <Text>{t('结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。')}</Text>
+          <Text>{t('结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。每个码用过一次或到时间就失效。')}</Text>
         </View>
         <Text className='code-sheet__bright'>{t('打开时屏幕自动调亮')}</Text>
       </View>

@@ -77,7 +77,7 @@ async def move_seats(session: AsyncSession, data: MoveIn, *, actor: Principal) -
 
     for seat in moving:
         await txn.ensure_tables_priced(
-            session, [table.id], started_at=seat.started_at, entering=False
+            session, [table.id], started_at=seat.started_at, seat=seat.label
         )
 
     now = clock.now()

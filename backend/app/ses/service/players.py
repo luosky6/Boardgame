@@ -80,9 +80,11 @@ async def register_players(
     check_in_service(table)
 
     # 先解析会员码（失败就整体失败，不留下一半）
+    if len(set(data.identity_codes)) < len(data.identity_codes):
+        raise Conflict("SES_DUPLICATE_USER", "同一个顾客的会员码扫了两次")
     users: list[uuid.UUID] = []
     for code in data.identity_codes:
-        user_id = (await iam_service.identify_by_code(session, code)).id
+        user_id = (await iam_service.consume_code(session, code)).id
         if user_id in users:
             raise Conflict("SES_DUPLICATE_USER", "同一个顾客的会员码扫了两次")
         await ensure_not_seated(session, user_id)
@@ -93,7 +95,7 @@ async def register_players(
         await reservation_links.check_arrivable(session, *link)
 
     now = clock.now()
-    await txn.ensure_tables_priced(session, [table.id], started_at=now, entering=True)
+    await txn.ensure_tables_priced(session, [table.id], started_at=now, seat=None)
     ts = await open_session_of_table(session, table.id, lock=True)
     locked = ts is None
     if ts is None:
@@ -270,7 +272,7 @@ async def bind_by_staff(
 ) -> SessionOut:
     """店员扫顾客会员码，绑定到选中的玩家（R10）。扫码后前端已让店员确认（硬性规则 7）。"""
     _require_staff(actor)
-    user = await iam_service.identify_by_code(session, data.identity_code)
+    user = await iam_service.consume_code(session, data.identity_code)
     sessions, (seat,) = await lock_sessions_of(session, [seat_id])
     ts = sessions[seat.table_session_id]
     await _bind(session, ts, seat, user.id, by=BY_STAFF, actor=actor)

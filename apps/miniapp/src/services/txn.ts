@@ -29,8 +29,8 @@ export const txn = {
   adjust: (id: string, body: AdjustBody, idempotencyKey: string) =>
     call<Order>(`${API}/orders/${id}/adjust`, { method: 'POST', body, idempotencyKey }),
   /** 店员扫顾客动态会员码扣储值 */
-  walletPay: (id: string, text: string, idempotencyKey: string) =>
-    call<Order>(`${API}/orders/${id}/wallet-payments`, { method: 'POST', body: { text }, idempotencyKey }),
+  walletPay: (id: string, body: components['schemas']['WalletPayIn'], idempotencyKey: string) =>
+    call<Order>(`${API}/orders/${id}/wallet-payments`, { method: 'POST', body, idempotencyKey }),
   memberPricing: () => call<MemberPricing>(`${API}/member-pricing`),
   lookupDebts: (text: string) => call<UserDebts>(`${API}/debts/lookup`, { method: 'POST', body: { text } }),
   // 顾客

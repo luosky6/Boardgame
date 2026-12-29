@@ -18299,6 +18299,8 @@ export interface components {
          * @description 店员扫顾客动态会员码扣储值。
          */
         WalletPayIn: {
+            /** Expected Fen */
+            expected_fen?: number | null;
             /** Text */
             text: string;
         };

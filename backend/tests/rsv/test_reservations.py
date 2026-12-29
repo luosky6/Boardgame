@@ -167,6 +167,9 @@ async def test_staff_hold_and_board():
     r = await staff_create(hours=2, table=t["T001"], identity_code=code, note="靠窗")
     assert r.status == "CONFIRMED" and r.by_staff and r.held_table_code == "T001"
     assert r.user_id == alice.user_id and r.user_code
+    # S45-AC-01：代建预约后会员码作废
+    e = await error(staff_create(hours=2, identity_code=code))
+    assert e.code == "IAM_IDENTITY_CODE_EXPIRED"
     # 同桌时段重叠
     assert (await error(staff_create(hours=4, table=t["T001"]))).code == "RSV_TABLE_TAKEN"
     # 不重叠（2+3=5 小时后开始）可以

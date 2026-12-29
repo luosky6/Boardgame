@@ -18,6 +18,7 @@ from app.iam.service.permissions import (
 )
 from app.iam.service.profile import (
     DeletionCheck,
+    consume_code,
     delete_account,
     find_user_by_code,
     get_me,
@@ -84,6 +85,7 @@ __all__ = [
     "get_me",
     "get_user_brief",
     "hold_user",
+    "consume_code",
     "identify_by_code",
     "require_user",
     "issue_identity_code",

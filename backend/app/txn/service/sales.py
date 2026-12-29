@@ -27,7 +27,7 @@ from app.txn.models import (
     Payment,
     SalesOrder,
 )
-from app.txn.schemas import OrderOut
+from app.txn.schemas import OrderOut, WalletPayIn
 from app.txn.service.orders import (
     _create_order,
     _Line,
@@ -39,6 +39,7 @@ from app.txn.service.orders import (
     load_order,
     order_out,
     wallet_cap,
+    wallet_price,
 )
 
 
@@ -211,9 +212,14 @@ async def pay_with_wallet(
 
 
 async def staff_wallet_pay(
-    session: AsyncSession, order_id: uuid.UUID, text: str, *, actor: Principal
+    session: AsyncSession, order_id: uuid.UUID, data: WalletPayIn, *, actor: Principal
 ) -> OrderOut:
     """店员扫顾客动态会员码扣储值（硬性规则 7：扫码只识别身份，扣款由店员点确认触发）。"""
-    user = await iam.identify_by_code(session, text)
+    user = await iam.consume_code(session, data.text)
+    if data.expected_fen is not None:
+        # 店员确认时看到的储值价和现在不同，就不扣（S45）
+        order = await load_order(session, order_id, lock=True)
+        if (await wallet_price(session, order))[1] != data.expected_fen:
+            raise Conflict("TXN_ORDER_CHANGED", "订单金额已经变了，请核对新的金额再扣")
     order = await pay_with_wallet(session, order_id, payer_user_id=user.id, actor=actor)
     return await order_out(session, order)

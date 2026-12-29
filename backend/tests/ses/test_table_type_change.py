@@ -19,7 +19,7 @@ from app.str.schemas import TableIn, TableTypeIn, TableUpdate
 from app.txn.pricing import PricingConfig
 from app.txn.schemas import PricingVersionIn, PublishIn
 from app.txn.service import pricing
-from tests.ses.helpers import CLERK, error, register
+from tests.ses.helpers import CLERK, error, make_tables, register
 from tests.ses.test_checkout import _cash, _start, drain
 from tests.ses.test_moves import _move
 from tests.txn.helpers import HOURLY, MANAGER, config, setup_pricing
@@ -214,7 +214,7 @@ async def test_register_needs_price():
 
 
 async def test_middle_table_and_cancel():
-    """AC-01、AC-02：多次换桌时中间那桌也不能改；取消结账后仍不能改；转欠款后可以改。"""
+    """AC-01、AC-02：多次换桌时中间那桌也不能改；取消结账后仍不能改；付清后可以改。"""
     t = await setup_pricing("T001", "T002", "T003")
     vip = await new_type()
     later(minutes=1)
@@ -265,3 +265,38 @@ async def test_change_first_then_enter(moving: bool):
     await b
     assert await type_of(t.ids["T001"]) == vip
     assert (await error(change(t.ids["T001"], old))).code == "STR_TABLE_TYPE_IN_USE"
+
+
+async def test_stuck_player_can_go_back():
+    """AC-06：以前已经换到缺价桌的玩家，可以换回去，把开始时间改晚后能结账。"""
+    t = await setup_pricing()
+    out = await register(t.ids["T001"], 1)
+    seat = out.seats[0].id
+    later(minutes=10)
+    await _move(t.ids["T002"], seat)
+    vip = await new_type()
+    async with UnitOfWork() as s:
+        await s.execute(
+            update(StoreTable).where(StoreTable.id == t.ids["T002"]).values(table_type_id=vip)
+        )
+    later(minutes=10)
+    assert (await error(_start([seat]))).code == "TXN_NO_PRICING"
+    await _move(t.ids["T001"], seat)
+    back = clock.now()
+    later(minutes=60)
+    async with UnitOfWork() as s:
+        data = CorrectStartIn(seat_ids=[seat], started_at=back, reason="重算")
+        await service.correct_start(s, data, actor=CLERK)
+    assert await quoted(seat) == HOURLY
+
+
+async def test_store_without_pricing_unaffected():
+    """AC-06：没发布过价格的门店照常入桌、换桌、改开始时间。"""
+    t = await make_tables("T001", "T002")
+    began = clock.now()
+    later(minutes=10)
+    seat = (await register(t.ids["T001"], 1)).seats[0].id
+    await _move(t.ids["T002"], seat)
+    async with UnitOfWork() as s:
+        data = CorrectStartIn(seat_ids=[seat], started_at=began, reason="早到")
+        await service.correct_start(s, data, actor=CLERK)

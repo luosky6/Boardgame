@@ -138,7 +138,7 @@ async def correct_start(
     await session.flush()
     for seat in seats:
         tables = [s.table_id for s in await seat_segments(session, seat, now)]
-        await txn.ensure_tables_priced(session, tables, started_at=new, entering=False)
+        await txn.ensure_tables_priced(session, tables, started_at=new, seat=seat.label)
     by_session: dict[uuid.UUID, list[str]] = {}
     for seat in seats:
         by_session.setdefault(seat.table_session_id, []).append(str(seat.id))

@@ -273,6 +273,8 @@ class WalletPayIn(BaseModel):
     """店员扫顾客动态会员码扣储值。"""
 
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
+    # 店员确认时看到的储值价（wallet_price_fen）；和现在不同就不扣（S45）。旧页面不带
+    expected_fen: int | None = Field(default=None, ge=0)
 
 
 class MembershipOrderIn(BaseModel):
