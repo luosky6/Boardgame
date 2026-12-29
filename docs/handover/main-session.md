@@ -1,12 +1,13 @@
 # 主会话交接卡
 
-> 状态：滚动更新 · 更新：2026-12-28 · 关联：全部切片的开发流程 · SPEC §14 · 用法见 [agent-collaboration.md §8.4](../architecture/agent-collaboration.md)
+> 状态：滚动更新 · 更新：2026-12-29 · 关联：全部切片的开发流程 · SPEC §14 · 用法见 [agent-collaboration.md §8.4](../architecture/agent-collaboration.md)
 
 主会话换新时从这里接手：旧会话输入 `/handoff` 更新本卡，新会话输入 `/takeover` 读本卡。只放不属于任何切片的事项；切片内的进度看各切片 `tasks.md` 的状态卡。处理完的条目直接删掉。
 
 ## 当前进度
 
 - **S31 规则讲解和规则库**：43 款桌游的规则库、讲解、画面已上 dev（2026-12-28 新增 32 款）。剩正式测试和店内试用；测试情况、下次要补的规则、本机材料位置见 [S31 tasks](../slices/S31/tasks.md)。
+- **S35 按桌游算分与讲解目录**：已完成并部署 dev（2026-12-29），5 款桌游的计分表已发布，见 [S35 tasks](../slices/S35/tasks.md)。
 - **S29**：只剩 T09 删除旧检索代码，见 [S29 tasks](../slices/S29/tasks.md)。S33 店员学习讲规还没写规格。
 - 新增桌游按 [new-game-rules.md](../domain/new-game-rules.md) 做。
 - 没有正在运行的子会话。
@@ -15,12 +16,13 @@
 
 | 环境 | 目录 | 端口 | 部署到 |
 |---|---|---|---|
-| dev | `~/boardgame` | 8090 | `75511b3`（2026-12-28），迁移到 0075 |
+| dev | `~/boardgame` | 8090 | `e652d9d`（2026-12-29），迁移到 0076 |
 | test | `~/boardgame-test` | 8091 | `2bd5119`（2026-12-17），迁移到 0052 |
 | prod | `~/boardgame-prod` | — | 未运行 |
 
 - dev 的规则助手和门店助手用真实模型，密钥是用户自己填的测试密钥，和本机测试共用账户余额；"找规则"的网页搜索仍是 mock。冒烟里的"门店助手"用例按模拟模型写，对 dev 跑会花钱，也可能不过。
-- dev 回滚：代码 `~/boardgame.rollback-1c589d7`，镜像标签 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`（要一起恢复）。更早的回滚目录和镜像已删。
+- dev 回滚：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`（要一起恢复）。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。
+- **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。下次部署前先改成在别处构建镜像再传上去。
 - dev 有站点密码，部署后没有亲眼看过页面；微信小程序真机还没试讲解画面。
 - 磁盘 2026-12-28 清理后用了 73%，剩 13 GB。
 - 手工部署：本机没有 rsync，用 `git archive` 打包、scp 上传，在部署目录里原地替换代码，保留 `.env*`、`backups/`、`certs/`（不要整个换目录，否则备份容器仍写旧目录），再 `make up env=<环境>`；后端启动时自动迁移。部署前先备份数据库。CI 自动部署见 [deployment.md](deployment.md)。

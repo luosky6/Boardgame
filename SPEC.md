@@ -459,7 +459,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S32 事件延迟、退款与支付顺序、文件备份修复 | PLT-04、DAT-01、TXN-05、TXN-08、DAT-06 | S28a、S28e、S9c | 已完成，已部署 dev（[spec](docs/slices/S32/spec.md) · [tasks](docs/slices/S32/tasks.md)） | S32-AC-01~09 |
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
-| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已实现，待部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~16 |
+| S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已完成，已部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~16 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
