@@ -959,6 +959,62 @@ test('点单与退款：顾客 C-09 点柠檬茶 → 店员结账含该行 → �
   assert.equal(ref.data.refunds[0].status, 'SUCCEEDED')
 })
 
+test('会员码用过即作废（S45-AC-04、05）：点一下换新码；扣储值前金额变了不扣，核对后再扣；用过的码不能再用', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const c = await newPage()
+  await miniappLogin(c.page, '演示顾客')
+  await c.page.locator('.home__status').first().waitFor(TIMEOUT)
+  let issued = 0
+  c.page.on('response', (r) => r.url().endsWith('/me/identity-code') && issued++)
+  await c.page.locator('.tab-bar__code').click(TIMEOUT)
+  const refresh = c.page.getByText(/动态码 · \d+ 秒后自动刷新，点这里马上换/).first()
+  await refresh.waitFor(TIMEOUT)
+  assert.equal(issued, 1)
+  await refresh.click(TIMEOUT)
+  await refresh.waitFor(TIMEOUT)
+  for (let i = 0; i < 40 && issued < 2; i++) await new Promise((r) => setTimeout(r, 100))
+  assert.equal(issued, 2)
+  assert.deepEqual(c.errors, [])
+  await c.close()
+
+  const cust = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: `mock:s45-${Date.now()}` } })).data.token
+  const top = await api('/api/v1/txn/topup-orders', { method: 'POST', token: cust, body: { amount_fen: 30000 } })
+  await api(`/api/v1/txn/orders/${top.data.id}/offline-payments`, { method: 'POST', token: mgr, body: { channel: 'CASH', amount_fen: 30000 } })
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] } })
+  const read = async () => (await api(`/api/v1/txn/orders/${co.data.order.id}`, { token: mgr })).data
+
+  const p = await newPage()
+  let code = ''
+  p.page.on('dialog', (d) => d.accept(code))
+  await miniappLogin(p.page, '演示店长')
+  await p.page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
+  await p.page.goto(`${BASE}/m/#/staff/S07Checkout/index?id=${co.data.id}`)
+  await p.page.reload()
+  await p.page.getByText('扫会员码扣储值', { exact: true }).first().waitFor(TIMEOUT)
+  // 页面打开后，另一个店员打了 9 折
+  const less = await api(`/api/v1/txn/orders/${co.data.order.id}/adjust`, { method: 'POST', token: mgr, body: { kind: 'DISCOUNT', rate_pct: 90, reason: '冒烟测试' } })
+  assert.equal(less.status, 200, JSON.stringify(less.data))
+  code = (await api('/api/v1/iam/me/identity-code', { method: 'POST', token: cust })).data.text
+  const charge = async () => {
+    await p.page.getByText('扫会员码扣储值', { exact: true }).first().click(TIMEOUT)
+    await p.page.getByText(/从顾客储值扣款支付/).last().waitFor(TIMEOUT)
+    await modalOk(p.page)
+  }
+  await charge()
+  await p.page.getByText('订单金额已经变了，请核对新的金额再扣').first().waitFor(TIMEOUT)
+  assert.equal((await read()).payments.length, 0)
+  await charge() // 没扣成，同一个码还能用
+  for (let i = 0; i < 60 && (await read()).status !== 'PAID'; i++) await new Promise((r) => setTimeout(r, 250))
+  assert.equal((await read()).status, 'PAID')
+  const again = await api('/api/v1/iam/identity-codes/resolve', { method: 'POST', token: mgr, body: { text: code } })
+  assert.equal(again.data.code ?? again.data.error?.code, 'IAM_IDENTITY_CODE_EXPIRED', JSON.stringify(again.data))
+  await waitReleased(mgr, t.table_id)
+  assert.deepEqual(p.errors.filter((e) => !/409/.test(e)), [])
+  await p.close()
+})
+
 test('线下退款登记（S42-AC-07）：储值付款人注销后，小程序和后台都要先选退款方式才能登记，退款列表有经手人', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const gone = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: `mock:s42-${Date.now()}` } })).data
