@@ -25,6 +25,7 @@ const SHARED = [
   path.resolve(__dirname, '../../../packages/badge-art'),
   path.resolve(__dirname, '../../../packages/labels'),
   path.resolve(__dirname, '../../../packages/i18n'),
+  path.resolve(__dirname, '../../../packages/api-client/src'),
   path.resolve(__dirname, '../../../packages/design-tokens/src')
 ]
 

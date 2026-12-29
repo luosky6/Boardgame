@@ -1,6 +1,6 @@
 import { storage } from '@/adapters'
 import { newIdempotencyKey } from '@/services/api'
-import { createPending, type Pending, type PendingStore } from '@/services/pendingRule'
+import { createPending, type Pending, type PendingStore } from '@boardgame/api-client/src/pending'
 
 const stores = new Map<string, PendingStore>()
 
@@ -20,5 +20,8 @@ export function pendingOf(userId: string): PendingStore {
   return store
 }
 
-export const payOp = (orderId: string) => `offline:${orderId}`
+/** 一张订单同时只能有一个未确认的操作（S38 spec §3） */
+export const orderOp = (orderId: string) => `order:${orderId}`
+export const productsOp = (seatId?: string) => `products:${seatId ?? 'me'}`
+export const REDEEM_OP = 'redeem'
 export const registerOp = (tableId: string) => `register:${tableId}`

@@ -1,7 +1,7 @@
 // S37：没收到响应的写操作，重试沿用原来的键和内容（AC-03~06、09）
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createPending, isUnsure } from '../src/services/pendingRule.ts'
+import { createPending, isUnsure } from '../../../packages/api-client/src/pending.ts'
 
 const lost = { status: 0, code: 'NETWORK' }
 function make(saved = { list: [] }) {

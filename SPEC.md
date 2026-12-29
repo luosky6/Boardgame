@@ -1,6 +1,6 @@
 # 桌游店数字化运营系统 — 项目总纲（SPEC）
 
-> 版本：v1.107-draft · 更新：2026-12-29
+> 版本：v1.108-draft · 更新：2026-12-30
 > 本文件是项目**唯一总纲**，负责说明"做什么、为什么、做到哪"；规则和设计细节放在 `docs/` 子文档中，这里只保留摘要和链接。
 > 需求、规则或架构有变更时，先改本文件或对应的子文档，再开发。
 
@@ -460,7 +460,8 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
 | S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已完成，已部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~24 |
-| S37 没收到响应时重试不重复收款、不重复入桌 | TXN-06、SES-02 | S4、S5a | 开发完成，审查中（[spec](docs/slices/S37/spec.md) · [tasks](docs/slices/S37/tasks.md)） | S37-AC-01~09 |
+| S37 没收到响应时重试不重复收款、不重复入桌 | TXN-06、SES-02 | S4、S5a | 已完成（[spec](docs/slices/S37/spec.md) · [tasks](docs/slices/S37/tasks.md)） | S37-AC-01~09 |
+| S38 退款、改价、扣储值、核销、点单、兑换没收到结果时不重复执行 | TXN-06、TXN-08、MBR-11 | S37、S5b、S5c、S18 | 开发完成，审查中（[spec](docs/slices/S38/spec.md) · [tasks](docs/slices/S38/tasks.md)） | S38-AC-01~08 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -615,6 +616,7 @@ docs/
 | v1.72-draft | 2026-12-17 | S23 收尾：外部因素报表最长天数（`dat.settings.external_report_max_days`，默认 366）、工作记录最长天数（`ops.settings.work_report_max_days`，默认 31）改为店长可配置；上下限为占位（open-questions #160） |
 | v1.73-draft | 2026-12-18 | IoT 桌位自动登记需求定为“只管入桌”：桌面印框标出放置区，整摞放入一次全读；连续读到约 3 秒算放下（可配置）；跨桌按改桌处理；不能登记时不登记不提醒；先影子模式由店员在 S-01 确认，店长判断后开关切自动，不设数字门槛；出桌仍由店员或后台登记（[rfid.md §3a](docs/iot/rfid.md)，IOT-05） |
 | v1.107-draft | 2026-12-29 | 新增切片 [S37](docs/slices/S37/spec.md)（营业可靠性审查 P0-01，用户指定先修）：店员端收款、入桌没收到结果时先确认上一次，不会重复登记（TXN-06、SES-02） |
+| v1.108-draft | 2026-12-30 | 新增切片 [S38](docs/slices/S38/spec.md)（营业可靠性审查 P0-01 剩余部分）：改价、退款、扣储值、核销、点单、积分兑换和后台的资金调整，没收到结果时先确认上一次，不会重复执行（TXN-06、TXN-08、MBR-11） |
 | v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户同日追加离桌后继续登分、结算照片（没有照片的对局不计入胜率和以后的排行）；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |

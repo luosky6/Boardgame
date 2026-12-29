@@ -4,6 +4,7 @@
 > 需求 ID：TXN-06、SES-02 · 依赖切片：S4、S5a · SPEC 章节：§12 路线表
 > 规则来源：[api-conventions.md](../../architecture/api-conventions.md) §4、2026-12-29 营业可靠性审查 P0-01（任务单 `docs/quality/operations-review-2026-12-29.md`，未提交，仅本机）
 > 含实现计划（§5），不另写 plan。没有迁移。
+> S38 起按钮“不再登记”改叫“不再提交”，订单的提示扩大到五种操作，见 [S38 规格](../S38/spec.md)。
 
 ## 1. 问题
 
@@ -48,7 +49,7 @@
 
 ## 5. 实现计划
 
-- `services/pendingRule.ts`：未确认操作的规则（纯函数，可单元测试）；`services/pending.ts`：接本机存储和登录的店员。
+- `packages/api-client/src/pending.ts`（S38 从小程序挪过去，两端共用）：未确认操作的规则（纯函数，可单元测试）；`services/pending.ts`：接本机存储和登录的店员。
 - `components/PendingNote`：提示和两个按钮，S-02、S-07 共用。
 - `ses.register`、`txn.offline` 必须传幂等键。
 - `backend/app/ses/api.py`：入桌登记用完整内容算摘要。

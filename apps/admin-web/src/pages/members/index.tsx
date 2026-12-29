@@ -3,12 +3,13 @@ import { dictLabel } from '@boardgame/labels'
 import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Card, Dialog, Tabs, Input, Select, Space, Table, Typography } from 'tdesign-react'
+import { Button, Card, Dialog, MessagePlugin, Tabs, Input, Select, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { tt, useT } from '../../i18n'
 import { useSession } from '../../session'
 import { yuan, yuanToFen } from '../../money'
 import { benefitSummary } from '../rules/Members'
+import { useSafeWrite } from '../../pending'
 import { fmtTime, useWrite } from '../common'
 import { AutomationPanel } from './Automation'
 import { UserPoints } from './Points'
@@ -64,21 +65,24 @@ function MemberLookup() {
           ),
     [['mbr-user']]
   )
-  const adjust = useWrite(
-    async () => {
-      const fen = yuanToFen(amount)
-      if (!fen) throw new Error(t('请输入金额'))
-      if (!reason.trim()) throw new Error(t('请填写原因'))
-      return unwrap(
-        api.POST('/api/v1/mbr/admin/users/{user_id}/wallet-adjust', {
-          params: { path: { user_id: uid! } },
-          body: { bucket, amount_fen: sign * fen, reason: reason.trim() }
-        })
-      )
+  const adjust = useSafeWrite<Schemas['WalletAdjustIn'], Schemas['WalletOut']>({
+    op: `wallet:${uid}`,
+    send: (body, key) =>
+      unwrap(api.POST('/api/v1/mbr/admin/users/{user_id}/wallet-adjust', { params: { path: { user_id: uid! } }, body, headers: { 'Idempotency-Key': key } })),
+    text: (b) => `${t('调整储值')} ${b.bucket === 'BONUS' ? t('赠送', { ctx: 'wallet' }) : t('本金')} ${b.amount_fen > 0 ? '+' : ''}${yuan(b.amount_fen)}`,
+    current: async () => {
+      const { wallet: w } = await unwrap(api.GET('/api/v1/mbr/admin/users/{user_code}', { params: { path: { user_code: code } } }))
+      return t('后台现在的储值：本金 {{principal}}，赠送 {{bonus}}。', { principal: yuan(w.principal_fen), bonus: yuan(w.bonus_fen) })
     },
-    [['mbr-user'], ['mbr-ledger']],
-    t('已调整')
-  )
+    invalidate: [['mbr-user'], ['mbr-ledger']],
+    done: () => t('已调整')
+  })
+  const submitAdjust = () => {
+    const fen = yuanToFen(amount)
+    if (!uid || !fen) return void MessagePlugin.error(t('请输入金额'))
+    if (!reason.trim()) return void MessagePlugin.error(t('请填写原因'))
+    void adjust.submit({ bucket, amount_fen: sign * fen, reason: reason.trim() }, () => setAdjusting(false))
+  }
 
   return (
     <div style={{ paddingTop: 16 }}>
@@ -183,11 +187,11 @@ function MemberLookup() {
       <Dialog
         visible={adjusting}
         header={t('调整储值（冲正）')}
-        confirmBtn={{ content: t('确认调整'), loading: adjust.isPending }}
-        onConfirm={() => adjust.mutate(undefined, { onSuccess: () => setAdjusting(false) })}
+        confirmBtn={{ content: t('确认调整'), loading: adjust.busy, disabled: !!adjust.notice }}
+        onConfirm={submitAdjust}
         onClose={() => setAdjusting(false)}
       >
-        <Space direction='vertical' style={{ width: '100%' }}>
+        {adjust.notice ?? <Space direction='vertical' style={{ width: '100%' }}>
           <Space>
             <Select
               style={{ width: 100 }}
@@ -211,7 +215,7 @@ function MemberLookup() {
           </Space>
           <Input placeholder={t('原因（必填，会记入审计）')} value={reason} onChange={(v) => setReason(String(v))} />
           <Typography.Text theme='secondary'>{t('流水只追加不修改；调整后余额不能小于 0。')}</Typography.Text>
-        </Space>
+        </Space>}
       </Dialog>
     </div>
   )

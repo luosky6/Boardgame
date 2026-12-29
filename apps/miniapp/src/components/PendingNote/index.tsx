@@ -18,14 +18,14 @@ export default function PendingNote({ text, at, busy, onRetry, onDrop }: Props) 
   return (
     <View className='card'>
       <View className='note note--warn'>
-        <Text>{t('{{time}} 提交的“{{text}}”没有收到结果，可能已经登记。点“确认结果”：已经登记过的不会重复，没有登记过的会现在登记。', { time: sinceText(at, Date.now()), text })}</Text>
+        <Text>{t('{{time}} 提交的“{{text}}”没有收到结果，可能已经生效。点“确认结果”：已经生效的不会重复执行，没有生效的会现在执行。', { time: sinceText(at, Date.now()), text })}</Text>
       </View>
       <View className='actions'>
         <Button type='primary' loading={busy || undefined} disabled={busy || undefined} onClick={onRetry}>
           {t('确认结果')}
         </Button>
         <Button disabled={busy || undefined} onClick={onDrop}>
-          {t('不再登记')}
+          {t('不再提交')}
         </Button>
       </View>
     </View>

@@ -27,7 +27,8 @@ export const mbr = {
   points: () => call<PointsSummary>(`${API}/me/points`),
   pointsLedger: () => call<PointsLedger[]>(`${API}/me/points/ledger`),
   rewards: () => call<Reward[]>(`${API}/points/rewards`),
-  redeem: (rewardId: string) => call<Redemption>(`${API}/me/points/redeem`, { method: 'POST', body: { reward_id: rewardId } }),
+  redeem: (rewardId: string, idempotencyKey: string) =>
+    call<Redemption>(`${API}/me/points/redeem`, { method: 'POST', body: { reward_id: rewardId }, idempotencyKey }),
   redemptions: () => call<Redemption[]>(`${API}/me/points/redemptions`),
   cancelRedemption: (id: string) => call<Redemption>(`${API}/me/points/redemptions/${id}/cancel`, { method: 'POST' }),
   badges: () => call<Badge[]>(`${API}/me/badges`),

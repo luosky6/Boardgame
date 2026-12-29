@@ -1,5 +1,5 @@
 /**
- * 没有明确结果的写操作（S37 spec §3，纯函数）：发送前先记下幂等键和内容，有明确结果才删掉。
+ * 没有明确结果的写操作（S37 spec §3，纯函数，小程序和后台共用）：发送前先记下幂等键和内容，有明确结果才删掉。
  * 断网、超时时后端可能已经执行，重试必须沿用原来的键和内容，否则会重复收款、重复入桌。
  */
 export interface Pending<B = unknown> {
@@ -51,16 +51,16 @@ export function createPending({ read, write, makeKey, now }: PendingDeps) {
 
   return {
     get,
-    /** 要让店员处理的记录：第一次发送还没返回时不算，确认结果的过程中仍然算 */
+    /** 要让操作人处理的记录：第一次发送还没返回时不算，确认结果的过程中仍然算 */
     unsure: <B>(op: string) => (flying.get(op) === false ? undefined : get<B>(op)),
-    /** 不再登记。正在发送时不能清除，否则结果回来前记录就没了，再提交会重复 */
+    /** 不再提交。正在发送时不能清除，否则结果回来前记录就没了，再提交会重复 */
     drop(op: string) {
       if (flying.has(op)) throw new Error(`still sending: ${op}`)
       remove(op)
     },
     /** 上一次还没返回；页面据此忽略重复点击 */
     busy: (op: string) => flying.has(op),
-    /** 新的操作。同一个 op 有未确认的记录时不允许，页面要先让店员处理 */
+    /** 新的操作。同一个 op 有未确认的记录时不允许，页面要先让操作人处理 */
     async submit<B, R>(op: string, body: B, send: Send<B, R>): Promise<R> {
       if (get(op)) throw new Error(`unconfirmed: ${op}`)
       const p: Pending<B> = { op, key: makeKey(), body, at: now() }

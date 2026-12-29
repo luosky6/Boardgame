@@ -115,7 +115,7 @@ export default function S10Order() {
           </View>
         ))}
       </View>
-      <ProductPicker seatId={seatId} onDone={done} />
+      <ProductPicker seatId={seatId} userId={session.user.id} onDone={done} onChecked={load} />
       <View className='note'>{t('记到结账的点单随玩家一起结；“下单即付”的商品会生成订单，去收款核销页收款。取消已下的点单要填原因。')}</View>
     </View>
   )

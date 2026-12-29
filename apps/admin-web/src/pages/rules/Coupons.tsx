@@ -6,6 +6,7 @@ import { Button, Checkbox, Dialog, Divider, Input, InputNumber, Select, Space, T
 import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { couponSourceText } from '../../reasons'
+import { useSafeWrite } from '../../pending'
 import { useWrite } from '../common'
 import { fmtYmdHm, t, useT } from '../../i18n'
 
@@ -92,11 +93,17 @@ export function Coupons() {
     },
     [['coupon-templates']]
   )
-  const doIssue = useWrite(
-    (b: NonNullable<typeof issue>) => unwrap(api.POST('/api/v1/txn/admin/coupons/issue', { body: { ...b, reason: b.reason || null } })),
-    [['coupons']],
-    t('已发放')
-  )
+  const issuing = useSafeWrite<Schemas['CouponIssueIn'], Schemas['AdminCouponOut'][]>({
+    op: 'coupon-issue',
+    send: (body, key) => unwrap(api.POST('/api/v1/txn/admin/coupons/issue', { body, headers: { 'Idempotency-Key': key } })),
+    text: (b) => t('给 {{user}} 发「{{name}}」{{n}} 张', { user: b.user_code, name: nameOf(b.template_id), n: b.count }),
+    current: async (b) => {
+      const list = await unwrap(api.GET('/api/v1/txn/admin/coupons', { params: { query: { user_code: b.user_code } } }))
+      return t('后台现在查到 {{user}} 有「{{name}}」{{n}} 张。', { user: b.user_code, name: nameOf(b.template_id), n: list.filter((c) => c.template_id === b.template_id).length })
+    },
+    invalidate: [['coupons']],
+    done: () => t('已发放')
+  })
   const revoke = useWrite(
     (r: NonNullable<typeof revoking>) =>
       unwrap(api.POST('/api/v1/txn/admin/coupons/{coupon_id}/revoke', { params: { path: { coupon_id: r.id } }, body: { reason: r.reason } })),
@@ -237,11 +244,11 @@ export function Coupons() {
       <Dialog
         visible={!!issue}
         header={t('发券')}
-        confirmBtn={{ content: t('发放'), loading: doIssue.isPending }}
-        onConfirm={() => issue && doIssue.mutate(issue, { onSuccess: () => setIssue(undefined) })}
+        confirmBtn={{ content: t('发放'), loading: issuing.busy, disabled: !!issuing.notice }}
+        onConfirm={() => issue && void issuing.submit({ ...issue, reason: issue.reason || null }, () => setIssue(undefined))}
         onClose={() => setIssue(undefined)}
       >
-        {issue && (
+        {issuing.notice ?? (issue && (
           <Space direction='vertical' style={{ width: '100%' }}>
             <Select
               value={issue.template_id}
@@ -252,7 +259,7 @@ export function Coupons() {
             <Space align='center'><span>{t('张数')}</span><InputNumber min={1} max={10} value={issue.count} onChange={(v) => setIssue({ ...issue, count: Number(v) || 1 })} /></Space>
             <Input placeholder={t('原因（可空，写进审计）')} maxlength={200} value={issue.reason} onChange={(v) => setIssue({ ...issue, reason: String(v) })} />
           </Space>
-        )}
+        ))}
       </Dialog>
 
       <Dialog

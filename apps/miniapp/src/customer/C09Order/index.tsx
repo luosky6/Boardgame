@@ -31,7 +31,7 @@ export default function C09Order() {
 
   return (
     <View className='page page--with-bar'>
-      <ProductPicker onDone={done} />
+      <ProductPicker userId={session.user.id} onDone={done} />
     </View>
   )
 }

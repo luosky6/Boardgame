@@ -103,7 +103,7 @@ export default function S02Register() {
     try {
       const n = (await ses.board()).tables.find((x) => x.table_id === tableId)?.seats.length ?? 0
       const content = t('这桌现在有 {{n}} 位玩家在计时。确定后清除提示，不再登记这 {{count}} 位。', { n, count: unsure.body.count })
-      if (!(await confirm(t('不再登记'), content))) return
+      if (!(await confirm(t('不再提交'), content))) return
       store.drop(op)
     } catch (e) {
       toast(errorText(e))

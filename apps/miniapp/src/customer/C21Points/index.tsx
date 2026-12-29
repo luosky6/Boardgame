@@ -5,14 +5,24 @@ import { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { useState } from 'react'
 import { confirm, nav, share, toast } from '@/adapters'
 import { useT } from '@/i18n'
+import PendingNote from '@/components/PendingNote'
 import QrCode from '@/components/QrCode'
 import { ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
 import { t } from '@boardgame/i18n'
 import { mbr, type PointsLedger, type PointsSummary, type Redemption, type Reward } from '@/services/mbr'
+import { pendingOf, REDEEM_OP } from '@/services/pending'
+import { useSession } from '@/hooks/useSession'
 import { clockText, dayText } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
+
+/** 没收到结果的兑换（S38）：只重发 reward_id，名称和积分用来给人看 */
+interface Redeeming {
+  reward_id: string
+  name: string
+  cost: number
+}
 
 /** 获得规则（只列开着的） */
 function ruleLines(r: PointsSummary['rules']): string[] {
@@ -29,6 +39,7 @@ function ruleLines(r: PointsSummary['rules']): string[] {
 export default function C21Points() {
   usePageView('C-21')
   useT() // 订阅语言切换
+  const { session } = useSession()
   const [sum, setSum] = useState<PointsSummary>()
   const [rewards, setRewards] = useState<Reward[]>([])
   const [orders, setOrders] = useState<Redemption[]>([])
@@ -54,21 +65,53 @@ export default function C21Points() {
   useShareAppMessage(() => ({ title: t('一起来玩桌游'), path: invitePath }))
 
   if (error) return <View className='page card center error'>{error}</View>
-  if (!sum) return <View className='page muted'>{t('加载中…')}</View>
+  if (!sum || !session) return <View className='page muted'>{t('加载中…')}</View>
 
-  const redeem = async (r: Reward) => {
-    const ok = await confirm(t('兑换'), `${t('用 {{cost}} 积分兑换「{{name}}」？', { cost: r.cost, name: r.name })}${r.kind === 'PRODUCT' ? t('兑换后到前台出示兑换码领取。') : t('券会直接发到你的账户。')}`)
-    if (!ok) return
-    setBusy(r.id)
+  const store = pendingOf(session.user.id)
+  const unsure = store.unsure<Redeeming>(REDEEM_OP)
+  const send = (b: Redeeming, key: string) => mbr.redeem(b.reward_id, key)
+  const settle = async (id: string, sending: Promise<Redemption>) => {
+    setBusy(id)
     try {
-      const out = await mbr.redeem(r.id)
+      const out = await sending
       toast(out.kind === 'COUPON' ? t('已兑换，券在“我的优惠券”') : t('已兑换，兑换码 {{code}}', { code: out.code }))
+      load()
+    } catch (e) {
+      toast(store.get(REDEEM_OP) ? t('没有收到结果，请先确认') : errorText(e))
+    } finally {
+      setBusy('')
+    }
+  }
+  const retry = () => {
+    if (!unsure || busy || store.busy(REDEEM_OP)) return
+    return settle(unsure.body.reward_id, store.retry<Redeeming, Redemption>(REDEEM_OP, send))
+  }
+  const drop = async () => {
+    if (!unsure || busy || store.busy(REDEEM_OP)) return
+    setBusy(unsure.body.reward_id) // 对话框关掉之前不能点“确认结果”
+    try {
+      const [now, list] = await Promise.all([mbr.points(), mbr.redemptions()])
+      const content = t('后台现在的积分是 {{balance}}，“{{name}}”有 {{n}} 条兑换记录。确定后清除提示，不再兑换这一次。', {
+        balance: now.balance,
+        name: unsure.body.name,
+        n: list.filter((o) => o.name === unsure.body.name).length
+      })
+      if (!(await confirm(t('不再提交'), content))) return
+      store.drop(REDEEM_OP)
       load()
     } catch (e) {
       toast(errorText(e))
     } finally {
       setBusy('')
     }
+  }
+
+  const redeem = async (r: Reward) => {
+    if (store.busy(REDEEM_OP)) return toast(t('正在提交，请稍候'))
+    const ok = await confirm(t('兑换'), `${t('用 {{cost}} 积分兑换「{{name}}」？', { cost: r.cost, name: r.name })}${r.kind === 'PRODUCT' ? t('兑换后到前台出示兑换码领取。') : t('券会直接发到你的账户。')}`)
+    if (!ok) return
+    if (store.get(REDEEM_OP)) return // 确认框打开期间别处已经提交
+    return settle(r.id, store.submit<Redeeming, Redemption>(REDEEM_OP, { reward_id: r.id, name: r.name, cost: r.cost }, send))
   }
   const cancel = async (o: Redemption) => {
     if (!(await confirm(t('取消兑换'), t('取消后 {{cost}} 积分退回账户。确定取消吗？', { cost: o.cost })))) return
@@ -151,6 +194,9 @@ export default function C21Points() {
       <View className='sec'>
         <Text className='sec__title'>{t('积分兑换')}</Text>
       </View>
+      {unsure && (
+        <PendingNote text={t('用 {{cost}} 积分兑换「{{name}}」', { cost: unsure.body.cost, name: unsure.body.name })} at={unsure.at} busy={!!busy} onRetry={retry} onDrop={drop} />
+      )}
       {rewards.length === 0 && <View className='card muted'>{t('暂时没有可兑换的礼品')}</View>}
       {rewards.map((r) => {
         const short = sum.balance < r.cost
@@ -168,8 +214,8 @@ export default function C21Points() {
             <View className='c21__cost'>
               <Text className='c21__cost-value'>{t('{{n}} 分', { n: r.cost })}</Text>
               <Text
-                className={`btn btn--small ${short || soldOut || !sum.enabled ? 'btn--disabled' : 'btn--primary'}`}
-                onClick={() => !short && !soldOut && sum.enabled && !busy && redeem(r)}
+                className={`btn btn--small ${short || soldOut || unsure || !sum.enabled ? 'btn--disabled' : 'btn--primary'}`}
+                onClick={() => !short && !soldOut && !unsure && sum.enabled && !busy && redeem(r)}
               >
                 {soldOut ? t('已兑完') : short ? t('积分不足') : t('兑换')}
               </Text>

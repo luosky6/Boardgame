@@ -6,23 +6,49 @@ import { confirm, scan, toast } from '@/adapters'
 import Icon from '@/components/Icon'
 import PendingNote from '@/components/PendingNote'
 import QrCode from '@/components/QrCode'
-import { N_, tt, useT } from '@/i18n'
+import { N_, t, tt, useT } from '@/i18n'
 import { errorText } from '@/services/api'
 import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
-import { payOp, pendingOf } from '@/services/pending'
-import { shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
-import { txn, type AdjustKind, type OfflineBody, type Order } from '@/services/txn'
+import { orderOp, pendingOf } from '@/services/pending'
+import { shop, voucherText, type RefundBody, type RefundOptions, type VoucherBody, type VoucherType } from '@/services/shop'
+import { txn, type AdjustBody, type AdjustKind, type OfflineBody, type Order } from '@/services/txn'
 
 interface Props {
   order: Order
   can: (perm: string) => boolean
-  /** 登录的店员；没收到结果的收款按店员分开存（S37） */
+  /** 登录的店员；没收到结果的操作按店员分开存（S37、S38） */
   userId?: string
   /** 服务端时间 − 本机时间 */
   offset: number
   /** 收款、改价成功后（返回最新订单） */
   onChanged: (order: Order) => void
+}
+
+/** 订单上会重复生效的操作；没收到结果时连内容一起记在本机，用原来的键重试（S38） */
+type OrderAct =
+  | { act: 'PAY'; data: OfflineBody }
+  | { act: 'WALLET'; data: { text: string } }
+  | { act: 'VOUCHER'; data: VoucherBody }
+  | { act: 'REFUND'; data: RefundBody }
+  | { act: 'ADJUST'; data: AdjustBody }
+
+function actText({ act, data }: OrderAct): string {
+  if (act === 'PAY') return `${dictLabel('txn.pay_channel', data.channel)} ${yuan(data.amount_fen)}`
+  if (act === 'WALLET') return t('扣储值')
+  if (act === 'VOUCHER') return `${t('核销团购券')} ${data.code}`
+  if (act === 'REFUND') return `${t('退款')} ${yuan(data.amount_fen)}`
+  if (data.kind === 'DISCOUNT') return `${t('打折')} ${data.rate_pct}%`
+  return data.kind === 'ROUND_OFF' ? `${t('抹零')} ${yuan(data.amount_fen ?? 0)}` : t('免单')
+}
+
+function doneText({ act, data }: OrderAct, out: Order): string {
+  if (act === 'PAY') return t('已登记收款')
+  if (act === 'WALLET') return t('已扣储值')
+  if (act === 'VOUCHER') return t('已核销')
+  // 线上退款可能要等平台处理，失败会进异常中心
+  if (act === 'REFUND') return out.refunds.some((r) => r.payment_id === data.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款')
+  return data.kind === 'DISCOUNT' ? t('已打折') : data.kind === 'ROUND_OFF' ? t('已抹零') : t('已免单')
 }
 
 const CHANNELS = ['CASH', 'OTHER_OFFLINE'] as const
@@ -39,7 +65,7 @@ const ADJUSTS: Array<{ kind: AdjustKind; text: string; perm: string }> = [
  * 核销团购券、退款（S5c）。金额全部由后端计算。
  */
 export default function OrderPanel({ order, can, userId, offset, onChanged }: Props) {
-  const { t } = useT()
+  useT() // 订阅语言切换
   const [now, setNow] = useState(() => Date.now() + offset)
   const [mode, setMode] = useState<'pay' | 'qr' | 'adjust' | 'voucher' | 'refund'>()
   const [vtypes, setVtypes] = useState<VoucherType[]>([])
@@ -59,10 +85,10 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     return () => clearInterval(timer)
   }, [offset])
 
-  // 上一次收款没收到结果时，先确认再收下一笔（S37）
-  const op = payOp(order.id)
+  // 上一次操作没收到结果时，先确认再做下一个（S37、S38）
+  const op = orderOp(order.id)
   const store = userId ? pendingOf(userId) : undefined
-  const unsure = store?.unsure<OfflineBody>(op)
+  const unsure = store?.unsure<OrderAct>(op)
 
   const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
   const remain = remainText(order.quote_expires_at, now)
@@ -72,39 +98,35 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   const voucherOk = ['CHECKOUT', 'SEAT_DEBT', 'PRODUCT'].includes(order.source_type) && can('txn.voucher.redeem')
   const refundable = (order.status === 'PAID' || order.overpaid) && order.refunded_fen < order.paid_fen && can('txn.refund')
 
-  const run = async (fn: () => Promise<Order>, done: string | ((o: Order) => string)) => {
-    setBusy(true)
-    try {
-      const out = await fn()
-      toast(typeof done === 'string' ? done : done(out))
-      setMode(undefined)
-      setValue('')
-      setReason('')
-      onChanged(out)
-    } catch (e) {
-      toast(errorText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const pay = () => {
     const fen = yuanToFen(amount || fenToYuan(order.due_fen))
     if (fen === null || fen <= 0) return toast(t('请输入正确的金额'))
     if (fen > order.due_fen) return toast(t('不能超过未付金额 {{amount}}', { amount: yuan(order.due_fen) }))
-    if (!store) return
-    if (store.busy(op)) return toast(t('正在登记，请稍候'))
-    return settle(store.submit<OfflineBody, Order>(op, { channel: CHANNELS[channel], amount_fen: fen }, sendPay))
+    return submit({ act: 'PAY', data: { channel: CHANNELS[channel], amount_fen: fen } })
   }
 
-  const sendPay = (body: OfflineBody, key: string) => txn.offline(order.id, body, key)
+  const send = ({ act, data }: OrderAct, key: string) => {
+    if (act === 'PAY') return txn.offline(order.id, data, key)
+    if (act === 'WALLET') return txn.walletPay(order.id, data.text, key)
+    if (act === 'VOUCHER') return shop.redeemVoucher(order.id, data, key)
+    if (act === 'REFUND') return shop.refund(order.id, data, key)
+    return txn.adjust(order.id, data, key)
+  }
 
-  const settle = async (sending: Promise<Order>, retry = false) => {
+  const submit = (body: OrderAct) => {
+    if (!store) return
+    if (store.busy(op)) return toast(t('正在提交，请稍候'))
+    return settle(body, store.submit<OrderAct, Order>(op, body, send))
+  }
+
+  const settle = async (body: OrderAct, sending: Promise<Order>, retry = false) => {
     setBusy(true)
     try {
       const out = await sending
-      toast(t('已登记收款'))
+      toast(doneText(body, out))
       setMode(undefined)
+      setValue('')
+      setReason('')
       // 重试取回的是第一次的结果，订单之后可能又变了
       onChanged(retry ? await txn.order(order.id).catch(() => out) : out)
     } catch (e) {
@@ -117,23 +139,25 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     }
   }
 
-  const retryPay = () => {
-    if (!store || busy || store.busy(op)) return
-    return settle(store.retry<OfflineBody, Order>(op, sendPay), true)
+  const retry = () => {
+    if (!store || !unsure || busy || store.busy(op)) return
+    return settle(unsure.body, store.retry<OrderAct, Order>(op, send), true)
   }
 
-  const dropPay = async () => {
+  const drop = async () => {
     if (!store || !unsure || busy || store.busy(op)) return
     setBusy(true) // 对话框关掉之前不能点“确认结果”
     try {
       const latest = await txn.order(order.id)
       onChanged(latest)
-      const content = t('后台现在记录已付 {{paid}}、待收 {{due}}。确定后清除提示，不再登记这笔 {{amount}}。', {
+      const content = t('后台现在的记录：合计 {{total}}，已付 {{paid}}，已退 {{refunded}}，待收 {{due}}。确定后清除提示，不再提交“{{text}}”。', {
+        total: yuan(latest.total_fen),
         paid: yuan(latest.paid_fen),
+        refunded: yuan(latest.refunded_fen),
         due: yuan(latest.due_fen),
-        amount: yuan(unsure.body.amount_fen)
+        text: actText(unsure.body)
       })
-      if (!(await confirm(t('不再登记'), content))) return
+      if (!(await confirm(t('不再提交'), content))) return
       store.drop(op)
     } catch (e) {
       toast(errorText(e))
@@ -149,7 +173,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     const price = order.wallet_price_fen < order.due_fen ? t('（储值价 {{amount}}）', { amount: yuan(order.wallet_price_fen) }) : ''
     if (!(await confirm(t('扣储值'), t('从顾客储值扣款支付 {{amount}}{{price}}？余额不足时扣完余额，剩余再收。', { amount: yuan(order.due_fen), price }))))
       return
-    await run(() => txn.walletPay(order.id, result.value), t('已扣储值'))
+    await submit({ act: 'WALLET', data: { text: result.value } })
   }
 
   const openVoucher = async () => {
@@ -172,7 +196,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     if (!value.trim()) return toast(t('请输入券码'))
     const seat = vt.kind === 'HOURS' ? seatLines[vseat]?.ref_id : null
     if (vt.kind === 'HOURS' && !seat) return toast(t('这张订单里没有可抵扣时长的玩家'))
-    return run(() => shop.redeemVoucher(order.id, { voucher_type_id: vt.id, code: value.trim(), seat_id: seat }), t('已核销'))
+    return submit({ act: 'VOUCHER', data: { voucher_type_id: vt.id, code: value.trim(), seat_id: seat } })
   }
 
   const openRefund = async () => {
@@ -197,10 +221,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     if (fen > opt.refundable_fen) return toast(t('不能超过 {{amount}}', { amount: yuan(opt.refundable_fen) }))
     if (!reason.trim()) return toast(t('请填写原因'))
     if (!(await confirm(t('退款'), t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })))) return
-    await run(() => shop.refund(order.id, { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() }), (o) =>
-      // 线上退款可能要等平台处理，失败会进异常中心
-      o.refunds.some((r) => r.payment_id === opt.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款')
-    )
+    await submit({ act: 'REFUND', data: { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim() } })
   }
 
   const doAdjust = () => {
@@ -210,14 +231,14 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
     if (a.kind === 'DISCOUNT') {
       const pct = Number(value)
       if (!Number.isInteger(pct) || pct < 1 || pct > 99) return toast(t('折扣填 1~99（例如 9 折填 90）'))
-      return run(() => txn.adjust(order.id, { kind: 'DISCOUNT', rate_pct: pct, reason: reason.trim() }), t('已打折'))
+      return submit({ act: 'ADJUST', data: { kind: 'DISCOUNT', rate_pct: pct, reason: reason.trim() } })
     }
     if (a.kind === 'ROUND_OFF') {
       const fen = yuanToFen(value)
       if (fen === null || fen <= 0) return toast(t('请输入抹零金额'))
-      return run(() => txn.adjust(order.id, { kind: 'ROUND_OFF', amount_fen: fen, reason: reason.trim() }), t('已抹零'))
+      return submit({ act: 'ADJUST', data: { kind: 'ROUND_OFF', amount_fen: fen, reason: reason.trim() } })
     }
-    return run(() => txn.adjust(order.id, { kind: 'WAIVE', reason: reason.trim() }), t('已免单'))
+    return submit({ act: 'ADJUST', data: { kind: 'WAIVE', reason: reason.trim() } })
   }
 
   return (
@@ -286,11 +307,11 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
 
       {unsure && (
         <PendingNote
-          text={`${dictLabel('txn.pay_channel', unsure.body.channel)} ${yuan(unsure.body.amount_fen)}`}
+          text={actText(unsure.body)}
           at={unsure.at}
           busy={busy}
-          onRetry={retryPay}
-          onDrop={dropPay}
+          onRetry={retry}
+          onDrop={drop}
         />
       )}
       {payable && !expired && !mode && !unsure && (
@@ -340,7 +361,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
         </View>
       )}
       <View className={mode ? 'card' : ''}>
-      {refundable && !mode && (
+      {refundable && !mode && !unsure && (
         <View className='actions'>
           <Button onClick={openRefund}>{t('退款')}</Button>
         </View>

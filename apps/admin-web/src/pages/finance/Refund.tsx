@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Dialog, Input, Select, Space, Typography } from 'tdesign-react'
-import { api, unwrap } from '../../api'
+import { Dialog, Input, MessagePlugin, Select, Space, Typography } from 'tdesign-react'
+import { api, unwrap, type Schemas } from '../../api'
 import { fenToYuan, yuan, yuanToFen } from '../../money'
 import { tt, useT } from '../../i18n'
-import { useWrite } from '../common'
+import { useSafeWrite } from '../../pending'
 import { dictLabel } from '@boardgame/labels'
 
 /**
@@ -29,32 +29,35 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
     if (opt) setAmount(fenToYuan(opt.suggested_fen))
   }, [opt])
 
-  const submit = useWrite(
-    async () => {
-      const amount_fen = yuanToFen(amount)
-      if (!opt || !amount_fen) throw new Error(t('金额格式不对'))
-      if (!reason.trim()) throw new Error(t('请填写退款原因'))
-      return unwrap(
-        api.POST('/api/v1/txn/orders/{order_id}/refunds', {
-          params: { path: { order_id: orderId } },
-          body: { payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [] }
-        })
-      )
+  const refund = useSafeWrite<Schemas['RefundIn'], Schemas['OrderOut']>({
+    op: `refund:${orderId}`,
+    send: (body, key) =>
+      unwrap(api.POST('/api/v1/txn/orders/{order_id}/refunds', { params: { path: { order_id: orderId } }, body, headers: { 'Idempotency-Key': key } })),
+    text: (b) => `${t('退款')} ${yuan(b.amount_fen)}`,
+    current: async () => {
+      const o = await unwrap(api.GET('/api/v1/txn/orders/{order_id}', { params: { path: { order_id: orderId } } }))
+      return t('后台现在的记录：已付 {{paid}}，已退 {{refunded}}。', { paid: yuan(o.paid_fen), refunded: yuan(o.refunded_fen) })
     },
-    [['order', orderId], ['orders'], ['refunds']],
+    invalidate: [['order', orderId], ['orders'], ['refunds'], ['refund-options', orderId]],
     // 线上退款可能要等平台处理：结果由后台任务查，失败会进异常中心
-    (order) => (order.refunds.some((r) => r.payment_id === opt?.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款'))
-  )
+    done: (order, b) => (order.refunds.some((r) => r.payment_id === b.payment_id && r.status === 'PENDING') ? t('退款已提交，处理中') : t('已退款'))
+  })
+  const submit = () => {
+    const amount_fen = yuanToFen(amount)
+    if (!opt || !amount_fen) return void MessagePlugin.error(t('金额格式不对'))
+    if (!reason.trim()) return void MessagePlugin.error(t('请填写退款原因'))
+    void refund.submit({ payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [] }, onClose)
+  }
 
   return (
     <Dialog
       visible
       header={t('退款')}
-      confirmBtn={{ content: t('确认退款'), theme: 'danger', loading: submit.isPending, disabled: !opt }}
-      onConfirm={() => submit.mutate(undefined, { onSuccess: onClose })}
+      confirmBtn={{ content: t('确认退款'), theme: 'danger', loading: refund.busy, disabled: !opt || !!refund.notice }}
+      onConfirm={submit}
       onClose={onClose}
     >
-      {!options.length ? (
+      {refund.notice ?? (!options.length ? (
         <Typography.Text>{t('没有可以退的支付。')}</Typography.Text>
       ) : (
         <Space direction='vertical' style={{ width: '100%' }}>
@@ -76,7 +79,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
           <Input placeholder={t('退款原因（必填）')} maxlength={64} value={reason} onChange={(v) => setReason(String(v))} />
           <Typography.Text theme='warning'>{t('退款后不能撤销。')}</Typography.Text>
         </Space>
-      )}
+      ))}
     </Dialog>
   )
 }

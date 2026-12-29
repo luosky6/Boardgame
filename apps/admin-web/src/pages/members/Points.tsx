@@ -1,11 +1,12 @@
 import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Dialog, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'tdesign-react'
-import { api, unwrap } from '../../api'
+import { Button, Dialog, Input, InputNumber, MessagePlugin, Select, Space, Table, Tag, Typography } from 'tdesign-react'
+import { api, unwrap, type Schemas } from '../../api'
 import { tt, useT } from '../../i18n'
 import { TIER_NAMES } from '@boardgame/badge-art'
-import { fmtTime, useWrite } from '../common'
+import { useSafeWrite } from '../../pending'
+import { fmtTime } from '../common'
 import { TierMedal } from '../rules/Points'
 
 /** 用户积分（S18，MBR-11/12）：余额、明细、已获得的徽章；调整积分要填原因并记审计。需要 mbr.points.adjust。 */
@@ -19,20 +20,23 @@ export function UserPoints({ uid }: { uid: string }) {
     queryKey: ['user-points', uid],
     queryFn: () => unwrap(api.GET('/api/v1/mbr/users/{user_id}/points', { params: { path: { user_id: uid } } }))
   })
-  const adjust = useWrite(
-    async () => {
-      if (!amount) throw new Error(t('请输入积分数'))
-      if (!reason.trim()) throw new Error(t('请填写原因'))
-      return unwrap(
-        api.POST('/api/v1/mbr/users/{user_id}/points/adjust', {
-          params: { path: { user_id: uid } },
-          body: { delta: sign * amount, reason: reason.trim() }
-        })
-      )
+  const adjust = useSafeWrite<Schemas['PointsAdjustIn'], Schemas['UserPointsOut']>({
+    op: `points:${uid}`,
+    send: (body, key) =>
+      unwrap(api.POST('/api/v1/mbr/users/{user_id}/points/adjust', { params: { path: { user_id: uid } }, body, headers: { 'Idempotency-Key': key } })),
+    text: (b) => `${t('调整积分')} ${b.delta > 0 ? '+' : ''}${b.delta}`,
+    current: async () => {
+      const now = await unwrap(api.GET('/api/v1/mbr/users/{user_id}/points', { params: { path: { user_id: uid } } }))
+      return t('后台现在的积分是 {{n}}。', { n: now.balance })
     },
-    [['user-points', uid]],
-    t('已调整')
-  )
+    invalidate: [['user-points', uid]],
+    done: () => t('已调整')
+  })
+  const submit = () => {
+    if (!amount) return void MessagePlugin.error(t('请输入积分数'))
+    if (!reason.trim()) return void MessagePlugin.error(t('请填写原因'))
+    void adjust.submit({ delta: sign * amount, reason: reason.trim() }, () => setOpen(false))
+  }
   if (!data) return null
   return (
     <>
@@ -77,11 +81,11 @@ export function UserPoints({ uid }: { uid: string }) {
       <Dialog
         visible={open}
         header={t('调整积分')}
-        confirmBtn={{ content: t('确认调整'), loading: adjust.isPending }}
-        onConfirm={() => adjust.mutate(undefined, { onSuccess: () => setOpen(false) })}
+        confirmBtn={{ content: t('确认调整'), loading: adjust.busy, disabled: !!adjust.notice }}
+        onConfirm={submit}
         onClose={() => setOpen(false)}
       >
-        <Space direction='vertical' style={{ width: '100%' }}>
+        {adjust.notice ?? <Space direction='vertical' style={{ width: '100%' }}>
           <Space>
             <Select
               style={{ width: 100 }}
@@ -96,7 +100,7 @@ export function UserPoints({ uid }: { uid: string }) {
           </Space>
           <Input placeholder={t('原因（必填，会记入审计）')} value={reason} onChange={(v) => setReason(String(v))} />
           <Typography.Text theme='secondary'>{t('明细只追加不修改；扣减不能超过当前余额。')}</Typography.Text>
-        </Space>
+        </Space>}
       </Dialog>
     </>
   )

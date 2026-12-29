@@ -10,6 +10,12 @@ export type PayInit = components['schemas']['PayInitOut']
 export type PaymentStatus = components['schemas']['PaymentStatusOut']
 export type OfflineBody = components['schemas']['OfflinePaymentIn']
 export type AdjustKind = 'DISCOUNT' | 'ROUND_OFF' | 'WAIVE'
+export interface AdjustBody {
+  kind: AdjustKind
+  rate_pct?: number
+  amount_fen?: number
+  reason: string
+}
 export type MemberPricing = components['schemas']['MemberPricing']
 
 const API = '/api/v1/txn'
@@ -20,11 +26,11 @@ export const txn = {
   /** 幂等键由 services/pending 管理，没收到结果时重试要用原来的键（S37） */
   offline: (id: string, body: OfflineBody, idempotencyKey: string) =>
     call<Order>(`${API}/orders/${id}/offline-payments`, { method: 'POST', body, idempotencyKey }),
-  adjust: (id: string, body: { kind: AdjustKind; rate_pct?: number; amount_fen?: number; reason: string }) =>
-    call<Order>(`${API}/orders/${id}/adjust`, { method: 'POST', body }),
+  adjust: (id: string, body: AdjustBody, idempotencyKey: string) =>
+    call<Order>(`${API}/orders/${id}/adjust`, { method: 'POST', body, idempotencyKey }),
   /** 店员扫顾客动态会员码扣储值 */
-  walletPay: (id: string, text: string) =>
-    call<Order>(`${API}/orders/${id}/wallet-payments`, { method: 'POST', body: { text } }),
+  walletPay: (id: string, text: string, idempotencyKey: string) =>
+    call<Order>(`${API}/orders/${id}/wallet-payments`, { method: 'POST', body: { text }, idempotencyKey }),
   memberPricing: () => call<MemberPricing>(`${API}/member-pricing`),
   lookupDebts: (text: string) => call<UserDebts>(`${API}/debts/lookup`, { method: 'POST', body: { text } }),
   // 顾客

@@ -7,27 +7,38 @@ export type Catalog = components['schemas']['CatalogOut']
 export type Charge = components['schemas']['ChargeOut']
 export type ProductOrderResult = components['schemas']['ProductOrderOut']
 export type VoucherType = components['schemas']['VoucherTypeOut']
+export interface VoucherBody {
+  voucher_type_id: string
+  code: string
+  seat_id?: string | null
+}
+export interface RefundBody {
+  payment_id: string
+  amount_fen: number
+  reason: string
+}
 export type RefundOptions = components['schemas']['RefundOptionsOut']
 
 /** 点单、团购券、退款（S5c） */
 export const shop = {
   catalog: () => call<Catalog>('/api/v1/txn/catalog'),
   /** 顾客给自己点（不带 seatId）；店员替玩家点（带 seatId） */
-  placeOrder: (items: Array<{ product_id: string; qty: number }>, seatId?: string) =>
+  placeOrder: (items: Array<{ product_id: string; qty: number }>, seatId: string | undefined, idempotencyKey: string) =>
     call<ProductOrderResult>('/api/v1/ses/product-orders', {
       method: 'POST',
-      body: { items, seat_id: seatId ?? null }
+      body: { items, seat_id: seatId ?? null },
+      idempotencyKey
     }),
   myCharges: () => call<Charge[]>('/api/v1/ses/me/charges'),
   seatCharges: (seatId: string) => call<Charge[]>(`/api/v1/ses/seats/${seatId}/charges`),
   cancelCharge: (id: string, reason: string) =>
     call<Charge>(`/api/v1/txn/charges/${id}/cancel`, { method: 'POST', body: { reason } }),
   voucherTypes: () => call<VoucherType[]>('/api/v1/txn/voucher-types'),
-  redeemVoucher: (orderId: string, body: { voucher_type_id: string; code: string; seat_id?: string | null }) =>
-    call<Order>(`/api/v1/txn/orders/${orderId}/vouchers`, { method: 'POST', body }),
+  redeemVoucher: (orderId: string, body: VoucherBody, idempotencyKey: string) =>
+    call<Order>(`/api/v1/txn/orders/${orderId}/vouchers`, { method: 'POST', body, idempotencyKey }),
   refundOptions: (orderId: string) => call<RefundOptions>(`/api/v1/txn/orders/${orderId}/refund-options`),
-  refund: (orderId: string, body: { payment_id: string; amount_fen: number; reason: string }) =>
-    call<Order>(`/api/v1/txn/orders/${orderId}/refunds`, { method: 'POST', body })
+  refund: (orderId: string, body: RefundBody, idempotencyKey: string) =>
+    call<Order>(`/api/v1/txn/orders/${orderId}/refunds`, { method: 'POST', body, idempotencyKey })
 }
 
 export function voucherText(v: VoucherType, yuan: (fen: number) => string): string {

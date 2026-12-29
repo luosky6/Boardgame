@@ -9,6 +9,7 @@
 // S4：店员 +1 登记 → 顾客扫桌位码按编号绑定 → 店员换桌（点选兜底；拖动命中有单元测试）→ 移除 → 桌位释放。
 // S5a：店员结账 → 登记线下收款付清 → 玩家结束、桌位释放；店员出示订单码 → 顾客 /p/<支付码> 模拟微信支付 → 付清。
 // S37：收款、入桌的请求到达后端但响应丢失 → 确认结果，不重复登记。
+// S38：打折、部分退款、代点单、积分兑换、后台调整储值同样如此。
 // S5b：C-12 充值 → 模拟微信支付 → 余额到账；顾客在 C-07 用储值支付结账单 → 付清、桌位释放。
 // S5c：顾客 C-09 点饮料挂到结账 → 店员结账含该行 → 线下收款 → 店长部分退款（API）。
 // S5d：后台 M-08 收入日报与对账分页可打开；API 现金对账得到比对结果；顾客 C-13 看到自己的账单。
@@ -404,7 +405,7 @@ test('响应丢失（S37-AC-09）：快捷加人后到登记页处理；读不�
   await plus.click(TIMEOUT)
   await staff.page.getByText('没有收到结果，再点一次加人去确认').waitFor(TIMEOUT)
   await plus.click(TIMEOUT)
-  const drop = staff.page.getByText('不再登记', { exact: true }).first()
+  const drop = staff.page.getByText('不再提交', { exact: true }).first()
   await drop.waitFor(TIMEOUT)
   assert.equal((await seats()).length, 1)
 
@@ -481,6 +482,161 @@ for (const reached of [true, false]) {
     await staff.close()
   })
 }
+
+/** 点“确认结果”，等提示消失（有了明确结果才会消失） */
+async function confirmResult(page) {
+  const btn = page.getByText('确认结果', { exact: true }).first()
+  await btn.click(TIMEOUT)
+  await btn.waitFor({ state: 'hidden', ...TIMEOUT })
+}
+
+test('响应丢失（S38-AC-01、02、07）：打折、部分退款，确认结果后都只有一次', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const co = await api('/api/v1/ses/checkouts', { method: 'POST', token: mgr, body: { seat_ids: reg.data.seats.map((s) => s.id), end_overrides: [] } })
+  const id = co.data.order.id
+  const order = async () => (await api(`/api/v1/txn/orders/${id}`, { token: mgr })).data
+  const { page, errors, close } = await newPage()
+  await miniappLogin(page, '演示店长')
+  await page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
+  await page.goto(`${BASE}/m/#/staff/S07Checkout/index?order=${id}`)
+
+  const adjusts = await loseFirst(page, `**/txn/orders/${id}/adjust`)
+  await page.getByText('改价', { exact: true }).click(TIMEOUT)
+  await page.locator('input[placeholder^="折扣"]').fill('90')
+  await page.locator('input[placeholder^="原因"]').fill('冒烟测试')
+  await page.getByText('确认', { exact: true }).click(TIMEOUT)
+  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  for (const entry of ['出示订单码', '扫会员码扣储值', '登记线下收款', '核销团购券', '改价', '退款']) {
+    assert.equal(await page.getByText(entry, { exact: true }).count(), 0, `没确认之前不能${entry}`)
+  }
+  await confirmResult(page)
+  assert.equal(adjusts(), 2)
+  assert.equal((await order()).lines.filter((l) => l.kind === 'ADJUSTMENT').length, 1, '只能打一次折')
+
+  const paid = await api(`/api/v1/txn/orders/${id}/offline-payments`, { method: 'POST', token: mgr, body: { channel: 'CASH', amount_fen: (await order()).due_fen } })
+  assert.equal(paid.data.status, 'PAID')
+  await waitReleased(mgr, t.table_id)
+  await page.reload()
+  const refunds = await loseFirst(page, `**/txn/orders/${id}/refunds`)
+  await page.getByText('退款', { exact: true }).last().click(TIMEOUT)
+  await page.locator('input[placeholder^="退款金额"]').fill('1')
+  await page.locator('input[placeholder^="原因"]').fill('冒烟测试')
+  await page.getByText('确认退款', { exact: true }).click(TIMEOUT)
+  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await confirmResult(page)
+  assert.equal(refunds(), 2)
+  assert.deepEqual((await order()).refunds.map((r) => r.amount_fen), [100], '只能退一次')
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('响应丢失（S38-AC-03、08）：代点单确认结果后只记一份；不再提交后可以重新点', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const t = await freeTable(mgr)
+  const seat = (await api(`/api/v1/ses/tables/${t.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })).data.seats[0]
+  const charges = async () => (await api(`/api/v1/ses/seats/${seat.id}/charges`, { token: mgr })).data.map((c) => c.qty)
+  const { page, errors, close } = await newPage()
+  await miniappLogin(page, '演示店员')
+  await page.locator('.board-table').first().waitFor(TIMEOUT)
+  await page.goto(`${BASE}/m/#/staff/S10Order/index?seat=${seat.id}&label=x`)
+  const submit = () => page.locator('taro-button-core.picker-submit:not([disabled])').click(TIMEOUT)
+  const place = async () => {
+    await page.locator('.qty__btn--plus').first().click(TIMEOUT)
+    await submit()
+  }
+  await loseFirst(page, '**/ses/product-orders')
+  await place()
+  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await confirmResult(page)
+  assert.deepEqual(await charges(), [1])
+
+  // 第二次没到后端：读不到后台时提示不清除，读到以后才能放弃
+  await page.unroute('**/ses/product-orders')
+  await loseFirst(page, '**/ses/product-orders', false)
+  await place()
+  const drop = page.getByText('不再提交', { exact: true }).first()
+  await drop.waitFor(TIMEOUT)
+  await page.route('**/charges', (route) => route.abort())
+  await drop.click(TIMEOUT)
+  await page.getByText('网络不可用，请稍后重试').first().waitFor(TIMEOUT)
+  assert.equal(await page.locator('.taro-modal__foot:visible').count(), 0)
+  await page.unroute('**/charges')
+  await drop.click(TIMEOUT)
+  await page.getByText(/后台现在还没结账的点单：.+ ×1。/).waitFor(TIMEOUT)
+  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+  await submit() // 放弃后选好的商品还在
+  for (let i = 0; i < 20 && (await charges()).length < 2; i++) await new Promise((r) => setTimeout(r, 250))
+  assert.deepEqual(await charges(), [1, 1])
+  await api('/api/v1/ses/seats/write-off', { method: 'POST', token: mgr, body: { seat_ids: [seat.id], reason: '冒烟测试' } })
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('响应丢失（S38-AC-04）：积分兑换，确认结果后只扣一次', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const me = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data
+  const product = (await api('/api/v1/txn/catalog', { token: mgr })).data.categories.flatMap((c) => c.products)[0]
+  const before = (await api('/api/v1/mbr/points/settings', { token: mgr })).data
+  await api('/api/v1/mbr/points/settings', { method: 'PUT', token: mgr, body: { ...before, enabled: true } })
+  const name = `冒烟兑换 ${Date.now().toString(36)}`
+  const reward = { name, cost: 5, kind: 'PRODUCT', product_id: product.id }
+  const made = await api('/api/v1/mbr/points/rewards', { method: 'POST', token: mgr, body: reward })
+  assert.ok(made.status < 300, JSON.stringify(made.data))
+  await api(`/api/v1/mbr/users/${me.user.id}/points/adjust`, { method: 'POST', token: mgr, body: { delta: 100, reason: '冒烟测试' } })
+  const mine = async () => (await api('/api/v1/mbr/me/points/redemptions', { token: me.token })).data.filter((r) => r.name === name)
+  const { page, errors, close } = await newPage()
+  await miniappLogin(page, '演示顾客')
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
+  const sent = await loseFirst(page, '**/points/redeem')
+  await page.goto(`${BASE}/m/#/customer/C21Points/index`)
+  await page.locator('.card.row', { hasText: name }).getByText('兑换', { exact: true }).click(TIMEOUT)
+  await page.locator('.taro-modal__foot > :last-child').last().click(TIMEOUT)
+  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await confirmResult(page)
+  assert.equal(sent(), 2)
+  assert.equal((await mine()).length, 1, '只能有一张兑换单')
+  await api(`/api/v1/mbr/me/points/redemptions/${(await mine())[0].id}/cancel`, { method: 'POST', token: me.token })
+  await api(`/api/v1/mbr/points/rewards/${made.data.id}`, { method: 'PUT', token: mgr, body: { ...reward, active: false } })
+  await api('/api/v1/mbr/points/settings', { method: 'PUT', token: mgr, body: before })
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('响应丢失（S38-AC-05）：后台调整储值，重新打开对话框后确认结果，只有一条流水', async () => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const user = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.user
+  const total = async () => (await api(`/api/v1/mbr/admin/users/${user.code}`, { token: mgr })).data.wallet.total_fen
+  const before = await total()
+  const { page, errors, close } = await newPage()
+  await page.goto(`${BASE}/admin/`)
+  await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
+  const open = async () => {
+    await page.goto(`${BASE}/admin/members`)
+    await page.locator('input[placeholder^="用户编号"]').fill(user.code)
+    await page.getByText('查询', { exact: true }).first().click(TIMEOUT)
+    await page.getByRole('button', { name: '调整储值', exact: true }).click(TIMEOUT)
+  }
+  await open()
+  const sent = await loseFirst(page, '**/wallet-adjust')
+  const dialog = page.locator('.t-dialog:visible')
+  await dialog.locator('input').nth(-2).fill('1')
+  await dialog.locator('input').last().fill('冒烟测试')
+  await dialog.getByRole('button', { name: '确认调整', exact: true }).click(TIMEOUT)
+  await dialog.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  await open()
+  await dialog.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  assert.equal(await dialog.locator('.t-is-disabled', { hasText: '确认调整' }).count(), 1, '没确认之前不能再调整')
+  await confirmResult(page)
+  assert.equal(sent(), 2)
+  assert.equal((await total()) - before, 100)
+  await api(`/api/v1/mbr/admin/users/${user.id}/wallet-adjust`, { method: 'POST', token: mgr, body: { bucket: 'PRINCIPAL', amount_fen: -100, reason: '冒烟测试' } })
+  assert.deepEqual(errors, [])
+  await close()
+})
 
 test('订单码：店员发起结账 → 顾客打开 /p/<支付码> → 模拟微信支付 → 付清、桌位释放', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
