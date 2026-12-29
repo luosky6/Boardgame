@@ -3,6 +3,7 @@ import type { Dict } from '@boardgame/i18n'
 
 const dict: Dict = {
   // S28b：M-09 权限点、菜单分页
+  '读取门店设置失败：{{reason}}': ['Failed to load the store settings: {{reason}}', '店舗設定を読み込めませんでした：{{reason}}'],
   '菜单加载失败：{{reason}}': ['Failed to load the menu: {{reason}}', 'メニューを読み込めませんでした：{{reason}}'],
   '没有可以打开的菜单，请联系店长。': ['There is no menu you can open. Please contact a manager.', '開けるメニューがありません。店長に連絡してください。'],
   '菜单': ['Menu', 'メニュー'],

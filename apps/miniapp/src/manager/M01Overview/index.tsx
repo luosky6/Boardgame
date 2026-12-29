@@ -1,3 +1,4 @@
+import { businessYmd } from '@boardgame/i18n'
 import { dictLabel } from '@boardgame/labels'
 import { Text, View } from '@tarojs/components'
 import { useDidHide, useDidShow } from '@tarojs/taro'
@@ -11,7 +12,8 @@ import { MANAGER_TABS, ROUTES } from '@/routes'
 import { switchMode } from '@/services/mode'
 import { errorText } from '@/services/api'
 import { manager, type Live, type Overview } from '@/services/manager'
-import { shanghaiDay, shanghaiTime, tableCell } from '@/services/managerRule'
+import { dayCutoff } from '@/services/businessDay'
+import { shanghaiTime, tableCell } from '@/services/managerRule'
 import { yuan } from '@/services/money'
 import { ops, type ExceptionCase } from '@/services/ops'
 import { rsv } from '@/services/rsv'
@@ -35,10 +37,11 @@ export default function M01Overview() {
   const load = () => {
     manager
       .live()
-      .then((l) => {
+      .then(async (l) => {
         setLive(l)
+        const today = businessYmd(Date.parse(l.server_time), await dayCutoff())
+        setDay((await manager.overview(today)).current)
         setError('')
-        return manager.overview(shanghaiDay(l.server_time)).then((o) => setDay(o.current))
       })
       .catch((e) => setError(errorText(e)))
     ops.exceptions('open').then(setCases).catch(() => undefined)

@@ -674,6 +674,105 @@ test('响应丢失（S38-AC-05）：后台调整储值，重新打开对话框�
   await close()
 })
 
+/** 上海时间 → 毫秒 */
+const shanghai = (text) => Date.parse(`${text}+08:00`)
+
+test('营业日（S41-AC-02、03、05）：凌晨打开后台首页按前一营业日取数，跨过切日时刻自动换天，自己选的范围不变；读不到门店设置可重试', async () => {
+  const { page, errors, close } = await newPage()
+  await page.goto(`${BASE}/admin/`)
+  await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  const title = page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first()
+  await title.waitFor(TIMEOUT)
+  const asked = new Set()
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (u.pathname.endsWith('/dat/overview')) asked.add(`${u.searchParams.get('start')}~${u.searchParams.get('end')}`)
+  })
+  const until = async (range) => {
+    for (let i = 0; i < 60 && !asked.has(range); i++) await new Promise((r) => setTimeout(r, 250))
+    assert.ok(asked.has(range), `应查询 ${range}，实际 ${[...asked]}`)
+  }
+  await page.route('**/api/v1/str/store', async (route) => {
+    const res = await route.fetch()
+    await route.fulfill({ response: res, json: { ...(await res.json()), business_day_cutoff: '06:00:00' } })
+  })
+  await page.clock.install({ time: shanghai('2026-12-30T01:00:00') })
+  await page.reload()
+  await title.waitFor(TIMEOUT)
+  await until('2026-12-29~2026-12-29')
+  await until('2026-12-22~2026-12-22') // 上周同日
+  assert.ok(![...asked].some((x) => x.includes('2026-12-30')), `不应查询 12-30：${[...asked]}`)
+  await page.clock.fastForward('05:01:00')
+  await until('2026-12-30~2026-12-30')
+  await until('2026-12-23~2026-12-23')
+
+  // 近 7 天跟着走
+  await page.getByText('近 7 天', { exact: true }).first().click(TIMEOUT)
+  await until('2026-12-24~2026-12-30')
+  await page.clock.fastForward('24:00:00')
+  await until('2026-12-25~2026-12-31')
+
+  // 自己选过的范围不跟着走
+  const inputs = page.locator('#m01-report .t-range-input input')
+  const cell = (d) => page.locator('.t-date-picker__cell:not(.t-date-picker__cell--additional):visible', { hasText: new RegExp(`^${d}$`) }).first()
+  await inputs.first().click(TIMEOUT)
+  await cell(10).click(TIMEOUT)
+  await cell(12).click(TIMEOUT)
+  const shown = () => inputs.evaluateAll((xs) => xs.map((x) => x.value).join('~'))
+  const picked = await shown()
+  assert.match(picked, /^\d{4}-\d\d-10~\d{4}-\d\d-12$/)
+  await until(picked)
+  await page.clock.fastForward('24:00:00')
+  await until('2027-01-01~2027-01-01')
+  assert.equal(await shown(), picked)
+
+  await page.unroute('**/api/v1/str/store')
+  await page.route('**/api/v1/str/store', (route) => route.abort())
+  await page.reload()
+  for (let i = 0; i < 8; i++) {
+    await page.clock.runFor(5000)
+    if (await page.getByText('读取门店设置失败').count()) break
+  }
+  await page.getByText('读取门店设置失败').first().waitFor(TIMEOUT)
+  assert.equal(await title.count(), 0)
+  await page.unroute('**/api/v1/str/store')
+  await page.locator('.app-content').getByRole('button', { name: '重试' }).click(TIMEOUT)
+  await title.waitFor(TIMEOUT)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('营业日（S41-AC-04）：小程序店长总览、店员工作记录凌晨按前一营业日取数', async () => {
+  const { page, errors, close } = await newPage()
+  await miniappLogin(page, '演示店长')
+  await page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
+  const asked = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (/\/(dat\/overview|me\/work)$/.test(u.pathname)) asked.push(`${u.pathname.split('/').at(-1)} ${u.searchParams.get('start')}~${u.searchParams.get('end')}`)
+  })
+  await page.route('**/api/v1/str/store', async (route) => {
+    const res = await route.fetch()
+    await route.fulfill({ response: res, json: { ...(await res.json()), business_day_cutoff: '06:00:00' } })
+  })
+  await page.route('**/dat/overview/live', async (route) => {
+    const res = await route.fetch()
+    await route.fulfill({ response: res, json: { ...(await res.json()), server_time: '2026-12-29T17:00:00Z' } })
+  })
+  await page.clock.install({ time: shanghai('2026-12-30T01:00:00') })
+  const saw = async (text) => {
+    for (let i = 0; i < 60 && !asked.some((x) => x.endsWith(text)); i++) await new Promise((r) => setTimeout(r, 250))
+    assert.ok(asked.some((x) => x.endsWith(text)), `应查询 ${text}，实际 ${asked}`)
+  }
+  await page.goto(`${BASE}/m/#/manager/M01Overview/index`)
+  await saw('2026-12-29~2026-12-29')
+  await page.goto(`${BASE}/m/#/staff/S14Work/index`)
+  await saw('2026-12-23~2026-12-29')
+  assert.ok(!asked.some((x) => x.includes('2026-12-30')), `不应查询 12-30：${asked}`)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
 test('响应丢失（S38-AC-05、08）：后台发券，重新打开页面后确认结果只发一次；不再提交前读后台现有张数', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const user = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-customer' } })).data.user

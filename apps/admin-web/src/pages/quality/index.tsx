@@ -7,7 +7,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
 import { fmtYmdHm, t, useT } from '../../i18n'
-import { shift, today } from '../ops/dates'
+import { useRecentDays, useToday } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useDatRangeMaxDays } from '../../limits'
 
@@ -40,7 +40,8 @@ function issueText(i: Issue): string {
 function Daily() {
   const { t } = useT()
   const maxDays = useDatRangeMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
+  const today = useToday()
   const { data, error } = useQuery({
     queryKey: ['dat-quality-daily', range],
     queryFn: () => unwrap(api.GET('/api/v1/dat/quality/daily', { params: { query: { start: range[0], end: range[1] } } }))
@@ -65,7 +66,7 @@ function Daily() {
               colKey: 'open_seats',
               title: t('未结束'),
               width: 80,
-              cell: ({ row }) => (row.open_seats && row.day < today() ? <Typography.Text theme='error'>{row.open_seats}</Typography.Text> : row.open_seats)
+              cell: ({ row }) => (row.open_seats && row.day < today ? <Typography.Text theme='error'>{row.open_seats}</Typography.Text> : row.open_seats)
             },
             { colKey: 'table_sessions', title: t('开台'), width: 70 },
             { colKey: 'placement_coverage', title: t('在桌覆盖率'), width: 100, cell: ({ row }) => pct(row.placement_coverage) },

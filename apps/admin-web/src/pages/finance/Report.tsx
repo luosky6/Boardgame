@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Button, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
+import { useRecentDays } from '../../businessDay'
 import { useT } from '../../i18n'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useReportMaxDays } from '../../limits'
@@ -10,22 +10,13 @@ import { dictOptions } from '@boardgame/labels'
 
 type Row = Schemas['DailyReport']
 
-function today(): string {
-  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
-}
-function shift(day: string, n: number): string {
-  const d = new Date(`${day}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-
 const money = (key: keyof Row) => ({ row }: { row: Row }) => yuan(row[key] as number)
 
 /** M-08 · 收入日报（TXN-10）：口径见 metrics.md §3；后端实时计算，前端只展示。 */
 export function DailyReportPage() {
   const { t } = useT()
   const maxDays = useReportMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const { data, isFetching, refetch, error } = useQuery({
     queryKey: ['report-daily', range],
     queryFn: () => unwrap(api.GET('/api/v1/txn/reports/daily', { params: { query: { from: range[0], to: range[1] } } }))

@@ -6,7 +6,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { N_, t, useT } from '../../i18n'
 import { yuan } from '../../money'
 import { useWrite } from '../common'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useExternalMaxDays } from '../../limits'
 
@@ -49,7 +49,7 @@ interface WeatherForm {
 export function ExternalPage() {
   const { t } = useT()
   const maxDays = useExternalMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
+  const [range, setRange] = useRecentDays(30)
   const [form, setForm] = useState<WeatherForm>()
   const [csv, setCsv] = useState<string>()
   const { data, error } = useQuery({

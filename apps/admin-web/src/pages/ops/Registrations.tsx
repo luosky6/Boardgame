@@ -1,10 +1,9 @@
 import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Card, Col, DateRangePicker, Row, Space, Statistic, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { fmtYmdHm, tt, useT } from '../../i18n'
-import { shift, today } from './dates'
+import { useRecentDays } from '../../businessDay'
 
 type Reg = Schemas['RegistrationOut']
 
@@ -25,7 +24,7 @@ function Counts({ title, rows }: { title: string; rows: Schemas['CountRow'][] })
 /** M-02 运营分析 · 登记（S8b spec §5，`dat.report.view`）：未满足需求、流失原因的列表与计数；最长 92 天。 */
 export function RegistrationsPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useT()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
+  const [range, setRange] = useRecentDays(30)
   const { data, error } = useQuery({
     queryKey: ['ops-registrations', range],
     queryFn: () => unwrap(api.GET('/api/v1/ops/registrations/summary', { params: { query: { start: range[0], end: range[1] } } }))

@@ -6,9 +6,10 @@ import { Button, Card, Select, Space, Table, Tooltip, Typography } from 'tdesign
 import { api, unwrap, type Schemas } from '../../api'
 import { fmtMonthDay, fmtTime, N_, t, tt, useT } from '../../i18n'
 import { yuan } from '../../money'
-import { shift, today } from '../ops/dates'
+import { useRecentDays, useToday } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { clampRange, useReportMaxDays } from '../../limits'
+import { shift } from '../../rangeLimit'
 import { StoreMap3D } from '../../components/StoreMap3D'
 import './overview.css'
 import { MiniChart } from './Chart'
@@ -60,7 +61,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
 function KpiRow() {
   const { t } = useT()
   const opt = { refetchInterval: 30_000, retry: false }
-  const day = today()
+  const day = useToday()
   const live = useQuery({ queryKey: ['dat-live'], queryFn: () => unwrap(api.GET('/api/v1/dat/overview/live')), ...opt })
   const floor = useQuery({ queryKey: ['floor'], queryFn: () => unwrap(api.GET('/api/v1/gam/floor')), ...opt })
   const ov = useQuery({ queryKey: ['dat-overview', [day, day], 30], queryFn: () => unwrap(api.GET('/api/v1/dat/overview', { params: { query: { start: day, end: day, idle_days: 30 } } })) })
@@ -109,7 +110,7 @@ function KpiRow() {
 /** 定稿 M-01「今日营收 · 按小时」：单一序列柱状图，柱顶 4px 圆角，最高一根直接标金额，悬停看每小时 */
 function HourlyCard() {
   const { t } = useT()
-  const day = today()
+  const day = useToday()
   const ov = useQuery({ queryKey: ['dat-overview', [day, day], 30], queryFn: () => unwrap(api.GET('/api/v1/dat/overview', { params: { query: { start: day, end: day, idle_days: 30 } } })) })
   const hours = ov.data?.current.money.revenue_hourly ?? []
   // 只画有营收的时段（前后各留一格），至少 12 格，从营业日开始算起
@@ -389,7 +390,8 @@ export function OverviewPage() {
   const { t } = useT()
   const navigate = useNavigate()
   const maxDays = useReportMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [today(), today()])
+  const [picked, setRange, setRecent] = useRecentDays(1)
+  const range = clampRange(picked, maxDays).range
   const [idle, setIdle] = useState(30)
   const { data: defList } = useQuery({ queryKey: ['dat-metrics'], queryFn: () => unwrap(api.GET('/api/v1/dat/metrics')) })
   const defs = useMemo(() => new Map((defList ?? []).filter((d) => d.current).map((d) => [d.code, d])), [defList])
@@ -397,7 +399,6 @@ export function OverviewPage() {
     queryKey: ['dat-overview', range, idle],
     queryFn: () => unwrap(api.GET('/api/v1/dat/overview', { params: { query: { start: range[0], end: range[1], idle_days: idle } } }))
   })
-  const quick = (days: number, offset = 0) => setRange(clampRange([shift(today(), -days + 1 - offset), shift(today(), -offset)], maxDays).range)
   return (
     <Card
       title={t('店铺状况')}
@@ -425,16 +426,16 @@ export function OverviewPage() {
           <span className='m01-panel__title'>{t('营业日报与经营分析')}</span>
           <Space align='center' breakLine>
             <LimitedRangePicker value={range} onChange={setRange} maxDays={maxDays} />
-            <Button variant='text' onClick={() => quick(1)}>
+            <Button variant='text' onClick={() => setRecent(1)}>
               {t('今天')}
             </Button>
-            <Button variant='text' onClick={() => quick(1, 1)}>
+            <Button variant='text' onClick={() => setRecent(1, 1)}>
               {t('昨天')}
             </Button>
-            <Button variant='text' onClick={() => quick(7)}>
+            <Button variant='text' onClick={() => setRecent(7)}>
               {t('近 7 天')}
             </Button>
-            <Button variant='text' onClick={() => quick(30)}>
+            <Button variant='text' onClick={() => setRecent(30)}>
               {t('近 30 天')}
             </Button>
             <Select

@@ -217,6 +217,25 @@ export function shanghaiYmd(ms: number): string {
   return toShanghai(ms).toISOString().slice(0, 10)
 }
 
+const DAY_MS = 24 * 3600 * 1000
+
+/** 切日时刻 'HH:MM[:SS]' → 毫秒 */
+const cutoffMs = (cutoff: string): number => {
+  const [h, m, s] = cutoff.split(':').map(Number)
+  return ((h * 60 + m) * 60 + (s || 0)) * 1000
+}
+
+/** 某一时刻所属的营业日 'YYYY-MM-DD'：上海时间早于门店切日时刻，算前一天（和后端 str/domain.py 一致，S41） */
+export function businessYmd(ms: number, cutoff: string): string {
+  return shanghaiYmd(ms - cutoffMs(cutoff))
+}
+
+/** 距离下一次切日还有多少毫秒（大于 0） */
+export function msToNextBusinessDay(ms: number, cutoff: string): number {
+  const into = (ms + SHANGHAI_OFFSET_MS - cutoffMs(cutoff)) % DAY_MS
+  return DAY_MS - into
+}
+
 export interface ShParts {
   year: number
   month: number // 1~12

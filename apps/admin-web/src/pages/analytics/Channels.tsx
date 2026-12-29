@@ -1,3 +1,4 @@
+import { shanghaiYmd } from '@boardgame/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, DatePicker, Dialog, Input, Popup, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
@@ -5,7 +6,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { Qr } from '../../components/Qr'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useChannelKeepDays, useReportMaxDays } from '../../limits'
 
@@ -41,7 +42,7 @@ function Campaigns({ data }: { data: Campaign[] }) {
       title={t('营销活动')}
       bordered
       size='small'
-      actions={<Button size='small' onClick={() => setForm({ name: '', starts_on: today(), ends_on: '', note: '' })}>{t('新建活动')}</Button>}
+      actions={<Button size='small' onClick={() => setForm({ name: '', starts_on: shanghaiYmd(Date.now()), ends_on: '', note: '' })}>{t('新建活动')}</Button>}
     >
       <Table
         rowKey='id'
@@ -210,7 +211,7 @@ function Channels({ data, campaigns }: { data: Channel[]; campaigns: Campaign[] 
 function Report({ campaigns }: { campaigns: Campaign[] }) {
   const { t } = useT()
   const maxDays = useReportMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -29), today()])
+  const [range, setRange] = useRecentDays(30)
   const [campaign, setCampaign] = useState('')
   const { data, error } = useQuery({
     queryKey: ['dat-channel-report', range, campaign],

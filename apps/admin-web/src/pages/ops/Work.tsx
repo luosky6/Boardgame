@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { tt, useT } from '../../i18n'
-import { shift, today } from './dates'
+import { useRecentDays } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useWorkMaxDays } from '../../limits'
 import { dictLabel } from '@boardgame/labels'
@@ -14,7 +13,7 @@ type Row = Schemas['WorkRow']
 export function WorkPanel() {
   const { t } = useT()
   const maxDays = useWorkMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const { data, error } = useQuery({
     queryKey: ['ops-work', range],
     queryFn: () => unwrap(api.GET('/api/v1/ops/work', { params: { query: { start: range[0], end: range[1] } } }))

@@ -25,7 +25,7 @@ import { api, unwrap, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { useWrite } from '../common'
 import { fmtYmdHm, N_, t, tt, useT } from '../../i18n'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 
 type Device = Schemas['DeviceOut']
 type Zone = Schemas['ZoneOut']
@@ -370,7 +370,7 @@ function Suggestions() {
 
 function Stats() {
   const { t } = useT()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const { data } = useQuery({
     queryKey: ['iot-stats', range],
     queryFn: () => unwrap(api.GET('/api/v1/iot/shadow-stats', { params: { query: { start: range[0], end: range[1] } } }))

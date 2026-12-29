@@ -6,7 +6,7 @@ import { Button, Card, Descriptions, Dialog, Input, MessagePlugin, Radio, Space,
 import { api, errorText, unwrap, ApiError, type Schemas } from '../../api'
 import { useSession } from '../../session'
 import { fmtYmdHm, N_, tt, useT } from '../../i18n'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useDatRangeMaxDays } from '../../limits'
 
@@ -24,7 +24,7 @@ const size = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` :
 function Exports() {
   const { t } = useT()
   const [kind, setKind] = useState<ExportKind>('seats')
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const [busy, setBusy] = useState(false)
   const maxDays = useDatRangeMaxDays()
   const download = async () => {

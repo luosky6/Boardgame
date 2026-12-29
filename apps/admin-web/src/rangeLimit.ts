@@ -6,6 +6,11 @@ export function spanDays(start: string, end: string): number {
   return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS) + 1
 }
 
+/** 按天平移（YYYY-MM-DD） */
+export function shift(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
+}
+
 /** 超过上限时把结束日期收回到「开始日 + 上限 − 1」；返回是否被收回 */
 export function clampRange(range: [string, string], max: number | undefined): { range: [string, string]; clamped: boolean } {
   if (!max || spanDays(range[0], range[1]) <= max) return { range, clamped: false }

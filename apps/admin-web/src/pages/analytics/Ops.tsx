@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Card, Descriptions, Space, Table, Typography } from 'tdesign-react'
 import { api, unwrap, type Schemas } from '../../api'
 import { t, useT } from '../../i18n'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { useReportMaxDays } from '../../limits'
 import { dictLabel } from '@boardgame/labels'
@@ -18,7 +17,7 @@ const mins = (v: number | null | undefined, n: number) => (v == null ? '—' : t
 export function OpsReport() {
   const { t } = useT()
   const maxDays = useReportMaxDays()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const { data, error } = useQuery({
     queryKey: ['dat-ops-report', range],
     queryFn: () => unwrap(api.GET('/api/v1/dat/ops-report', { params: { query: { start: range[0], end: range[1] } } }))

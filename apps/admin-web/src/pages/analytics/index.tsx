@@ -1,11 +1,10 @@
 import { dictLabel } from '@boardgame/labels'
 import { CrumbTabs } from '../../components/CrumbTabs'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Card, DateRangePicker, Space, Table, Tabs, Tag, Typography } from 'tdesign-react'
 import { api, unwrap } from '../../api'
 import { N_, tt, useT } from '../../i18n'
-import { shift, today } from '../ops/dates'
+import { useRecentDays } from '../../businessDay'
 import { RegistrationsPage } from '../ops/Registrations'
 import { ChannelsPage } from './Channels'
 import { ExternalPage } from './External'
@@ -19,7 +18,7 @@ const UNIT: Record<string, string> = { FEN: N_('金额'), COUNT: N_('数量'), R
 /** 埋点按事件、页面的次数（S9a spec §5.2）：只反映前端行为，不用来统计营收、人次。 */
 function Analytics() {
   const { t } = useT()
-  const [range, setRange] = useState<[string, string]>(() => [shift(today(), -6), today()])
+  const [range, setRange] = useRecentDays(7)
   const { data, error } = useQuery({
     queryKey: ['dat-analytics', range],
     queryFn: () => unwrap(api.GET('/api/v1/dat/analytics', { params: { query: { start: range[0], end: range[1] } } }))

@@ -1,8 +1,8 @@
-// S20-AC-01、S20-AC-02（切换在浏览器验证）、S20-AC-03 的纯函数部分：模式选择、营业日折算、桌况格子。
+// S20-AC-01、S20-AC-02（切换在浏览器验证）、S20-AC-03 的纯函数部分：模式选择、桌况格子。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { pickMode } from '../src/services/modeRule.ts'
-import { shanghaiDay, shanghaiTime, tableCell } from '../src/services/managerRule.ts'
+import { shanghaiTime, tableCell } from '../src/services/managerRule.ts'
 
 const manager = { role_code: 'manager' }
 const clerk = { role_code: 'clerk' }
@@ -15,9 +15,7 @@ test('S20-AC-01 店长记住店长模式；非店长即使本机记着也回店�
   assert.equal(pickMode('manager', null), 'customer')
 })
 
-test('S20-AC-03 服务端时间按上海时区折算营业日和时分', () => {
-  assert.equal(shanghaiDay('2026-12-09T15:59:00Z'), '2026-12-09')
-  assert.equal(shanghaiDay('2026-12-09T16:00:00Z'), '2026-12-10')
+test('S20-AC-03 服务端时间按上海时区折算时分', () => {
   assert.equal(shanghaiTime('2026-12-09T07:42:00Z'), '15:42')
 })
 

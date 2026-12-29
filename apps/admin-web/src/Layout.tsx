@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccent } from './accent'
+import { BusinessDayProvider } from './businessDay'
 import './layout.css'
 import { Button, Dropdown, Loading, Space, Typography } from 'tdesign-react'
 import { CrumbContext } from './crumb'
@@ -92,7 +93,9 @@ export function Layout() {
         <main className='app-content'>
           {current ? (
             <CrumbContext.Provider value={setSub}>
-              <Outlet />
+              <BusinessDayProvider>
+                <Outlet />
+              </BusinessDayProvider>
             </CrumbContext.Provider>
           ) : (
             <Space direction='vertical'>
