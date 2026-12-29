@@ -82,9 +82,14 @@ async def register_players(
     # 先解析会员码（失败就整体失败，不留下一半）
     if len(set(data.identity_codes)) < len(data.identity_codes):
         raise Conflict("SES_DUPLICATE_USER", "同一个顾客的会员码扫了两次")
+    # 按固定顺序作废，两个店员交叉扫同样的码时不会互相等待（S45）；绑定仍按扫码顺序
+    found = {
+        code: (await iam_service.consume_code(session, code)).id
+        for code in sorted(data.identity_codes)
+    }
     users: list[uuid.UUID] = []
     for code in data.identity_codes:
-        user_id = (await iam_service.consume_code(session, code)).id
+        user_id = found[code]
         if user_id in users:
             raise Conflict("SES_DUPLICATE_USER", "同一个顾客的会员码扫了两次")
         await ensure_not_seated(session, user_id)

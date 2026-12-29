@@ -91,6 +91,7 @@ const dict: Dict = {
   '会员码已复制，请尽快粘贴': ['Member code copied. Paste it soon.', '会員コードをコピーしました。早めに貼り付けてください'],
   '复制失败，请重试': ['Copy failed. Please try again.', 'コピーできませんでした。もう一度お試しください'],
   动态码: ['Dynamic code', 'ダイナミックコード'],
+  '没有取到会员码，点这里重试': ['Could not get your member code. Tap here to try again', '会員コードを取得できませんでした。ここをタップして再試行'],
   '{{n}} 秒后自动刷新，点这里马上换': ['Refreshes in {{n}}s. Tap here for a new code now', '{{n}}秒後に自動更新。ここをタップするとすぐに更新'],
   '结账、入桌登记、借还桌游时给店员扫。扫码只识别身份，扣款和入桌都要店员确认。每个码用过一次或到时间就失效。': ['Show this to staff at checkout, check-in, or when borrowing or returning games. Scanning only identifies you; staff must confirm any charge or check-in. Each code stops working once used or when its time runs out.', '会計・着席登録・ボードゲームの貸出返却の際にスタッフに見せてください。スキャンは本人確認のみで、支払いや着席はスタッフが確認します。コードは一度使うか、時間が過ぎると無効になります。'],
   打开时屏幕自动调亮: ['Screen brightens automatically', '開くと画面が自動で明るくなります'],

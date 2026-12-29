@@ -10,10 +10,10 @@ from app.core import clock
 from app.core.db import UnitOfWork
 from app.iam import service as iam
 from app.ses import service as ses
-from app.ses.schemas import BindIn, CheckoutIn, RegisterIn
+from app.ses.schemas import BindIn, CheckoutIn, RegisterIn, RemoveIn
 from app.txn.schemas import WalletPayIn
-from app.txn.service import sales
-from tests.mbr.helpers import quote, set_wallet, topup
+from app.txn.service import orders, sales
+from tests.mbr.helpers import pay_offline, quote, set_wallet, topup
 from tests.mbr.test_wallet import _balance
 from tests.plt.helpers import client
 from tests.ses.helpers import CLERK, customer, error, identity_code
@@ -84,10 +84,14 @@ async def test_failed_use_keeps_code():
     alice, poor = await rich(), await customer("poor")
     order = await quote(item(t.ids["T001"], 60))
     code = await identity_code(poor)
-    await error(charge(order.id, code))  # 没有余额
+    assert (await error(charge(order.id, code))).code == "MBR_WALLET_INSUFFICIENT"
     await look(code)
     code = await identity_code(alice)
     assert (await error(enter(t.ids["T002"], code, code))).code == "SES_DUPLICATE_USER"
+    # 同一位顾客的两个码：已经作废后才发现重复，整笔撤销，两个码都还能用
+    other = await identity_code(alice)
+    assert (await error(enter(t.ids["T002"], code, other))).code == "SES_DUPLICATE_USER"
+    await look(other)
     await charge(order.id, code)
     code = await identity_code(alice)
     clock.set_clock(clock.FrozenClock(clock.now() + timedelta(seconds=60)))
@@ -153,3 +157,64 @@ async def test_discounted_price_matches():
     before = await _balance(alice)
     await charge(order.id, await identity_code(alice), order.wallet_price_fen)
     assert before[0] - (await _balance(alice))[0] == order.wallet_price_fen
+
+
+async def test_crossed_codes_no_deadlock():
+    """AC-03：两个店员同时登记、扫码顺序相反，一个成功、一个得到正常提示，不会死锁。"""
+    t = await setup_pricing()
+    a, b = await customer("a"), await customer("b")
+    for _ in range(8):
+        x, y = await identity_code(a), await identity_code(b)
+        got = await asyncio.gather(
+            enter(t.ids["T001"], x, y), enter(t.ids["T002"], y, x), return_exceptions=True
+        )
+        assert [getattr(e, "code", repr(e)) for e in got if isinstance(e, Exception)] == [EXPIRED]
+        done = next(o for o in got if not isinstance(o, BaseException))
+        want = [a.user_id, b.user_id] if got[0] is done else [b.user_id, a.user_id]
+        assert [s.user_id for s in done.seats] == want  # 按扫码顺序绑定
+        async with UnitOfWork() as s:
+            await ses.remove_seats(
+                s, RemoveIn(seat_ids=[q.id for q in done.seats], reason="重来"), actor=CLERK
+            )
+
+
+async def test_waiter_follows_first_result():
+    """AC-02、AC-03：先办的没提交时后办的要等；先办的撤销，后办的成功。"""
+    t = await setup_pricing()
+    alice = await rich()
+    order = await quote(item(t.ids["T001"], 60))
+    code = await identity_code(alice)
+    held, go = asyncio.Event(), asyncio.Event()
+
+    async def first() -> None:
+        async with UnitOfWork() as s:
+            await iam.consume_code(s, code)
+            held.set()
+            await go.wait()
+            raise RuntimeError("撤销")
+
+    one = asyncio.create_task(first())
+    await held.wait()
+    two = asyncio.create_task(charge(order.id, code))
+    await asyncio.sleep(0.3)
+    assert not two.done()
+    go.set()
+    with pytest.raises(RuntimeError):
+        await one
+    assert (await two).status == "PAID"
+
+
+async def test_partly_paid_then_checked():
+    """AC-04：已收一部分后，按新的储值价核对和扣款；旧页面不带金额照旧。"""
+    t = await setup_pricing()
+    alice = await rich()
+    a, b = [await quote(item(t.ids[c], 60)) for c in ("T001", "T002")]
+    await pay_offline(a.id, 300)
+    async with UnitOfWork() as s:
+        now = await orders.get_order(s, a.id)
+    code = await identity_code(alice)
+    assert (await error(charge(a.id, code, a.wallet_price_fen))).code == "TXN_ORDER_CHANGED"
+    before = await _balance(alice)
+    await charge(a.id, code, now.wallet_price_fen)
+    assert before[0] - (await _balance(alice))[0] == now.wallet_price_fen == a.due_fen - 300
+    await charge(b.id, await identity_code(alice))

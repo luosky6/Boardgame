@@ -33,7 +33,7 @@
 | `menu` | **code**, client(ADMIN), placement(SIDEBAR/TOPBAR), path, open_new, title / summary（中英日）, icon, sort, visible, locked, version | S28b 迁移 0059：后台菜单，唯一 (client, path)。只能通过迁移新增；`locked` 的（M-09）不能隐藏、不能改所需权限点 |
 | `menu_permission` | menu_code, permission_code | S28b 迁移 0059：有其中任一权限点就显示；没有记录表示所有员工可见。只决定显示，不是安全边界 |
 | `auth_session` | token_hash, user_id, kind(APP/ADMIN), created_at, expires_at, revoked_at | 唯一 (token_hash)；只存令牌哈希。APP 小程序会话（默认 30 天），ADMIN 后台会话（默认 12 小时，不是在职员工即失效）（S2） |
-| `identity_code` | token_hash, user_id, expires_at | 唯一 (token_hash)；顾客动态身份码，60 秒有效，过期记录每小时清理（S2） |
+| `identity_code` | token_hash, user_id, expires_at | 唯一 (token_hash)；顾客动态身份码，60 秒有效，用它办成一件事后立即删除（S45），过期记录每小时清理（S2） |
 | `staff_invite` | store_id, code_hash, role_id, created_by, created_at, expires_at, used_by_user_id, used_at | 唯一 (code_hash)；一次性，用过或过期即失效（S2） |
 | `admin_password` | user_id, username, password_hash（scrypt）, must_change, failed_count, locked_until, updated_at | 唯一 (user_id)、(username)；后台账号密码，目前只有内置管理员 admin（S11 §9.1） |
 | `admin_login_ticket` | qr_hash, poll_hash, status(PENDING/SCANNED/CONFIRMED/CLAIMED/REJECTED/EXPIRED), user_id, created_at, expires_at | 唯一 (qr_hash)；二维码密钥和轮询密钥分开，看到二维码的人拿不到后台令牌（S2） |

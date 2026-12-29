@@ -30,6 +30,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
   const [user, setUser] = useState<MeOut | null>(null)
   const [member, setMember] = useState<MemberPanel>()
   const [now, setNow] = useState(Date.now())
+  const [failed, setFailed] = useState(false)
   const [round, setRound] = useState(0) // 点一下换新码（用过的码要换）
 
   useEffect(() => {
@@ -53,10 +54,14 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
     const stop = startCodeRefresh(() => {
       call<IdentityCode>('/api/v1/iam/me/identity-code', { method: 'POST', idempotent: false })
         .then((c) => {
-          if (alive) setCode(c)
+          if (!alive) return
+          setFailed(false)
+          setCode(c)
         })
         .catch((e) => {
-          if (alive) toast(errorText(e))
+          if (!alive) return
+          setFailed(true)
+          toast(errorText(e))
         })
     })
     const tick = setInterval(() => setNow(Date.now()), 1000)
@@ -65,6 +70,7 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
       stop()
       clearInterval(tick)
       setCode(null)
+      setFailed(false)
     }
   }, [open, round])
 
@@ -96,8 +102,8 @@ export default function IdentityCodeSheet({ open, onClose }: Props) {
             ×
           </Text>
         </View>
-        <View className='code-sheet__qr'>
-          {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>{t('正在生成…')}</View>}
+        <View className='code-sheet__qr' onClick={() => setRound((n) => n + 1)}>
+          {code ? <QrCode text={code.text} size={220} /> : <View className='code-sheet__qr-empty muted'>{failed ? t('没有取到会员码，点这里重试') : t('正在生成…')}</View>}
         </View>
         <View className='code-sheet__refresh' onClick={() => setRound((n) => n + 1)}>
           <Icon name='refresh' size={28} />
