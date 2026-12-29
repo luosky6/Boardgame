@@ -331,6 +331,8 @@ async def update_staff(
         raise NotFound("IAM_STAFF_NOT_FOUND", "员工不存在")
     if staff.version != data.version:
         raise Conflict("IAM_VERSION_CONFLICT", "员工信息已被他人修改，请刷新后重试")
+    if data.status == ACTIVE and staff.status != ACTIVE:
+        await require_user(session, staff.user_id)  # 停用期间注销的不能恢复（S39）
     old_role = await _load_role(session, staff.role_id)
     new_role = await _load_role(session, data.role_id)
     is_self = actor.staff_id is not None and staff.id == actor.staff_id

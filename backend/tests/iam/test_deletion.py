@@ -19,6 +19,7 @@ from app.gam.schemas import RentalIn
 from app.gam.service import rentals
 from app.iam import service as iam
 from app.iam.models import AppUser, Role, Staff, WechatIdentity
+from app.iam.schemas import StaffUpdate
 from app.iam.service import staff as staff_service
 from app.mbr.models import Membership
 from app.mbr.service import memberships, wallet
@@ -33,6 +34,7 @@ from app.txn.service import orders, pay, refunds, sales
 from tests.gam.helpers import make_copy, make_world
 from tests.gam.test_rentals import drain, give_back, rent
 from tests.gam.test_rentals import settings as rental_settings
+from tests.iam.helpers import make_staff
 from tests.mbr.helpers import buy, cfg, make_product, pay_offline, set_wallet, topup
 from tests.plt.helpers import client
 from tests.rsv.test_parties import create as new_party
@@ -464,3 +466,27 @@ async def test_deletion_first_then_phone_or_staff(what: str):
         user = await s.get(AppUser, alice.user_id)
         assert user is not None and user.phone_enc is None and user.phone_masked is None
         assert await s.scalar(select(Staff.id).where(Staff.user_id == alice.user_id)) is None
+
+
+async def test_disabled_staff_deleted_cannot_be_restored():
+    """§3：停用的员工注销后，店长不能再把他改回在职。"""
+    _, boss = await make_staff("boss", "manager")
+    _, p = await make_staff("alice")
+
+    async def to(status: str) -> None:
+        async with UnitOfWork() as s:
+            x = await s.scalar(select(Staff).where(Staff.user_id == p.user_id))
+            assert x is not None
+            data = StaffUpdate(
+                display_name=x.display_name, role_id=x.role_id, status=status, version=x.version
+            )
+            await iam.update_staff(s, x.id, data, actor=boss)
+
+    assert await blocked(p) == ["IAM_STAFF_ACTIVE"]
+    await to("DISABLED")
+    await to("ACTIVE")
+    await to("DISABLED")
+    assert await blocked(p) == []
+    with pytest.raises(AppError) as e:
+        await to("ACTIVE")
+    assert e.value.code == "IAM_USER_DELETED"
