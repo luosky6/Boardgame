@@ -98,7 +98,7 @@
 
 | 表 | 关键字段 | 约束 / 说明 |
 |---|---|---|
-| `pricing_version` | store_id, version_no, name, config(jsonb), status(DRAFT/PUBLISHED/RETIRED), effective_from, effective_to, published_by, created_at, version | 唯一 (store_id, version_no)；config 结构见 `app/txn/pricing.py` 的 `PricingConfig`（起步、取整、加班、日类型 × 桌型单价与封顶，billing-rules §2.1）；已发布版本的生效区间不重叠（发布时加门店级咨询锁并截止上一个版本） |
+| `pricing_version` | store_id, version_no, name, config(jsonb), status(DRAFT/PUBLISHED/RETIRED), effective_from, effective_to, published_by, created_at, version | 唯一 (store_id, version_no)；config 结构见 `app/txn/pricing.py` 的 `PricingConfig`（起步、取整、加班、日类型 × 桌型单价与封顶，billing-rules §2.1）；已发布版本的生效区间不重叠（发布和停用都加门店级咨询锁，并重算各版本的截止时间，S40） |
 | `holiday` | store_id, day, day_type(WORKDAY/HOLIDAY), note | 唯一 (store_id, day)；覆盖“周六日为 HOLIDAY”的默认规则；按整年替换 |
 | `product_category` | store_id, name, sort, pay_timing(AT_CHECKOUT/IMMEDIATE), wallet_allowed, member_discount_allowed, wallet_discount_allowed, active, version | 点单规则按分类配置（S5c） |
 | `product` | store_id, category_id(FK), code, name, price_fen(>0), status(ON_SALE/OFF_SALE), sort, description, version | 唯一 (store_id, code)；改价只影响之后的点单 |

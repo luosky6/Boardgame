@@ -169,12 +169,15 @@ async def _read_pricing(ctx: Ctx, _: tools.NoArgs) -> Result:
     async with UnitOfWork() as s:
         rows = await txn.list_versions(s)
     current = _active(rows)
-    rows = [
+    now = clock.now()
+    # 现行和已排好的版本都要给，剩下的名额才给草稿
+    live = [
         r
         for r in rows
-        if r.status != "RETIRED"
-        and (r is current or r.effective_to is None or r.effective_to > clock.now())
-    ][:6]
+        if r.status == "PUBLISHED" and (r.effective_to is None or r.effective_to > now)
+    ]
+    drafts = [r for r in rows if r.status == "DRAFT"]
+    rows = live + drafts[: max(0, 6 - len(live))]
     return Result(
         None,
         {

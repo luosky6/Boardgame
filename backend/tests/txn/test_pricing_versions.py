@@ -7,9 +7,11 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
+from app.agt.service import tools, wbtools
 from app.core import clock
 from app.core.db import UnitOfWork
 from app.core.errors import AppError
+from app.core.store import current_store_id
 from app.txn.models import PricingVersion, SalesOrder
 from app.txn.schemas import PricingVersionIn, PricingVersionOut, PublishIn
 from app.txn.service import pricing
@@ -143,3 +145,30 @@ async def test_concurrent_publish_and_retire():
     await task
     assert await names(1, 2) == ["测试价格", "C"]
     assert (await ranges())["测试价格"][2] == T0 + 2 * H
+
+
+async def test_retire_checks_effective_time_after_waiting():
+    """AC-05：停用先排队，等到顺序时已经过了生效时刻，就不能再停用。"""
+    await setup_pricing()
+    b = await publish("B", T0 + H)
+    async with UnitOfWork() as s:
+        await pricing._lock_versions(s, current_store_id())
+        task = asyncio.create_task(retire(b))
+        done, _ = await asyncio.wait({task}, timeout=0.4)
+        assert not done
+        clock.set_clock(clock.FrozenClock(T0 + H))
+    with pytest.raises(AppError) as e:
+        await task
+    assert e.value.code == "TXN_PRICING_IN_EFFECT"
+    assert await names(1) == ["B"]
+
+
+async def test_assistant_reads_current_price_with_many_drafts():
+    """T03：排好了下一版、草稿又很多时，助手仍能读到现行和未来的价格。"""
+    await setup_pricing()
+    await publish("下一版", T0 + H)
+    for i in range(7):
+        await draft(f"草稿{i}")
+    out = await wbtools._read_pricing(None, tools.NoArgs())  # type: ignore[arg-type]
+    rows = {v["name"]: v["status"] for v in out.for_model["versions"]}
+    assert rows["测试价格"] == "现行" and rows["下一版"] == "PUBLISHED" and len(rows) == 6

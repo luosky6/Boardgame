@@ -242,7 +242,7 @@ async def retire_version(
 async def version_at(session: AsyncSession, at: datetime) -> tuple[uuid.UUID, PricingConfig] | None:
     """某一时刻生效的价格版本（玩家按开始计时的时刻选版本，billing-rules §1）。
 
-    取已发布、生效时间不晚于这一刻的最近一版。停用只能在生效前，停用的版本从没用过（S40）。
+    取已发布、生效时间不晚于这一刻的最近一版。停用只能在生效前，停用的版本不参与（S40）。
     """
     v = (
         await session.execute(
