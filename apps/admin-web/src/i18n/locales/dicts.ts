@@ -88,7 +88,7 @@ const dict: Dict = {
   审计模块: ['Audit module', '監査モジュール'],
   '规则资料种类': ['Rules source type', 'ルール資料の種類'],
   '规则库状态': ['Rules library status', 'ルールライブラリの状態'],
-  '计分表状态': 'Score sheet status',
+  '计分表状态': ['Score sheet status', '得点表の状態'],
   '补丁卡种类': ['Note type', '補足カードの種類'],
   '补丁卡状态': ['Note status', '補足カードの状態'],
   '规则测试题种类': ['Rules test question type', 'ルールテスト問題の種類'],
