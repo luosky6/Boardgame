@@ -11,7 +11,7 @@
 - **S35 按桌游算分与讲解目录**：5 款桌游的计分表已发布；v1.1（离桌后继续登分、结算照片）已部署 dev（2026-12-29），见 [S35 tasks](../slices/S35/tasks.md)。
 - **S29**：只剩 T09 删除旧检索代码，见 [S29 tasks](../slices/S29/tasks.md)。S33 店员学习讲规还没写规格。
 - **S36 规则包精简与长规则方案**（别的会话写的，未提交）：规格写着已冻结、等有合适的桌游再做。改动在 `docs/slices/S36/`、SPEC、`rules-assistant.md`、`open-questions.md`、S29 `spec.md`；`main` 上还没有，提交其他改动时别误带。
-- 没有别的任务时，从 B 站或集石热门里继续选桌游加规则（用户 2026-12-29）。新增桌游按 [new-game-rules.md](../domain/new-game-rules.md) 做。
+- 没有别的任务时，按 [待添加规则清单](../domain/rules-backlog.md) 从上往下加规则（用户 2026-12-29 点名 7 款），清单做完再从 B 站或集石热门里选。做法见 [new-game-rules.md](../domain/new-game-rules.md)。
 - 没有正在运行的子会话。
 
 ## 服务器（118.25.23.33，登录用户 `ubuntu`）
