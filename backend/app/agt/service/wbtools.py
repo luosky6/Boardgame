@@ -169,7 +169,12 @@ async def _read_pricing(ctx: Ctx, _: tools.NoArgs) -> Result:
     async with UnitOfWork() as s:
         rows = await txn.list_versions(s)
     current = _active(rows)
-    rows = [r for r in rows if r.status != "RETIRED" and (r.effective_to is None)][:6]
+    rows = [
+        r
+        for r in rows
+        if r.status != "RETIRED"
+        and (r is current or r.effective_to is None or r.effective_to > clock.now())
+    ][:6]
     return Result(
         None,
         {

@@ -361,6 +361,7 @@ const errors: Dict = {
   TXN_PAYMENT_IN_PROGRESS: ['A payment is in progress on a phone. Please try again after it finishes.', 'スマートフォンで支払い中です。完了してからやり直してください。'],
   TXN_PAYMENT_NOT_FOUND: ['The payment does not exist.', '支払いが存在しません。'],
   TXN_PAYMENT_UNSETTLED: ['The previous payment has no result yet. Please try again shortly.', '前回の支払い結果がまだ確認できません。しばらくしてからやり直してください。'],
+  TXN_PRICING_DRAFT: ['A draft has not been published, so it does not need to be disabled.', '下書きは公開されていないため、無効にする必要はありません。'],
   TXN_PRICING_INCOMPLETE: ['Some table types have no unit price set.', '単価が未設定のテーブルタイプがあります。'],
   TXN_PRICING_IN_EFFECT: ['A pricing version in effect cannot be disabled. Publish a new version to replace it.', '有効な料金バージョンは無効にできません。新しいバージョンを公開して置き換えてください。'],
   TXN_PRICING_NOT_FOUND: ['The pricing version does not exist.', '料金バージョンが存在しません。'],

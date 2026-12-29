@@ -1,6 +1,7 @@
 """价格版本与节假日日历（billing-rules §2.1，S5a spec §4.1）。"""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime
 
 from sqlalchemy import delete, func, select
@@ -53,7 +54,29 @@ async def list_versions(session: AsyncSession) -> list[PricingVersionOut]:
         .where(PricingVersion.store_id == current_store_id())
         .order_by(PricingVersion.version_no.desc())
     )
-    return [_out(v) for v in rows.scalars()]
+    versions = [_out(v) for v in rows.scalars()]
+    # 截止时间按下一个已发布版本推算，修复前留下的断档也显示正确（S40 spec §2）
+    until = _until([v for v in versions if v.status == PUBLISHED])
+    return [
+        v.model_copy(update={"effective_to": until[v.id]}) if v.id in until else v for v in versions
+    ]
+
+
+def _until(
+    published: Sequence[PricingVersion | PricingVersionOut],
+) -> dict[uuid.UUID, datetime | None]:
+    """每个已发布版本用到下一个已发布版本生效为止；最后一个没有截止。"""
+    rows = sorted(
+        ((v.effective_from, v.id) for v in published if v.effective_from is not None),
+        key=lambda x: x[0],
+    )
+    ends: list[datetime | None] = [at for at, _ in rows[1:]]
+    return {vid: end for (_, vid), end in zip(rows, [*ends, None], strict=False)}
+
+
+async def _lock_versions(session: AsyncSession, store: uuid.UUID) -> None:
+    """同店的新建、发布、停用排队执行（咨询锁，事务结束释放）。"""
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"txn.pricing:{store}"))))
 
 
 async def _audit(
@@ -78,8 +101,7 @@ async def create_version(
     session: AsyncSession, data: PricingVersionIn, *, actor: Principal
 ) -> PricingVersionOut:
     store = current_store_id()
-    # 同店版本号递增：锁住门店的价格版本序列（咨询锁，事务结束释放）
-    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"txn.pricing:{store}"))))
+    await _lock_versions(session, store)  # 同店版本号递增
     last = await session.scalar(
         select(func.max(PricingVersion.version_no)).where(PricingVersion.store_id == store)
     )
@@ -135,7 +157,7 @@ async def publish_version(
 ) -> PricingVersionOut:
     """发布草稿。allow_past 只给种子数据用（演示环境里已在计时的玩家也有价格），接口不开放。"""
     store = current_store_id()
-    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"txn.pricing:{store}"))))
+    await _lock_versions(session, store)
     v = await _load(session, version_id, lock=True)
     if v.status != DRAFT:
         raise Conflict("TXN_PRICING_PUBLISHED", "只有草稿可以发布")
@@ -153,7 +175,7 @@ async def publish_version(
             "还有桌型没有设置单价",
             details={"missing": [{"day_type": d, "table_type_id": t} for d, t in missing]},
         )
-    await _close_previous(session, store, start)
+    await _check_latest(session, store, start)
     before = _out(v).model_dump(mode="json")
     v.status = PUBLISHED
     v.effective_from = start
@@ -161,55 +183,77 @@ async def publish_version(
     v.published_by = actor.staff_id
     v.version += 1
     await session.flush()
+    await _relink(session, store)
     await _audit(session, actor, "txn.pricing.publish", v, before)
     return _out(v)
 
 
-async def _close_previous(session: AsyncSession, store: uuid.UUID, start: datetime) -> None:
-    """新版本生效时，之前仍生效（或还没到期）的版本在 start 处结束；之后才生效的不允许并存。"""
+async def _published(session: AsyncSession, store: uuid.UUID) -> list[PricingVersion]:
     rows = await session.execute(
         select(PricingVersion)
         .where(PricingVersion.store_id == store, PricingVersion.status == PUBLISHED)
         .with_for_update()
     )
-    for other in rows.scalars():
+    return list(rows.scalars())
+
+
+async def _check_latest(session: AsyncSession, store: uuid.UUID, start: datetime) -> None:
+    """新版本必须比所有已发布的版本晚生效。"""
+    for other in await _published(session, store):
         if other.effective_from is not None and other.effective_from >= start:
             raise Conflict(
                 "TXN_PRICING_OVERLAP", "已有更晚生效的价格版本，请先停用它或选择更晚的生效时间"
             )
-        if other.effective_to is None or other.effective_to > start:
-            other.effective_to = start
-            other.version += 1
+
+
+async def _relink(session: AsyncSession, store: uuid.UUID) -> None:
+    """发布或停用后重算截止时间，已发布的版本首尾相接（S40 spec §2）。"""
+    rows = await _published(session, store)
+    until = _until(rows)
+    for v in rows:
+        if v.effective_to != until[v.id]:
+            v.effective_to = until[v.id]
+            v.version += 1
+    await session.flush()
 
 
 async def retire_version(
     session: AsyncSession, version_id: uuid.UUID, *, actor: Principal
 ) -> PricingVersionOut:
-    """停用：草稿直接停用；已发布的只允许停用还没生效的（已生效的会被新版本自然结束）。"""
+    """停用还没生效的版本，前一版接着用（已生效的由新版本自然结束）。"""
+    store = current_store_id()
+    await _lock_versions(session, store)
     v = await _load(session, version_id, lock=True)
     if v.status == RETIRED:
         return _out(v)
-    if v.status == PUBLISHED and v.effective_from is not None and v.effective_from <= clock.now():
+    if v.status == DRAFT:
+        raise Conflict("TXN_PRICING_DRAFT", "草稿还没有发布，不需要停用")
+    if v.effective_from is not None and v.effective_from <= clock.now():
         raise Conflict("TXN_PRICING_IN_EFFECT", "已生效的价格版本不能停用，请发布新版本替代")
     before = _out(v).model_dump(mode="json")
     v.status = RETIRED
     v.version += 1
     await session.flush()
+    await _relink(session, store)
     await _audit(session, actor, "txn.pricing.retire", v, before)
     return _out(v)
 
 
 async def version_at(session: AsyncSession, at: datetime) -> tuple[uuid.UUID, PricingConfig] | None:
-    """某一时刻生效的价格版本（玩家按开始计时的时刻选版本，billing-rules §1）。"""
+    """某一时刻生效的价格版本（玩家按开始计时的时刻选版本，billing-rules §1）。
+
+    取已发布、生效时间不晚于这一刻的最近一版。停用只能在生效前，停用的版本从没用过（S40）。
+    """
     v = (
         await session.execute(
-            select(PricingVersion).where(
+            select(PricingVersion)
+            .where(
                 PricingVersion.store_id == current_store_id(),
-                PricingVersion.status.in_([PUBLISHED, RETIRED]),
-                PricingVersion.effective_from.is_not(None),
+                PricingVersion.status == PUBLISHED,
                 PricingVersion.effective_from <= at,
-                (PricingVersion.effective_to.is_(None)) | (PricingVersion.effective_to > at),
             )
+            .order_by(PricingVersion.effective_from.desc())
+            .limit(1)
         )
     ).scalar_one_or_none()
     if v is None:
