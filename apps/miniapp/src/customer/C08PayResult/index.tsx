@@ -27,12 +27,17 @@ export default function C08PayResult() {
   const paymentId = params.payment ?? ''
   const code = params.code ?? ''
   const { session } = useSession()
-  const [status, setStatus] = useState<PaymentStatus>()
-  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<PaymentStatus | string>()
+  const status = typeof result === 'string' ? undefined : result
+  const error = typeof result === 'string' ? result : ''
+  const timedOut = result === 'TIMEOUT'
 
   useEffect(() => {
     if (!session || !paymentId) return
+    setResult(undefined)
     let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
     const startedAt = Date.now()
     let expiresAt: string | null | undefined
     let offset = 0
@@ -40,29 +45,39 @@ export default function C08PayResult() {
       try {
         const s = await txn.payment(paymentId)
         if (!alive) return
-        setStatus(s)
+        setResult(s)
         expiresAt = s.expires_at
         offset = clockOffset(s.server_time)
         if (s.status !== 'INITIATED') return
       } catch (e) {
-        if (alive) setError(errorText(e))
+        if (alive) setResult(errorText(e))
       }
-      if (alive && keepPolling(expiresAt, startedAt, Date.now() + offset)) setTimeout(tick, POLL_MS)
+      if (!alive) return
+      if (keepPolling(expiresAt, startedAt, Date.now() + (expiresAt ? offset : 0))) {
+        timer = setTimeout(tick, POLL_MS)
+      } else {
+        setResult('TIMEOUT')
+      }
     }
     tick()
     return () => {
       alive = false
+      clearTimeout(timer)
     }
-  }, [session, paymentId])
+  }, [session, paymentId, attempt])
 
   const confirmed = status?.status === 'CONFIRMED'
   const closed = status?.status === 'CLOSED' || status?.status === 'FAILED'
   return (
     <View className='page center'>
-      {error && <View className='card error'>{error}</View>}
+      {error && (
+        <View className='card error'>
+          {timedOut ? t('支付结果尚未确认，请查询原支付，勿重复付款。') : error}
+        </View>
+      )}
       {!status && !error && <View className='card muted'>{t('正在确认…')}</View>}
       {status?.status === 'INITIATED' && <View className='card'>{t('正在等待支付平台确认，请稍候…')}</View>}
-      {confirmed && status.order_status === 'PAID' && (
+      {confirmed && !status.overpaid && status.order_status === 'PAID' && (
         <View className='c08__done'>
           <View className='c08__ok'>
             <Icon name='check' size={64} />
@@ -71,20 +86,21 @@ export default function C08PayResult() {
           <Text className='c08__sub'>{t('本次支付 {{amount}}', { amount: yuan(status.amount_fen) })}</Text>
         </View>
       )}
-      {confirmed && status.order_status !== 'PAID' && (
+      {confirmed && (status.overpaid || status.order_status !== 'PAID') && (
         <View className='card'>
           <Text className='card__title'>{t('支付成功 {{amount}}', { amount: yuan(status.amount_fen) })}</Text>
-          <Text className='muted'>{t('订单还有未付金额')}</Text>
+          <Text className='muted'>{status.overpaid ? t('此订单曾多收款，请向店员核对退款进度，勿重复付款。') : t('订单还有未付金额')}</Text>
         </View>
       )}
       {closed && <View className='card error'>{t('这笔支付没有完成。如已扣款，请联系店员核对。')}</View>}
       <View className='actions'>
-        {!confirmed && code && <Button onClick={() => nav.redirect(`${ROUTES.customer.C07Pay}?code=${code}`)}>{t('返回订单')}</Button>}
+        {timedOut && <Button onClick={() => setAttempt((n) => n + 1)}>{t('查询原支付')}</Button>}
+        {closed && code && <Button onClick={() => nav.redirect(`${ROUTES.customer.C07Pay}?code=${code}`)}>{t('返回订单')}</Button>}
         <Button type='primary' onClick={() => nav.reLaunch(ROUTES.customer.C01Home)}>
           {t('回到首页')}
         </Button>
       </View>
-      <RatePromptSheet when={confirmed && status?.order_status === 'PAID'} />
+      <RatePromptSheet when={confirmed && !status.overpaid && status.order_status === 'PAID'} />
     </View>
   )
 }

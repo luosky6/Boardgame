@@ -93,7 +93,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
   // 已经打开的表单和订单码，在有未确认的操作时也要收起
   const mode = unsure ? undefined : form
 
-  const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
+  const payable = !order.overpaid && (order.status === 'QUOTED' || order.status === 'OUTSTANDING')
   const remain = remainText(order.quote_expires_at, now)
   const expired = order.status === 'QUOTED' && order.paid_fen === 0 && !!order.quote_expires_at && !remain
   const adjustOptions = ADJUSTS.filter((a) => can(a.perm))
@@ -262,7 +262,11 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       <View className='list'>
         <View className='list__head'>
           <Text>{t('订单')} {order.code}</Text>
-          <Text className={dictTag('txn.order_status', order.status)}>{dictLabel('txn.order_status', order.status)}</Text>
+          {order.overpaid && order.status !== 'PAID' ? (
+            <Text>{order.refunded_fen === order.paid_fen ? t('已退款') : t('多收待退')}</Text>
+          ) : (
+            <Text className={dictTag('txn.order_status', order.status)}>{dictLabel('txn.order_status', order.status)}</Text>
+          )}
         </View>
         {order.lines.map((l) => (
           <View key={l.id} className='kv'>
@@ -310,13 +314,20 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
             <Text className='kv__v'>{yuan(order.total_fen)}</Text>
           </View>
         )}
-        {(order.status === 'QUOTED' && order.paid_fen === 0) || order.payment_in_progress || order.overpaid ? (
+        {(order.status === 'QUOTED' && order.paid_fen === 0) || order.payment_in_progress || order.overpayment_pending_fen > 0 ? (
           <View style={{ paddingBottom: '12px' }}>
             {order.status === 'QUOTED' && order.paid_fen === 0 && (
               <Text className={expired ? 'error' : 'muted'}>{expired ? t('报价已过期，请重新报价') : t('报价保留 {{remain}}', { remain })}</Text>
             )}
             {order.payment_in_progress && <Text className='muted'> · {t('顾客正在线上支付…')}</Text>}
-            {order.overpaid && <Text className='error'>{t('订单作废后收到付款（多收），请到后台处理')}</Text>}
+            {order.overpayment_pending_fen > 0 && (
+              <Text className='error'>
+                {t('待退 {{amount}}。', { amount: yuan(order.overpayment_pending_fen) })}
+                {order.source_type === 'TOPUP' && order.status !== 'PAID'
+                  ? t('充值未入账，请逐笔原路全退后重新充值')
+                  : t('请先核对原支付及处理中的退款。')}
+              </Text>
+            )}
           </View>
         ) : null}
       </View>

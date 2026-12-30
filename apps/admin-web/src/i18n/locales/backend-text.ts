@@ -33,6 +33,8 @@ const dict: Dict = {
   '配件检查完好': ['Component check: all OK', 'コンポーネント点検：問題なし'],
   '充值退款，赠送金额按比例作废': ['Top-up refund; bonus voided proportionally', 'チャージ返金、特典分は按分で無効化'],
   '这笔支付未退的本金': ['Unrefunded principal of this payment', 'この支払いの未返金の元金'],
+  '请先核对原支付及处理中的退款。': ['Check the original payments and pending refunds first.', '元の支払いと処理中の返金を先に確認してください。'],
+  '充值未入账，请逐笔原路全退后重新充值': ['Top-up not credited. Refund each payment in full to its original channel, then top up again.', 'チャージは未反映です。各支払いを元の方法で全額返金後、再度チャージしてください。'],
   '这笔支付未退的金额': ['Unrefunded amount of this payment', 'この支払いの未返金額'],
   '按会员卡剩余天数比例': ['Prorated by remaining days on the membership card', '会員カードの残り日数で按分'],
   '只退当前剩余本金，赠送金额按比例作废': ['Refunds only the remaining principal; bonus voided proportionally', '現在の残高（元本）のみ返金し、特典分は按分で無効化'],

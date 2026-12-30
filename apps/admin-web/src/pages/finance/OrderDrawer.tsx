@@ -30,12 +30,14 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
             <DetailHead
               code={order.code}
               title={yuan(order.total_fen)}
-              status={<DictPill type='txn.order_status' value={order.status} />}
+              status={order.overpaid && order.status !== 'PAID'
+                ? (order.refunded_fen === order.paid_fen ? t('已退款') : t('多收待退'))
+                : <DictPill type='txn.order_status' value={order.status} />}
               sub={t('{{source}} · 营业日 {{day}} · {{time}}', { source: dictLabel('txn.order_source', order.source_type), day: order.business_day, time: fmtTime(order.created_at) })}
               actions={
                 can('txn.refund') &&
                 order.paid_fen > order.refunded_fen &&
-                ['PAID', 'OUTSTANDING', 'VOIDED'].includes(order.status) && (
+                (order.status === 'PAID' || order.overpaid) && (
                   <Button variant='outline' theme='danger' onClick={() => setRefunding(true)}>
                     {t('退款')}
                   </Button>
@@ -48,9 +50,13 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
                 { label: t('已退'), value: yuan(order.refunded_fen) }
               ]}
             />
-            {order.overpaid && (
-              <Section title={<Pill tone='red'>{t('多收待退')}</Pill>}>
-                <Empty>{t('订单作废后又收到了付款（多收），需要退款处理')}</Empty>
+            {order.overpayment_pending_fen > 0 && (
+              <Section title={<Pill tone='red'>{t('多收待退')} {yuan(order.overpayment_pending_fen)}</Pill>}>
+                <Empty>
+                  {order.source_type === 'TOPUP' && order.status !== 'PAID'
+                    ? t('充值未入账，请逐笔原路全退后重新充值')
+                    : t('请先核对原支付及处理中的退款。')}
+                </Empty>
               </Section>
             )}
             <Section title={t('明细 · {{n}}', { n: order.lines.length })} flush={order.lines.length > 0}>

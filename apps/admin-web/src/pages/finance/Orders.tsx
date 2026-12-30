@@ -58,7 +58,9 @@ export function Orders() {
               title: t('状态'),
               width: 110,
               cell: ({ row }) => (
-                <DictTag type='txn.order_status' value={row.status} />
+                row.overpaid && row.status !== 'PAID'
+                  ? (row.refunded_fen === row.paid_fen ? t('已退款') : t('多收待退'))
+                  : <DictTag type='txn.order_status' value={row.status} />
               )
             },
             { colKey: 'total_fen', title: t('应收'), width: 110, cell: ({ row }) => yuan(row.total_fen) },
