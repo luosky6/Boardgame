@@ -41,9 +41,9 @@ const dict: Dict = {
   '新增细分': ['Add subcategory', '小分類を追加'],
   '载入默认分类': ['Load default categories', '既定の分類を読み込む'],
   '补了 {{added}} 个分类，给 {{classified}} 款桌游归了类': ['Added {{added}} categories and classified {{classified}} games', '分類を {{added}} 件追加し、ゲーム {{classified}} 件を分類しました'],
-  '顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改。': [
-    'Customers pick a category, then a subcategory, in All games. "Load default categories" only fills gaps and leaves classified games unchanged.',
-    'お客様は「すべてのゲーム」で大分類、小分類の順に選びます。「既定の分類を読み込む」は不足分だけを補い、分類済みのゲームは変更しません。'
+  '顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改；不要的分类请停用，改了名字的会按原名重新补上。': [
+    'Customers pick a category, then a subcategory, in All games. "Load default categories" only fills gaps and leaves classified games unchanged. Deactivate categories you do not want; renamed ones are added again under the original name.',
+    'お客様は「すべてのゲーム」で大分類、小分類の順に選びます。「既定の分類を読み込む」は不足分だけを補い、分類済みのゲームは変更しません。不要な分類は停止してください。名前を変えた分類は元の名前で再び追加されます。'
   ],
   '推荐标签：': ['Recommended tags:', 'おすすめタグ：'],
   语言: ['Language', '言語'],

@@ -33,6 +33,10 @@ test('没有桌游和停用的分类不显示；款数跟着其他条件变', ()
   assert.deepEqual(count({}), [['记忆', 1], ['猜词', 1]])
   assert.deepEqual(count({ sub: '记忆' }), [['记忆', 1], ['猜词', 1]])
   assert.deepEqual(count({ players: 6 }), [['记忆', 1], ['猜词', 0]])
+  // 选了大类再搜索，结果里没有这一类：选中的大类和细分还在，能取消
+  const other = [items[2]]
+  assert.deepEqual(categoryOptions(other, terms, { ...none, category: '聚会' }).map((x) => [x.id, x.count]), [['聚会', 0], ['德式', 1]])
+  assert.deepEqual(subOptions(other, terms, { ...none, category: '聚会', sub: '记忆' }).map((x) => [x.id, x.count]), [['记忆', 0]])
   assert.deepEqual(mechanicOptions(items), ['合作', '推理'])
   assert.equal(sheetCount({ category: '聚会', players: 4, mechanics: ['合作'] }), 2)
 })

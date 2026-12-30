@@ -105,7 +105,7 @@ export default function C19AllGames() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, f])
 
-  const difficultyText = (v: number) => [t('入门'), t('轻度'), t('中度'), t('重度')][v - 1]
+  const difficultyText = (v: number) => [t('入门'), t('轻度'), t('中度'), t('重度及以上')][v - 1]
   const toggleMechanic = (m: string) => set({ mechanics: f.mechanics.includes(m) ? f.mechanics.filter((x) => x !== m) : [...f.mechanics, m] })
   const count = sheetCount(f)
   /** 弹层里选中的条件，显示在列表上方，点一下去掉 */

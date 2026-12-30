@@ -126,7 +126,7 @@ export function Vocabulary() {
         )}
       </Space>
       {kind === 'CATEGORY' && (
-        <Typography.Text theme='secondary'>{t('顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改。')}</Typography.Text>
+        <Typography.Text theme='secondary'>{t('顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改；不要的分类请停用，改了名字的会按原名重新补上。')}</Typography.Text>
       )}
       {kind === 'MECHANIC' && (
         <Typography.Text theme='secondary'>{t('从集石填写作品时，按"集石上的名称"自动选上机制；"载入默认对照"只补缺的，不改已有的。')}</Typography.Text>

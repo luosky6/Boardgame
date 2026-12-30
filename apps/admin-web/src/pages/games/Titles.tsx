@@ -232,7 +232,9 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
     const others = f.term_ids.filter((id) => kindOf(id) !== 'SUBCATEGORY')
     set({ term_ids: [...new Set([...others, ...ids, ...ids.flatMap((id) => parentOf(id) ?? [])])] })
   }
-  const subOptions = termOptions('SUBCATEGORY').map((o) => ({ ...o, label: `${terms.find((it) => it.id === parentOf(o.value))?.name ?? ''} / ${o.label}` }))
+  // 所属大类停用的细分不能新选
+  const usable = (id: string) => f.term_ids.includes(id) || terms.find((it) => it.id === parentOf(id))?.active
+  const subOptions = termOptions('SUBCATEGORY').filter((o) => usable(o.value)).map((o) => ({ ...o, label: `${terms.find((it) => it.id === parentOf(o.value))?.name ?? ''} / ${o.label}` }))
   // 从集石链接填表（GAM-17）：只覆盖集石有的字段，店长确认后照常保存
   const [link, setLink] = useState('')
   const [draft, setDraft] = useState<Schemas['TitleDraft']>()

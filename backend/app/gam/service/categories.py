@@ -31,53 +31,54 @@ async def load_defaults(session: AsyncSession, *, actor: Principal) -> CategoryD
         )
     }
     added = 0
+    active = {t.id: t.active for t in terms.values()}
     by_title: dict[str, set[uuid.UUID]] = defaultdict(set)
     for i, (category, subs) in enumerate(CATEGORIES.items()):
         row = terms.get((CATEGORY, category))
-        parent = row.id if row else None
-        if parent is None:
-            out = await create_term(
+        if row:
+            parent = row.id
+        else:
+            new = await create_term(
                 session, TermIn(kind="CATEGORY", name=category, sort=i), actor=actor
             )
-            parent, added = out.id, added + 1
-        usable = row is None or row.active
+            parent, added = new.id, added + 1
+            active[parent] = True
         for j, (sub, names) in enumerate(subs.items()):
             have = terms.get((SUBCATEGORY, sub))
-            sub_id = have.id if have else None
-            # 店长把同名细分建在了别的大类下：以店长的为准，按它的大类归
-            owner = have.parent_id if have and have.parent_id else parent
-            if sub_id is None:
-                if not usable:
-                    continue
+            if have:
+                # 店长把同名细分建在了别的大类下：以店长的为准，按它的大类归
+                owner, sub_id = have.parent_id or parent, have.id
+            elif active[parent]:
                 new = await create_term(
                     session,
                     TermIn(kind="SUBCATEGORY", name=sub, sort=j, parent_id=parent),
                     actor=actor,
                 )
-                sub_id, added = new.id, added + 1
-            elif have and not have.active:
+                owner, sub_id, added = parent, new.id, added + 1
+                active[sub_id] = True
+            else:
                 continue
-            if usable:
+            if active[owner]:  # 细分停用时仍归到大类
                 for name in names:
-                    by_title[name] |= {owner, sub_id}
+                    by_title[name] |= {owner, sub_id} if active[sub_id] else {owner}
 
-    done = (
-        select(TitleTerm.title_id)
-        .join(VocabularyTerm, VocabularyTerm.id == TitleTerm.term_id)
-        .where(VocabularyTerm.kind.in_(kinds))
-    )
     titles = list(
         await session.scalars(
             select(GameTitle)
-            .where(
-                GameTitle.store_id == store,
-                GameTitle.name.in_(by_title),
-                GameTitle.id.not_in(done),
-            )
+            .where(GameTitle.store_id == store, GameTitle.name.in_(by_title))
             .order_by(GameTitle.id)
             .with_for_update()
         )
     )
+    # 锁住作品后再查哪些已有分类：店长可能刚刚保存
+    done = set(
+        await session.scalars(
+            select(TitleTerm.title_id)
+            .join(VocabularyTerm, VocabularyTerm.id == TitleTerm.term_id)
+            .where(TitleTerm.title_id.in_([t.id for t in titles]), VocabularyTerm.kind.in_(kinds))
+        )
+    )
+    titles = [t for t in titles if t.id not in done]
     for title in titles:
         title.version += 1  # 正在编辑的表单要先刷新，免得把分类冲掉
         for term_id in by_title[title.name]:

@@ -122,6 +122,58 @@ async def test_ac03_inactive_terms_stay_off():
     assert await _names(title.id) == set()
 
 
+async def _deactivate(term: Any) -> None:
+    async with UnitOfWork() as s:
+        await service.update_term(
+            s, term.id, TermUpdate(name=term.name, active=False), actor=MANAGER
+        )
+
+
+async def test_ac03_own_subcategory_and_inactive_subcategory():
+    await make_world()
+    mine = await _term(kind="CATEGORY", name="店长自定")
+    await _term(kind="SUBCATEGORY", name="记忆", parent_id=mine.id)
+    party = await _term(kind="CATEGORY", name="聚会")
+    react = await _term(kind="SUBCATEGORY", name="动作反应", parent_id=party.id)
+    await _deactivate(react)
+    cabo, bell = await _title("Cabo"), await _title("哈铃果铃")
+    await _load("a")
+    assert await _names(cabo.id) == {"店长自定", "记忆"}  # 按店长的大类归
+    assert await _names(bell.id) == {"聚会"}  # 细分停用，仍归到大类
+
+
+async def test_ac03_concurrent_loads_classify_once():
+    await make_world()
+    title = await _title("Cabo")
+    got = await asyncio.gather(_load("a"), _load("b"))
+    assert sorted(x["classified"] for x in got) == [0, 1]
+    assert await _names(title.id) == {"聚会", "记忆"}
+
+
+async def test_ac03_load_waits_for_title_being_saved():
+    await make_world()
+    own = await _term(kind="CATEGORY", name="店长自定")
+    title = await _title("Cabo")
+    data = {k: v for k, v in title.model_dump().items() if k in TitleUpdate.model_fields}
+    async with UnitOfWork() as s:
+        await service.update_title(
+            s, title.id, TitleUpdate(**data | {"term_ids": [own.id]}), actor=MANAGER
+        )
+        task = asyncio.create_task(_load("a"))
+        await asyncio.sleep(0.5)
+        assert not task.done()
+    assert (await task)["classified"] == 0
+    assert await _names(title.id) == {"店长自定"}
+
+
+async def test_inactive_category_not_brought_by_subcategory():
+    await make_world()
+    party = await _term(kind="CATEGORY", name="聚会")
+    sub = await _term(kind="SUBCATEGORY", name="记忆", parent_id=party.id)
+    await _deactivate(party)
+    assert (await error(_title("新作品", [sub.id]))).code == "GAM_TERM_INACTIVE"
+
+
 async def test_ac08_gstone_draft_brings_category(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(get_settings(), "game_lookup_provider", "mock")
     await make_world()

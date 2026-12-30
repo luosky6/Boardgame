@@ -129,6 +129,16 @@ async def update_term(
     return out
 
 
+async def _with_parents(session: AsyncSession, term_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """选了细分就带上所属大类（S54）。"""
+    parents = await session.scalars(
+        select(VocabularyTerm.parent_id).where(
+            VocabularyTerm.id.in_(term_ids), VocabularyTerm.parent_id.is_not(None)
+        )
+    )
+    return list(dict.fromkeys([*term_ids, *(p for p in parents if p)]))
+
+
 async def _check_terms(
     session: AsyncSession, term_ids: list[uuid.UUID], keep: Iterable[uuid.UUID] = ()
 ) -> None:
@@ -154,13 +164,7 @@ async def _check_terms(
 
 async def _set_terms(session: AsyncSession, title_id: uuid.UUID, term_ids: list[uuid.UUID]) -> None:
     await session.execute(delete(TitleTerm).where(TitleTerm.title_id == title_id))
-    # 选了细分就带上所属大类（S54）
-    parents = await session.scalars(
-        select(VocabularyTerm.parent_id).where(
-            VocabularyTerm.id.in_(term_ids), VocabularyTerm.parent_id.is_not(None)
-        )
-    )
-    for tid in dict.fromkeys([*term_ids, *(p for p in parents if p)]):
+    for tid in dict.fromkeys(term_ids):
         session.add(TitleTerm(title_id=title_id, term_id=tid))
     await session.flush()
 
@@ -198,7 +202,8 @@ async def create_title(session: AsyncSession, data: TitleIn, *, actor: Principal
             raise AppError("GAM_EXPANSION_OF_EXPANSION", "扩展不能再挂扩展，请选择基础作品")
     elif data.base_title_id is not None:
         raise AppError("GAM_BASE_NOT_ALLOWED", "基础作品不能有所属作品")
-    await _check_terms(session, data.term_ids)
+    term_ids = await _with_parents(session, data.term_ids)
+    await _check_terms(session, term_ids)
 
     await codes.lock(session, store_id)
     if data.code:
@@ -221,7 +226,7 @@ async def create_title(session: AsyncSession, data: TitleIn, *, actor: Principal
     )
     session.add(row)
     await _flush_unique(session, f"作品编号 {code} 已存在")
-    await _set_terms(session, row.id, data.term_ids)
+    await _set_terms(session, row.id, term_ids)
     await session.refresh(row)
     out = await get_title(session, row.id)
     await _audit(
@@ -239,7 +244,8 @@ async def update_title(
     current_terms = list(
         await session.scalars(select(TitleTerm.term_id).where(TitleTerm.title_id == row.id))
     )
-    await _check_terms(session, data.term_ids, keep=current_terms)
+    term_ids = await _with_parents(session, data.term_ids)
+    await _check_terms(session, term_ids, keep=current_terms)
     before = (await get_title(session, row.id)).model_dump(mode="json")
     fields = data.model_dump(exclude={"version", "term_ids"})
     fields["tutorial_links"] = [link.model_dump() for link in data.tutorial_links]
@@ -249,7 +255,7 @@ async def update_title(
         setattr(row, k, v)
     row.version += 1
     await session.flush()
-    await _set_terms(session, row.id, data.term_ids)
+    await _set_terms(session, row.id, term_ids)
     out = await get_title(session, row.id)
     await _audit(
         session,

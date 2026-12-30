@@ -155,7 +155,7 @@ export default function M02Games() {
                   <Text className='muted'>{draft.aliases.join(t('，')) || t('无英文名')}</Text>
                   <Text className='muted'>
                     {draft.publisher ? `${t('出版社 {{name}}', { name: draft.publisher })} · ` : ''}
-                    {t('机制和标签 {{n}} 个', { n: draft.term_ids.length })}
+                    {t('分类、机制和标签 {{n}} 个', { n: draft.term_ids.length })}
                   </Text>
                   {draft.unmatched_modes.length > 0 && <Text className='muted'>{t('词表里没有：{{list}}', { list: draft.unmatched_modes.join(t('、')) })}</Text>}
                 </View>

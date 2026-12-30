@@ -2144,7 +2144,7 @@ test('S54-AC-05、06 全部桌游：大类、细分和筛选弹层，款数跟�
   const term = (id, kind, parent_id = null) => ({ id, name: id, kind, parent_id, active: true, sort: 0 })
   const game = (name, category_ids, o = {}) => ({ id: randomUUID(), name, kind: 'BASE', category_ids, min_players: 2, max_players: 8, skip_players: [], best_players: [], difficulty: 1, duration_min: 20, available_count: 1, mechanics: [], ...o })
   await page.route('**/api/v1/gam/vocabulary', (r) => r.fulfill({ json: [term('聚会', 'CATEGORY'), term('记忆', 'SUBCATEGORY', '聚会'), term('猜词', 'SUBCATEGORY', '聚会'), term('德式', 'CATEGORY'), term('战棋', 'CATEGORY')] }))
-  await page.route('**/api/v1/gam/titles*', (r) => r.fulfill({ json: [game('记忆甲', ['聚会', '记忆']), game('猜词乙', ['聚会', '猜词'], { max_players: 4 }), game('德式丙', ['德式'], { difficulty: 4, duration_min: 120 })] }))
+  await page.route('**/api/v1/gam/titles*', (r) => r.fulfill({ json: [game('记忆甲', ['聚会', '记忆']), game('猜词乙', ['聚会', '猜词'], { max_players: 4 }), game('德式丙', ['德式'], { difficulty: 4, duration_min: 120, mechanics: ['合作', '工人放置', '卡牌构筑', '区域控制'] })] }))
   await page.goto(`${BASE}/m/#/customer/C19AllGames/index`)
   const names = page.locator('.c19 .game-item__name')
   await page.locator('.c19-tab', { hasText: '聚会' }).click(TIMEOUT)
@@ -2156,11 +2156,28 @@ test('S54-AC-05、06 全部桌游：大类、细分和筛选弹层，款数跟�
   const opts = page.locator('.c19-opt')
   await opts.filter({ hasText: '8 人' }).click(TIMEOUT)
   await page.getByText('查看 0 款').waitFor(TIMEOUT)
-  assert.equal(await opts.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth || e.offsetHeight > 40).length), 0)
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert.equal(await opts.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth || e.offsetHeight > 40).length), 0)
+  }
   await page.locator('.c19-sheet').getByText('4 人', { exact: true }).click(TIMEOUT)
   await page.getByText('查看 1 款').click(TIMEOUT)
   await page.locator('.c19__applied').getByText('4 人').click(TIMEOUT)
   assert.equal(await page.locator('.c19__applied').count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('S54-AC-04 桌游库首页三段都横向滑动，没有分类段', async (t) => {
+  const { page, errors, close } = await newPage()
+  t.after(close)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const games = (n, o) => Array.from({ length: 4 }, (_, i) => ({ id: randomUUID(), name: `${n}${i}`, kind: 'BASE', category_ids: [], min_players: 2, max_players: 4, skip_players: [], difficulty: 2, duration_min: 45, available_count: 1, ...o }))
+  const items = games('热门').map((title) => ({ title, plays: 3, wishers: 0, pinned: false }))
+  await page.route('**/api/v1/gam/library-home', (r) => r.fulfill({ json: { upcoming: games('即将', { arrival_status: 'IN_TRANSIT' }), new_arrivals: games('新到', { arrived_on: '2026-12-28' }), showcase: { strategy: 'PLAYS', window_days: 30, items }, available_titles: [], total_titles: 12, total_available: 12 } }))
+  await page.goto(`${BASE}/m/#/customer/C02Games/index`)
+  await page.locator('#c02-show .c02-mini').first().waitFor(TIMEOUT)
+  assert.deepEqual(await page.locator('.c02-sec__title').allInnerTexts(), ['即将到店', '最新到店', '热门桌游'])
+  assert.deepEqual(await page.locator('.c02-row').evaluateAll((els) => els.map((e) => e.scrollWidth > e.clientWidth)), [true, true, true])
   assert.deepEqual(errors, [])
 })
 

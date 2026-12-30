@@ -34,21 +34,21 @@ export interface TermCount {
   count: number
 }
 
-/** 有桌游的大类；停用的不显示。选项按有没有桌游决定显示，款数跟着其他条件变 */
+/** 有桌游的大类；停用的不显示；正选着的一直保留，搜索后没有桌游也能取消。选项按有没有桌游决定显示，款数跟着其他条件变 */
 export function categoryOptions(items: TitleBrief[], terms: Term[], f: GameFilter): TermCount[] {
-  return options(items, terms.filter((t) => t.kind === 'CATEGORY'), f, ['category', 'sub'])
+  return options(items, terms.filter((t) => t.kind === 'CATEGORY'), f, ['category', 'sub'], f.category)
 }
 
 /** 所选大类下有桌游的细分 */
 export function subOptions(items: TitleBrief[], terms: Term[], f: GameFilter): TermCount[] {
-  return f.category ? options(items, terms.filter((t) => t.kind === 'SUBCATEGORY' && t.parent_id === f.category), f, ['sub']) : []
+  return f.category ? options(items, terms.filter((t) => t.kind === 'SUBCATEGORY' && t.parent_id === f.category), f, ['sub'], f.sub) : []
 }
 
-function options(items: TitleBrief[], terms: Term[], f: GameFilter, skip: Part[]): TermCount[] {
+function options(items: TitleBrief[], terms: Term[], f: GameFilter, skip: Part[], selected?: string): TermCount[] {
   const has = (x: TitleBrief, t: Term) => (x.category_ids ?? []).includes(t.id)
   const rest = items.filter((x) => matches(x, f, skip))
   return terms
-    .filter((t) => t.active && items.some((x) => has(x, t)))
+    .filter((t) => t.id === selected || (t.active && items.some((x) => has(x, t))))
     .map((t) => ({ id: t.id, name: t.name, count: rest.filter((x) => has(x, t)).length }))
 }
 
