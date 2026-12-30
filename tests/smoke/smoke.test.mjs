@@ -447,7 +447,7 @@ test('响应丢失（S37-AC-09）：快捷加人后到登记页处理；读不�
     await staff.page.evaluate((v) => localStorage.setItem('session.token', JSON.stringify({ data: v })), token)
     await staff.page.goto(list)
     await staff.page.reload()
-    await staff.page.getByText('进行中的结账').waitFor(TIMEOUT)
+    await staff.page.getByText('进行中的结账', { exact: true }).waitFor(TIMEOUT)
     if (token === mgr) assert.equal(await row.count(), 0)
   }
   await row.filter({ hasText: '登记 1 位' }).filter({ hasText: t.code }).click(TIMEOUT)
@@ -2157,7 +2157,11 @@ test('S54-AC-05、06 全部桌游：大类、机制和筛选弹层，款数跟�
   await page.getByText('查看 0 款').waitFor(TIMEOUT)
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 800 })
-    assert.equal(await opts.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth || e.offsetHeight > 40).length), 0)
+    // 改窗口宽度后根字号要等 resize 处理完才更新，等布局稳定再判断；真的换行会一直等到超时
+    await page.waitForFunction(() => {
+      const els = [...document.querySelectorAll('.c19-opt')]
+      return els.length > 0 && els.every((e) => e.scrollWidth <= e.clientWidth && e.offsetHeight <= 40)
+    }, null, TIMEOUT)
   }
   await page.locator('.c19-sheet').getByText('4 人', { exact: true }).click(TIMEOUT)
   await page.getByText('查看 1 款').click(TIMEOUT)
