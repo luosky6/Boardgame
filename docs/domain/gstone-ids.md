@@ -131,3 +131,4 @@
 | 展翅翱翔：轻羽版 | 48609 | Wingspan Pocket |
 | 魔城马车 | 1401 | Castle of the Devil |
 | 冰冷的她醒来之前 | 27046 | Embalming Girl |
+| 光穹骇斗 | 47197 |  |
