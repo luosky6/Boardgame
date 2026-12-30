@@ -11886,12 +11886,12 @@
             "title": "Entries",
             "type": "array"
           },
-          "lessons": {
-            "title": "Lessons",
-            "type": "boolean"
-          },
           "more": {
             "title": "More",
+            "type": "boolean"
+          },
+          "need_players": {
+            "title": "Need Players",
             "type": "boolean"
           },
           "notes": {
@@ -11910,7 +11910,7 @@
           }
         },
         "required": [
-          "lessons",
+          "need_players",
           "units",
           "notes",
           "entries",

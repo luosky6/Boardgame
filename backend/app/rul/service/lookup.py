@@ -67,25 +67,25 @@ def snippet(text: str, keys: Sequence[str]) -> str:
 
 
 def find_sections(docs: Iterable[Doc], keys: Sequence[str]) -> list[Doc]:
-    usable = [k for k in keys if len(k) >= ENTRY_CHARS_MIN]
-    if not usable or len(keys[0]) < ENTRY_CHARS_MIN:
+    if not keys or len(keys[0]) < ENTRY_CHARS_MIN:
+        return []
+    # 两个字母的片段（"th"、"er"）几乎每条标题都有，也不查
+    short = {k for k in keys if len(k) < (3 if k.isascii() and k.isalpha() else ENTRY_CHARS_MIN)}
+    usable = [k for k in keys if k not in short]
+    if not usable:
         return []
     found = [d for d in docs if not d.is_patch and _has(d.title, usable)]
     return sorted(found, key=lambda d: squash(d.title) not in usable)
 
 
 async def _units(
-    session: AsyncSession, kb: RuleKb, table_id: uuid.UUID | None, data: LookupIn, *, staff: bool
+    session: AsyncSession, kb: RuleKb, at: Situation, roles: frozenset[str]
 ) -> list[RuleLessonStep] | None:
-    """本桌人数和扩展适用、已确认的单元，包括全部角色；人数不知道或不能学时返回空。"""
-    at = await lesson.situation(session, kb, table_id, data, staff=staff)
-    if at is None:
-        return None
+    """本桌人数和扩展适用、已确认的单元，包括全部角色；这种人数不能学时返回空。"""
     steps = await lesson.steps_of(session, kb.id)
     seats = await lesson.players_of(session, kb, at.exts)
     if at.players not in seats.counts or not paths.route(steps, at).ready:
         return None
-    roles = frozenset(r.code for r in lesson.roles_of(kb, at.exts))
     every = Situation(at.players, at.exts, roles)
     return [x for x in paths.choose(steps, every) if paths.confirmed(x)]
 
@@ -98,9 +98,12 @@ async def lookup(
     kb = await lesson.published(session, edition_id)
     index = await load_index(session, kb)
     keys = words(data.q, index.synonyms)
-    units = await _units(session, kb, table_id, data, staff=principal.has("rul.ask"))
+    at = await lesson.situation(session, kb, table_id, data, staff=principal.has("rul.ask"))
+    # 只列本桌用得到的角色：没用的扩展的角色，正文接口不给看
+    names = {r.code: r.name for r in lesson.roles_of(kb, at.exts)} if at else {}
+    units = await _units(session, kb, at, frozenset(names)) if at else None
     if not keys:
-        return LookupOut(lessons=units is not None, units=[], notes=[], entries=[], more=False)
+        return LookupOut(need_players=at is None, units=[], notes=[], entries=[], more=False)
 
     ranked = [(r, x) for x in units or [] if (r := rank(x.title, prose(x.text), keys)) is not None]
     ranked.sort(key=lambda p: p[0])
@@ -113,15 +116,14 @@ async def lookup(
         if d.is_patch and _has(d.text, keys) and not set(codes) & set(d.sections)
     ]
     notes.sort(key=lambda d: entry.NOTE_ORDER.index(d.kind))
-    names = {r["code"]: r["name"] for r in kb.roles}
     return LookupOut(
-        lessons=units is not None,
+        need_players=at is None,
         units=[
             LookupUnit(
                 id=x.id,
                 kind=x.kind,  # type: ignore[arg-type]
                 title=x.title,
-                role=(x.when.get("roles") or [None])[0],
+                role=next((r for r in x.when.get("roles") or [] if r in names), None),
                 role_names=[names[r] for r in x.when.get("roles") or [] if r in names],
                 snippet=snippet(x.text, keys),
             )

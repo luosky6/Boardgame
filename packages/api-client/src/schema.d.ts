@@ -11989,10 +11989,10 @@ export interface components {
         LookupOut: {
             /** Entries */
             entries: components["schemas"]["RuleEntry"][];
-            /** Lessons */
-            lessons: boolean;
             /** More */
             more: boolean;
+            /** Need Players */
+            need_players: boolean;
             /** Notes */
             notes: components["schemas"]["RuleNote"][];
             /** Units */

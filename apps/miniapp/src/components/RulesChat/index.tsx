@@ -196,6 +196,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
           // 离桌或停用后不再显示规则对话，基础查询的内容留着
           current.current = session.current = undefined
           setEdition(undefined)
+          setPanel(undefined)
           setRestoring(false)
           setLearning(undefined)
           setItems((xs) => xs.filter((x) => !('rule' in x) && !('lesson' in x)))
@@ -1139,6 +1140,11 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
             editionId={game.edition_id}
             at={{ ...(learning ? where(learning) : players ? { players } : {}), table_id: staff ? tableId : undefined }}
             hasLesson={game.has_lesson}
+            onGone={() => {
+              setPanel(undefined)
+              toast(t('入桌后可在此查询规则'))
+              void load()
+            }}
             onAsk={(question) => {
               setPanel(undefined)
               void send(question)

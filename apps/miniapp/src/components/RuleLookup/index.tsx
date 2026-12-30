@@ -2,7 +2,7 @@ import { Input, ScrollView, Text, View } from '@tarojs/components'
 import { dictLabel } from '@boardgame/labels'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '@/i18n'
-import { errorText } from '@/services/api'
+import { ApiError, errorText } from '@/services/api'
 import { rules, type LessonQuery, type LessonUnit, type RuleEntry, type RuleLookupOut } from '@/services/rules'
 import Icon from '../Icon'
 import { LessonUnitCard } from '../LessonFlow'
@@ -16,12 +16,14 @@ interface Props {
   hasLesson: boolean
   /** 拿这个词去问助手 */
   onAsk: (question: string) => void
+  /** 已经离桌，或规则资料撤下了 */
+  onGone: () => void
   /** 没在查时显示的目录 */
   children?: ReactNode
 }
 
 /** 规则速查（S53）：按名称查讲解、说明和规则书条目，不调用模型。看过的内容不影响初次教学的进度 */
-export default function RuleLookup({ editionId, at, hasLesson, onAsk, children }: Props) {
+export default function RuleLookup({ editionId, at, hasLesson, onAsk, onGone, children }: Props) {
   const { t } = useT()
   const [text, setText] = useState('')
   const [got, setGot] = useState<{ q: string; out: RuleLookupOut }>()
@@ -37,6 +39,11 @@ export default function RuleLookup({ editionId, at, hasLesson, onAsk, children }
     []
   )
   const q = text.trim()
+  const fail = (e: unknown) => {
+    // 离桌后再试也没用，交给对话页刷新
+    if (e instanceof ApiError && e.status === 403) return onGone()
+    setFailed(errorText(e))
+  }
   const where = JSON.stringify(at)
   // 停一下再查，不是每个字都发请求
   useEffect(() => {
@@ -47,7 +54,7 @@ export default function RuleLookup({ editionId, at, hasLesson, onAsk, children }
       rules
         .lookup(editionId, { ...at, q })
         .then((out) => !off && setGot({ q, out }))
-        .catch((e) => !off && setFailed(errorText(e)))
+        .catch((e) => !off && fail(e))
     }, 400)
     return () => {
       off = true
@@ -64,7 +71,7 @@ export default function RuleLookup({ editionId, at, hasLesson, onAsk, children }
       const unit = await rules.lessonUnit(editionId, u.id, { ...at, role: u.role ?? at.role })
       if (live.current) setOpen({ unit })
     } catch (e) {
-      if (live.current) setFailed(errorText(e))
+      if (live.current) fail(e)
     } finally {
       if (live.current) setOpening(false)
     }
@@ -138,7 +145,7 @@ export default function RuleLookup({ editionId, at, hasLesson, onAsk, children }
                 </View>
               )}
               {out.more && <Text className='lookup__line'>{t('还有没列出来的，可以输入更完整的名称')}</Text>}
-              {hasLesson && !out.lessons && <Text className='lookup__line'>{t('选好人数后，还能查到讲解里的内容')}</Text>}
+              {hasLesson && out.need_players && <Text className='lookup__line'>{t('选好人数后，还能查到讲解里的内容')}</Text>}
             </View>
           )}
           {(out || failed) && (

@@ -196,7 +196,7 @@ class LookupUnit(BaseModel):
 
 
 class LookupOut(BaseModel):
-    lessons: bool  # 查过讲解；false = 人数没选，或这种人数没有讲解
+    need_players: bool  # 人数没选，这次没有查讲解
     units: list[LookupUnit]
     notes: list[RuleNote]
     entries: list[RuleEntry]  # 只按标题查到的规则书条目

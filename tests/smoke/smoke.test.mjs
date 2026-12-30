@@ -2158,7 +2158,7 @@ test('规则速查（S53-AC-06）：目录按种类筛选；按名称查，打�
     const hit = q === '灯塔'
     return r.fulfill({
       json: {
-        lessons: true,
+        need_players: false,
         units: hit ? [{ id: units[2].id, kind: 'END', title: units[2].title, role: null, role_names: [], snippet: '集齐 5 座灯塔的玩家获胜。' }] : [],
         notes: [],
         entries: hit ? [{ label: '规则书第 4 页', title: '灯塔卡', original: 'EN', origin: 'ORIGINAL', segments: [{ text: 'Lighthouse. Draw one card.', marked: false }], notes: [] }] : [],
@@ -2183,13 +2183,27 @@ test('规则速查（S53-AC-06）：目录按种类筛选；按名称查，打�
     await page.getByText('Lighthouse. Draw one card.').waitFor(TIMEOUT)
     await page.getByText('英文原文').waitFor(TIMEOUT)
     await page.getByText('返回查询结果').click(TIMEOUT)
-    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('rules.learning'))), false, '速查不记学习进度')
+    const learned = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('rules.learning')).map(([, v]) => v)))
+    assert.equal(await learned(), '[]', '还没学时，速查不记进度')
+    // 学到第 1 步后再速查：进度不变
+    await page.locator('.rules__close').click(TIMEOUT)
+    await page.locator('.rules__learn').click(TIMEOUT)
+    await page.locator('.lesson__chips .chip', { hasText: '2 人' }).click(TIMEOUT)
+    await page.locator('.rules__ops').getByText('开始', { exact: true }).click(TIMEOUT)
+    await page.locator('.rules__steps .rules__toc').waitFor(TIMEOUT)
+    const before = await learned()
+    assert.notEqual(before, '[]')
+    await page.locator('.rules__steps .rules__toc').click(TIMEOUT)
+    await page.locator('.lookup__input input').fill('灯塔')
+    await page.locator('.toc__row', { hasText: '灯塔集齐就结束' }).click(TIMEOUT)
+    await page.getByText('返回查询结果').click(TIMEOUT)
+    assert.equal(await learned(), before, '速查不改学到第几步')
 
     await page.locator('.lookup__input input').fill('海怪')
     await page.getByText('没有查到“海怪”').waitFor(TIMEOUT)
     const [req] = await Promise.all([page.waitForRequest('**/api/v1/agt/turn**', TIMEOUT), page.getByText('问助手“海怪”的规则').click(TIMEOUT)])
     assert.equal(req.postDataJSON().text, '“海怪”的规则是什么？')
-    assert.deepEqual(words, ['灯塔', '海怪'])
+    assert.deepEqual(words, ['灯塔', '灯塔', '海怪'])
     assert.deepEqual(errors, [])
   } finally {
     await close()

@@ -603,7 +603,7 @@ body:has(.taro-navigation-bar-show) .rules__hero {
   color: var(--color-text-secondary);
 }
 
-/* 开场的入口（S35 方案 A）：初次教学是主角，章节目录、结算分数退到第二行 */
+/* 开场的入口（S35 方案 A）：初次教学是主角，规则速查、结算分数退到第二行 */
 .rules__learn {
   display: flex;
   align-items: center;

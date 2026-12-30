@@ -11,10 +11,11 @@ from app.core.ids import new_id
 from app.rul.models import QaMessage, RuleSection
 from app.rul.service import limits, lookup
 from app.rul.service.retrieval import Doc
-from tests.gam.helpers import CLERK
-from tests.rul.helpers import Setup, configure, setup
+from tests.gam.helpers import CLERK, make_copy
+from tests.rul.helpers import Setup, configure, draft, setup
 from tests.rul.test_lesson import ROLES, STEPS, add, cost_rows, ids, unconfirm, unit
 from tests.rul.test_library import call
+from tests.rul.test_whole import with_expansions
 from tests.ses.helpers import customer
 
 GROUPS = [(("反转牌", "转向牌", "Reverse"), "反转牌"), (("跳过牌", "skip"), "跳过牌")]
@@ -48,6 +49,9 @@ def test_sections_only_by_title():
     ]
     assert [d.code for d in lookup.find_sections(docs, ["风暴"])] == ["B", "A"]
     assert lookup.find_sections(docs, ["风"]) == []
+    er = [Doc("E", "书第 4 页", "Lighthouse Keeper", "x")]
+    assert lookup.find_sections(er, ["er"]) == []
+    assert lookup.find_sections(er, ["keeper"]) == er
     # 译名里的一个字也不拿来查
     assert lookup.find_sections(docs, ["storm", "风"]) == []
 
@@ -76,7 +80,7 @@ async def test_lookup(st: Setup):
     of = ids(await add(st.kb.id))
     before = await cost_rows()
     got = await found(st, "停靠费")
-    assert got["lessons"] and not got["more"]
+    assert not got["need_players"] and not got["more"]
     assert [x["title"] for x in got["units"]] == ["停靠费"]
     [e] = got["entries"]
     assert e["label"] == "规则书第 3 页" and e["origin"] == "ORIGINAL" and e["original"] is None
@@ -123,6 +127,35 @@ async def test_other_roles(st: Setup):
         assert (await unit(st, x["id"], role=x["role"])).status_code == 200
 
 
+async def test_expansions(st: Setup):
+    """AC-02：没用的扩展的讲解和角色不出现；几个角色共用的单元，带上本桌用得到的那个才能打开。"""
+    kb = await with_expansions(st, ("风暴海扩展", None))
+    roles = [ROLES[1] | {"ext": "E0"}, ROLES[0]]
+    r = await call("PUT", f"/kbs/{kb.id}/roles", {"roles": roles})
+    assert r.status_code == 200, r.text
+    turn = {"kind": "TURN", "refs": ["S02"]}
+    await add(
+        kb.id,
+        [
+            *STEPS,
+            turn | {"title": "巨浪", "text": "巨浪来了。", "when": {"exts": ["E0"]}},
+            turn
+            | {
+                "kind": "ROLE",
+                "stage": "ROLE",
+                "title": "夜航",
+                "text": "两个角色都会。",
+                "when": {"roles": ["OWL", "CAT"]},
+            },
+        ],
+    )
+    assert (await found(st, "巨浪", exts=[]))["units"] == []
+    assert len((await found(st, "巨浪", exts=["E0"]))["units"]) == 1
+    [x] = (await found(st, "夜航", exts=[]))["units"]
+    assert (x["role"], x["role_names"]) == ("CAT", ["猫船长"])
+    assert (await unit(st, x["id"], role=x["role"], exts=[])).status_code == 200
+
+
 async def test_limits(st: Setup):
     """AC-04：不能借查询翻看整本。"""
     async with UnitOfWork() as s:
@@ -149,11 +182,18 @@ async def test_limits(st: Setup):
 async def test_access(st: Setup):
     """AC-05。"""
     got = await found(st, "风暴", players=None)
-    assert not got["lessons"] and len(got["entries"]) == 1  # 没有讲解也能查
-    assert (await look(st, "风暴", CLERK)).status_code == 200
+    # 登记了 1 人、没有讲解：照样能查规则书条目，不提示选人数
+    assert not got["need_players"] and len(got["entries"]) == 1
+    # 店员没带桌位：人数未知，不查讲解
+    got = await found(st, "风暴", CLERK, players=None)
+    assert got["need_players"] and len(got["entries"]) == 1 and got["units"] == []
     r = await look(st, "风暴", await customer("bob"))
     assert (r.status_code, r.json()["code"]) == (403, "RUL_NOT_SEATED")
     r = await call("POST", f"/lookup/{uuid.uuid4()}", {"q": "风暴"}, by=st.alice)
+    assert r.status_code == 404
+    other = await make_copy(st.world, "只有草稿")
+    await draft(other[1].code)
+    r = await call("POST", f"/lookup/{other[1].id}", {"q": "风暴"}, by=st.alice)
     assert r.status_code == 404
     limits.reset()
     for _ in range(lookup.PER_MINUTE):
