@@ -34,6 +34,8 @@ Result = tuple[int, dict[str, Any]]
 PERSONAL_FIELDS = frozenset(
     {"nickname", "user_nickname", "organizer_nickname", "avatar_url", "phone_masked"}
 )
+# 对局记录里一起玩的人（昵称列表）：保留人数，名字换成通用称呼
+PERSONAL_LISTS = {"mates": "同桌顾客"}
 PERSONAL_KEPT = timedelta(hours=24)
 CLEAN_BATCH = 2000
 
@@ -106,10 +108,18 @@ async def respond(
 
 def _strip(value: Any) -> Any:
     if isinstance(value, dict):
-        return {k: None if k in PERSONAL_FIELDS else _strip(v) for k, v in value.items()}
+        return {k: _strip_field(k, v) for k, v in value.items()}
     if isinstance(value, list):
         return [_strip(v) for v in value]
     return value
+
+
+def _strip_field(key: str, value: Any) -> Any:
+    if key in PERSONAL_FIELDS:
+        return None
+    if key in PERSONAL_LISTS and isinstance(value, list):
+        return [PERSONAL_LISTS[key] if isinstance(v, str) else _strip(v) for v in value]
+    return _strip(value)
 
 
 async def clean_personal(session: AsyncSession) -> int:

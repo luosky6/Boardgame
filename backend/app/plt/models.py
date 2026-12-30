@@ -63,6 +63,8 @@ class IdempotencyRecord(Base):
             "created_at",
             postgresql_where=text("cleaned_at IS NULL"),
         ),
+        # 注销时按操作人找记录：范围名以 ":<用户编号>" 结尾（S49）
+        Index("ix_idempotency_record_actor", text('"right"(scope, 37)')),
         {"schema": SCHEMA},
     )
 

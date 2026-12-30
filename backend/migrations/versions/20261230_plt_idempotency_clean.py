@@ -1,4 +1,4 @@
-"""plt_idempotency_clean：幂等记录加"个人资料已清掉的时间"和待清理索引（S49，IAM-07）
+"""plt_idempotency_clean：幂等记录加"个人资料已清掉的时间"和两个索引（S49，IAM-07）
 
 Revision ID: 0078
 Revises: 0077
@@ -29,8 +29,15 @@ def upgrade() -> None:
         schema="plt",
         postgresql_where=sa.text("cleaned_at IS NULL"),
     )
+    op.create_index(
+        "ix_idempotency_record_actor",
+        "idempotency_record",
+        [sa.text('"right"(scope, 37)')],
+        schema="plt",
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("ix_idempotency_record_actor", "idempotency_record", schema="plt")
     op.drop_index("ix_idempotency_record_uncleaned", "idempotency_record", schema="plt")
     op.drop_column("idempotency_record", "cleaned_at", schema="plt")

@@ -13,13 +13,18 @@ from app.core.db import UnitOfWork
 from app.core.ids import new_id
 from app.main import create_app
 from app.plt.dispatcher import Dispatcher
-from app.plt.models import AuditLog, IdempotencyRecord, JobState
-from app.plt.service import idempotency, scheduler
+from app.plt.models import AuditLog, IdempotencyRecord, JobState, Outbox
+from app.plt.service import events, idempotency, scheduler
 from app.registry import metadata
+from app.txn.models import Payment, SalesOrder
+from tests.gam.helpers import make_copy, make_world
+from tests.gam.test_placements import place, release
 from tests.iam.helpers import login, principal
+from tests.mbr.helpers import pay_offline, quote
 from tests.plt.helpers import client
 from tests.rsv.test_parties import create as new_party
-from tests.txn.helpers import setup_pricing
+from tests.ses.helpers import customer, identity_code, make_tables, register
+from tests.txn.helpers import item, setup_pricing
 
 NICK, AVATAR, PHONE = "标记昵称S49", "https://example.test/s49-avatar.png", "13900000049"
 MASKED = "139****0049"
@@ -55,7 +60,7 @@ async def _me(p, version: int, key: str):
 
 
 async def test_nothing_left_after_deletion():
-    await setup_pricing()
+    t = await setup_pricing()
     who, other = await login("s49-a"), await login("s49-b")
     p, q = await principal(who.token), await principal(other.token)
     assert p and q
@@ -69,6 +74,8 @@ async def test_nothing_left_after_deletion():
             headers={"Idempotency-Key": "k2"},
         )
         assert r.json()["phone_masked"] == MASKED
+    order = await quote(item(t.ids["T001"], 60, p.user_id), payer=p.user_id)
+    await pay_offline(order.id, order.due_fen)
     party = await new_party(p)
     async with client(q) as c:  # 别人的记录里带出了我的昵称
         r = await c.post(
@@ -102,7 +109,37 @@ async def test_nothing_left_after_deletion():
         assert await _where(mark) == [], mark
     async with UnitOfWork() as s:
         actions = set(await s.scalars(select(AuditLog.action)))
+        kept = await s.get(SalesOrder, order.id)
+        paid = await s.scalar(select(Payment.amount_fen).where(Payment.order_id == order.id))
     assert "iam.user.delete" in actions
+    assert kept and kept.status == "PAID"
+    assert kept.paid_fen == paid == order.total_fen > 0
+
+
+async def test_companion_name_in_match_record_is_cleaned():
+    """别人记的对局响应里有我的昵称（mates 是名字列表）：满 24 小时换成通用称呼，人数不变。"""
+    tables = await make_tables("T001")
+    title, _, copy = await make_copy(await make_world())
+    alice, bob = await customer("alice"), await customer("bob")
+    assert (await _me(alice, 1, "k1")).status_code == 200  # 同意出现在别人的同伴列表里
+    codes = [await identity_code(alice), await identity_code(bob)]
+    seats = await register(tables.ids["T001"], count=2, codes=codes)
+    await place(copy.id, tables.ids["T001"])
+    body = {"title_id": str(title.id), "players": 2, "mates": [str(alice.user_id)]}
+    async with client(bob) as c:
+        r = await c.post("/api/v1/gam/me/matches", json=body, headers={"Idempotency-Key": "m"})
+        assert r.json()["mates"] == [NICK], r.text
+        await release(seats)
+        async with client(alice) as a:
+            d = await a.post("/api/v1/iam/me/deletion", headers={"Idempotency-Key": "d"})
+            assert d.status_code == 204, d.text
+        await Dispatcher(Settings()).drain()
+        await _age(25)
+        await _clean()
+        assert await _where(NICK) == []
+        again = await c.post("/api/v1/gam/me/matches", json=body, headers={"Idempotency-Key": "m"})
+    assert again.status_code == r.status_code
+    assert again.json() == {**r.json(), "mates": ["同桌顾客"]}
 
 
 async def test_replay_after_cleaning_does_not_run_again():
@@ -164,16 +201,35 @@ async def test_saved_job_error_is_masked():
         assert NICK not in state.last_error and PHONE not in state.last_error
 
 
+async def test_saved_event_error_is_masked(monkeypatch):
+    async def boom(session, event) -> None:
+        raise RuntimeError(f"顾客 {PHONE}\nDETAIL:  Failing row contains ({NICK}).")
+
+    sub = events.Subscriber("s49.boom", frozenset({"S49_EVT"}), boom)
+    monkeypatch.setattr(events, "subscribers_for", lambda _: [sub])
+    async with UnitOfWork() as s:
+        await events.publish(s, "S49_EVT", {}, entity_refs={}, entity_key="s49")
+    await Dispatcher(Settings()).run_once()
+    async with UnitOfWork() as s:
+        saved = await s.scalar(select(Outbox.last_error).where(Outbox.event_type == "S49_EVT"))
+    assert saved and "s49.boom" in saved and "RuntimeError" in saved
+    assert NICK not in saved and PHONE not in saved
+
+
 def test_job_registered():
     assert "plt.idempotency_clean" in {j.name for j in scheduler.registered_jobs()}
 
 
 def test_every_personal_field_is_listed():
     """接口响应里新增这类字段时，要列进 PERSONAL_FIELDS（或确认不是顾客资料后加到这里）。"""
-    not_customer = {"contact_phone"}  # 门店电话
+    not_customer = {
+        "contact_phone",  # 门店电话
+        "display",  # 同桌可选的人：只在查询接口返回，不进幂等记录
+    }
     found = set()
     for schema in create_app().openapi()["components"]["schemas"].values():
         for name in schema.get("properties", {}):
-            if re.search(r"nick|avatar|phone|openid|unionid", name, re.I):
+            if re.search(r"nick|avatar|phone|openid|unionid|^display$|mates", name, re.I):
                 found.add(name)
-    assert found - not_customer == set(idempotency.PERSONAL_FIELDS)
+    listed = set(idempotency.PERSONAL_FIELDS) | set(idempotency.PERSONAL_LISTS)
+    assert found - not_customer == listed
