@@ -145,9 +145,9 @@ async def daily(session: AsyncSession, first: date, last: date) -> DailyReportOu
             total.collected[ch] = total.collected.get(ch, 0) + v
     principal, bonus = await mbr.wallet_totals(session)
     debt = await session.scalar(
-        select(func.coalesce(func.sum(SalesOrder.total_fen - SalesOrder.paid_fen), 0)).where(
-            SalesOrder.store_id == sid, SalesOrder.status == OUTSTANDING
-        )
+        select(
+            func.coalesce(func.sum(func.greatest(SalesOrder.total_fen - SalesOrder.paid_fen, 0)), 0)
+        ).where(SalesOrder.store_id == sid, SalesOrder.status == OUTSTANDING)
     )
     return DailyReportOut(
         days=list(days.values()),
@@ -298,7 +298,11 @@ async def _tally(
         collect(d, r.channel, -r.amount_fen)
         if src == SRC_MEMBERSHIP:
             add(d, "membership_sales_fen", -r.amount_fen)
+        if src == SRC_SEAT_DEBT:
+            add(d, "debt_repaid_fen", -r.overpaid_fen)
         if src in OPERATING:
+            # 多收的钱没有计入收入，退回时也不减（S51）
+            add(d, "refund_fen", r.overpaid_fen)
             if r.channel == VOUCHER:
                 add(d, "refund_fen", -refund_settle.get(r.payment_id, 0))
             elif r.channel != WALLET:
@@ -377,7 +381,7 @@ async def _membership_amortization(session: AsyncSession, day_of) -> dict[date, 
     orders = dict(
         (
             await session.execute(
-                select(SalesOrder.id, SalesOrder.paid_fen).where(
+                select(SalesOrder.id, func.least(SalesOrder.paid_fen, SalesOrder.total_fen)).where(
                     SalesOrder.store_id == current_store_id(),
                     SalesOrder.source_type == SRC_MEMBERSHIP,
                     SalesOrder.paid_fen > 0,
@@ -389,8 +393,12 @@ async def _membership_amortization(session: AsyncSession, day_of) -> dict[date, 
     refunds: dict[uuid.UUID, list[tuple[date, int]]] = defaultdict(list)
     if orders:
         rows = await session.execute(
-            select(Refund.order_id, Refund.completed_at, Refund.amount_fen).where(
-                Refund.order_id.in_(orders), Refund.status == REFUND_SUCCEEDED
+            select(
+                Refund.order_id, Refund.completed_at, Refund.amount_fen - Refund.overpaid_fen
+            ).where(
+                Refund.order_id.in_(orders),
+                Refund.status == REFUND_SUCCEEDED,
+                Refund.amount_fen > Refund.overpaid_fen,
             )
         )
         for oid, at, amount in rows.all():

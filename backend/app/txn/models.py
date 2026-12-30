@@ -56,6 +56,7 @@ ORDER_SOURCES = (
     SRC_RENTAL_FEE,
 )
 TIME_SOURCES = (SRC_CHECKOUT, SRC_SEAT_DEBT)  # 时长费订单：享受会员权益、储值支付折扣
+SERVED_SOURCES = (*TIME_SOURCES, SRC_RENTAL_FEE)  # 付款前服务已经提供（S51）
 
 # 订单行
 LINE_SEAT_TIME = "SEAT_TIME"
@@ -206,6 +207,10 @@ class SalesOrder(Base):
         CheckConstraint("total_fen = subtotal_fen + adjust_fen AND total_fen >= 0", name="total"),
         CheckConstraint("paid_fen >= 0", name="paid_non_negative"),
         CheckConstraint("refunded_fen >= 0 AND refunded_fen <= paid_fen", name="refunded_range"),
+        CheckConstraint(
+            "overpaid_refunded_fen >= 0 AND overpaid_refunded_fen <= refunded_fen",
+            name="overpaid_refunded_range",
+        ),
         UniqueConstraint("store_id", "code", name="uq_sales_order_code"),
         UniqueConstraint("pay_code", name="uq_sales_order_pay_code"),
         Index("ix_sales_order_user_status", "bill_to_user_id", "status"),
@@ -228,6 +233,7 @@ class SalesOrder(Base):
     total_fen: Mapped[int]
     paid_fen: Mapped[int] = mapped_column(server_default="0")
     refunded_fen: Mapped[int] = mapped_column(server_default="0")  # 成功退款合计（S5c）
+    overpaid_refunded_fen: Mapped[int] = mapped_column(server_default="0")  # 其中退多收的（S51）
     pricing_version_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
     quote_expires_at: Mapped[datetime | None]
     overpaid: Mapped[bool] = mapped_column(server_default=text("false"))  # 作废后又收到支付
@@ -239,31 +245,35 @@ class SalesOrder(Base):
     version: Mapped[int] = mapped_column(server_default="1")
 
     @property
-    def overpayment_pending_fen(self) -> int:
-        """多收后还要退的钱，只用于展示；处理中的退款不算已退（S50）。
+    def awaiting_excess_refund(self) -> bool:
+        """服务已经提供、因多收停在待付款的订单：退掉多收的部分就按付清关单（S51）。"""
+        return self.overpaid and self.source_type in SERVED_SOURCES and self.status in PAYABLE
 
-        已付清的，应收部分不用退。没付清的结账单、欠款和租借费用，服务已经提供，应收部分也不算待退；
-        充值、会员卡、商品和押金没有生效，全部要退；作废的订单应收为 0。
+    @property
+    def overcollected_fen(self) -> int:
+        """一共多收了多少（含已退的）。唯一口径：待退、退款上限、注销检查都用它（S51）。
+
+        已付清的，和服务已经提供、还没付清的，应收部分要留下；
+        没付清的充值、会员卡、商品和押金没有生效，全部算多收；作废的订单应收为 0。
         """
         if not self.overpaid:
             return 0
-        served = self.source_type in (*TIME_SOURCES, SRC_RENTAL_FEE) and self.status in PAYABLE
-        keep = self.total_fen if self.status == PAID or served else 0
-        return max(self.paid_fen - self.refunded_fen - keep, 0)
+        keep = self.total_fen if self.status == PAID or self.awaiting_excess_refund else 0
+        return max(self.paid_fen - keep, 0)
+
+    @property
+    def overpayment_pending_fen(self) -> int:
+        """多收后还要退的钱；处理中的退款不算已退。"""
+        return max(self.overcollected_fen - self.overpaid_refunded_fen, 0)
 
     @property
     def overpay_state(self) -> str | None:
-        """没有付清却多收的订单，代替订单状态展示。
-
-        PENDING 多收待退；REFUNDED 已全部退回；SETTLED 多收部分已退、应收已收齐，但订单还没关。
-        """
+        """没有付清却多收的订单，代替订单状态展示：PENDING 多收待退，REFUNDED 已全部退回。"""
         if not self.overpaid or self.status == PAID:
             return None
         if self.overpayment_pending_fen > 0:
             return "PENDING"
-        if self.refunded_fen == self.paid_fen:
-            return "REFUNDED"
-        return "SETTLED" if self.paid_fen - self.refunded_fen == self.total_fen else None
+        return "REFUNDED" if self.refunded_fen == self.paid_fen else None
 
 
 class OrderLine(Base):
@@ -521,6 +531,7 @@ class Refund(Base):
         ),
         CheckConstraint(_in("channel", CHANNELS), name="channel"),
         CheckConstraint("amount_fen > 0", name="amount_positive"),
+        CheckConstraint("overpaid_fen >= 0 AND overpaid_fen <= amount_fen", name="overpaid_range"),
         Index("ix_refund_order", "order_id"),
         Index("ix_refund_payment", "payment_id"),
         Index("ix_refund_pending", "checked_at", postgresql_where=text("status = 'PENDING'")),
@@ -533,6 +544,7 @@ class Refund(Base):
     payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.payment.id"))
     channel: Mapped[str] = mapped_column(String(16))
     amount_fen: Mapped[int]
+    overpaid_fen: Mapped[int] = mapped_column(server_default="0")  # 其中退多收的部分（S51）
     status: Mapped[str] = mapped_column(String(16))
     line_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
     reason: Mapped[str] = mapped_column(String(200))

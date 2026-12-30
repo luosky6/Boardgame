@@ -15,7 +15,7 @@ from app.txn.pricing import PricingConfig
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
 
-OverpayState = Literal["PENDING", "REFUNDED", "SETTLED"]
+OverpayState = Literal["PENDING", "REFUNDED"]
 
 
 class _Out(BaseModel):

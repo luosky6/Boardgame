@@ -109,7 +109,7 @@
 | `COUPON_USED` | coupon_id, order_id | —（S10a；订单付清时） |
 | `RECONCILIATION_COMPLETED` | batch_id, channel, platform, business_day, internal_fen, external_fen, diff_count | OPS → 对账差异异常（S8） |
 | `RECONCILIATION_ITEM_RESOLVED` | batch_id, item_id, result（说明记审计） | — |
-| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen | 只在退款成功时发布（S28e）。会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅；MBR（`mbr.points.reverse`）→ 按退款比例扣回消费积分，余额不够扣到 0 为止（S18） |
+| `REFUND_ISSUED` | refund_id, order_id, payment_id, channel, amount_fen, overpaid_fen(其中退多收的部分，S51) | 只在退款成功时发布（S28e）。会员卡、充值、储值的退款处理在同一事务里同步调用 MBR，不订阅；MBR（`mbr.points.reverse`）→ 按退款比例扣回消费积分（不含退多收的部分），余额不够扣到 0 为止（S18） |
 | `REFUND_FAILED` | refund_id, order_id, payment_id, channel, amount_fen | 处理中的线上退款最后失败（S28e）；OPS `ops.refund` → 打开"退款失败"异常（ref_type REFUND） |
 | `DEPOSIT_FORFEITED` | order_id, reason, amount_fen（已付 − 已退） | —（S7a；押金没收，日报按没收时刻计入收入） |
 

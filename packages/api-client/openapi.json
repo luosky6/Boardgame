@@ -13905,8 +13905,7 @@
               {
                 "enum": [
                   "PENDING",
-                  "REFUNDED",
-                  "SETTLED"
+                  "REFUNDED"
                 ],
                 "type": "string"
               },
@@ -14131,8 +14130,7 @@
               {
                 "enum": [
                   "PENDING",
-                  "REFUNDED",
-                  "SETTLED"
+                  "REFUNDED"
                 ],
                 "type": "string"
               },

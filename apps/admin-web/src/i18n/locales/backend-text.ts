@@ -34,6 +34,8 @@ const dict: Dict = {
   '充值退款，赠送金额按比例作废': ['Top-up refund; bonus voided proportionally', 'チャージ返金、特典分は按分で無効化'],
   '这笔支付未退的本金': ['Unrefunded principal of this payment', 'この支払いの未返金の元金'],
   '请先核对原支付及处理中的退款。': ['Check the original payments and pending refunds first.', '元の支払いと処理中の返金を先に確認してください。'],
+  '只退多收的部分，退完后订单按付清处理': ['Refund only the excess. The order then closes as paid.', '過剰分のみ返金します。返金後、注文は支払い済みになります。'],
+  '先退多收的部分，不影响已到账的储值、会员卡和积分': ['Refund the excess first. Stored value, memberships and points already credited are not affected.', '過剰分を先に返金します。反映済みの残高・会員カード・ポイントには影響しません。'],
   '充值未入账，请逐笔原路全退后重新充值': ['Top-up not credited. Refund each payment in full to its original channel, then top up again.', 'チャージは未反映です。各支払いを元の方法で全額返金後、再度チャージしてください。'],
   '这笔支付未退的金额': ['Unrefunded amount of this payment', 'この支払いの未返金額'],
   '按会员卡剩余天数比例': ['Prorated by remaining days on the membership card', '会員カードの残り日数で按分'],

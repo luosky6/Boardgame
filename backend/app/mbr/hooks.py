@@ -59,9 +59,11 @@ async def on_order_paid(session: AsyncSession, event: Event) -> None:
 @subscribe("mbr.points.reverse", "REFUND_ISSUED")
 async def on_refund(session: AsyncSession, event: Event) -> None:
     p = event.payload
-    await points.reverse_spend(
-        session, uuid.UUID(p["order_id"]), uuid.UUID(p["refund_id"]), int(p["amount_fen"])
-    )
+    amount = int(p["amount_fen"]) - int(p.get("overpaid_fen") or 0)  # 退多收的钱不收回积分（S51）
+    if amount > 0:
+        await points.reverse_spend(
+            session, uuid.UUID(p["order_id"]), uuid.UUID(p["refund_id"]), amount
+        )
 
 
 @subscribe("mbr.points.visit", "SEAT_BOUND")

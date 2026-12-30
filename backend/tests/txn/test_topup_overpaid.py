@@ -120,11 +120,18 @@ async def test_pending_then_failed_does_not_touch_other_wallet(monkeypatch: pyte
     assert await blocked(user) == ["MBR_WALLET_LEFT"]
 
 
-async def test_credited_order_keeps_normal_refund_rules():
-    user, oid, cash, _ = await late_payment(cash=30000)
+async def test_credited_order_refunds_excess_first():
+    """S51-AC-03：已入账的充值多收 300：先退的 300 不扣储值，再退的才按原规则扣。"""
+    user, oid, cash, online = await late_payment(cash=30000)
     assert (await _order(oid)).status == "PAID"
+    async with UnitOfWork() as s:
+        opts = (await refunds.refund_options(s, oid)).options
+    assert {(o.suggested_fen, o.full_only) for o in opts} == {(30000, False)}
     out = await do_refund(oid, cash, 10000)
     assert out.overpayment_pending_fen == 20000
+    assert await _balance(user) == (30000, 3000)
+    out = await do_refund(oid, online, 30000)  # 200 是多收的，100 是正常退款
+    assert (out.overpayment_pending_fen, out.refunded_fen) == (0, 40000)
     assert await _balance(user) == (20000, 2000)
 
 
@@ -203,4 +210,4 @@ async def test_checkout_overpaid_shows_only_the_excess():
     assert (out.paid_fen, out.overpayment_pending_fen, out.due_fen) == (total + 1000, 1000, 0)
     assert out.overpay_state == brief.overpay_state == "PENDING"
     out = await do_refund(oid, cash, 1000)
-    assert (out.overpayment_pending_fen, out.overpay_state) == (0, "SETTLED")
+    assert (out.status, out.overpayment_pending_fen, out.overpay_state) == ("PAID", 0, None)

@@ -44,7 +44,7 @@ from app.txn.models import (
     VoucherRedemption,
 )
 from app.txn.schemas import OrderOut, RefundIn, RefundOption, RefundOptionsOut
-from app.txn.service.orders import load_order, order_out
+from app.txn.service.orders import load_order, mark_paid, order_out
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +70,21 @@ def _uncredited_topup(order: SalesOrder) -> bool:
 
 
 UNPAID_TOPUP_NOTE = "充值未入账，请逐笔原路全退后重新充值"
+CLOSE_NOTE = "只退多收的部分，退完后订单按付清处理"
+EXCESS_NOTE = "先退多收的部分，不影响已到账的储值、会员卡和积分"
+
+
+async def _excess_left(session: AsyncSession, order: SalesOrder) -> int:
+    """多收的钱里还能发起退款的部分：处理中的也算已用掉，失败的重新算进来。"""
+    if not order.overpaid:
+        return 0
+    used = await session.scalar(
+        select(func.coalesce(func.sum(Refund.overpaid_fen), 0)).where(
+            Refund.order_id == order.id,
+            Refund.status.in_((REFUND_PENDING, REFUND_SUCCEEDED)),
+        )
+    )
+    return max(order.overcollected_fen - int(used or 0), 0)
 
 
 async def _refunded_by_payment(session: AsyncSession, order_id: uuid.UUID) -> dict[uuid.UUID, int]:
@@ -106,6 +121,7 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
     order = await load_order(session, order_id)
     done = await _refunded_by_payment(session, order.id)
     out = []
+    excess = await _excess_left(session, order)
     if _refundable_order(order):
         pays = await _payments(session, order.id)
         gone = await iam.deleted_user_ids(
@@ -116,10 +132,18 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
             offline = p.channel == WALLET and p.payer_user_id in gone
             if offline:
                 left = min(left, await _offline_left(session, p))
+            if order.awaiting_excess_refund:
+                if p.channel == VOUCHER and left > excess:
+                    continue  # 只能整张撤销，会退过头
+                left = min(left, excess)
             if left <= 0:
                 continue
             suggested, note = left, "这笔支付未退的本金" if offline else "这笔支付未退的金额"
-            if order.source_type == SRC_MEMBERSHIP:
+            if order.awaiting_excess_refund:
+                note = CLOSE_NOTE
+            elif order.status == PAID and excess > 0:
+                suggested, note = left if p.channel == VOUCHER else min(left, excess), EXCESS_NOTE
+            elif order.source_type == SRC_MEMBERSHIP:
                 try:
                     suggested = min(
                         left, await mbr.membership_refund_quote(session, order.id, left)
@@ -194,6 +218,12 @@ async def refund(
         left = min(left, await _offline_left(session, payment))
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")
+    excess = await _excess_left(session, order)
+    if order.awaiting_excess_refund and data.amount_fen > excess:
+        raise AppError(
+            "TXN_REFUND_EXCESS_ONLY",
+            f"订单还没付清，只能退多收的 {excess} 分；退完按付清处理后，再办理其他退款",
+        )
     if _uncredited_topup(order) and data.amount_fen != left:
         raise AppError("TXN_TOPUP_FULL_ONLY", UNPAID_TOPUP_NOTE)
     if payment.channel == VOUCHER and data.amount_fen != left:
@@ -218,6 +248,7 @@ async def refund(
         payment_id=payment.id,
         channel=channel,
         amount_fen=data.amount_fen,
+        overpaid_fen=min(data.amount_fen, excess),
         status=REFUND_PENDING,
         line_ids=[str(x) for x in data.line_ids],
         reason=data.reason,
@@ -228,13 +259,14 @@ async def refund(
     await session.flush()
 
     # 本地的资金处理，失败则整体回滚
-    if order.source_type == SRC_TOPUP and not _uncredited_topup(order):
+    credited = r.amount_fen - r.overpaid_fen  # 退多收的钱不扣储值（S51）
+    if order.source_type == SRC_TOPUP and not _uncredited_topup(order) and credited > 0:
         assert order.bill_to_user_id is not None
         await mbr.refund_topup(
             session,
             user_id=order.bill_to_user_id,
             order_id=order.id,
-            amount_fen=data.amount_fen,
+            amount_fen=credited,
             refund_id=r.id,
             actor=actor,
         )
@@ -286,6 +318,7 @@ async def refund(
             "channel": channel,
             "paid_channel": payment.channel,
             "amount_fen": data.amount_fen,
+            "overpaid_fen": r.overpaid_fen,
             "status": status,
         },
         reason=data.reason,
@@ -342,17 +375,21 @@ async def _submit(refund_id: uuid.UUID, actor: Principal) -> None:
 async def _succeed(
     session: AsyncSession, order: SalesOrder, r: Refund, *, actor: Principal
 ) -> None:
-    """退款成功：计入订单已退金额，终止会员卡，发布事件。调用方已锁住订单。"""
+    """退款成功：计入订单已退金额，终止会员卡，发布事件；多收退完的订单按付清关单。
+    调用方已锁住订单。"""
     r.status, r.completed_at = REFUND_SUCCEEDED, clock.now()
     order.refunded_fen += r.amount_fen
+    order.overpaid_refunded_fen += r.overpaid_fen
     order.version += 1
     await session.flush()
-    if order.source_type == SRC_MEMBERSHIP:
+    if order.source_type == SRC_MEMBERSHIP and r.amount_fen > r.overpaid_fen:
         try:
             await mbr.refund_membership(session, order.id, reason=r.reason, actor=actor)
         except NotFound:
             pass  # 作废后多收的会员卡订单没有开通会员卡
     await _publish(session, "REFUND_ISSUED", r, actor)
+    if order.awaiting_excess_refund and order.paid_fen - order.refunded_fen == order.total_fen:
+        await mark_paid(session, order, actor=actor)
 
 
 async def _fail(session: AsyncSession, order: SalesOrder, r: Refund) -> None:
@@ -377,6 +414,7 @@ async def _publish(session: AsyncSession, type_: str, r: Refund, actor: Principa
             "payment_id": str(r.payment_id),
             "channel": r.channel,
             "amount_fen": r.amount_fen,
+            "overpaid_fen": r.overpaid_fen,
             "status": r.status,
         },
         entity_refs={"order_id": str(r.order_id)},

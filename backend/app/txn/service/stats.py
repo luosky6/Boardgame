@@ -127,6 +127,7 @@ async def points_basis(session: AsyncSession, order_id: uuid.UUID) -> PointsBasi
     order = await session.get(SalesOrder, order_id)
     if order is None or order.status != PAID or order.source_type not in POINTS_SOURCES:
         return None
+    paid = min(order.paid_fen, order.total_fen)  # 多收的部分不算实付（S51）
     weights: dict[uuid.UUID, int] = {}
     if order.source_type == SRC_PRODUCT:
         payers = await session.scalars(
@@ -136,9 +137,9 @@ async def points_basis(session: AsyncSession, order_id: uuid.UUID) -> PointsBasi
         )
         users = [u for u in payers if u]
         if users:
-            weights[users[0]] = order.paid_fen
+            weights[users[0]] = paid
     elif order.bill_to_user_id is not None:
-        weights[order.bill_to_user_id] = order.paid_fen
+        weights[order.bill_to_user_id] = paid
     else:
         lines = await session.scalars(
             select(OrderLine).where(
@@ -160,10 +161,10 @@ async def points_basis(session: AsyncSession, order_id: uuid.UUID) -> PointsBasi
             )
         )
         if total > 0:
-            weights = {u: w * order.paid_fen // total for u, w in weights.items()}
+            weights = {u: w * paid // total for u, w in weights.items()}
         else:
             weights = {}
-    return PointsBasis(order.id, order.source_type, order.paid_fen, weights)
+    return PointsBasis(order.id, order.source_type, paid, weights)
 
 
 async def product_names(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
