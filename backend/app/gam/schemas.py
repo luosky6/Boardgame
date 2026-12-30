@@ -288,6 +288,7 @@ class LibraryHome(BaseModel):
     showcase: Showcase
     total_titles: int  # 顾客可见（已上架、已到店）的作品数
     total_available: int  # 其中有在架的
+    available_titles: list[TitleBrief] = []  # 推荐为空时的在架候选，不参与排名
 
 
 # ---------- 版本与关系 ----------

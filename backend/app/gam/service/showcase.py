@@ -242,10 +242,22 @@ async def library_home(session: AsyncSession) -> LibraryHome:
     settings = await get_settings(session)
     ids = list(await session.scalars(select(GameTitle.id).where(*_visible())))
     counts = await available_counts(session, ids)
+    featured = await showcase(session, settings)
+    available = [tid for tid in ids if counts.get(tid, 0) > 0]
+    fallback: list[TitleBrief] = []
+    if not featured.items and available:
+        rows = await session.scalars(
+            select(GameTitle)
+            .where(*_visible(), GameTitle.id.in_(available))
+            .order_by(GameTitle.code)
+            .limit(min(settings.count, 6))
+        )
+        fallback = await briefs(session, list(rows))
     return LibraryHome(
         upcoming=await upcoming(session),
         new_arrivals=await new_arrivals(session, settings.new_days, today()),
-        showcase=await showcase(session, settings),
+        showcase=featured,
+        available_titles=fallback,
         total_titles=len(ids),
-        total_available=sum(1 for n in counts.values() if n > 0),
+        total_available=len(available),
     )

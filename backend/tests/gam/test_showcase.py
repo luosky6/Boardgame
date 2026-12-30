@@ -175,3 +175,24 @@ async def test_strategies() -> None:
             headers={"Idempotency-Key": "s2"},
         )
         assert r.status_code == 422
+
+
+async def test_available_without_showcase() -> None:
+    """S50-AC-08：无推荐时只列出真实在架作品，手动推荐恢复后不再补位。"""
+    w = await make_world()
+    await _settings(strategy="MANUAL", count=2)
+    await _title("未到店", arrival_status="IN_TRANSIT")
+    assert not (await _home()).available_titles
+    first, _, _ = await make_copy(w, "可用甲")
+    await make_copy(w, "可用乙")
+    await make_copy(w, "可用丙")
+    home = await _home()
+    assert not home.showcase.items and home.total_available == 3
+    assert len(home.available_titles) == 2
+    assert all(
+        t.available_count > 0 and t.arrival_status == "ARRIVED" for t in home.available_titles
+    )
+    await _settings(strategy="MANUAL", manual_ids=[first.id])
+    home = await _home()
+    assert [i.title.id for i in home.showcase.items] == [first.id]
+    assert home.available_titles == []
