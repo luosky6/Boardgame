@@ -3,14 +3,13 @@ import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useEffect, useRef, useState } from 'react'
 import { layout, nav, scan } from '@/adapters'
-import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
 import { useT } from '@/i18n'
 import { CUSTOMER_TABS, ROUTES } from '@/routes'
 import { errorText } from '@/services/api'
-import { arrivedText, metricText, shipText, showcaseHeading } from '@/services/arrival'
-import { library, players, stars, type LibraryHome, type TitleBrief } from '@/services/games'
+import { arrivedLines, metricText, shipText, showcaseHeading } from '@/services/arrival'
+import { library, players, type LibraryHome, type TitleBrief } from '@/services/games'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
@@ -21,12 +20,12 @@ function Cover({ title, className }: { title: TitleBrief; className: string }) {
   return title.cover_url && broken !== title.cover_url ? (
     <Image className={className} src={title.cover_url} mode='aspectFill' lazyLoad onError={() => setBroken(title.cover_url ?? undefined)} />
   ) : (
-    <View className={`${className} game-item__cover--empty`}>{title.name.slice(0, 1)}</View>
+    <View className={`${className} c02-mini__cover--empty`}>{title.name.slice(0, 1)}</View>
   )
 }
 
-/** 横向滑动的小卡片（即将到店、最新到店） */
-function MiniCard({ title, badge, badgeClass, line }: { title: TitleBrief; badge: string; badgeClass: string; line: string }) {
+/** 横向滑动的卡片：三段共用，尺寸一致 */
+function MiniCard({ title, badge, badgeClass, lines, metric }: { title: TitleBrief; badge: string; badgeClass: string; lines: string[]; metric?: string }) {
   return (
     <View className='c02-mini' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${title.id}`)}>
       <View className='c02-mini__art'>
@@ -35,15 +34,20 @@ function MiniCard({ title, badge, badgeClass, line }: { title: TitleBrief; badge
       </View>
       <View className='c02-mini__body'>
         <Text className='c02-mini__name'>{title.name}</Text>
-        <Text className='c02-mini__line'>{line}</Text>
+        {lines.map((line) => (
+          <Text key={line} className='c02-mini__line'>
+            {line}
+          </Text>
+        ))}
+        {!!metric && <Text className='c02-mini__line c02-mini__line--metric'>{metric}</Text>}
       </View>
     </View>
   )
 }
 
 /**
- * C-02 桌游库首页（S16）：搜索与快捷筛选（进入"全部桌游"并带上条件）；即将到店、最新到店两段横向卡片；
- * 首页展示按店长设置的策略（游玩次数 / 人气 / 评分 / 手动）。没有数据的段整段不显示。不需要登录。
+ * C-02 桌游库首页（S16）：搜索与快捷筛选（进入"全部桌游"并带上条件）；即将到店、最新到店、首页展示三段，都是横向卡片（S54）；
+ * 首页展示按店长设置的策略（游玩次数 / 人气 / 评分 / 手动）。分类只在“全部桌游”里筛，首页不按分类排。没有数据的段整段不显示。不需要登录。
  * S14c 起的扫盒子码保留（只打开 C-03）。
  */
 export default function C02Games() {
@@ -69,10 +73,10 @@ export default function C02Games() {
   }
   useDidShow(() => { void load() })
 
-  // 电脑浏览器里用鼠标拖动两排横向卡片（手机、小程序直接划）
+  // 电脑浏览器里用鼠标拖动横向卡片（手机、小程序直接划）
   useEffect(() => {
     if (!home) return
-    const offs = ['#c02-upcoming', '#c02-new'].map((sel) => layout.dragScrollX(sel))
+    const offs = ['#c02-upcoming', '#c02-new', '#c02-show'].map((sel) => layout.dragScrollX(sel))
     return () => offs.forEach((off) => off())
   }, [home])
 
@@ -135,7 +139,7 @@ export default function C02Games() {
                 title={it}
                 badge={dictLabel('gam.arrival_status', it.arrival_status === 'IN_TRANSIT' ? 'IN_TRANSIT' : 'CROWDFUNDING')}
                 badgeClass={it.arrival_status === 'IN_TRANSIT' ? 'c02-badge--transit' : 'c02-badge--cf'}
-                line={shipText(it, true)}
+                lines={[shipText(it, true)]}
               />
             ))}
           </View>
@@ -150,7 +154,7 @@ export default function C02Games() {
           </View>
           <View id='c02-new' className='c02-row'>
             {home.new_arrivals.map((it) => (
-              <MiniCard key={it.id} title={it} badge={t('新到')} badgeClass='c02-badge--new' line={arrivedText(it)} />
+              <MiniCard key={it.id} title={it} badge={t('新到')} badgeClass='c02-badge--new' lines={arrivedLines(it)} />
             ))}
           </View>
         </View>
@@ -172,28 +176,17 @@ export default function C02Games() {
               <Text className='muted'>{home.total_available ? t('浏览全部 {{n}} 款桌游', { n: home.total_titles }) : t('暂时没有在架')}</Text>
             </View>
           ) : (
-            <View className='c02__grid'>
-              {cards.map(({ title: ti, metric }) => {
-                return (
-                  <View key={ti.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${ti.id}`)}>
-                    <Cover title={ti} className='game-item__cover' />
-                    <Text className={`game-item__avail ${ti.available_count > 0 ? '' : 'game-item__avail--none'}`}>
-                      {ti.available_count > 0 ? t('{{n}} 盒可用', { n: ti.available_count }) : t('暂无可用')}
-                    </Text>
-                    <View className='game-item__body'>
-                      <Text className='game-item__name'>
-                        {ti.name}
-                        {ti.kind === 'EXPANSION' ? t('（扩展）') : ''}
-                      </Text>
-                      <Text className='muted c02-line'>
-                        {players(ti)} · {t('{{n}} 分钟', { n: ti.duration_min })}
-                      </Text>
-                      <Text className='muted c02-line c02-stars'>{stars(ti.difficulty)}</Text>
-                      {!!metric && <Text className='c02-metric'>{metric}</Text>}
-                    </View>
-                  </View>
-                )
-              })}
+            <View id='c02-show' className='c02-row'>
+              {cards.map(({ title: ti, metric }) => (
+                <MiniCard
+                  key={ti.id}
+                  title={ti}
+                  badge={ti.available_count > 0 ? t('{{n}} 盒可用', { n: ti.available_count }) : t('暂无可用')}
+                  badgeClass={ti.available_count > 0 ? 'c02-badge--new' : 'c02-badge--none'}
+                  lines={[`${players(ti)} · ${t('{{n}} 分钟', { n: ti.duration_min })}`]}
+                  metric={metric}
+                />
+              ))}
             </View>
           )}
         </View>

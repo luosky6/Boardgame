@@ -32,6 +32,7 @@ from app.gam.service.catalog import (
     update_term,
     update_title,
 )
+from app.gam.service.categories import load_defaults as load_default_categories
 from app.gam.service.copies import (
     change_status,
     copies_by_epc,
@@ -100,6 +101,7 @@ __all__ = [
     "visit",
     "norm_name",
     "load_default_aliases",
+    "load_default_categories",
     "TitleBrief",
     "edition_by_code",
     "edition_ref",

@@ -22,7 +22,7 @@ import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
 import './arrival.css'
-import { players, useAllTitles, useTerms, useTitle, type TitleBrief, type TitleDetail } from './shared'
+import { players, useAllTitles, useTerms, useTitle, categoryNames, type TitleBrief, type TitleDetail } from './shared'
 import { dictLabel, dictOptions } from '@boardgame/labels'
 
 type Kind = TitleBrief['kind']
@@ -135,6 +135,7 @@ function body(f: TitleForm) {
 /** 作品列表：搜索、新建 / 编辑（含扩展归属、词表），详情抽屉里维护版本和版本关系 */
 export function Titles() {
   const { t } = useT()
+  const { data: terms = [] } = useTerms()
   const [q, setQ] = useState('')
   const { data = [], isLoading } = useAllTitles()
   const [edit, setEdit] = useState<TitleForm>()
@@ -175,6 +176,7 @@ export function Titles() {
           { colKey: 'players', title: t('人数'), width: 80, cell: ({ row }: { row: TitleBrief }) => players(row) },
           { colKey: 'duration_min', title: t('时长'), width: 80 },
           { colKey: 'difficulty', title: t('难度'), width: 70 },
+          { colKey: 'category_ids', title: t('分类'), cell: ({ row }: { row: TitleBrief }) => categoryNames(terms, row.category_ids) },
           { colKey: 'mechanics', title: t('机制'), cell: ({ row }: { row: TitleBrief }) => row.mechanics.join(t('、')) },
           { colKey: 'available_count', title: t('在架'), width: 70 },
           {
@@ -221,6 +223,16 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
     const other = f.term_ids.filter((id) => terms.find((it) => it.id === id)?.kind !== kind)
     set({ term_ids: [...other, ...ids] })
   }
+  const kindOf = (id: string) => terms.find((it) => it.id === id)?.kind
+  // 分类（S54）：选细分时带上所属大类；去掉大类时它的细分也去掉
+  const parentOf = (id: string) => terms.find((it) => it.id === id)?.parent_id
+  const pickCategory = (ids: string[]) =>
+    set({ term_ids: [...f.term_ids.filter((id) => !['CATEGORY', 'SUBCATEGORY'].includes(kindOf(id) ?? '')), ...ids, ...chosen('SUBCATEGORY').filter((id) => ids.includes(parentOf(id) ?? ''))] })
+  const pickSub = (ids: string[]) => {
+    const others = f.term_ids.filter((id) => kindOf(id) !== 'SUBCATEGORY')
+    set({ term_ids: [...new Set([...others, ...ids, ...ids.flatMap((id) => parentOf(id) ?? [])])] })
+  }
+  const subOptions = termOptions('SUBCATEGORY').map((o) => ({ ...o, label: `${terms.find((it) => it.id === parentOf(o.value))?.name ?? ''} / ${o.label}` }))
   // 从集石链接填表（GAM-17）：只覆盖集石有的字段，店长确认后照常保存
   const [link, setLink] = useState('')
   const [draft, setDraft] = useState<Schemas['TitleDraft']>()
@@ -230,6 +242,8 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
     try {
       const d = await unwrap(api.POST('/api/v1/gam/titles/draft-from-gstone', { body: { link } }))
       setDraft(d)
+      const kept = f.term_ids.filter((id) => !['MECHANIC', 'STAFF_TAG'].includes(kindOf(id) ?? ''))
+      const classified = kept.some((id) => kindOf(id) === 'CATEGORY')
       setF({
         ...f,
         name: d.name,
@@ -242,8 +256,8 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
         difficulty: d.difficulty,
         cover_url: d.cover_url ?? f.cover_url,
         rules_summary: d.rules_summary ?? f.rules_summary,
-        // 机制和推荐标签换成集石对上的；其他类别的词保留
-        term_ids: [...f.term_ids.filter((id) => !['MECHANIC', 'STAFF_TAG'].includes(terms.find((it) => it.id === id)?.kind ?? '')), ...d.term_ids]
+        // 机制和推荐标签换成集石对上的；分类只在还没选过时用集石带出的大类
+        term_ids: [...kept, ...d.term_ids.filter((id) => !classified || kindOf(id) !== 'CATEGORY')]
       })
       MessagePlugin.success(t('已按集石填好，请核对后保存'))
     } catch (e) {
@@ -359,6 +373,8 @@ function TitleDialog({ form: initial, onClose }: { form: TitleForm; onClose: () 
           <InputNumber label={t('时长（分钟）：')} min={1} max={1440} value={f.duration_min} onChange={(v) => set({ duration_min: Number(v) })} />
           <InputNumber label={t('难度（1~5）：')} min={1} max={5} value={f.difficulty} onChange={(v) => set({ difficulty: Number(v) })} />
         </Space>
+        <Select label={t('大类：')} multiple filterable value={chosen('CATEGORY')} options={termOptions('CATEGORY')} onChange={(v) => pickCategory(v as string[])} />
+        <Select label={t('细分：')} multiple filterable value={chosen('SUBCATEGORY')} options={subOptions} onChange={(v) => pickSub(v as string[])} />
         <Select label={t('机制：')} multiple filterable value={chosen('MECHANIC')} options={termOptions('MECHANIC')} onChange={(v) => pick('MECHANIC', v as string[])} />
         <Select label={t('推荐标签：')} multiple filterable value={chosen('STAFF_TAG')} options={termOptions('STAFF_TAG')} onChange={(v) => pick('STAFF_TAG', v as string[])} />
         <Input label={t('封面图链接：')} value={f.cover_url} onChange={(v) => set({ cover_url: String(v) })} />
@@ -466,6 +482,7 @@ interface EditionForm {
 
 function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetail) => void; onOpen: (id: string) => void }) {
   const { data: ti } = useTitle(id)
+  const { data: terms = [] } = useTerms()
   const { t } = useT()
   const [ed, setEd] = useState<EditionForm>()
   const [rel, setRel] = useState<{ from?: string; kind: RelationKind; titleId?: string; to?: string }>()
@@ -526,6 +543,7 @@ function TitlePanel({ id, onEdit, onOpen }: { id: string; onEdit: (t: TitleDetai
         <InfoGrid
           items={[
             [t('别名'), ti.aliases.join(' / ')],
+            [t('分类'), categoryNames(terms, ti.category_ids)],
             [t('机制'), ti.mechanics.join(t('、'))],
             [t('店内标签'), ti.staff_tags.join(t('、'))],
             [t('评分人数'), ti.rating?.count ? t('{{count}} 人', { count: ti.rating.count }) : ''],

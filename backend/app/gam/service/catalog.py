@@ -20,11 +20,13 @@ from app.gam import codes
 from app.gam.models import (
     ARRIVED,
     BASE,
+    CATEGORY,
     EXPANSION,
     MECHANIC,
     ON_SHELF,
     ON_TABLE,
     STAFF_TAG,
+    SUBCATEGORY,
     Asset,
     EditionRelation,
     GameCopy,
@@ -98,6 +100,10 @@ async def list_terms(session: AsyncSession, kind: str | None = None) -> list[Ter
 
 
 async def create_term(session: AsyncSession, data: TermIn, *, actor: Principal) -> TermOut:
+    if data.parent_id:
+        parent = await session.get(VocabularyTerm, data.parent_id)
+        if parent is None or parent.store_id != current_store_id() or parent.kind != CATEGORY:
+            raise AppError("GAM_TERM_PARENT", "所属大类不存在")
     row = VocabularyTerm(id=new_id(), store_id=current_store_id(), **data.model_dump())
     session.add(row)
     await _flush_unique(session, f"词表中已有「{data.name}」")
@@ -148,7 +154,13 @@ async def _check_terms(
 
 async def _set_terms(session: AsyncSession, title_id: uuid.UUID, term_ids: list[uuid.UUID]) -> None:
     await session.execute(delete(TitleTerm).where(TitleTerm.title_id == title_id))
-    for tid in dict.fromkeys(term_ids):
+    # 选了细分就带上所属大类（S54）
+    parents = await session.scalars(
+        select(VocabularyTerm.parent_id).where(
+            VocabularyTerm.id.in_(term_ids), VocabularyTerm.parent_id.is_not(None)
+        )
+    )
+    for tid in dict.fromkeys([*term_ids, *(p for p in parents if p)]):
         session.add(TitleTerm(title_id=title_id, term_id=tid))
     await session.flush()
 
@@ -365,6 +377,7 @@ async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBri
         brief.in_store = r.listed or r.id in stocked
         brief.mechanics = [t.name for t in terms[r.id] if t.kind == MECHANIC]
         brief.staff_tags = [t.name for t in terms[r.id] if t.kind == STAFF_TAG]
+        brief.category_ids = [t.id for t in terms[r.id] if t.kind in (CATEGORY, SUBCATEGORY)]
         brief.available_count = counts.get(r.id, 0)
         brief.on_table_count = on_table.get(r.id, 0)
         rating = ratings.get(r.id)

@@ -31,6 +31,8 @@ EXPANSION = "EXPANSION"
 # 词表类型
 MECHANIC = "MECHANIC"
 STAFF_TAG = "STAFF_TAG"
+CATEGORY = "CATEGORY"  # 大类（S54）
+SUBCATEGORY = "SUBCATEGORY"  # 细分，挂在一个大类下
 GSTONE = "GSTONE"  # 机制对照的来源：集石
 
 # 版本关系
@@ -169,12 +171,14 @@ class TitleRating(Base):
 
 
 class VocabularyTerm(Base):
-    """词表：机制、店员推荐标签（S3 Q4）。停用后不能再选，已用的照常显示。"""
+    """词表：机制、店员推荐标签（S3 Q4）、大类和细分（S54）。停用后不能再选，已用的照常显示。"""
 
     __tablename__ = "vocabulary_term"
     __table_args__ = (
         UniqueConstraint("store_id", "kind", "name"),
-        CheckConstraint(_in("kind", (MECHANIC, STAFF_TAG)), name="kind"),
+        CheckConstraint(_in("kind", (MECHANIC, STAFF_TAG, CATEGORY, SUBCATEGORY)), name="kind"),
+        CheckConstraint("(kind = 'SUBCATEGORY') = (parent_id IS NOT NULL)", name="parent"),
+        Index("ix_vocabulary_term_parent", "parent_id"),
         {"schema": SCHEMA},
     )
 
@@ -184,6 +188,9 @@ class VocabularyTerm(Base):
     name: Mapped[str] = mapped_column(String(32))
     sort: Mapped[int] = mapped_column(server_default="0")
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.vocabulary_term.id")
+    )  # 只有细分有：所属大类
 
 
 class MechanicAlias(Base):

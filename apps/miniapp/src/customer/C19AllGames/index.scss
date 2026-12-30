@@ -1,56 +1,89 @@
-.c02__search {
+/* 全部桌游（C-19）：搜索 40 高；大类和细分各一行横滑；筛选在底部弹层（S54） */
+.page.c19 {
+  padding-top: 24px;
+}
+
+.c19__search {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-3);
-  height: 80px;
-  border-radius: 999px;
-  background: var(--color-bg-card);
-  color: var(--color-text-placeholder);
-}
-
-.c02__input {
-  flex: 1;
-  color: var(--color-text-primary);
-}
-
-.c02__scan {
-  display: flex;
-  padding: 12px;
-  color: var(--color-text-primary);
-}
-
-.c02__total {
-  margin: var(--space-2) 0;
-}
-
-.c02__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
-/* 全部桌游（AllGames 定稿）：搜索 40 高圆角 20；胶囊 32 高；卡片圆角 12、封面 150、角标在封面左上 */
-.c19 .c02__search {
   box-sizing: border-box;
   height: 80px;
   padding: 0 28px;
   border-radius: 40px;
+  background: var(--color-bg-card);
+  color: var(--color-text-placeholder);
 }
 
-.c19 .c02__input {
+.c19__input {
+  flex: 1;
+  color: var(--color-text-primary);
   font-size: 15PX;
 }
 
-.c02.c19 .chip {
-  padding: 0 24px;
+.c19-tabs,
+.c19-subs {
+  display: flex;
+  margin-right: calc(-1 * var(--space-4));
+  padding-right: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-.c02.c19 .chip.chip--on {
-  border: 1px solid var(--color-brand);
+.c19-tabs::-webkit-scrollbar,
+.c19-subs::-webkit-scrollbar {
+  display: none;
+}
+
+.c19-tabs {
+  gap: 40px;
+  margin-top: 16px;
+}
+
+.c19-tab {
+  flex: none;
+  padding: 16px 0 12px;
+  border-bottom: 4px solid transparent;
+  color: var(--color-text-secondary);
+  font-size: 15PX;
+  white-space: nowrap;
+}
+
+.c19-tab--on {
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
+.c19-subs {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.c19-sub {
+  flex: none;
+  padding: 12px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: 13PX;
+  white-space: nowrap;
+}
+
+.c19-sub--on {
+  border-color: var(--color-brand);
   background: var(--color-brand-light);
   color: var(--color-brand-dark);
-  font-weight: 400;
+}
+
+.c19__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 12px 0;
 }
 
 .c19__total {
@@ -58,8 +91,96 @@
   font-size: 13PX;
 }
 
-.c19 .c02__grid {
+.c19__filter {
+  flex: none;
+  padding: 16px 0 16px 24px;
+  color: var(--color-text-primary);
+  font-size: 14PX;
+}
+
+.c19__filter--on {
+  color: var(--color-brand);
+}
+
+.c19__applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.c19__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
+}
+
+/* 筛选弹层：标题单独一行，选项四个一排等宽 */
+.c19-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.c19-sheet__title {
+  font-size: 18PX;
+  font-weight: 700;
+}
+
+.c19-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.c19-opts__label {
+  color: var(--color-text-secondary);
+  font-size: 13PX;
+}
+
+.c19-opts__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.c19-opts__wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.c19-opt {
+  box-sizing: border-box;
+  padding: 16px 8px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--color-neutral-light);
+  color: var(--color-text-primary);
+  font-size: 13PX;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.c19-opts__wrap .c19-opt {
+  padding: 16px 24px;
+}
+
+.c19-opt--on {
+  border-color: var(--color-brand);
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
+}
+
+.c19-sheet__foot {
+  display: flex;
+  gap: 20px;
+}
+
+.c19-sheet__go {
+  flex: 1;
 }
 
 .c19 .game-item {
@@ -104,4 +225,8 @@
 .c19__meta {
   color: var(--color-text-secondary);
   font-size: 12PX;
+}
+
+.c19__stars {
+  letter-spacing: 1px;
 }

@@ -1,7 +1,7 @@
 // S16：桌游库首页文字（预计发货到月 / 到日、到店、展示依据）。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrivedText, metricText, ratingText, shipText, showcaseHeading } from '../src/services/arrival.ts'
+import { arrivedLines, metricText, ratingText, shipText, showcaseHeading } from '../src/services/arrival.ts'
 
 test('预计发货：到日、到月、未填、在路上、已到店', () => {
   const day = { arrival_status: 'CROWDFUNDING', ship_on: '2027-03-15', ship_precision: 'DAY' }
@@ -16,8 +16,8 @@ test('预计发货：到日、到月、未填、在路上、已到店', () => {
 })
 
 test('到店行', () => {
-  assert.equal(arrivedText({ arrived_on: '2026-12-05', available_count: 2 }), '12/05 到店 · 2 盒可用')
-  assert.equal(arrivedText({ arrived_on: null, available_count: 0 }), '暂无可用')
+  assert.deepEqual(arrivedLines({ arrived_on: '2026-12-05', available_count: 2 }), ['12/05 到店', '2 盒可用'])
+  assert.deepEqual(arrivedLines({ arrived_on: null, available_count: 0 }), ['暂无可用'])
 })
 
 test('首页展示标题与依据', () => {

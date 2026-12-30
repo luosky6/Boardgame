@@ -128,6 +128,9 @@ async def seed_gam(session: AsyncSession, actor: Principal) -> list[str]:
         )
     if filled := await _fill_counts(session, data.content, actor):
         created.append(f"gam:player_counts {filled}")
+    categories = await gam.load_default_categories(session, actor=actor)
+    if categories.added or categories.classified:
+        created.append(f"gam:categories {categories.added} titles={categories.classified}")
     return created
 
 

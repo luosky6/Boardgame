@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, Dialog, Input, InputNumber, MessagePlugin, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
+import { Button, Dialog, Input, InputNumber, MessagePlugin, Select, Space, Switch, Table, Tag, Typography } from 'tdesign-react'
 import { api, errorText, unwrap } from '../../api'
 import { useT } from '../../i18n'
 import { useWrite } from '../common'
@@ -13,9 +13,10 @@ interface Form {
   name: string
   sort: number
   active: boolean
+  parent_id?: string | null
 }
 
-/** 词表：机制、推荐标签。停用的词不能再被新选，已关联的作品保留。机制另有集石名称对照（S28d） */
+/** 词表：机制、推荐标签、大类和细分（S54）。停用的词不能再被新选，已关联的作品保留。机制另有集石名称对照（S28d） */
 export function Vocabulary() {
   const { t } = useT()
   const { data = [] } = useTerms()
@@ -29,7 +30,7 @@ export function Vocabulary() {
               params: { path: { term_id: f.id } },
               body: { name: f.name, sort: f.sort, active: f.active }
             })
-          : api.POST('/api/v1/gam/vocabulary', { body: { kind: f.kind, name: f.name, sort: f.sort } })
+          : api.POST('/api/v1/gam/vocabulary', { body: { kind: f.kind, name: f.name, sort: f.sort, parent_id: f.parent_id ?? null } })
       ),
     [['gam']]
   )
@@ -51,6 +52,19 @@ export function Vocabulary() {
       MessagePlugin.error(errorText(e))
     }
   })
+  const loadCategories = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/gam/vocabulary/load-default-categories')),
+    onSuccess: (r) => {
+      MessagePlugin.success(t('补了 {{added}} 个分类，给 {{classified}} 款桌游归了类', { ...r }))
+      qc.invalidateQueries({ queryKey: ['gam'] })
+    },
+    onError: (e) => {
+      MessagePlugin.error(errorText(e))
+    }
+  })
+  const categories = data.filter((it) => it.kind === 'CATEGORY')
+  const categoryName = (id?: string | null) => categories.find((it) => it.id === id)?.name ?? ''
+  const newTitle: Record<Kind, string> = { MECHANIC: t('新增机制'), STAFF_TAG: t('新增推荐标签'), CATEGORY: t('新增大类'), SUBCATEGORY: t('新增细分') }
   /** 每个机制对应的集石名称：从集石填写作品时按它自动对上 */
   const aliasCell = (row: Term) => {
     const submit = () => {
@@ -86,11 +100,18 @@ export function Vocabulary() {
       </Space>
     )
   }
+  /** 细分按大类排在一起 */
+  const rows = (kind: Kind) => {
+    const list = data.filter((it) => it.kind === kind)
+    if (kind !== 'SUBCATEGORY') return list
+    const order = new Map(categories.map((c, i) => [c.id, i]))
+    return [...list].sort((a, b) => (order.get(a.parent_id ?? '') ?? 0) - (order.get(b.parent_id ?? '') ?? 0))
+  }
   const section = (kind: Kind, title: string) => (
     <Space direction='vertical' style={{ width: '100%' }}>
       <Space align='center'>
         <Typography.Title level='h6'>{title}</Typography.Title>
-        <Button size='small' onClick={() => setEdit({ kind, name: '', sort: 0, active: true })}>
+        <Button size='small' onClick={() => setEdit({ kind, name: '', sort: 0, active: true, parent_id: kind === 'SUBCATEGORY' ? categories.find((it) => it.active)?.id : null })}>
           {t('新增')}
         </Button>
         {kind === 'MECHANIC' && (
@@ -98,17 +119,26 @@ export function Vocabulary() {
             {t('载入默认对照')}
           </Button>
         )}
+        {kind === 'CATEGORY' && (
+          <Button size='small' variant='outline' loading={loadCategories.isPending} onClick={() => loadCategories.mutate()}>
+            {t('载入默认分类')}
+          </Button>
+        )}
       </Space>
+      {kind === 'CATEGORY' && (
+        <Typography.Text theme='secondary'>{t('顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改。')}</Typography.Text>
+      )}
       {kind === 'MECHANIC' && (
         <Typography.Text theme='secondary'>{t('从集石填写作品时，按"集石上的名称"自动选上机制；"载入默认对照"只补缺的，不改已有的。')}</Typography.Text>
       )}
       <Table
         rowKey='id'
         size='small'
-        data={data.filter((it) => it.kind === kind)}
+        data={rows(kind)}
         columns={[
           { colKey: 'name', title: t('名称'), ...(kind === 'MECHANIC' ? { width: 140 } : {}) },
           ...(kind === 'MECHANIC' ? [{ colKey: 'aliases', title: t('集石上的名称'), cell: ({ row }: { row: Term }) => aliasCell(row) }] : []),
+          ...(kind === 'SUBCATEGORY' ? [{ colKey: 'parent_id', title: t('所属大类'), cell: ({ row }: { row: Term }) => categoryName(row.parent_id) }] : []),
           { colKey: 'sort', title: t('排序'), width: 80 },
           {
             colKey: 'active',
@@ -132,11 +162,13 @@ export function Vocabulary() {
   )
   return (
     <Space direction='vertical' style={{ width: '100%', paddingTop: 16 }}>
+      {section('CATEGORY', t('大类'))}
+      {section('SUBCATEGORY', t('细分'))}
       {section('MECHANIC', t('机制'))}
       {section('STAFF_TAG', t('推荐标签'))}
       <Dialog
         visible={!!edit}
-        header={edit?.id ? t('编辑词') : edit?.kind === 'MECHANIC' ? t('新增机制') : t('新增推荐标签')}
+        header={edit?.id ? t('编辑词') : edit ? newTitle[edit.kind] : ''}
         onClose={() => setEdit(undefined)}
         confirmLoading={save.isPending}
         onConfirm={() => edit && save.mutate(edit, { onSuccess: () => setEdit(undefined) })}
@@ -144,6 +176,15 @@ export function Vocabulary() {
         {edit && (
           <Space direction='vertical' style={{ width: '100%' }}>
             <Input label={t('名称：')} maxlength={32} value={edit.name} onChange={(v) => setEdit({ ...edit, name: String(v) })} />
+            {edit.kind === 'SUBCATEGORY' && (
+              <Select
+                label={t('所属大类：')}
+                disabled={!!edit.id}
+                value={edit.parent_id ?? undefined}
+                options={categories.filter((it) => it.active || it.id === edit.parent_id).map((it) => ({ label: it.name, value: it.id }))}
+                onChange={(v) => setEdit({ ...edit, parent_id: v as string })}
+              />
+            )}
             <InputNumber label={t('排序：')} value={edit.sort} onChange={(v) => setEdit({ ...edit, sort: Number(v) })} />
             {edit.id && (
               <Space align='center'>

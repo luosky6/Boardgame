@@ -20,6 +20,7 @@ from app.gam.schemas import (
     AliasDefaultsOut,
     AssetTagIssued,
     AssetTagIssueIn,
+    CategoryDefaultsOut,
     CopyDetail,
     CopyIn,
     CopyOut,
@@ -236,7 +237,7 @@ async def remove_wish(
 
 @router.get("/vocabulary")
 async def list_terms(session: DbSession, kind: TermKind | None = None) -> list[TermOut]:
-    """词表（机制、推荐标签），含已停用的词（active=false）。"""
+    """词表（机制、推荐标签、大类、细分），含已停用的词（active=false）。"""
     return await service.list_terms(session, kind)
 
 
@@ -430,6 +431,20 @@ async def create_term(
         key,
         body.model_dump(),
         lambda: service.create_term(session, body, actor=principal),
+    )
+
+
+@router.post("/vocabulary/load-default-categories", response_model=CategoryDefaultsOut)
+async def load_default_categories(
+    session: DbSession, principal: Catalog, key: IdemKey
+) -> JSONResponse:
+    """载入默认分类（S54）：补缺的大类和细分，只给还没有分类的作品归类。"""
+    return await _write("category.defaults")(
+        session,
+        principal,
+        key,
+        {},
+        lambda: service.load_default_categories(session, actor=principal),
     )
 
 

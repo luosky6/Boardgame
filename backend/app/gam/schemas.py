@@ -15,7 +15,7 @@ CodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 TitleKind = Literal["BASE", "EXPANSION"]
-TermKind = Literal["MECHANIC", "STAFF_TAG"]
+TermKind = Literal["MECHANIC", "STAFF_TAG", "CATEGORY", "SUBCATEGORY"]
 RelationKind = Literal["REQUIRES", "COMPATIBLE_WITH", "LANGUAGE_VARIANT_OF"]
 CopyStatus = Literal[
     "ON_SHELF", "ON_TABLE", "TO_RESHELVE", "INSPECTION", "MAINTENANCE", "RETIRED", "RENTED"
@@ -41,12 +41,20 @@ class TermOut(_Out):
     name: str
     sort: int
     active: bool
+    parent_id: uuid.UUID | None = None  # 细分所属的大类（S54）
 
 
 class TermIn(BaseModel):
     kind: TermKind
     name: ShortText
     sort: int = 0
+    parent_id: uuid.UUID | None = None  # 细分必填，其他类型不能填
+
+    @model_validator(mode="after")
+    def _parent(self) -> TermIn:
+        if (self.kind == "SUBCATEGORY") != (self.parent_id is not None):
+            raise ValueError("细分要选所属大类，其他类型不能选")
+        return self
 
 
 class TermUpdate(BaseModel):
@@ -72,6 +80,11 @@ class AliasDefaultsOut(BaseModel):
     added: int
     kept: int  # 已有的集石名称，不覆盖
     skipped: int  # 本店词表里没有对应的机制
+
+
+class CategoryDefaultsOut(BaseModel):
+    added: int  # 补上的大类和细分
+    classified: int  # 归了类的桌游
 
 
 # ---------- 作品 ----------
@@ -150,7 +163,7 @@ class TitleDraft(BaseModel):
     cover_url: str | None
     rules_summary: str | None
     publisher: str | None  # 只供参考：出版社记在版本上，不在作品上
-    term_ids: list[uuid.UUID]  # 对上的机制和推荐标签（只含在用的词）
+    term_ids: list[uuid.UUID]  # 对上的机制、推荐标签和大类（只含在用的词）
     unmatched_modes: list[str]  # 集石上有、本店词表里对不上的模式
 
 
@@ -184,6 +197,7 @@ class TitleBrief(_Out):
     listed: bool
     mechanics: list[str] = []
     staff_tags: list[str] = []
+    category_ids: list[uuid.UUID] = []  # 大类和细分（S54）
     available_count: int = 0  # 在架盒数
     on_table_count: int = 0  # 在桌盒数（S14c）
     in_store: bool = True  # False = 只在资料库：未上架，也没有库存

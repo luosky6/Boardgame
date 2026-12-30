@@ -2203,12 +2203,32 @@ export interface paths {
         };
         /**
          * List Terms
-         * @description 词表（机制、推荐标签），含已停用的词（active=false）。
+         * @description 词表（机制、推荐标签、大类、细分），含已停用的词（active=false）。
          */
         get: operations["list_terms_api_v1_gam_vocabulary_get"];
         put?: never;
         /** Create Term */
         post: operations["create_term_api_v1_gam_vocabulary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gam/vocabulary/load-default-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Default Categories
+         * @description 载入默认分类（S54）：补缺的大类和细分，只给还没有分类的作品归类。
+         */
+        post: operations["load_default_categories_api_v1_gam_vocabulary_load_default_categories_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8615,6 +8635,13 @@ export interface components {
             status: "ON_SALE" | "OFF_SALE";
             /** Version */
             version: number;
+        };
+        /** CategoryDefaultsOut */
+        CategoryDefaultsOut: {
+            /** Added */
+            added: number;
+            /** Classified */
+            classified: number;
         };
         /** CategoryIn */
         CategoryIn: {
@@ -17431,9 +17458,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "MECHANIC" | "STAFF_TAG";
+            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY";
             /** Name */
             name: string;
+            /** Parent Id */
+            parent_id?: string | null;
             /**
              * Sort
              * @default 0
@@ -17453,9 +17482,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "MECHANIC" | "STAFF_TAG";
+            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY";
             /** Name */
             name: string;
+            /** Parent Id */
+            parent_id?: string | null;
             /** Sort */
             sort: number;
         };
@@ -17640,6 +17671,11 @@ export interface components {
             base_title_id: string | null;
             /** Best Players */
             best_players: number[];
+            /**
+             * Category Ids
+             * @default []
+             */
+            category_ids: string[];
             /** Code */
             code: string;
             /** Cover Url */
@@ -17739,6 +17775,11 @@ export interface components {
              * @default false
              */
             can_rate: boolean;
+            /**
+             * Category Ids
+             * @default []
+             */
+            category_ids: string[];
             /** Code */
             code: string;
             /** Cover Url */
@@ -23254,7 +23295,7 @@ export interface operations {
     list_terms_api_v1_gam_vocabulary_get: {
         parameters: {
             query?: {
-                kind?: ("MECHANIC" | "STAFF_TAG") | null;
+                kind?: ("MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY") | null;
             };
             header?: never;
             path?: never;
@@ -23304,6 +23345,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TermOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_default_categories_api_v1_gam_vocabulary_load_default_categories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDefaultsOut"];
                 };
             };
             /** @description Validation Error */

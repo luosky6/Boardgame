@@ -1,7 +1,7 @@
 """从集石链接生成作品草稿（GAM-17，S19）：只读一款作品的详情页，不写库；店长在后台确认后按普通新增作品保存。
 
 - 模式按对照表（gam.mechanic_alias，S28d）对到本店机制，推荐标签按人数、时长、难度、类别推断，
-  都只选在用的词；  对不上的集石模式原样返回给店长参考。
+  大类按集石类别对应（S54），都只选在用的词；  对不上的集石模式原样返回给店长参考。
 - 封面用集石 CDN 链接，简介照抄（用户 2026-12-09 确认已获授权）。
 - 读取失败（网络、页面结构变化）时返回明确的错误，不影响手工填写。
 """
@@ -19,7 +19,8 @@ from app.gam.adapters.gstone import (
     parse_page,
     tags,
 )
-from app.gam.models import STAFF_TAG
+from app.gam.category_defaults import GSTONE_CATEGORIES
+from app.gam.models import CATEGORY, STAFF_TAG
 from app.gam.schemas import TitleDraft
 from app.gam.service.aliases import active_mechanics
 from app.gam.service.catalog import list_terms
@@ -47,7 +48,8 @@ async def draft_from_gstone(
     terms = [t for t in await list_terms(session) if t.active]
     mechanics = await active_mechanics(session, g["modes"])
     matched = set(mechanics.values())
-    staff_tags = set(tags(g, diff))
+    named = {STAFF_TAG: set(tags(g, diff))}
+    named[CATEGORY] = {GSTONE_CATEGORIES[c] for c in g["categories"] if c in GSTONE_CATEGORIES}
     return TitleDraft(
         source_url=f"{SITE}/game/info-{game_id}.html",
         name=g["name"],
@@ -61,8 +63,6 @@ async def draft_from_gstone(
         cover_url=g["cover"] or None,
         rules_summary=g["summary"] or None,
         publisher=g["publisher"] or None,
-        term_ids=[
-            t.id for t in terms if t.id in matched or (t.kind == STAFF_TAG and t.name in staff_tags)
-        ],
+        term_ids=[t.id for t in terms if t.id in matched or t.name in named.get(t.kind, set())],
         unmatched_modes=[m for m in g["modes"] if m not in mechanics],
     )

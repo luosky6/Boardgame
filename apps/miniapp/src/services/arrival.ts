@@ -31,15 +31,15 @@ export function shipText(info: ArrivalInfo, narrow = false): string {
     : t('预计 {{y}} 年 {{m}} 月 {{d}} 日发货', { y, m: pad(m), d: pad(d) })
 }
 
-/** 最新到店卡片：「12/05 到店 · 2 盒可用」 */
-export function arrivedText(info: { arrived_on?: string | null; available_count: number }): string {
+/** 最新到店卡片，一项一行：「12/05 到店」「2 盒可用」 */
+export function arrivedLines(info: { arrived_on?: string | null; available_count: number }): string[] {
   const parts: string[] = []
   if (info.arrived_on) {
     const [, m, d] = ymd(info.arrived_on)
     parts.push(t('{{date}} 到店', { date: `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}` }))
   }
   parts.push(info.available_count > 0 ? t('{{n}} 盒可用', { n: info.available_count }) : t('暂无可用'))
-  return parts.join(' · ')
+  return parts
 }
 
 /** 首页展示段的标题和副标题 */
