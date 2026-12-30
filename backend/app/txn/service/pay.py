@@ -425,6 +425,7 @@ async def payment_status(
         payment_id=payment.id,
         status=payment.status,
         order_status=order.status,
+        overpaid=order.overpaid,
         amount_fen=payment.amount_fen,
         expires_at=payment.expires_at,
         server_time=clock.now(),

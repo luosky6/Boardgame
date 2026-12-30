@@ -59,6 +59,19 @@ def _refundable_order(order: SalesOrder) -> bool:
     return order.status == PAID or order.overpaid
 
 
+def _uncredited_topup(order: SalesOrder) -> bool:
+    # 付清和储值入账在同一事务。已付清后再多收的订单仍按正常充值处理。
+    return (
+        order.source_type == SRC_TOPUP
+        and order.overpaid
+        and order.status != PAID
+        and order.paid_at is None
+    )
+
+
+UNPAID_TOPUP_NOTE = "充值未入账，请逐笔原路全退后重新充值"
+
+
 async def _refunded_by_payment(session: AsyncSession, order_id: uuid.UUID) -> dict[uuid.UUID, int]:
     rows = await session.execute(
         select(Refund.payment_id, func.sum(Refund.amount_fen))
@@ -114,6 +127,8 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
                     note = "按会员卡剩余天数比例"
                 except NotFound:
                     pass
+            elif _uncredited_topup(order):
+                note = UNPAID_TOPUP_NOTE
             elif order.source_type == SRC_TOPUP and order.bill_to_user_id is not None:
                 try:
                     suggested = min(
@@ -132,7 +147,7 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
                     paid_fen=p.amount_fen,
                     refundable_fen=left,
                     suggested_fen=suggested,
-                    full_only=p.channel == VOUCHER,
+                    full_only=p.channel == VOUCHER or _uncredited_topup(order),
                     offline_only=offline,
                     note="团购券只能整张撤销" if p.channel == VOUCHER else note,
                 )
@@ -179,6 +194,8 @@ async def refund(
         left = min(left, await _offline_left(session, payment))
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")
+    if _uncredited_topup(order) and data.amount_fen != left:
+        raise AppError("TXN_TOPUP_FULL_ONLY", UNPAID_TOPUP_NOTE)
     if payment.channel == VOUCHER and data.amount_fen != left:
         raise AppError("TXN_REFUND_VOUCHER_FULL_ONLY", "团购券只能整张撤销")
     if data.line_ids:
@@ -211,7 +228,7 @@ async def refund(
     await session.flush()
 
     # 本地的资金处理，失败则整体回滚
-    if order.source_type == SRC_TOPUP:
+    if order.source_type == SRC_TOPUP and not _uncredited_topup(order):
         assert order.bill_to_user_id is not None
         await mbr.refund_topup(
             session,
@@ -342,7 +359,7 @@ async def _fail(session: AsyncSession, order: SalesOrder, r: Refund) -> None:
     """处理中的退款最后没有退成：释放可退金额，恢复发起时扣掉的储值，报异常。"""
     r.status, r.completed_at = REFUND_FAILED, clock.now()
     await session.flush()
-    if order.source_type == SRC_TOPUP:
+    if order.source_type == SRC_TOPUP and not _uncredited_topup(order):
         assert order.bill_to_user_id is not None
         await mbr.restore_topup_refund(
             session, user_id=order.bill_to_user_id, refund_id=r.id, actor=SYSTEM

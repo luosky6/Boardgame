@@ -138,6 +138,7 @@ class OrderOut(_Out):
     quote_expires_at: datetime | None
     expired: bool
     overpaid: bool
+    overpayment_pending_fen: int = 0  # 实收中仍需退回的部分，处理中的退款不算已退
     payment_in_progress: bool
     created_at: datetime
     paid_at: datetime | None
@@ -158,6 +159,7 @@ class OrderBrief(_Out):
     total_fen: int
     paid_fen: int
     refunded_fen: int = 0
+    overpaid: bool = False
     created_at: datetime
 
 
@@ -232,6 +234,7 @@ class PaymentStatusOut(BaseModel):
     payment_id: uuid.UUID
     status: str
     order_status: str
+    overpaid: bool = False  # 付款已确认但订单出现多收，顾客应向店员核对
     amount_fen: int
     expires_at: datetime | None  # 到时没付就关闭；结果页据此决定轮询到何时（S28d）
     server_time: datetime
