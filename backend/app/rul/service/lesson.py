@@ -95,7 +95,7 @@ def ready(kb: RuleKb, steps: list[RuleLessonStep]) -> bool:
 # ---------- 本桌情况 ----------
 
 
-async def _enter(
+async def enter(
     session: AsyncSession, principal: Principal, table_id: uuid.UUID | None = None
 ) -> uuid.UUID | None:
     """谁能看和规则问答一样：在桌顾客，或有 rul.ask 的店员。返回桌位（店员可以没有）。"""
@@ -109,7 +109,7 @@ async def _enter(
     return seat.table_id
 
 
-async def _kb(session: AsyncSession, edition_id: uuid.UUID) -> RuleKb:
+async def published(session: AsyncSession, edition_id: uuid.UUID) -> RuleKb:
     kb = await kbs.published(session, edition_id)
     if kb is None:
         raise NotFound("RUL_NO_LESSON", "这款桌游的讲解暂时不能用")
@@ -123,7 +123,7 @@ async def _placed(session: AsyncSession, kb: RuleKb, table_id: uuid.UUID | None)
     return {str(k): name for k, name in found.items()}
 
 
-def _roles(kb: RuleKb, exts: frozenset[str]) -> list[RoleFile]:
+def roles_of(kb: RuleKb, exts: frozenset[str]) -> list[RoleFile]:
     return [r for r in map(RoleFile.model_validate, kb.roles) if r.ext is None or r.ext in exts]
 
 
@@ -148,7 +148,7 @@ async def situation(
         if placed is None:
             placed = await _placed(session, kb, table_id)
         exts = frozenset(x["key"] for x in kb.includes if x["edition_id"] in placed)
-    codes = {r.code for r in _roles(kb, exts)}
+    codes = {r.code for r in roles_of(kb, exts)}
     if at is not None and at.role in codes:
         codes = {at.role}
     elif not staff:
@@ -162,8 +162,8 @@ async def situation(
 async def path(
     session: AsyncSession, edition_id: uuid.UUID, data: LessonPathIn, *, principal: Principal
 ) -> LessonPathOut:
-    table_id = await _enter(session, principal, data.table_id)
-    kb = await _kb(session, edition_id)
+    table_id = await enter(session, principal, data.table_id)
+    kb = await published(session, edition_id)
     steps = await steps_of(session, kb.id)
     placed = await _placed(session, kb, table_id)
     staff = principal.has("rul.ask")
@@ -185,7 +185,7 @@ async def path(
         missing_exts=sorted({name for e, name in placed.items() if e not in known}),
         roles=[
             LessonRole(code=r.code, name=r.name, trait=r.trait, level=r.level)
-            for r in _roles(kb, exts)
+            for r in roles_of(kb, exts)
         ],
         units=[],
     )
@@ -269,8 +269,8 @@ async def _usable(
     data: LessonPathIn,
     principal: Principal,
 ) -> tuple[RuleKb, RuleLessonStep]:
-    table_id = await _enter(session, principal, data.table_id)
-    kb = await _kb(session, edition_id)
+    table_id = await enter(session, principal, data.table_id)
+    kb = await published(session, edition_id)
     steps = await steps_of(session, kb.id)
     at = await situation(session, kb, table_id, data, staff=principal.has("rul.ask"))
     seats = await players_of(session, kb, at.exts if at else frozenset())

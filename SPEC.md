@@ -310,6 +310,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | RUL-07 | 从规则书自动建库、自动核对（只收 PDF，扫描页做图片识别） | ✅（S24c、S29） |
 | RUL-08 | 基础查询：选桌游、空桌、营业时间、价格，不调用模型；没有入桌的顾客也能用，但不能查规则 | ✅（S26） |
 | RUL-09 | 店员学习讲规：在门店助手里按通用讲解模板学习和练习讲一款桌游，由助手提问和点评；只用店长已确认的讲解和规则 | 待排期（用户 2026-12-24 提出，[teaching-template.md](docs/domain/teaching-template.md)） |
+| RUL-10 | 规则速查：按卡名、角色名、规则词语查讲解、说明和规则书条目，按种类翻看讲解；不调用模型。整本规则书不开放浏览 | 进行中（S53） |
 
 
 ### 5.13 AGT 门店助手（agent）
@@ -476,6 +477,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S50 营业可靠性剩余整改 | TXN-08、SES-14、RSV-01、PLT-04 等 | S4、S5a、S5c、S7a、S39、S47 | 已完成（[spec](docs/slices/S50/spec.md) · [tasks](docs/slices/S50/tasks.md)） | S50-AC-01~10 |
 | S51 退回多收的钱后正常关单，不扣已到账的权益 | TXN-05、TXN-08、MBR-05、IAM-07 | S5c、S5d、S18、S28e、S39、S50 | 已完成（[spec](docs/slices/S51/spec.md) · [tasks](docs/slices/S51/tasks.md)） | S51-AC-01~08 |
 | S52 收款核对：集中列出没收到结果的操作和多收的订单 | TXN-05、TXN-06、TXN-08、OPS-09 | S37、S38、S50、S51 | 进行中（[spec](docs/slices/S52/spec.md) · [tasks](docs/slices/S52/tasks.md)） | S52-AC-01~06 |
+| S53 规则速查：按名称查卡，按章节翻看 | RUL-10、RUL-04 | S24a、S31、S35 | 进行中（[spec](docs/slices/S53/spec.md) · [tasks](docs/slices/S53/tasks.md)） | S53-AC-01~07 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -645,6 +647,7 @@ docs/
 | v1.120-draft | 2026-12-30 | ★ 用户确认 [S50](docs/slices/S50/spec.md) 未入账的多收充值逐笔原路全退，正常入账沿用原规则。顾客预约由店员安排，到打烊前能结束才可选，不新增容量硬上限 |
 | v1.121-draft | 2026-12-30 | ★ 用户决定多收的钱怎么退（TXN-08，[billing-rules.md](docs/domain/billing-rules.md) §7a）：结账单只退多收的部分，退完按付清关桌；已入账的充值退多收的部分不扣储值。新增切片 [S51](docs/slices/S51/spec.md) |
 | v1.122-draft | 2026-12-30 | 用户选定先做收款核对，新增切片 [S52](docs/slices/S52/spec.md)：店员端集中列出没收到结果的操作，后台首页列出多收待退的订单，支付结果页显示订单号和支付方式 |
+| v1.123-draft | 2026-12-30 | ★ 用户选定做查卡和速查页，新增 RUL-10 和切片 [S53](docs/slices/S53/spec.md)：在桌顾客可以直接按名称查看卡牌文字和规则书条目，不必先提问，放宽 [rules-assistant.md](docs/domain/rules-assistant.md) §4 第 11 条；整本规则书仍不开放浏览 |
 | v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户同日追加离桌后继续登分、结算照片（没有照片的对局不计入胜率和以后的排行）；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |

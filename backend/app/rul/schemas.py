@@ -179,6 +179,30 @@ class LessonPathIn(LessonAt):
     table_id: uuid.UUID | None = None  # 只对店员有效
 
 
+class LookupIn(LessonAt):
+    """规则速查（S53）：人数、扩展没给时按这张桌的登记。"""
+
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    table_id: uuid.UUID | None = None  # 只对店员有效
+
+
+class LookupUnit(BaseModel):
+    id: uuid.UUID
+    kind: LessonPart
+    title: str
+    role: str | None  # 这段属于哪个角色；取正文时要带上
+    role_names: list[str]
+    snippet: str  # 正文里提到这个词的一句
+
+
+class LookupOut(BaseModel):
+    lessons: bool  # 查过讲解；false = 人数没选，或这种人数没有讲解
+    units: list[LookupUnit]
+    notes: list[RuleNote]
+    entries: list[RuleEntry]  # 只按标题查到的规则书条目
+    more: bool  # 还有没列出来的
+
+
 class LessonExt(BaseModel):
     key: str
     name: str

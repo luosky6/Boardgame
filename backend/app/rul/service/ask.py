@@ -10,7 +10,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import ColumnElement, delete, exists, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -43,7 +43,6 @@ from app.rul.models import (
     QaSession,
     RuleKb,
     RuleQuestion,
-    RuleSection,
 )
 from app.rul.schemas import (
     LessonLink,
@@ -54,14 +53,12 @@ from app.rul.schemas import (
     RuleEntry,
     RuleFeedbackIn,
     RuleMessageOut,
-    RuleNote,
-    RuleSegment,
     RulSettings,
     RulStatus,
 )
+from app.rul.service import entry, whole
 from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
-from app.rul.service import whole
 from app.rul.service.answer import (
     Checked,
     Cite,
@@ -72,7 +69,7 @@ from app.rul.service.budget import BudgetExceeded, ledger
 from app.rul.service.lesson_path import Situation
 from app.rul.service.retrieval import KbIndex, load_index
 from app.rul.service.settings import get_settings
-from app.rul.service.texts import chinese, display, mark, question_hash, redact, squash
+from app.rul.service.texts import question_hash, redact, squash
 from app.ses import service as ses
 from app.str import service as str_service
 
@@ -625,16 +622,6 @@ async def _own_message(
     return msg
 
 
-NOTE_ORDER = ("ERRATA", "FAQ", "UNCLEAR", "HOUSE", "PITFALL")
-
-
-def _original(text: str, language: str) -> Literal["EN", "OTHER"] | None:
-    """是不是中文看文字；是哪种外文看规则库登记的语言，认不出就只说是外文。"""
-    if chinese(text):
-        return None
-    return "EN" if language.strip().lower().startswith(("英", "en")) else "OTHER"
-
-
 async def entries(
     session: AsyncSession, message_id: uuid.UUID, *, principal: Principal
 ) -> list[RuleEntry]:
@@ -653,48 +640,7 @@ async def entries(
         d = docs.get(c)
         if d and d.is_patch and not set(shown) & set(d.sections):
             shown += [x for x in d.sections[:2] if x not in shown]
-    texts: dict[str, str] = {}  # 按整份资料判断语言，单独一段可能只有数字
-    for d in docs.values():
-        if not d.is_patch:
-            texts[d.doc] = texts.get(d.doc, "") + d.text
-    # 来历单独取：补标来历不改内容版本号，缓存的索引里没有
-    origins = dict(
-        (
-            await session.execute(
-                select(RuleSection.code, RuleSection.origin).where(
-                    RuleSection.kb_id == kb.id, RuleSection.code.in_(shown)
-                )
-            )
-        )
-        .tuples()
-        .all()
-    )
-    out = []
-    for code in shown:
-        d = docs[code]
-        notes = [p for p in docs.values() if p.is_patch and code in p.sections]
-        notes.sort(key=lambda p: NOTE_ORDER.index(p.kind))
-        out.append(
-            RuleEntry(
-                label=d.label,
-                title="" if d.text.startswith(d.title) else d.title,  # 正文开头已有，不重复
-                original=_original(texts[d.doc], kb.language),
-                origin=origins.get(code),  # type: ignore[arg-type]
-                segments=[
-                    RuleSegment(text=t, marked=m) for t, m in mark(d.text, quotes.get(code, []))
-                ],
-                notes=[
-                    RuleNote(
-                        kind=p.kind,  # type: ignore[arg-type]
-                        basis=p.label,
-                        text=display(p.text),
-                        marked=p.code in quotes,
-                    )
-                    for p in notes
-                ],
-            )
-        )
-    return out
+    return await entry.entries(session, kb, docs, shown, quotes)
 
 
 async def feedback(

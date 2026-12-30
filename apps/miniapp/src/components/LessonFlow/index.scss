@@ -48,17 +48,15 @@
   white-space: nowrap;
 }
 
-/* 章节目录（S35） */
+/* 目录（S35、S53） */
 .toc {
   max-height: 58vh;
 }
 
-.toc__seg {
-  display: flex;
-}
-
-.toc__seg .seg__item {
-  flex: 1;
+.toc__stage {
+  display: block;
+  padding-top: 28px;
+  font-weight: 600;
 }
 
 .toc__kind {
@@ -105,9 +103,4 @@
 .toc__seen {
   flex: none;
   color: var(--color-success);
-}
-
-/* 有分组时高度固定，切换分组时按钮不跳动 */
-.toc__seg + .toc {
-  height: 52vh;
 }

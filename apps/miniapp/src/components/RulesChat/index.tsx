@@ -1,5 +1,4 @@
 import { Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
-import { dictLabel } from '@boardgame/labels'
 import { useDidShow } from '@tarojs/taro'
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { layout, nav, toast } from '@/adapters'
@@ -8,6 +7,8 @@ import BasicAnswer from '@/components/BasicAnswer'
 import Cover from '@/components/Cover'
 import Icon from '@/components/Icon'
 import { LessonContents, LessonReady, LessonSetup, LessonUnitCard } from '@/components/LessonFlow'
+import RuleEntryView from '@/components/RuleEntryView'
+import RuleLookup from '@/components/RuleLookup'
 import Sheet from '@/components/Sheet'
 import { usePageView } from '@/hooks/usePageView'
 import { N_, useT } from '@/i18n'
@@ -21,7 +22,7 @@ import { scanAndOpen } from '@/services/scanOpen'
 import { hasToken } from '@/services/session'
 import { adopt, back, before, browsed, current as currentStep, following, move, next, queue, reached, started as begun, type Learning, type LessonPath, type Step, type UnitRow } from '@/services/lessonFlow'
 import { openScore } from '@/services/score'
-import { hasEntries, originalText, originText, ruleText, waitText } from '@/services/ruleText'
+import { hasEntries, ruleText, waitText } from '@/services/ruleText'
 import { assistantName, keptChat, keptLesson, lessonKey, rules, takeRulePick, type RulePick, type FeedbackReason, type LessonUnit, type RuleEntry, type RuleGame, type RuleGames, type RuleMessage } from '@/services/rules'
 import './index.scss'
 
@@ -73,18 +74,6 @@ const REASONS: [FeedbackReason, string][] = [
   ['OFF_POINT', N_('未解答所问')],
   ['UNCLEAR', N_('表述不清')]
 ]
-
-// 给顾客看的说法和字典不同的才写在这里，其余用字典
-const NOTES: Partial<Record<RuleEntry['notes'][number]['kind'], string>> = {
-  ERRATA: N_('官方勘误'),
-  PITFALL: N_('易错提示'),
-  UNCLEAR: N_('未明确之处')
-}
-
-const noteLabel = (kind: RuleEntry['notes'][number]['kind'], t: (s: string) => string) => {
-  const own = NOTES[kind]
-  return own ? t(own) : dictLabel('rul.patch_kind', kind)
-}
 
 type Panel = { kind: 'contents' } | { kind: 'menu' } | { kind: 'games' } | { kind: 'entries'; id: string } | { kind: 'reason'; id: string }
 
@@ -466,7 +455,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(loadPath, [game?.edition_id, game?.has_lesson, pathKey])
   const openContents = () => {
-    if (turning || asking) return
+    if (turning || asking || !game) return
     setPanel({ kind: 'contents' })
     if (pathFailed) loadPath()
   }
@@ -761,7 +750,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
       : [
           ...(resume && !offering && !wantsTeach ? [{ text: resumeText(resume), go: () => goOn(resume) }] : []),
           ...(canLearn ? [{ text: t('初次教学'), go: () => void setupLesson() }] : []),
-          ...(game?.has_lesson && !empty ? [{ text: t('章节目录'), go: openContents }] : []),
+          ...(game && !empty ? [{ text: t('规则速查'), go: openContents }] : []),
           ...(game?.has_sheet && !empty ? [{ text: t('结算分数'), go: () => openScore(game.edition_id, staff, tableId) }] : []),
           ...starters
             .filter((q) => !seen.has(bare(q)) && !listed.includes(q))
@@ -882,22 +871,18 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
                   </View>
                 </View>
               )}
-              {(game.has_lesson || game.has_sheet) && (
-                <View className='rules__quick'>
-                  {game.has_lesson && (
-                    <View className='rules__quick-item' onClick={openContents}>
-                      <Icon name='list' size={36} />
-                      <Text>{t('章节目录')}</Text>
-                    </View>
-                  )}
-                  {game.has_sheet && (
-                    <View className='rules__quick-item' onClick={() => openScore(game.edition_id, staff, tableId)}>
-                      <Icon name='chart' size={36} />
-                      <Text>{t('结算分数')}</Text>
-                    </View>
-                  )}
+              <View className='rules__quick'>
+                <View className='rules__quick-item' onClick={openContents}>
+                  <Icon name='search' size={36} />
+                  <Text>{t('规则速查')}</Text>
                 </View>
-              )}
+                {game.has_sheet && (
+                  <View className='rules__quick-item' onClick={() => openScore(game.edition_id, staff, tableId)}>
+                    <Icon name='chart' size={36} />
+                    <Text>{t('结算分数')}</Text>
+                  </View>
+                )}
+              </View>
               <Text className='rules__label'>{game.starters.length ? t('值得留意') : t('常见问题')}</Text>
               {links(game.starters.length ? game.starters : STARTERS.map((s) => t(s)))}
             </View>
@@ -1039,7 +1024,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
                     <Icon name='chev' size={40} />
                   </View>
                 )}
-                <View className='rules__toc' aria-label={t('章节目录')} onClick={openContents}>
+                <View className='rules__toc' aria-label={t('规则速查')} onClick={openContents}>
                   <Icon name='list' size={36} />
                   <Text>
                     {stepping.step.n} / {stepping.step.total}
@@ -1056,7 +1041,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
                   <Icon name={looking.back ? 'refresh' : 'play'} size={36} />
                   <Text>{looking.back ? t('回到第 {{n}} 步', { n: looking.back }) : t('从头学')}</Text>
                 </View>
-                <View className='rules__round' aria-label={t('章节目录')} onClick={openContents}>
+                <View className='rules__round' aria-label={t('规则速查')} onClick={openContents}>
                   <Icon name='list' size={40} />
                 </View>
                 {looking.next && (
@@ -1144,38 +1129,50 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
 
       <Sheet open={panel?.kind === 'contents'} onClose={() => setPanel(undefined)} dim>
         <View className='rules__sheet-head'>
-          <Text className='rules__sheet-title'>{t('章节目录')}</Text>
+          <Text className='rules__sheet-title'>{t('规则速查')}</Text>
           <View className='rules__close' aria-label={t('关闭')} onClick={() => setPanel(undefined)}>
             <Icon name='close' size={40} />
           </View>
         </View>
-        {units.length ? (
-          <LessonContents
-            units={units}
-            me={learning}
-            open={lastTurn && 'lesson' in lastTurn && lastTurn.lesson.kind === 'unit' ? lastTurn.lesson.unit.id : learning?.at}
-            onOpen={(u) => browse((list) => list.find((y) => y.id === u.id && y.available))}
-          />
-        ) : pathFailed ? (
-          <Text className='muted' onClick={loadPath}>
-            {t('{{error}}，点这里重试', { error: pathFailed })}
-          </Text>
-        ) : path && path.id === game?.edition_id ? (
-          <>
-            <Text className='muted'>{t('先选好几个人玩，才能列出适合本桌的章节。')}</Text>
-            <View
-              className='btn btn--primary'
-              onClick={() => {
-                setPanel(undefined)
-                setupLesson()
-                afterSetup.current = 'contents'
-              }}
-            >
-              {t('选择人数')}
-            </View>
-          </>
-        ) : (
-          <Text className='muted'>{t('加载中…')}</Text>
+        {game && (
+          <RuleLookup
+            editionId={game.edition_id}
+            at={{ ...(learning ? where(learning) : players ? { players } : {}), table_id: staff ? tableId : undefined }}
+            hasLesson={game.has_lesson}
+            onAsk={(question) => {
+              setPanel(undefined)
+              void send(question)
+            }}
+          >
+            {!game.has_lesson ? null : units.length ? (
+              <LessonContents
+                units={units}
+                me={learning}
+                open={lastTurn && 'lesson' in lastTurn && lastTurn.lesson.kind === 'unit' ? lastTurn.lesson.unit.id : learning?.at}
+                onOpen={(u) => browse((list) => list.find((y) => y.id === u.id && y.available))}
+              />
+            ) : pathFailed ? (
+              <Text className='muted' onClick={loadPath}>
+                {t('{{error}}，点这里重试', { error: pathFailed })}
+              </Text>
+            ) : path && path.id === game?.edition_id ? (
+              <>
+                <Text className='muted'>{t('先选好几个人玩，才能列出适合本桌的章节。')}</Text>
+                <View
+                  className='btn btn--primary'
+                  onClick={() => {
+                    setPanel(undefined)
+                    setupLesson()
+                    afterSetup.current = 'contents'
+                  }}
+                >
+                  {t('选择人数')}
+                </View>
+              </>
+            ) : (
+              <Text className='muted'>{t('加载中…')}</Text>
+            )}
+          </RuleLookup>
         )}
       </Sheet>
 
@@ -1193,32 +1190,7 @@ export default function RulesChat({ staff = false, tableId, editionId, learn = f
         </View>
         <ScrollView className='rules__scroll' scrollY scrollIntoView={basis}>
           {!shown && <Text className='muted'>{t('加载中…')}</Text>}
-          {shown?.map((e, at) => {
-            const note = (n: RuleEntry['notes'][number]) => (
-              <View key={n.basis + n.text} className={`rules__note ${n.marked ? 'rules__note--on' : ''}`}>
-                <Text className='rules__note-kind'>{`${noteLabel(n.kind, t)} · ${n.basis}`}</Text>
-                <Text userSelect>{n.text}</Text>
-              </View>
-            )
-            return (
-              <View key={at} className='rules__entry'>
-                <View className='rules__entry-head'>
-                  <Text className='rules__entry-from'>{[e.label, originText(e.origin)].filter(Boolean).join(' · ')}</Text>
-                  {e.original && <Text className='tag tag--gray'>{originalText(e.original)}</Text>}
-                </View>
-                {e.title && <Text className='rules__entry-title'>{e.title}</Text>}
-                {e.notes.filter((n) => n.kind === 'ERRATA').map(note)}
-                <Text className='rules__entry-text' userSelect>
-                  {e.segments.map((s, k) => (
-                    <Text key={k} id={at === firstMarked && k === e.segments.findIndex((x) => x.marked) ? 'rules-basis' : undefined} className={s.marked ? 'rules__mark' : ''}>
-                      {s.text}
-                    </Text>
-                  ))}
-                </Text>
-                {e.notes.filter((n) => n.kind !== 'ERRATA').map(note)}
-              </View>
-            )
-          })}
+          {shown?.map((e, at) => <RuleEntryView key={at} entry={e} basisId={at === firstMarked ? 'rules-basis' : undefined} />)}
         </ScrollView>
       </Sheet>
 

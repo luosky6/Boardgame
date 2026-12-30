@@ -12,6 +12,7 @@ export type RuleEntry = components['schemas']['RuleEntry']
 export type FeedbackReason = NonNullable<RuleMessage['feedback_reason']>
 export type LessonUnit = components['schemas']['LessonUnitOut']
 export type LessonQuery = Partial<components['schemas']['LessonPathIn']>
+export type RuleLookupOut = components['schemas']['LookupOut']
 export type RuleChat = components['schemas']['RuleChatOut']
 
 const API = '/api/v1/rul'
@@ -26,6 +27,8 @@ export const rules = {
     call<RuleMessage>(`${API}/messages/${id}/feedback`, { method: 'POST', body: { helpful, reason: reason ?? null } }),
   /** 这条回答依据的规则条目原文 */
   entries: (id: string) => call<RuleEntry[]>(`${API}/messages/${id}/entries`),
+  /** 按名称查讲解、说明和规则书条目（S53）。不调用模型 */
+  lookup: (editionId: string, q: LessonQuery & { q: string }) => call<RuleLookupOut>(`${API}/lookup/${editionId}`, { method: 'POST', body: q }),
   /** 适合本桌的讲解目录，不含正文（S31）。没给人数和扩展时按这张桌的登记 */
   lessonPath: (editionId: string, q: LessonQuery) => call<LessonPath>(`${API}/lessons/${editionId}/path`, { method: 'POST', body: q }),
   lessonUnit: (editionId: string, unitId: string, q: LessonQuery) => call<LessonUnit>(`${API}/lessons/${editionId}/units/${unitId}`, { method: 'POST', body: q }),

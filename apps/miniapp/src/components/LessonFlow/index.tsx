@@ -3,7 +3,7 @@ import { dictLabel } from '@boardgame/labels'
 import { useEffect, useState } from 'react'
 import { useT } from '@/i18n'
 import { errorText } from '@/services/api'
-import { contents, demo, offer, queue, skipped as skippedOf, started, type Learning, type LessonPath, type Stage, type UnitRow } from '@/services/lessonFlow'
+import { contents, demo, kindsOf, offer, queue, skipped as skippedOf, started, type Learning, type LessonPath, type UnitRow } from '@/services/lessonFlow'
 import { rules, type LessonUnit } from '@/services/rules'
 import Icon from '../Icon'
 import type { IconName } from '../Icon/paths'
@@ -219,11 +219,12 @@ export function LessonUnitCard({ unit, n, total, updated, skipped, live, busy, o
 }
 
 
-/** 章节目录（S35）：列出适合本桌的全部单元，点哪条打开哪条；看过的打勾，正在看的标出来 */
+/** 规则速查里的目录（S35、S53）：列出适合本桌的全部单元，可以只看一类；点哪条打开哪条，看过的打勾，正在看的标出来 */
 export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; me?: Learning; open?: string; onOpen: (u: UnitRow) => void }) {
   const { t } = useT()
-  const groups = contents(units)
-  const [stage, setStage] = useState<Stage>(() => units.find((u) => u.id === open)?.stage ?? groups[0].stage)
+  const kinds = kindsOf(units)
+  const [kind, setKind] = useState<UnitRow['kind']>()
+  const groups = contents(kind ? units.filter((u) => u.kind === kind) : units)
   const [into, setInto] = useState('')
   // 打开时停在正在看的位置；要等内容排好版
   useEffect(() => {
@@ -231,22 +232,25 @@ export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; 
     return () => clearTimeout(timer)
   }, [open])
   const steps = queue(units)
-  const group = groups.find((g) => g.stage === stage) ?? groups[0]
   return (
     <>
-      {groups.length > 1 && (
-        <View className='seg seg--light toc__seg'>
-          {groups.map((g) => (
-            <View key={g.stage} className={`seg__item ${g.stage === group.stage ? 'seg__item--active' : ''}`} onClick={() => setStage(g.stage)}>
-              {g.stage === 'ROLE' ? t('我的角色') : dictLabel('rul.lesson_stage', g.stage)}
-            </View>
+      {kinds.length > 1 && (
+        <ScrollView className='toc__kinds' scrollX>
+          <Text className={`chip ${kind ? '' : 'chip--on'}`} onClick={() => setKind(undefined)}>
+            {t('全部')}
+          </Text>
+          {kinds.map((k) => (
+            <Text key={k} className={`chip ${k === kind ? 'chip--on' : ''}`} onClick={() => setKind(k)}>
+              {dictLabel('rul.lesson_part', k)}
+            </Text>
           ))}
-        </View>
+        </ScrollView>
       )}
       <ScrollView className='toc' scrollY scrollIntoView={into}>
-        {group.chapters.map((c, i) => (
-          <View key={i}>
-            <Text className='toc__kind'>{dictLabel('rul.lesson_part', c.kind)}</Text>
+        {groups.flatMap((g) => g.chapters.map((c, i) => (
+          <View key={`${g.stage}-${i}`}>
+            {groups.length > 1 && i === 0 && <Text className='toc__stage'>{g.stage === 'ROLE' ? t('我的角色') : dictLabel('rul.lesson_stage', g.stage)}</Text>}
+            {!kind && <Text className='toc__kind'>{dictLabel('rul.lesson_part', c.kind)}</Text>}
             {c.units.map((u) => {
               const n = steps.indexOf(u) + 1
               const on = u.id === open
@@ -262,7 +266,7 @@ export function LessonContents({ units, me, open, onOpen }: { units: UnitRow[]; 
               )
             })}
           </View>
-        ))}
+        )))}
       </ScrollView>
     </>
   )

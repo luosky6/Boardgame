@@ -117,6 +117,10 @@ export function contents(units: UnitRow[]): { stage: Stage; chapters: Chapter[] 
     .filter((g) => g.chapters.length)
 }
 
+/** 目录里有哪些种类，按讲解模板的顺序；用来只看一类（S53） */
+export const kindsOf = (units: UnitRow[]): UnitRow['kind'][] =>
+  (['GOAL', 'SETUP', 'TURN', 'ACTION', 'END', 'PITFALL', 'ROLE', 'DEMO'] as const).filter((k) => units.some((u) => u.kind === k))
+
 /** 从目录打开一段后接着看下一段：同一组里的下一个 */
 export function following(units: UnitRow[], id: string): UnitRow | undefined {
   const me = units.find((u) => u.id === id)

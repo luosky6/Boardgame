@@ -30,6 +30,8 @@ from app.rul.schemas import (
     LessonPathOut,
     LessonPreview,
     LessonUnitOut,
+    LookupIn,
+    LookupOut,
     OriginsEdit,
     PatchEdit,
     QuestionsEdit,
@@ -60,7 +62,7 @@ from app.rul.score_schemas import (
     SheetOut,
     SheetRow,
 )
-from app.rul.service import art, basic, kb, lesson, library, score_sheets, settings, sources
+from app.rul.service import art, basic, kb, lesson, library, lookup, score_sheets, settings, sources
 from app.rul.service import ask as service
 
 router = APIRouter(prefix="/api/v1/rul", tags=["rul"])
@@ -115,6 +117,14 @@ async def entries(
 ) -> list[RuleEntry]:
     """这条回答依据的规则条目全文。只能看自己的回答。"""
     return await service.entries(session, message_id, principal=principal)
+
+
+@router.post("/lookup/{edition_id}")
+async def lookup_rules(
+    edition_id: uuid.UUID, body: LookupIn, session: DbSession, principal: CurrentPrincipal
+) -> LookupOut:
+    """按名称查讲解、说明和规则书条目（S53）。不调用模型；用 POST，查询的词不进访问日志。"""
+    return await lookup.lookup(session, edition_id, body, principal=principal)
 
 
 @router.post("/lessons/{edition_id}/path")

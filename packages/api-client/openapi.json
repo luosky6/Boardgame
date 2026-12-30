@@ -11877,19 +11877,105 @@
         "title": "LoginOut",
         "type": "object"
       },
-      "LookupIn": {
+      "LookupOut": {
         "properties": {
-          "text": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Text",
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RuleEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "lessons": {
+            "title": "Lessons",
+            "type": "boolean"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/RuleNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/LookupUnit"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lessons",
+          "units",
+          "notes",
+          "entries",
+          "more"
+        ],
+        "title": "LookupOut",
+        "type": "object"
+      },
+      "LookupUnit": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL",
+              "SETUP",
+              "TURN",
+              "ACTION",
+              "END",
+              "PITFALL",
+              "ROLE",
+              "DEMO"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "role_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Role Names",
+            "type": "array"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
             "type": "string"
           }
         },
         "required": [
-          "text"
+          "id",
+          "kind",
+          "title",
+          "role",
+          "role_names",
+          "snippet"
         ],
-        "title": "LookupIn",
+        "title": "LookupUnit",
         "type": "object"
       },
       "MaintenanceIn": {
@@ -29703,6 +29789,21 @@
         "title": "TitleRef",
         "type": "object"
       },
+      "app__mbr__schemas__LookupIn": {
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "LookupIn",
+        "type": "object"
+      },
       "app__rsv__schemas__TitleRef": {
         "properties": {
           "id": {
@@ -29720,6 +29821,87 @@
           "name"
         ],
         "title": "TitleRef",
+        "type": "object"
+      },
+      "app__rul__schemas__LookupIn": {
+        "description": "规则速查（S53）：人数、扩展没给时按这张桌的登记。",
+        "properties": {
+          "exts": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exts"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "q": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Q",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9._-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "table_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Id"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "LookupIn",
         "type": "object"
       }
     }
@@ -40309,7 +40491,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LookupIn"
+                "$ref": "#/components/schemas/app__mbr__schemas__LookupIn"
               }
             }
           },
@@ -47037,6 +47219,60 @@
           }
         },
         "summary": "Lesson Event",
+        "tags": [
+          "rul"
+        ]
+      }
+    },
+    "/api/v1/rul/lookup/{edition_id}": {
+      "post": {
+        "description": "按名称查讲解、说明和规则书条目（S53）。不调用模型；用 POST，查询的词不进访问日志。",
+        "operationId": "lookup_rules_api_v1_rul_lookup__edition_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edition Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__rul__schemas__LookupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lookup Rules",
         "tags": [
           "rul"
         ]

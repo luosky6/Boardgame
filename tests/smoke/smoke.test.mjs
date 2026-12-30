@@ -1493,6 +1493,8 @@ test('S47：后台首页读不出来时不显示 0，点重试后恢复；没有
   const answer = { fail: { status: 500, json: { code: 'CORE_INTERNAL', message: '服务出错' } }, denied: { status: 403, json: { code: 'IAM_FORBIDDEN', message: '没有权限' } }, none: { status: 200, json: [] } }
   await admin.page.route('**/api/v1/ops/exceptions**', (r) => r.fulfill(answer[mode]))
   await admin.page.route('**/api/v1/ops/tickets**', (r) => r.fulfill(answer.none))
+  // 前面的用例可能留下多收的订单（S52），这里不算
+  await admin.page.route('**/api/v1/txn/orders?**overpay_pending=true**', (r) => r.fulfill(answer.none))
   // 总营收比各小时之和多 6.64 元：小时图下写明是会员卡摊销
   await admin.page.route('**/api/v1/dat/overview?**', async (r) => {
     const res = await r.fetch()
@@ -1522,7 +1524,7 @@ test('S47：后台首页读不出来时不显示 0，点重试后恢复；没有
   await admin.page.locator('.app-content .t-card__title', { hasText: '财务' }).first().waitFor(TIMEOUT)
   mode = 'fail'
   await admin.page.locator('.app-nav__item', { hasText: '店铺状况' }).click(TIMEOUT)
-  await card.getByText('异常 0 · 工单 0 · 可能不是最新').waitFor(TIMEOUT)
+  await card.getByText('异常 0 · 工单 0 · 多收 0 · 可能不是最新').waitFor(TIMEOUT)
 
   mode = 'denied'
   await admin.page.reload()
@@ -2133,4 +2135,63 @@ test('S50-AC-08 桌游库区分读取失败、没有库存和没有推荐，重�
   await page.getByText('全部 1 款 ›').click(TIMEOUT)
   await page.waitForURL(/C19/, TIMEOUT)
   assert.deepEqual(errors, [])
+})
+
+test('规则速查（S53-AC-06）：目录按种类筛选；按名称查，打开讲解和规则书条目，进度不变；没查到时问助手', async () => {
+  // 种子数据里没有规则资料，这里模拟规则接口；接口本身由后端用例覆盖
+  const ed = '00000000-0000-4000-8000-000000000053'
+  const unit = (n, kind, title, stage = 'OPENING') => ({ id: `00000000-0000-4000-8000-0000000005${n}`, stage, kind, title, trigger: null, roles: [], has_example: false, available: true, rev: 'r1', changed: false })
+  const units = [unit(10, 'SETUP', '摆放灯塔'), unit(11, 'TURN', '一个回合'), unit(12, 'END', '灯塔集齐就结束')]
+  const { page, errors, close } = await newPage()
+  await page.route('**/api/v1/rul/basic', (r) => r.fulfill({ json: { assistant_name: '桌游助手', topics: ['GAMES'], shortcuts: [], seated: true, can_ask: true } }))
+  await page.route('**/api/v1/rul/games**', (r) =>
+    r.fulfill({
+      json: { enabled: true, assistant_name: '桌游助手', question_max_chars: 200, default_edition_id: ed, missing: [], games: [{ edition_id: ed, title_id: ed, name: '星港商人', cover_url: null, rulebook_version: '1.0', at_table: true, starters: [], has_lesson: true, has_sheet: false }] }
+    })
+  )
+  await page.route('**/api/v1/rul/lessons/*/path', (r) => r.fulfill({ json: { ready: true, players: 2, counts: [2, 3], best_players: [], max_with_exts: 3, solo: false, exts: [], missing_exts: [], roles: [], units } }))
+  await page.route('**/api/v1/rul/lessons/*/units/*', (r) => r.fulfill({ json: { ...units[2], text: '集齐 5 座灯塔的玩家获胜。', example: null, cites: ['规则书第 1 页'], art: [] } }))
+  const words = []
+  await page.route('**/api/v1/rul/lookup/*', (r) => {
+    const { q } = r.request().postDataJSON()
+    words.push(q)
+    const hit = q === '灯塔'
+    return r.fulfill({
+      json: {
+        lessons: true,
+        units: hit ? [{ id: units[2].id, kind: 'END', title: units[2].title, role: null, role_names: [], snippet: '集齐 5 座灯塔的玩家获胜。' }] : [],
+        notes: [],
+        entries: hit ? [{ label: '规则书第 4 页', title: '灯塔卡', original: 'EN', origin: 'ORIGINAL', segments: [{ text: 'Lighthouse. Draw one card.', marked: false }], notes: [] }] : [],
+        more: false
+      }
+    })
+  })
+  try {
+    await miniappLogin(page, '演示顾客')
+    await page.locator('.home__status').first().waitFor(TIMEOUT)
+    await page.goto(`${BASE}/m/#/customer/C23Rules/index`)
+    await page.locator('.rules__quick-item', { hasText: '规则速查' }).click(TIMEOUT)
+    await page.locator('.toc__row').nth(2).waitFor(TIMEOUT)
+    await page.locator('.toc__kinds .chip', { hasText: '结束和算分' }).click(TIMEOUT)
+    assert.equal(await page.locator('.toc__row').count(), 1)
+
+    await page.locator('.lookup__input input').fill('灯塔')
+    await page.locator('.toc__row', { hasText: '灯塔集齐就结束' }).click(TIMEOUT)
+    await page.locator('.lookup__body').getByText('规则书第 1 页').waitFor(TIMEOUT)
+    await page.getByText('返回查询结果').click(TIMEOUT)
+    await page.locator('.toc__row', { hasText: '灯塔卡' }).click(TIMEOUT)
+    await page.getByText('Lighthouse. Draw one card.').waitFor(TIMEOUT)
+    await page.getByText('英文原文').waitFor(TIMEOUT)
+    await page.getByText('返回查询结果').click(TIMEOUT)
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('rules.learning'))), false, '速查不记学习进度')
+
+    await page.locator('.lookup__input input').fill('海怪')
+    await page.getByText('没有查到“海怪”').waitFor(TIMEOUT)
+    const [req] = await Promise.all([page.waitForRequest('**/api/v1/agt/turn**', TIMEOUT), page.getByText('问助手“海怪”的规则').click(TIMEOUT)])
+    assert.equal(req.postDataJSON().text, '“海怪”的规则是什么？')
+    assert.deepEqual(words, ['灯塔', '海怪'])
+    assert.deepEqual(errors, [])
+  } finally {
+    await close()
+  }
 })

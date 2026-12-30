@@ -5422,6 +5422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rul/lookup/{edition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lookup Rules
+         * @description 按名称查讲解、说明和规则书条目（S53）。不调用模型；用 POST，查询的词不进访问日志。
+         */
+        post: operations["lookup_rules_api_v1_rul_lookup__edition_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rul/me/sheets": {
         parameters: {
             query?: never;
@@ -11965,10 +11985,39 @@ export interface components {
             token: string;
             user: components["schemas"]["MeOut"];
         };
-        /** LookupIn */
-        LookupIn: {
-            /** Text */
-            text: string;
+        /** LookupOut */
+        LookupOut: {
+            /** Entries */
+            entries: components["schemas"]["RuleEntry"][];
+            /** Lessons */
+            lessons: boolean;
+            /** More */
+            more: boolean;
+            /** Notes */
+            notes: components["schemas"]["RuleNote"][];
+            /** Units */
+            units: components["schemas"]["LookupUnit"][];
+        };
+        /** LookupUnit */
+        LookupUnit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "GOAL" | "SETUP" | "TURN" | "ACTION" | "END" | "PITFALL" | "ROLE" | "DEMO";
+            /** Role */
+            role: string | null;
+            /** Role Names */
+            role_names: string[];
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
         };
         /** MaintenanceIn */
         MaintenanceIn: {
@@ -18759,6 +18808,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LookupIn */
+        app__mbr__schemas__LookupIn: {
+            /** Text */
+            text: string;
+        };
         /** TitleRef */
         app__rsv__schemas__TitleRef: {
             /**
@@ -18768,6 +18822,24 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * LookupIn
+         * @description 规则速查（S53）：人数、扩展没给时按这张桌的登记。
+         */
+        app__rul__schemas__LookupIn: {
+            /** Exts */
+            exts?: string[] | null;
+            /** Players */
+            players?: number | null;
+            /** Q */
+            q: string;
+            /** Role */
+            role?: string | null;
+            /** Table Id */
+            table_id?: string | null;
+            /** Unit Id */
+            unit_id?: string | null;
         };
     };
     responses: never;
@@ -25428,7 +25500,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LookupIn"];
+                "application/json": components["schemas"]["app__mbr__schemas__LookupIn"];
             };
         };
         responses: {
@@ -29477,6 +29549,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_rules_api_v1_rul_lookup__edition_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__rul__schemas__LookupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupOut"];
+                };
             };
             /** @description Validation Error */
             422: {

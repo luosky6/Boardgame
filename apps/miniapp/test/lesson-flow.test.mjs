@@ -1,7 +1,7 @@
 // S31 初次教学走到哪一步（S31-AC-03、04、05、10）
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adopt, back, before, browsed, contents, current, demo, following, move, next, offer, queue, reached, skipped, started } from '../src/services/lessonFlow.ts'
+import { adopt, back, before, browsed, contents, kindsOf, current, demo, following, move, next, offer, queue, reached, skipped, started } from '../src/services/lessonFlow.ts'
 
 const u = (id, stage = 'OPENING', o = {}) => ({ id, stage, kind: 'GOAL', title: id, trigger: null, roles: [], has_example: false, available: true, rev: '1', changed: false, ...o })
 const units = [u('目标'), u('布置'), u('回合'), u('猫族', 'ROLE'), u('休息', 'LATER')]
@@ -94,6 +94,12 @@ test('章节目录：分三组，相邻同类放一章，没有的组不列（S3
   const got = contents(list)
   assert.deepEqual(got.map((g) => g.stage), ['OPENING', 'LATER'])
   assert.deepEqual(got[0].chapters.map((c) => ids(c.units)), [['目标'], ['布置', '布置2'], ['回合']])
+})
+
+test('目录只看一类：种类按模板的顺序，跨三组一起列（S53-AC-06）', () => {
+  const list = [u('回合', 'OPENING', { kind: 'TURN' }), u('布置', 'OPENING', { kind: 'SETUP' }), u('加桥', 'LATER', { kind: 'SETUP' })]
+  assert.deepEqual(kindsOf(list), ['SETUP', 'TURN'])
+  assert.deepEqual(contents(list.filter((x) => x.kind === 'SETUP')).map((g) => ids(g.chapters[0].units)), [['布置'], ['加桥']])
 })
 
 test('从目录打开后看下一段：只在同一组里往下，跳过没准备好的', () => {
