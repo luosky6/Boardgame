@@ -310,7 +310,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | RUL-07 | 从规则书自动建库、自动核对（只收 PDF，扫描页做图片识别） | ✅（S24c、S29） |
 | RUL-08 | 基础查询：选桌游、空桌、营业时间、价格，不调用模型；没有入桌的顾客也能用，但不能查规则 | ✅（S26） |
 | RUL-09 | 店员学习讲规：在门店助手里按通用讲解模板学习和练习讲一款桌游，由助手提问和点评；只用店长已确认的讲解和规则 | 待排期（用户 2026-12-24 提出，[teaching-template.md](docs/domain/teaching-template.md)） |
-| RUL-10 | 规则速查：按卡名、角色名、规则词语查讲解、说明和规则书条目，按种类翻看讲解；不调用模型。整本规则书不开放浏览 | 进行中（S53） |
+| RUL-10 | 规则速查：按卡名、角色名、规则词语查讲解、说明和规则书条目，按种类翻看讲解；不调用模型。整本规则书不开放浏览 | 已完成（S53） |
 
 
 ### 5.13 AGT 门店助手（agent）
@@ -477,9 +477,9 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S49 注销后不再留下昵称、头像和手机号的副本 | IAM-07、PLT-04 | S1、S2、S39、S48 | 已完成（[spec](docs/slices/S49/spec.md) · [tasks](docs/slices/S49/tasks.md)） | S49-AC-01~05 |
 | S50 营业可靠性剩余整改 | TXN-08、SES-14、RSV-01、PLT-04 等 | S4、S5a、S5c、S7a、S39、S47 | 已完成（[spec](docs/slices/S50/spec.md) · [tasks](docs/slices/S50/tasks.md)） | S50-AC-01~10 |
 | S51 退回多收的钱后正常关单，不扣已到账的权益 | TXN-05、TXN-08、MBR-05、IAM-07 | S5c、S5d、S18、S28e、S39、S50 | 已完成（[spec](docs/slices/S51/spec.md) · [tasks](docs/slices/S51/tasks.md)） | S51-AC-01~08 |
-| S52 收款核对：集中列出没收到结果的操作和多收的订单 | TXN-05、TXN-06、TXN-08、OPS-09 | S37、S38、S50、S51 | 进行中（[spec](docs/slices/S52/spec.md) · [tasks](docs/slices/S52/tasks.md)） | S52-AC-01~06 |
-| S53 规则速查：按名称查卡，按章节翻看 | RUL-10、RUL-04 | S24a、S31、S35 | 进行中（[spec](docs/slices/S53/spec.md) · [tasks](docs/slices/S53/tasks.md)） | S53-AC-01~07 |
-| S54 桌游分类、筛选和桌游库首页 | GAM-01、GAM-14、GAM-17 | S3、S16、S28d | 进行中（[spec](docs/slices/S54/spec.md) · [tasks](docs/slices/S54/tasks.md)） | S54-AC-01~08 |
+| S52 收款核对：集中列出没收到结果的操作和多收的订单 | TXN-05、TXN-06、TXN-08、OPS-09 | S37、S38、S50、S51 | 已完成（[spec](docs/slices/S52/spec.md) · [tasks](docs/slices/S52/tasks.md)） | S52-AC-01~06 |
+| S53 规则速查：按名称查卡，按章节翻看 | RUL-10、RUL-04 | S24a、S31、S35 | 已完成（[spec](docs/slices/S53/spec.md) · [tasks](docs/slices/S53/tasks.md)） | S53-AC-01~07 |
+| S54 桌游分类、筛选和桌游库首页 | GAM-01、GAM-14、GAM-17 | S3、S16、S28d | 已完成（[spec](docs/slices/S54/spec.md) · [tasks](docs/slices/S54/tasks.md)） | S54-AC-01~08 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
