@@ -11827,6 +11827,11 @@ export interface components {
         };
         /** LibraryHome */
         LibraryHome: {
+            /**
+             * Available Titles
+             * @default []
+             */
+            available_titles: components["schemas"]["TitleBrief"][];
             /** New Arrivals */
             new_arrivals: components["schemas"]["TitleBrief"][];
             showcase: components["schemas"]["Showcase"];
@@ -12741,6 +12746,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Overpaid
+             * @default false
+             */
+            overpaid: boolean;
             /** Paid Fen */
             paid_fen: number;
             /** Pay Code */
@@ -12830,6 +12840,11 @@ export interface components {
             lines: components["schemas"]["OrderLineOut"][];
             /** Overpaid */
             overpaid: boolean;
+            /**
+             * Overpayment Pending Fen
+             * @default 0
+             */
+            overpayment_pending_fen: number;
             /** Paid At */
             paid_at: string | null;
             /** Paid Fen */
@@ -13330,6 +13345,11 @@ export interface components {
             expires_at: string | null;
             /** Order Status */
             order_status: string;
+            /**
+             * Overpaid
+             * @default false
+             */
+            overpaid: boolean;
             /**
              * Payment Id
              * Format: uuid

@@ -11552,6 +11552,14 @@
       },
       "LibraryHome": {
         "properties": {
+          "available_titles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TitleBrief"
+            },
+            "title": "Available Titles",
+            "type": "array"
+          },
           "new_arrivals": {
             "items": {
               "$ref": "#/components/schemas/TitleBrief"
@@ -13887,6 +13895,11 @@
             "title": "Id",
             "type": "string"
           },
+          "overpaid": {
+            "default": false,
+            "title": "Overpaid",
+            "type": "boolean"
+          },
           "paid_fen": {
             "title": "Paid Fen",
             "type": "integer"
@@ -14096,6 +14109,11 @@
           "overpaid": {
             "title": "Overpaid",
             "type": "boolean"
+          },
+          "overpayment_pending_fen": {
+            "default": 0,
+            "title": "Overpayment Pending Fen",
+            "type": "integer"
           },
           "paid_at": {
             "anyOf": [
@@ -15365,6 +15383,11 @@
           "order_status": {
             "title": "Order Status",
             "type": "string"
+          },
+          "overpaid": {
+            "default": false,
+            "title": "Overpaid",
+            "type": "boolean"
           },
           "payment_id": {
             "format": "uuid",
