@@ -474,7 +474,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S48 日志里不留支付码、桌位令牌和来源地址 | PLT-04 | S1、S28e | 已完成（[spec](docs/slices/S48/spec.md) · [tasks](docs/slices/S48/tasks.md)） | S48-AC-01~05 |
 | S49 注销后不再留下昵称、头像和手机号的副本 | IAM-07、PLT-04 | S1、S2、S39、S48 | 已完成（[spec](docs/slices/S49/spec.md) · [tasks](docs/slices/S49/tasks.md)） | S49-AC-01~05 |
 | S50 营业可靠性剩余整改 | TXN-08、SES-14、RSV-01、PLT-04 等 | S4、S5a、S5c、S7a、S39、S47 | 已完成（[spec](docs/slices/S50/spec.md) · [tasks](docs/slices/S50/tasks.md)） | S50-AC-01~10 |
-| S51 退回多收的钱后正常关单，不扣已到账的权益 | TXN-05、TXN-08、MBR-05、IAM-07 | S5c、S5d、S18、S28e、S39、S50 | 审查通过，待 CI（[spec](docs/slices/S51/spec.md) · [tasks](docs/slices/S51/tasks.md)） | S51-AC-01~08 |
+| S51 退回多收的钱后正常关单，不扣已到账的权益 | TXN-05、TXN-08、MBR-05、IAM-07 | S5c、S5d、S18、S28e、S39、S50 | 已完成（[spec](docs/slices/S51/spec.md) · [tasks](docs/slices/S51/tasks.md)） | S51-AC-01~08 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
