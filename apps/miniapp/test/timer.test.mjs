@@ -71,3 +71,12 @@ test('提交时间：当天只写时分，隔天带日期（按上海时间，S3
   assert.equal(sinceText(at, at + 5 * 60_000), '23:50')
   assert.equal(sinceText(at, at + 20 * 60_000), '12-29 23:50')
 })
+
+test('S50-AC-03 新访客、新绑定可标新，解除绑定不算新登记', async () => {
+  const { freshSeat } = await import('../src/services/timer.ts')
+  assert.equal(freshSeat('a', false, []), true)
+  assert.equal(freshSeat('a', true, [seatMark('a', false)]), true)
+  assert.equal(freshSeat('a', false, [seatMark('a', true)]), false)
+  assert.equal(freshSeat('a', true, [seatMark('a', true)]), false)
+  assert.equal(freshSeat('b', false, [seatMark('a', false)]), true)
+})

@@ -1,7 +1,7 @@
 import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useDidShow, useRouter } from '@tarojs/taro'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { confirm, nav, scan, toast, track } from '@/adapters'
 import { useT } from '@/i18n'
 import { useSession } from '@/hooks/useSession'
@@ -9,10 +9,12 @@ import { ROUTES } from '@/routes'
 import { ApiError, errorText } from '@/services/api'
 import { slotText } from '@/services/reserveTime'
 import { rsv, type Party, type Reservation } from '@/services/rsv'
-import { ses, type RegisterBody, type Session } from '@/services/ses'
+import { ses, type BoardTable, type RegisterBody, type Session } from '@/services/ses'
+import { registrationInfo } from '@/services/staffMap'
 import PendingNote from '@/components/PendingNote'
 import { pendingOf, registerOp } from '@/services/pending'
 import { usePageView } from '@/hooks/usePageView'
+import './index.scss'
 
 /** 一次登记最多人数，与后端 RegisterIn 上限一致（≥ 预约、拼团人数配置的上限，关联时不会截断） */
 const MAX = 100
@@ -28,10 +30,12 @@ export default function S02Register() {
   const { t } = useT()
   const { params } = useRouter()
   const tableId = params.table_id ?? ''
-  const code = params.code ?? ''
-  const capacity = Number(params.capacity ?? 0)
   const { session, can } = useSession({ staff: true })
-  const [count, setCount] = useState(Math.max(1, Math.min(capacity || 1, 4)))
+  const [table, setTable] = useState<BoardTable>()
+  const [loadError, setLoadError] = useState('')
+  const latestLoad = useRef(0)
+  const [chosenCount, setCount] = useState<number>()
+  const count = chosenCount ?? (table?.session_id ? 1 : Math.max(1, Math.min(table?.capacity ?? 1, 4)))
   const [codes, setCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [arrivals, setArrivals] = useState<Reservation[]>([])
@@ -39,9 +43,22 @@ export default function S02Register() {
   const [linked, setLinked] = useState<Reservation>()
   const [linkedParty, setLinkedParty] = useState<Party>()
 
-  useDidShow(() => {
-    if (code) nav.setTitle(`${t('入桌登记')} · ${code}`)
-  })
+  // 人数以实时桌况为准。追加默认一人，店员手动选过或关联预约后保留选择。
+  const loadTable = async () => {
+    const request = ++latestLoad.current
+    setTable(undefined)
+    setLoadError('')
+    try {
+      const current = (await ses.board()).tables.find((x) => x.table_id === tableId)
+      if (request !== latestLoad.current) return
+      if (!current) return setLoadError(t('未找到该桌位'))
+      setTable(current)
+      nav.setTitle(`${t('入桌登记')} · ${current.code}`)
+    } catch (e) {
+      if (request === latestLoad.current) setLoadError(errorText(e))
+    }
+  }
+  useDidShow(() => { void loadTable() })
 
   // 没有 ses.seat.add 时接口 403，按没有预约处理
   useDidShow(() => {
@@ -101,10 +118,13 @@ export default function S02Register() {
     if (!store || !unsure || busy || store.busy(op)) return
     setBusy(true) // 对话框关掉之前不能点“确认结果”
     try {
-      const n = (await ses.board()).tables.find((x) => x.table_id === tableId)?.seats.length ?? 0
+      const current = (await ses.board()).tables.find((x) => x.table_id === tableId)
+      if (!current) return toast(t('未找到该桌位'))
+      const n = current.seats.length
       const content = t('这桌现在有 {{n}} 位玩家在计时。确定后清除提示，不再登记这 {{count}} 位。', { n, count: unsure.body.count })
       if (!(await confirm(t('不再提交'), content))) return
       store.drop(op)
+      setTable(current)
     } catch (e) {
       toast(errorText(e))
     } finally {
@@ -113,7 +133,8 @@ export default function S02Register() {
   }
 
   const submit = async (confirmHeld = false) => {
-    if (!store) return
+    if (!store || !table || !registrationInfo(table, count, can).allowed) return
+    if (codes.length > count) return toast(t('会员码数量不能超过人数'))
     if (store.busy(op)) return toast(t('正在登记，请稍候'))
     setBusy(true)
     try {
@@ -146,19 +167,36 @@ export default function S02Register() {
     )
   }
 
+  if (!table && loadError) {
+    return (
+      <View className='page'>
+        <Text className='error'>{loadError}</Text>
+        <Button onClick={loadTable}>{t('重试')}</Button>
+      </View>
+    )
+  }
+  if (!table || !session) return <View className='page muted'>{t('加载中…')}</View>
+  const { capacity } = table
+  const { status, existing, over, allowed } = registrationInfo(table, count, can)
+  if (!allowed) return <View className='page muted'>{status === 'OFF' ? t('该桌停用中') : t('没有入桌登记权限')}</View>
+
   return (
-    <View className='page page--with-bar'>
+    <View className='page page--with-bar s02'>
       <View className='head'>
-        <Text className='head__sub'>{capacity > 0 ? `${t('{{count}} 人桌', { count: capacity })} · ` : ''}
-          {t('登记即锁桌')}</Text>
-        <Text className='tag tag--success'>{dictLabel('str.floor_status', 'FREE')}</Text>
+        <Text className='head__sub'>
+          {capacity > 0 ? `${t('{{count}} 人桌', { count: capacity })} · ` : ''}
+          {status === 'BUSY' ? t('在桌 {{existing}} 人，新增 {{count}} 人', { existing, count }) : t('登记即锁桌')}
+        </Text>
+        <Text className={`tag tag--${status === 'BUSY' ? 'brand' : status === 'HELD' ? 'warning' : 'success'}`}>
+          {dictLabel('str.floor_status', status)}
+        </Text>
       </View>
       <View className='list'>
         <View className='list__row'>
           <View className='list__main'>
-            <Text className='list__title'>{t('人数')}</Text>
-            <Text className={capacity > 0 && count > capacity ? 'error' : 'muted'}>
-              {capacity > 0 && count > capacity
+            <Text className='list__title'>{status === 'BUSY' ? t('新增人数') : t('人数')}</Text>
+            <Text className={over ? 'error' : 'muted'}>
+              {over
                 ? t('超过建议人数 {{n}}，仍可登记', { n: capacity })
                 : capacity > 0
                   ? t('超过 {{n}} 人只提示，不拒绝', { n: capacity })
@@ -247,15 +285,18 @@ export default function S02Register() {
         </View>
       </View>
       <View className='note'>
-        {t('计时从确认登记时开始。没有会员码的玩家以访客编号（{{code}}-01…）计时，之后可以扫码或由顾客自己绑定。', { code })}
+        {t('确认后新增玩家开始计时。请在本桌玩家列表查看实际访客编号，之后仍可扫码绑定。')}
       </View>
       <View className='bottom-bar'>
         <View className='list__main'>
           <Text className='muted'>
-            {t('{{count}} 人 · 会员 {{members}}、访客 {{guests}}', { count, members: Math.min(codes.length, count), guests: Math.max(0, count - codes.length) })}
+            {t('新增 {{count}} 人', { count })}
+          </Text>
+          <Text className={codes.length > count ? 'error' : 'muted'}>
+            {codes.length > count ? t('会员码数量不能超过人数') : t('待绑定 {{n}} 人', { n: codes.length })}
           </Text>
         </View>
-        <Button type='primary' loading={busy || undefined} disabled={(busy || !tableId || !session) || undefined} onClick={() => submit()}>
+        <Button type='primary' loading={busy || undefined} disabled={(busy || codes.length > count) || undefined} onClick={() => submit()}>
           {t('确认登记，开始计时')}
         </Button>
       </View>

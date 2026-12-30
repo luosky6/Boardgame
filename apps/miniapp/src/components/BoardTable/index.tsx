@@ -26,7 +26,7 @@ interface Props {
 }
 
 /**
- * 一张桌（S14d；平面图、列表共用）：桌号、人数 / 容量、玩家标记（会员昵称 / 访客编号，越早越深，红点 = 新绑定，选中为深色）、
+ * 一张桌（S14d；平面图、列表共用）：桌号、人数 / 容量、玩家标记（绑定昵称 / 访客编号，越早越深，红点 = 新登记或新绑定，选中为深色）、
  * 最早计时、预定提示；边框颜色表示状态。保留 `tb-<桌>` 的 id 供拖动换桌和冒烟测试定位。
  */
 export default function BoardTable({ table: tbl, offset, selectedIds, box, focus, canPlus, onTap, onSeat, onSeatLong, onPlus, children }: Props) {
@@ -84,15 +84,16 @@ export default function BoardTable({ table: tbl, offset, selectedIds, box, focus
         {tone === 'off' && <Text className='board-table__held'>{t('停用中')}</Text>}
         {canPlus && tone !== 'free' && (
           <Text className='board-table__plus' onClick={(e) => (e.stopPropagation(), onPlus())}>
-            +1
+            {t('+1 计时')}
           </Text>
         )}
       </View>
       {canPlus && tone === 'free' && (
         <View className='board-table__enter-wrap'>
           <Text className='board-table__enter' onClick={(e) => (e.stopPropagation(), onPlus())}>
-            {t('入桌')}
+            {t('+1 计时')}
           </Text>
+          <Text className='board-table__register'>{t('多人登记')}</Text>
         </View>
       )}
       {children}

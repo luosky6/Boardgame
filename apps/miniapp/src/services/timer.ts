@@ -80,6 +80,11 @@ export function seatMark(id: string, bound: boolean): string {
   return `${id}:${bound ? 1 : 0}`
 }
 
+/** 从绑定变为未绑定是解绑，不能当成登记了新访客。 */
+export function freshSeat(id: string, bound: boolean, seen: string[]): boolean {
+  return !seen.includes(seatMark(id, true)) && (bound || !seen.includes(seatMark(id, false)))
+}
+
 /** 支付过期后多等一会儿：后端每分钟关闭一次过期支付，留出查单时间 */
 const PAY_GRACE_MS = 90_000
 /** 还没拿到过支付信息（一直请求失败）时，最多试这么久 */

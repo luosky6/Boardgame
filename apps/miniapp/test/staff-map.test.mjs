@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { boardStats, parseBoardView, pickedText, staffMapLayout, tableTone } from '../src/services/staffMap.ts'
+import { boardStats, mapOptions, parseBoardView, pickedText, staffMapLayout, tableTone } from '../src/services/staffMap.ts'
 
 const els = [
   { id: 'r', kind: 'ROOM', x: 1, y: 1, w: 10, h: 8, floor: '2F', label: '包厢' },
@@ -86,4 +86,33 @@ test('S14d-AC-03 浮条文字与视图选择', () => {
   assert.equal(pickedText([{ tableId: 'a' }], code), '已选 1 位 · T2')
   assert.equal(parseBoardView('list'), 'list')
   assert.equal(parseBoardView(undefined), 'map')
+})
+
+test('S50-AC-03 入桌登记按实际桌况展示，追加人数计入容量提示，不阻止超员', async () => {
+  const { registrationInfo } = await import('../src/services/staffMap.ts')
+  const table = t({ capacity: 4 })
+  const can = () => true
+  assert.deepEqual(registrationInfo(table, 4, can), { status: 'FREE', existing: 0, over: false, allowed: true })
+  assert.equal(registrationInfo({ ...table, held: {} }, 1, can).status, 'HELD')
+  const addOnly = (permission) => permission === 'ses.seat.add'
+  assert.equal(registrationInfo(table, 1, addOnly).allowed, false)
+  const busy = { ...table, session_id: 's', seats: [{ status: 'ACTIVE' }, { status: 'QUOTED' }] }
+  assert.deepEqual(registrationInfo(busy, 3, addOnly), { status: 'BUSY', existing: 2, over: true, allowed: true })
+  assert.equal(registrationInfo(busy, 1, () => false).allowed, false)
+  assert.equal(registrationInfo({ ...table, service_status: 'MAINTENANCE' }, 1, can).allowed, false)
+})
+
+test('S50-AC-03 绑定人数只统计账号关联，保留未绑定访客', async () => {
+  const { bindingText } = await import('../src/services/staffMap.ts')
+  assert.equal(bindingText([true, false, false]), '3 人（已绑定 1，未绑定 2）')
+  assert.equal(bindingText([false]), '1 人（已绑定 0，未绑定 1）')
+})
+
+test('S50-AC-08 横屏扩大桌卡，点击区域仍在原楼层且互不重叠', () => {
+  const ids = ['T1', 'T2']
+  const narrow = staffMapLayout(els, '1F', ids, mapOptions(686))
+  const wide = staffMapLayout(els, '1F', ids, mapOptions(1400))
+  assert.ok(wide.width > narrow.width && wide.width <= 1400)
+  assert.ok(wide.tables.every((box, i) => box.w > narrow.tables[i].w))
+  assert.ok(!hit(...wide.tables))
 })

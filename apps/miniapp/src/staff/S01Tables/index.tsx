@@ -22,7 +22,7 @@ import { gam, placement, type Floor } from '@/services/games'
 import { pendingOf, registerOp } from '@/services/pending'
 import { rsv } from '@/services/rsv'
 import { seatName, ses, type Board, type BoardSeat, type BoardTable, type RegisterBody, type Session } from '@/services/ses'
-import { boardStats, parseBoardView, pickedText, staffMapLayout, type BoardView } from '@/services/staffMap'
+import { bindingText, boardStats, mapOptions, parseBoardView, pickedText, registrationInfo, staffMapLayout, type BoardView } from '@/services/staffMap'
 import { clockOffset, clockText, elapsed, hitTest } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import MessageBell from '@/components/MessageBell'
@@ -52,6 +52,22 @@ export default function S01Tables() {
   const { session, can } = useSession({ staff: true })
   const [board, setBoard] = useState<Board>()
   const [offset, setOffset] = useState(0)
+  const [mapWidth, setMapWidth] = useState(0)
+  const boardReady = !!board
+  useEffect(() => {
+    let alive = true
+    const measure = async () => {
+      const [box] = await layout.measure('.s01__stats').catch(() => [])
+      const [unit] = await layout.measure('.s01__unit').catch(() => [])
+      if (alive && box && unit?.width) setMapWidth(100 * box.width / unit.width)
+    }
+    void measure()
+    const unsubscribe = layout.onResize(() => { void measure() })
+    return () => {
+      alive = false
+      unsubscribe()
+    }
+  }, [boardReady])
   const [selected, setSelected] = useState<PickedSeat[]>([])
   const [picking, setPicking] = useState(false)
   const [drag, setDrag] = useState<Drag>()
@@ -74,6 +90,7 @@ export default function S01Tables() {
       const b = await ses.board()
       setOffset(clockOffset(b.server_time))
       setBoard(b)
+      setSheet((id) => b.tables.some((tb) => tb.table_id === id && tb.session_id) ? id : undefined)
       const alive = new Set(b.tables.flatMap((tb) => tb.seats.map((s) => s.id)))
       setSelected((sel) => sel.filter((s) => alive.has(s.id)))
     } catch (e) {
@@ -136,14 +153,14 @@ export default function S01Tables() {
     if (picking) return doMove(selected, tb.table_id)
     if (tb.session_id) return setSheet(tb.table_id)
     if (tb.service_status === 'MAINTENANCE') return toast(t('该桌停用中'))
-    openRegister(tb)
+    if (canPlus(tb)) openRegister(tb)
   }
 
   const openRegister = (tb: BoardTable) =>
     nav.to(`${ROUTES.staff.S02Register}?table_id=${tb.table_id}&code=${tb.code}&capacity=${tb.capacity}`)
 
   const plusOne = async (tb: BoardTable) => {
-    if (!session) return
+    if (!session || !canPlus(tb)) return
     const store = pendingOf(session.user.id)
     const op = registerOp(tb.table_id)
     if (store.busy(op)) return toast(t('正在登记，请稍候'))
@@ -240,11 +257,11 @@ export default function S01Tables() {
   const stats = boardStats(tables)
   const floors = map?.floors ?? []
   const floor = currentFloor(floors, floorPick)
-  const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((tb) => tb.table_id)) : undefined
+  const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((tb) => tb.table_id), mapOptions(mapWidth)) : undefined
   const unplaced = layoutMap ? tables.filter((tb) => layoutMap.unplaced.includes(tb.table_id)) : tables
   const showMap = view === 'map' && !!layoutMap && layoutMap.tables.length + layoutMap.unplaced.length > 0
   const sheetTable = sheet ? tableOf(sheet) : undefined
-  const canPlus = (tb: BoardTable) => tb.service_status !== 'MAINTENANCE' && can('ses.seat.add') && (!!tb.session_id || can('ses.table.lock'))
+  const canPlus = (tb: BoardTable) => registrationInfo(tb, 1, can).allowed
 
   const card = (tb: BoardTable, box?: { x: number; y: number; w: number; h: number; round: boolean }) => (
     <BoardTableCard
@@ -318,6 +335,7 @@ export default function S01Tables() {
           </View>
         </View>
       </View>
+      <View className='s01__unit' style={{ width: layout.px(100), position: 'absolute', height: 0 }} />
       <View className='s01__stats'>
         <View className='s01__stat'>
           <Text className='muted'>{t('在店')}</Text>
@@ -426,11 +444,7 @@ export default function S01Tables() {
                 </Text>
                 <View className='muted'>
                   {sheetTable.locked_at ? `${t('锁桌 {{time}}', { time: clockText(sheetTable.locked_at) })} · ` : ''}
-                  {t('{{count}} 人（会员 {{members}}，访客 {{guests}}）', {
-                    count: sheetTable.seats.length,
-                    members: sheetTable.seats.filter((x) => x.bound).length,
-                    guests: sheetTable.seats.filter((x) => !x.bound).length
-                  })}
+                  {bindingText(sheetTable.seats.map((x) => x.bound))}
                 </View>
               </View>
               <Text className={`tag ${sheetTable.over_capacity ? 'tag--danger' : 'tag--brand'}`}>
@@ -446,7 +460,8 @@ export default function S01Tables() {
               ))}
             </View>
             <View className='s01-sheet__grid'>
-              {canPlus(sheetTable) && quick(t('加人'), 'plus', () => (setSheet(undefined), plusOne(sheetTable)))}
+              {canPlus(sheetTable) && quick(t('+1 计时'), 'plus', () => (setSheet(undefined), plusOne(sheetTable)))}
+              {canPlus(sheetTable) && quick(t('多人登记'), 'list', () => (setSheet(undefined), openRegister(sheetTable)))}
               {quick(t('登记桌游'), 'box', () => nav.to(`${ROUTES.staff.S05Games}?pick=${sheetTable.table_id}&code=${sheetTable.code}`))}
               {quick(t('点单'), 'cup', () => {
                 // 定稿 S-01 点桌：一位玩家直接代点；多位进会话详情选人

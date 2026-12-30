@@ -38,7 +38,14 @@ export interface StaffMapOptions {
 }
 
 /** 手机屏宽 750 减去页面左右边距 */
-export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 228, pad: 12, fitW: 686, freeMin: 2 }
+export const STAFF_MAP_DEFAULT: StaffMapOptions = { cell: 32, minW: 200, minH: 288, pad: 12, fitW: 686, freeMin: 2 }
+
+/** 以实际可用宽度（750 设计单位）增加横向空间，保持纵向比例与拖放命中坐标一致。 */
+export function mapOptions(width: number): StaffMapOptions {
+  if (width <= STAFF_MAP_DEFAULT.fitW) return STAFF_MAP_DEFAULT
+  const fitW = Math.floor(width)
+  return { ...STAFF_MAP_DEFAULT, fitW, minW: Math.min(400, Math.floor(fitW * 0.28)) }
+}
 
 const FIXTURE_KINDS = new Set(['ROOM', 'WALL', 'WINDOW', 'DOOR', 'SHELF', 'DESK', 'PLANT', 'STAIRS', 'LABEL'])
 const ORDER: Record<string, number> = { ROOM: 0, WALL: 1, WINDOW: 2, DOOR: 2, SHELF: 3, DESK: 3, PLANT: 3, STAIRS: 3, LABEL: 5 }
@@ -138,6 +145,21 @@ export function tableTone(tb: ToneTable): TableTone {
   if (tb.session_id) return 'busy'
   if (tb.held) return 'held'
   return 'free'
+}
+
+/** S50：确认前只提示人数，不把桌位建议容量当上限。结账中的玩家仍在桌上。 */
+export function registrationInfo(table: ToneTable & { capacity: number }, count: number, can: (permission: string) => boolean) {
+  const status = table.service_status !== 'IN_SERVICE' ? 'OFF' : table.session_id ? 'BUSY' : table.held ? 'HELD' : 'FREE'
+  const existing = table.seats.length
+  const over = table.capacity > 0 && existing + count > table.capacity
+  const allowed = status !== 'OFF' && can('ses.seat.add') && (status === 'BUSY' || can('ses.table.lock'))
+  return { status, existing, over, allowed }
+}
+
+/** 这里只知道有没有绑定账号，不能从有账号推断有效会员资格。 */
+export function bindingText(bindings: boolean[]): string {
+  const linked = bindings.filter(Boolean).length
+  return t('{{count}} 人（已绑定 {{linked}}，未绑定 {{guests}}）', { count: bindings.length, linked, guests: bindings.length - linked })
 }
 
 /** 在店人数、空桌数（无会话且未停用）、总桌数 */

@@ -1,7 +1,7 @@
 import type { components } from '@boardgame/api-client'
 import { storage } from '@/adapters'
 import { call } from '@/services/api'
-import { seatMark } from '@/services/timer'
+import { freshSeat, seatMark } from '@/services/timer'
 
 export type Board = components['schemas']['BoardOut']
 export type BoardTable = components['schemas']['BoardTable']
@@ -75,7 +75,7 @@ const seenKey = (sessionId: string) => `ses.seen.${sessionId}`
 
 export function isNewSeat(sessionId: string, seat: { id: string; bound: boolean }): boolean {
   const seen = storage.get<string[]>(seenKey(sessionId))
-  return !seen || !seen.includes(seatMark(seat.id, seat.bound))
+  return freshSeat(seat.id, seat.bound, seen ?? [])
 }
 
 export function markSeen(sessionId: string, seats: Array<{ id: string; user_id?: string | null }>) {
@@ -85,5 +85,5 @@ export function markSeen(sessionId: string, seats: Array<{ id: string; user_id?:
   )
 }
 
-/** 店员端显示名：会员昵称优先，访客显示编号 */
+/** 店员端显示名：已绑定用户昵称优先，访客显示编号 */
 export const seatName = (s: { label: string; nickname?: string | null }) => s.nickname || s.label

@@ -18,7 +18,7 @@
 .board-table--free {
   --bt-edge: #22a06b;
   --bt-bg: #eaf7f0;
-  --bt-ink: #22a06b;
+  --bt-ink: var(--color-text-primary);
 }
 
 .board-table--busy {
@@ -30,7 +30,7 @@
 .board-table--held {
   --bt-edge: #e6a54a;
   --bt-bg: #fff7ea;
-  --bt-ink: #b9741a;
+  --bt-ink: var(--color-text-primary);
 }
 
 .board-table--alert {
@@ -108,17 +108,41 @@
   gap: 4px;
 }
 
-/* 空闲桌中间的"入桌"按钮（定稿：高 30、圆角 9、12/600、内边距 0 10） */
+/* 快捷加一会立即计时，另一入口只打开登记页。 */
 .board-table__enter-wrap {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
   justify-content: center;
+}
+
+.board-table__enter,
+.board-table__register,
+.board-table__plus,
+.seat {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 44PX;
+  min-height: 44PX;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.board-table__register {
+  padding: 0 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-brand);
+  font-weight: 600;
 }
 
 .board-table__enter {
   display: inline-flex;
   align-items: center;
-  height: 60px;
-  padding: 0 20px;
+  padding: 4px 12px;
   border-radius: 18px;
   background: var(--color-brand);
   color: #fff;
@@ -170,15 +194,14 @@
 
 .seat {
   position: relative;
-  min-width: 52px;
   padding: 2px 10px;
   border-radius: 999px;
   border: 2px solid transparent;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 32px;
   font-weight: 600;
   text-align: center;
-  color: var(--color-table-occupied);
+  color: var(--color-text-primary);
 }
 
 .seat--shade-0 {

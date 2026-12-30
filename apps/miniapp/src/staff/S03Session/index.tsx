@@ -14,7 +14,8 @@ import { moveText } from '@/services/board'
 import { placement, type Placement } from '@/services/games'
 import { rules } from '@/services/rules'
 import { isNewSeat, markSeen, seatName, ses, type BoardTable, type Session } from '@/services/ses'
-import { clockOffset, clockText } from '@/services/timer'
+import { bindingText } from '@/services/staffMap'
+import { clockOffset, clockText, seatMark } from '@/services/timer'
 import { usePageView } from '@/hooks/usePageView'
 import './index.scss'
 
@@ -51,7 +52,7 @@ export default function S03Session() {
   const [targets, setTargets] = useState<BoardTable[]>()
   const [games, setGames] = useState<Placement[]>([])
   const [helper, setHelper] = useState(false)
-  // 打开前就有的"新绑定"标记：markSeen 会清掉，所以先记下来，本次打开期间一直显示
+  // 记住本次打开时的新登记或新绑定，解绑时清除对应的标记
   const [fresh, setFresh] = useState<string[]>([])
   const timer = useRef<ReturnType<typeof setInterval>>()
 
@@ -62,8 +63,11 @@ export default function S03Session() {
       setOffset(clockOffset(s.server_time))
       setData(s)
       const active = s.seats.filter((x) => x.status === 'ACTIVE' || x.status === 'QUOTED')
-      const neu = active.filter((x) => isNewSeat(s.id, { id: x.id, bound: !!x.user_id })).map((x) => x.id)
-      if (neu.length) setFresh((f) => [...new Set([...f, ...neu])])
+      const marked = active.map((x) => ({
+        key: seatMark(x.id, !!x.user_id),
+        fresh: isNewSeat(s.id, { id: x.id, bound: !!x.user_id })
+      }))
+      setFresh((prior) => marked.filter((x) => x.fresh || prior.includes(x.key)).map((x) => x.key))
       markSeen(s.id, active)
       setSelected((sel) => sel.filter((x) => active.some((a) => a.id === x)))
       // 没有 gam.placement.manage 时接口 403，按空列表处理（卡片也不显示）
@@ -176,8 +180,7 @@ export default function S03Session() {
 
   const label = (seatId: string) => data?.seats.find((s) => s.id === seatId)?.label ?? ''
 
-if (!data) return <View className='page muted'>{t('加载中…')}</View>
-  const members = active.filter((s) => !!s.user_id).length
+  if (!data) return <View className='page muted'>{t('加载中…')}</View>
   const allOn = active.length > 0 && selected.length === active.length
   return (
     <View className='page'>
@@ -188,7 +191,7 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
         ) : (
           <Text className='head__sub'>
             {t('锁桌 {{time}}', { time: clockText(data.locked_at) })} ·{' '}
-            {t('{{count}} 人（会员 {{members}}，访客 {{guests}}）', { count: data.active_count, members, guests: active.length - members })}
+            {bindingText(active.map((s) => !!s.user_id))}
           </Text>
         )}
         {released ? (
@@ -221,14 +224,14 @@ if (!data) return <View className='page muted'>{t('加载中…')}</View>
                 <Text className={`avatar ${s.user_id ? '' : 'avatar--guest'}`}>{s.user_id ? (s.nickname || s.label).slice(0, 1) : t('访')}</Text>
                 <View className='list__main'>
                   <View>
-                    <Text className='list__title'>{s.nickname ? s.nickname : t('访客 {{label}}', { label: s.label })}</Text>
+                    <Text className='list__title'>{s.user_id ? s.nickname || s.user_code || t('已绑定') : t('访客 {{label}}', { label: s.label })}</Text>
                     {s.user_id && <Text className='tag tag--brand'>{s.label}</Text>}
-                    {fresh.includes(s.id) && <Text className='s03-new'>{t('新绑定')}</Text>}
+                    {fresh.includes(seatMark(s.id, !!s.user_id)) && <Text className='s03-new'>{s.user_id ? t('新绑定') : t('新登记')}</Text>}
                     {s.status === 'QUOTED' && <Text className='tag tag--danger'>{t('结账中')}</Text>}
                   </View>
                   <Text className='muted'>
                     {t('{{time}} 开始', { time: clockText(s.started_at) })}
-                    {s.bound_by ? ` · ${s.bound_by === 'USER' ? t('顾客自助绑定') : t('店员绑定')}` : ''}
+                    {' · '}{s.user_id ? (s.bound_by === 'USER' ? t('顾客自助绑定') : t('店员绑定')) : t('未绑定')}
                     {s.note ? ` · ${t('备注：{{note}}', { note: s.note })}` : ''}
                   </Text>
                 </View>
