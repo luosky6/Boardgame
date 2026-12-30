@@ -1,11 +1,12 @@
 import { Input, Picker, Text, View } from '@tarojs/components'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { scan, toast } from '@/adapters'
 import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
+import { storeInfo } from '@/services/businessDay'
 import { yuan } from '@/services/money'
 import { query, type TitleBrief } from '@/services/games'
-import { dayChip, dayOf, isoToLocal, localToIso, minutesText, slotsOf } from '@/services/reserveTime'
+import { canStart, dayChip, dayOf, isoToLocal, localToIso, minutesText, reservationRanges, reservationSlots } from '@/services/reserveTime'
 import type { Reservation, RsvSettings } from '@/services/rsv'
 import './index.scss'
 
@@ -43,12 +44,21 @@ interface Props {
 /** 预约表单（C-10 顾客、S-10 店员共用；S14c 定稿）：日期条、时段格、时长、人数、想玩的桌游；店员另有桌位、备注、会员码。 */
 export default function ReservationForm({ settings, staff, tables = [], initial, busy, submitText, onSubmit, onCancel, page, preset }: Props) {
   const { t } = useT()
+  const [store, setStore] = useState<Awaited<ReturnType<typeof storeInfo>>>()
+  const [loadError, setLoadError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let alive = true
+    setLoadError('')
+    storeInfo().then(
+      (value) => alive && setStore(value),
+      (e) => alive && setLoadError(errorText(e))
+    )
+    return () => { alive = false }
+  }, [attempt])
+
   const now = Date.now()
-  const days = useMemo(
-    () => Array.from({ length: settings.max_days_ahead + 1 }, (_, i) => dayOf(now, i)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.max_days_ahead]
-  )
+  const days = Array.from({ length: settings.max_days_ahead + 1 }, (_, i) => dayOf(now, i))
   const durations = useMemo(() => {
     const out: number[] = []
     for (let m = settings.min_minutes; m <= settings.max_minutes; m += 30) out.push(m)
@@ -67,17 +77,23 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   const [note, setNote] = useState(initial?.note ?? '')
   const [code, setCode] = useState<string>()
 
-  const slots = slotsOf(day, now)
+  const ranges = store ? reservationRanges(store, day, minutes, now, settings.max_days_ahead) : []
+  const slots = reservationSlots(ranges)
+  // 修改人数或备注时可以保留已经开始的预约。只有改动时段才按当前营业时间重新校验。
+  const unchanged = initial && start?.day === day && start.time === time && initial.minutes === minutes
+  const valid = unchanged || canStart(ranges, time)
+  useEffect(() => {
+    if (store && time && !valid) setTime('')
+  }, [store, time, valid])
+
   const durIndex = Math.max(0, durations.indexOf(minutes))
   const tableOptions = [{ id: '', code: t('不指定') }, ...tables]
   const tableIndex = Math.max(0, tableOptions.findIndex((o) => o.id === (table ?? '')))
-  const end = (() => {
-    const [h, m] = time.split(':').map(Number)
-    const total = h * 60 + m + minutes
-    return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-  })()
-  const dayIdx = Math.max(0, days.indexOf(day))
-  const summary = `${dayChip(day, dayIdx).top} ${time} – ${end} · ${t('{{count}} 人', { count: party })}`
+  const dayIdx = days.indexOf(day)
+  const end = valid ? isoToLocal(new Date(Date.parse(localToIso(day, time)) + minutes * 60000).toISOString()) : null
+  const summary = end
+    ? `${dayIdx < 0 ? day : dayChip(day, dayIdx).top} ${time} – ${end.day === day ? end.time : t('次日 {{time}}', { time: end.time })} · ${t('{{count}} 人', { count: party })}`
+    : t('请选择开始时间')
 
   const search = async () => {
     try {
@@ -100,8 +116,12 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
 
   const submit = () => {
     if (busy) return
+    if (!unchanged && (!store || !canStart(reservationRanges(store, day, minutes, Date.now(), settings.max_days_ahead), time))) {
+      setTime('')
+      return toast(t('请选择开始时间'))
+    }
     onSubmit({
-      start_at: localToIso(day, time),
+      start_at: unchanged ? initial.start_at : localToIso(day, time),
       minutes,
       party_size: party,
       wish_title_ids: wish.map((w) => w.id),
@@ -110,7 +130,7 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
   }
 
   const submitBtn = (
-    <View className={`btn btn--primary ${busy ? 'btn--disabled' : ''}`} onClick={submit}>
+    <View className={`btn btn--primary ${busy || !valid ? 'btn--disabled' : ''}`} onClick={submit}>
       {busy ? t('提交中…') : submitText}
     </View>
   )
@@ -130,21 +150,34 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
       </View>
 
       <View className='card'>
-        <Text className='muted rsv-form__label'>{t('开始时间')}</Text>
-        <View className='rsv-form__slots'>
-          {slots.map((s) => (
-            <Text
-              key={s.time}
-              className={`rsv-form__slot ${s.time === time ? 'rsv-form__slot--on' : ''} ${s.past ? 'rsv-form__slot--past' : ''}`}
-              onClick={() => !s.past && setTime(s.time)}
-            >
-              {s.time}
-            </Text>
-          ))}
+        <View className='row'>
+          <Text className='muted rsv-form__label'>{t('开始时间')}</Text>
+          {!staff && <Text className='muted'>{t('店员会按人数安排桌位。')}</Text>}
         </View>
-        <Picker mode='time' value={time} onChange={(e) => setTime(String(e.detail.value))}>
-          <Text className='rsv-form__other muted'>{t('其他时间：{{time}}', { time })} ›</Text>
-        </Picker>
+        {loadError && (
+          <View className='row'>
+            <Text className='error'>{loadError}</Text>
+            <View className='btn btn--soft btn--small' onClick={() => setAttempt((n) => n + 1)}>{t('刷新')}</View>
+          </View>
+        )}
+        {!store && !loadError && <Text className='muted'>{t('加载中…')}</Text>}
+        {store && !slots.length && <View className='muted'>{t('当天没有可选时段，请换一天或缩短时长。')}</View>}
+        {store && slots.length > 0 && (
+          <View className='rsv-form__slots'>
+            {slots.map((slot) => (
+              <Text key={slot} className={`rsv-form__slot ${slot === time ? 'rsv-form__slot--on' : ''}`} onClick={() => setTime(slot)}>
+                {slot}
+              </Text>
+            ))}
+          </View>
+        )}
+        {ranges.map((r) => (
+          <Picker key={r.start} mode='time' start={r.start} end={r.end} value={canStart([r], time) ? time : r.start} onChange={(e) => setTime(String(e.detail.value))}>
+            <Text className='rsv-form__other muted'>{t('其他时间：{{time}}', { time: `${r.start} – ${r.end}` })} ›</Text>
+          </Picker>
+        ))}
+        {store && valid && !slots.includes(time) && <Text>{time}</Text>}
+        {store && !valid && !!slots.length && <Text className='muted'>{t('请选择开始时间')}</Text>}
       </View>
 
       <View className='card rsv-form__fields'>
@@ -224,7 +257,6 @@ export default function ReservationForm({ settings, staff, tables = [], initial,
             {settings.deposit_fen > 0
               ? t('需付押金 {{amount}}；到店后原路退回，开始前 {{hours}} 小时内取消或未到店不退。', { amount: yuan(settings.deposit_fen), hours: settings.deposit_refund_hours })
               : t('不收押金。')}
-            {t('店员会按人数安排桌位。')}
           </Text>
         </View>
       )}

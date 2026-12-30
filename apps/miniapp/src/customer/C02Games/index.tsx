@@ -1,8 +1,8 @@
 import { dictLabel } from '@boardgame/labels'
 import { Image, Input, Text, View } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
-import { useEffect, useState } from 'react'
-import { layout, nav, scan, toast } from '@/adapters'
+import { useEffect, useRef, useState } from 'react'
+import { layout, nav, scan } from '@/adapters'
 import '@/components/GameBlocks/index.scss'
 import Icon from '@/components/Icon'
 import TabBar from '@/components/TabBar'
@@ -17,8 +17,9 @@ import './index.scss'
 const QUICK_PLAYERS = [2, 3, 4]
 
 function Cover({ title, className }: { title: TitleBrief; className: string }) {
-  return title.cover_url ? (
-    <Image className={className} src={title.cover_url} mode='aspectFill' lazyLoad />
+  const [broken, setBroken] = useState<string>()
+  return title.cover_url && broken !== title.cover_url ? (
+    <Image className={className} src={title.cover_url} mode='aspectFill' lazyLoad onError={() => setBroken(title.cover_url ?? undefined)} />
   ) : (
     <View className={`${className} game-item__cover--empty`}>{title.name.slice(0, 1)}</View>
   )
@@ -51,12 +52,22 @@ export default function C02Games() {
   const [q, setQ] = useState('')
   const [home, setHome] = useState<LibraryHome>()
 
-  useDidShow(() => {
-    library
-      .home()
-      .then(setHome)
-      .catch((e) => toast(errorText(e)))
-  })
+  const [failure, setFailure] = useState('')
+  const latest = useRef(0)
+  const load = async () => {
+    const run = ++latest.current
+    setFailure('')
+    try {
+      const data = await library.home()
+      if (run === latest.current) setHome(data)
+    } catch (e) {
+      if (run === latest.current) {
+        setHome(undefined)
+        setFailure(errorText(e))
+      }
+    }
+  }
+  useDidShow(() => { void load() })
 
   // 电脑浏览器里用鼠标拖动两排横向卡片（手机、小程序直接划）
   useEffect(() => {
@@ -76,7 +87,10 @@ export default function C02Games() {
   }
 
   const show = home?.showcase
-  const heading = show ? showcaseHeading(show.strategy, show.window_days) : undefined
+  const heading = show?.items.length ? showcaseHeading(show.strategy, show.window_days) : undefined
+  const cards = show?.items.length
+    ? show.items.map((item) => ({ title: item.title, metric: metricText(item, show.strategy, show.window_days) }))
+    : (home?.available_titles ?? []).map((title) => ({ title, metric: '' }))
 
   return (
     <View className='page c02'>
@@ -98,7 +112,13 @@ export default function C02Games() {
         ))}
       </View>
 
-      {!home && <View className='center muted'>{t('加载中…')}</View>}
+      {failure && (
+        <View className='card center'>
+          <Text className='error'>{failure}</Text>
+          <View className='btn btn--soft' onClick={load}>{t('重试')}</View>
+        </View>
+      )}
+      {!home && !failure && <View className='center muted'>{t('加载中…')}</View>}
 
       {home && home.upcoming.length > 0 && (
         <View className='c02-sec'>
@@ -136,28 +156,24 @@ export default function C02Games() {
         </View>
       )}
 
-      {home && show && heading && (
+      {home && (
         <View className='c02-sec'>
           <View className='c02-sec__head'>
             <View className='c02-sec__titles'>
-              <Text className='c02-sec__title'>{show.items.length ? heading.title : t('全部桌游')}</Text>
-              {show.items.length > 0 && <Text className='muted c02-sec__sub'>{heading.sub}</Text>}
+              <Text className='c02-sec__title'>{heading?.title ?? t('在架桌游')}</Text>
+              {heading && <Text className='muted c02-sec__sub'>{heading.sub}</Text>}
             </View>
             <Text className='c02-sec__more' onClick={() => all()}>
               {t('全部 {{n}} 款 ›', { n: home.total_titles })}
             </Text>
           </View>
-          {show.items.length === 0 ? (
+          {cards.length === 0 ? (
             <View className='card c02-all' onClick={() => all()}>
-              <Text className='card__title'>{t('浏览全部 {{n}} 款桌游', { n: home.total_titles })}</Text>
-              <Text className='muted'>
-                {t('{{n}} 款有在架 · 可按人数、难度、时长、机制筛选 ›', { n: home.total_available })}
-              </Text>
+              <Text className='muted'>{home.total_available ? t('浏览全部 {{n}} 款桌游', { n: home.total_titles }) : t('暂时没有在架')}</Text>
             </View>
           ) : (
             <View className='c02__grid'>
-              {show.items.map((item) => {
-                const ti = item.title
+              {cards.map(({ title: ti, metric }) => {
                 return (
                   <View key={ti.id} className='game-item' onClick={() => nav.to(`${ROUTES.customer.C03Game}?id=${ti.id}`)}>
                     <Cover title={ti} className='game-item__cover' />
@@ -173,7 +189,7 @@ export default function C02Games() {
                         {players(ti)} · {t('{{n}} 分钟', { n: ti.duration_min })}
                       </Text>
                       <Text className='muted c02-line c02-stars'>{stars(ti.difficulty)}</Text>
-                      <Text className='c02-metric'>{metricText(item, show.strategy, show.window_days)}</Text>
+                      {!!metric && <Text className='c02-metric'>{metric}</Text>}
                     </View>
                   </View>
                 )

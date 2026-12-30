@@ -31,7 +31,7 @@ const LEGEND_H = 40
 const ENTRY_H = 32
 
 const STATUS_HINT: Record<FloorTable['status'], string> = {
-  FREE: N_('到店后由店员开台；开台后用手机碰桌上的 NFC 或扫桌码，确认入桌才开始计时。'),
+  FREE: N_('店员登记入桌时开始计时。扫桌码或碰 NFC 可绑定身份，绑定不影响计时。'),
   BUSY: N_('这张桌正在使用。想一起玩可以找店员，或者看看别的空桌。'),
   HELD: N_('这张桌已为预约的客人预留。'),
   OFF: N_('这张桌暂停使用。')
@@ -263,12 +263,23 @@ export default function C01Home() {
             </View>
             {picked.status === 'BUSY' && picked.games.length > 0 && <Text>{t('在玩：{{games}}', { games: picked.games.join(t('、')) })}</Text>}
             <View className='note'>
-              <Text>{t(STATUS_HINT[picked.status])}</Text>
+              <Text>{t(STATUS_HINT[picked.status])}{t('店员会按人数安排桌位。')}</Text>
             </View>
             <View className='home__sheet-actions'>
               <View className='btn btn--ghost' onClick={() => setPicked(undefined)}>
                 {t('关闭')}
               </View>
+              {helper?.topics.includes('PRICES') && (
+                <View
+                  className='btn btn--soft'
+                  onClick={() => {
+                    setPicked(undefined)
+                    openHelper('topic=PRICES')
+                  }}
+                >
+                  {t('怎么收费')}
+                </View>
+              )}
               <View
                 className='btn btn--primary'
                 onClick={() => {
@@ -276,7 +287,7 @@ export default function C01Home() {
                   nav.to(ROUTES.customer.ReserveNew)
                 }}
               >
-                {t('预约这张桌')}
+                {t('预约到店')}
               </View>
             </View>
           </>

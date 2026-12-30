@@ -3,9 +3,9 @@ import type { Dict } from '@boardgame/i18n'
 /** 顾客模式 A 批页面：首页、桌游库、桌游详情、想玩、桌位、游玩中心、支付、点单、组局、我的、拼团、预约 */
 const dict: Dict = {
   // C-01 首页
-  '到店后由店员开台；开台后用手机碰桌上的 NFC 或扫桌码，确认入桌才开始计时。': [
-    'The staff will open a table when you arrive. After that, tap the NFC tag on the table or scan its code, and the timer starts once you confirm check-in.',
-    'ご来店後にスタッフが開卓します。その後、テーブルのNFCにタッチするか卓コードをスキャンし、着席登録を確認すると計時が始まります。'
+  '店员登记入桌时开始计时。扫桌码或碰 NFC 可绑定身份，绑定不影响计时。': [
+    'Your timer starts when staff check you in. Scanning the table code or tapping NFC links your account without changing the start time.',
+    'スタッフが着席を登録した時点で計時が始まります。卓コードのスキャンやNFCタッチでアカウントを紐付けても、開始時刻は変わりません。'
   ],
   '这张桌正在使用。想一起玩可以找店员，或者看看别的空桌。': [
     'This table is in use. Ask the staff if you want to join, or look for another free table.',
@@ -33,9 +33,10 @@ const dict: Dict = {
   '在玩：{{games}}': ['Playing: {{games}}', 'プレイ中：{{games}}'],
   '、': [', ', '、'],
   '；': ['; ', '；'],
-  预约这张桌: ['Reserve this table', 'このテーブルを予約'],
+  预约到店: ['Book a visit', '来店予約'],
 
   // C-02 桌游库首页
+  在架桌游: ['Available games', '棚にあるゲーム'],
   搜索名称: ['Search by name', '名称で検索'],
   '筛选 ▾': ['Filter ▾', '絞り込み ▾'],
   '{{n}} 人局': [{ one: '{{n}} player', other: '{{n}} players' }, '{{n}}人プレイ'],
@@ -206,6 +207,9 @@ const dict: Dict = {
   '支付成功 {{amount}}': ['Payment succeeded {{amount}}', '支払い完了 {{amount}}'],
   订单还有未付金额: ['The order still has an unpaid amount', '注文にまだ未払い額があります'],
   '这笔支付没有完成。如已扣款，请联系店员核对。': ['This payment was not completed. If you were charged, please contact the staff.', 'この支払いは完了していません。引き落とし済みの場合はスタッフにご連絡ください。'],
+  '支付结果尚未确认，请查询原支付，勿重复付款。': ['Payment unconfirmed. Check the original payment before paying again.', '決済は未確認です。再度支払わず、元の決済を確認してください。'],
+  '此订单曾多收款，请向店员核对退款进度，勿重复付款。': ['This order was overpaid. Check the refund status with staff and do not pay again.', 'この注文に過剰入金がありました。再度支払わず、返金状況をスタッフにご確認ください。'],
+  查询原支付: ['Check original payment', '元の決済を確認'],
   返回订单: ['Back to order', '注文に戻る'],
   回到首页: ['Home', 'ホームへ'],
   '已下单，结账时一起付': ['Ordered. Pay at checkout.', '注文しました。会計時にまとめて支払います'],
