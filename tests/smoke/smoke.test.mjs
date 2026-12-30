@@ -1963,7 +1963,7 @@ test('S50-AC-01 店长能从待支付的多收订单打开原路退款，退清�
   const order = {
     id, code: 'S50-DEMO', status: 'QUOTED', source_type: 'TOPUP', business_day: now.slice(0, 10), created_at: now,
     subtotal_fen: 30000, adjust_fen: 0, total_fen: 30000, paid_fen: 40000, refunded_fen: 0,
-    overpaid: true, overpayment_pending_fen: 40000, lines: [], payments: [], refunds: [], vouchers: []
+    overpaid: true, overpayment_pending_fen: 40000, overpay_state: 'PENDING', lines: [], payments: [], refunds: [], vouchers: []
   }
   await page.route('**/api/v1/txn/orders?*', (r) => r.fulfill({ json: [order] }))
   await page.route(`**/api/v1/txn/orders/${id}`, (r) => r.fulfill({ json: order }))
@@ -1986,13 +1986,11 @@ test('S50-AC-01 店长能从待支付的多收订单打开原路退款，退清�
   const dialog = page.locator('.t-dialog:visible')
   await dialog.getByText(/充值未入账/).waitFor(TIMEOUT)
   assert.equal(await dialog.locator('input:disabled').count() > 0, true)
-  // 兼容旧响应缺少待退金额，仍按实收和已退判断。
-  delete order.overpayment_pending_fen
-  await open()
   await drawer.locator('.detail-head__title').filter({ hasText: /多收待退$/ }).waitFor(TIMEOUT)
   await refund.waitFor(TIMEOUT)
   order.refunded_fen = 40000
   order.overpayment_pending_fen = 0
+  order.overpay_state = 'REFUNDED'
   await open()
   await drawer.locator('.detail-head__title').filter({ hasText: /已退款$/ }).waitFor(TIMEOUT)
   assert.equal(await refund.count(), 0)

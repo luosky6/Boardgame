@@ -13900,6 +13900,21 @@
             "title": "Overpaid",
             "type": "boolean"
           },
+          "overpay_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PENDING",
+                  "REFUNDED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overpay State"
+          },
           "paid_fen": {
             "title": "Paid Fen",
             "type": "integer"
@@ -14109,6 +14124,21 @@
           "overpaid": {
             "title": "Overpaid",
             "type": "boolean"
+          },
+          "overpay_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PENDING",
+                  "REFUNDED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overpay State"
           },
           "overpayment_pending_fen": {
             "default": 0,

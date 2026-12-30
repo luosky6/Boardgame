@@ -270,17 +270,8 @@ async def order_out(session: AsyncSession, order: SalesOrder) -> OrderOut:
         quote_expires_at=order.quote_expires_at,
         expired=is_expired(order, now),
         overpaid=order.overpaid,
-        # 与 leaving.has_unfinished_refund 使用同一口径，未入账的多收单整笔退清。
-        overpayment_pending_fen=(
-            max(
-                order.paid_fen
-                - order.refunded_fen
-                - (order.total_fen if order.status == PAID else 0),
-                0,
-            )
-            if order.overpaid
-            else 0
-        ),
+        overpayment_pending_fen=order.overpayment_pending_fen,
+        overpay_state=order.overpay_state,
         payment_in_progress=await has_initiated_payment(session, order.id),
         wallet_discountable_fen=wallet[0],
         wallet_price_fen=wallet[1],

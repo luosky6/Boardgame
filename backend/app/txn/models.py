@@ -238,6 +238,28 @@ class SalesOrder(Base):
     forfeited_at: Mapped[datetime | None]  # 押金没收（S7a）：之后"已付 − 已退"计入收入
     version: Mapped[int] = mapped_column(server_default="1")
 
+    @property
+    def overpayment_pending_fen(self) -> int:
+        """多收后还要退的钱，只用于展示；处理中的退款不算已退（S50）。
+
+        已付清的，应收部分不用退。没付清的结账单、欠款和租借费用，服务已经提供，应收部分也不算待退；
+        充值、会员卡、商品和押金没有生效，全部要退；作废的订单应收为 0。
+        """
+        if not self.overpaid:
+            return 0
+        served = self.source_type in (*TIME_SOURCES, SRC_RENTAL_FEE) and self.status in PAYABLE
+        keep = self.total_fen if self.status == PAID or served else 0
+        return max(self.paid_fen - self.refunded_fen - keep, 0)
+
+    @property
+    def overpay_state(self) -> str | None:
+        """没有付清却多收的订单，代替订单状态展示：PENDING 多收待退，REFUNDED 已全部退回。"""
+        if not self.overpaid or self.status == PAID:
+            return None
+        if self.overpayment_pending_fen > 0:
+            return "PENDING"
+        return "REFUNDED" if self.refunded_fen == self.paid_fen else None
+
 
 class OrderLine(Base):
     """订单行，只追加。正数行：时长费、会员卡、充值；负数行：改价、会员优惠、储值折扣。"""

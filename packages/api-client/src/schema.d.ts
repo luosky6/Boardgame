@@ -12751,6 +12751,8 @@ export interface components {
              * @default false
              */
             overpaid: boolean;
+            /** Overpay State */
+            overpay_state?: ("PENDING" | "REFUNDED") | null;
             /** Paid Fen */
             paid_fen: number;
             /** Pay Code */
@@ -12840,6 +12842,8 @@ export interface components {
             lines: components["schemas"]["OrderLineOut"][];
             /** Overpaid */
             overpaid: boolean;
+            /** Overpay State */
+            overpay_state?: ("PENDING" | "REFUNDED") | null;
             /**
              * Overpayment Pending Fen
              * @default 0

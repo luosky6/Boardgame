@@ -30,8 +30,8 @@ export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: (
             <DetailHead
               code={order.code}
               title={yuan(order.total_fen)}
-              status={order.overpaid && order.status !== 'PAID'
-                ? (order.refunded_fen === order.paid_fen ? t('已退款') : t('多收待退'))
+              status={order.overpay_state
+                ? (order.overpay_state === 'REFUNDED' ? t('已退款') : t('多收待退'))
                 : <DictPill type='txn.order_status' value={order.status} />}
               sub={t('{{source}} · 营业日 {{day}} · {{time}}', { source: dictLabel('txn.order_source', order.source_type), day: order.business_day, time: fmtTime(order.created_at) })}
               actions={

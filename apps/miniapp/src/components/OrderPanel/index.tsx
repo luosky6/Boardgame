@@ -262,8 +262,8 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       <View className='list'>
         <View className='list__head'>
           <Text>{t('订单')} {order.code}</Text>
-          {order.overpaid && order.status !== 'PAID' ? (
-            <Text>{order.refunded_fen === order.paid_fen ? t('已退款') : t('多收待退')}</Text>
+          {order.overpay_state ? (
+            <Text>{order.overpay_state === 'REFUNDED' ? t('已退款') : t('多收待退')}</Text>
           ) : (
             <Text className={dictTag('txn.order_status', order.status)}>{dictLabel('txn.order_status', order.status)}</Text>
           )}

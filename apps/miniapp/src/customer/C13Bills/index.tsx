@@ -24,8 +24,16 @@ export default function C13Bills() {
   return params.id ? <BillDetail id={params.id} /> : <BillList />
 }
 
+/** 多收的订单按后端给的多收状态显示，其余按订单状态（S50）。 */
+function useStatusText() {
+  const { t } = useT()
+  return (o: Pick<OrderBrief, 'status' | 'overpay_state'>) =>
+    o.overpay_state ? (o.overpay_state === 'REFUNDED' ? t('已退款') : t('多收待退')) : dictLabel('txn.order_status', o.status)
+}
+
 function BillList() {
   const { t } = useT()
+  const statusText = useStatusText()
   const [list, setList] = useState<OrderBrief[]>()
   const [more, setMore] = useState(false)
 
@@ -58,7 +66,7 @@ function BillList() {
               </Text>
             </View>
             <Text className={o.status === 'OUTSTANDING' ? 'error' : o.status === 'PAID' ? '' : 'muted'}>
-              {dictLabel('txn.order_status', o.status)}
+              {statusText(o)}
               {o.refunded_fen > 0 ? ` · ${t('已退 {{amount}}', { amount: yuan(o.refunded_fen) })}` : ''} ›
             </Text>
           </View>
@@ -71,6 +79,7 @@ function BillList() {
 
 function BillDetail({ id }: { id: string }) {
   const { t } = useT()
+  const statusText = useStatusText()
   const [order, setOrder] = useState<Order>()
   const [error, setError] = useState('')
   useDidShow(() => {
@@ -82,7 +91,6 @@ function BillDetail({ id }: { id: string }) {
 
   if (error) return <View className='page card center error'>{error}</View>
   if (!order) return <View className='page muted'>{t('加载中…')}</View>
-  const payable = order.status === 'QUOTED' || order.status === 'OUTSTANDING'
   return (
     <View className='page'>
       <View className='card'>
@@ -90,7 +98,7 @@ function BillDetail({ id }: { id: string }) {
           <Text className='card__title'>
             {dictLabel('txn.order_source', order.source_type)} · {order.code}
           </Text>
-          <Text>{dictLabel('txn.order_status', order.status)}</Text>
+          <Text>{statusText(order)}</Text>
         </View>
         <Text className='muted'>
           {dayText(order.created_at)} {clockText(order.created_at)}
@@ -141,9 +149,9 @@ function BillDetail({ id }: { id: string }) {
         </View>
       )}
 
-      {payable && (
+      {order.due_fen > 0 && (
         <Button type='primary' onClick={() => nav.to(`${ROUTES.customer.C07Pay}?code=${order.pay_code}`)}>
-          {t('去支付 {{amount}}', { amount: yuan(order.total_fen - order.paid_fen) })}
+          {t('去支付 {{amount}}', { amount: yuan(order.due_fen) })}
         </Button>
       )}
     </View>

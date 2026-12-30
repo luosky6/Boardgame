@@ -16,7 +16,8 @@ from app.txn.service import orders, pay, refunds, sales
 from tests.iam.test_deletion import blocked
 from tests.mbr.helpers import pay_offline, set_wallet, topup
 from tests.plt.helpers import client
-from tests.ses.helpers import customer, error
+from tests.ses.helpers import CLERK, advance, customer, error, register
+from tests.ses.test_checkout import _start
 from tests.txn.helpers import MANAGER, setup_pricing
 from tests.txn.test_finance import reconcile, report, today
 from tests.txn.test_pay import _callback
@@ -125,3 +126,81 @@ async def test_credited_order_keeps_normal_refund_rules():
     out = await do_refund(oid, cash, 10000)
     assert out.overpayment_pending_fen == 20000
     assert await _balance(user) == (20000, 2000)
+
+
+async def _expired_payment(name: str) -> tuple[Principal, uuid.UUID, uuid.UUID]:
+    """充值 300 发起线上付款后超时关闭，回调还没到。"""
+    await setup_pricing()
+    user = await customer(name)
+    await set_wallet(tiers=[{"amount_fen": 30000, "bonus_fen": 3000}])
+    async with UnitOfWork() as s:
+        order = await sales.create_topup_order(s, 30000, user_id=None, actor=user)
+    async with UnitOfWork() as s:
+        payment = await pay.initiate(s, order.pay_code, user=user)
+    later(timedelta(minutes=6))
+    async with UnitOfWork() as s:
+        await pay.settle_overdue(s, payment.payment_id)
+    return user, order.id, payment.payment_id
+
+
+async def test_voided_topup_paid_late_is_fully_refunded():
+    user, oid, online = await _expired_payment("alice")
+    async with UnitOfWork() as s:
+        await orders.void_order(s, oid, actor=CLERK, reason="顾客不充了")
+    assert await _callback(online, 30000)
+    async with UnitOfWork() as s:
+        out = await orders.get_order(s, oid)
+    assert (out.status, out.overpay_state, out.overpayment_pending_fen) == (
+        "VOIDED",
+        "PENDING",
+        30000,
+    )
+    assert (await do_refund(oid, online, 30000)).overpay_state == "REFUNDED"
+    assert await _balance(user) == (0, 0)
+    assert await blocked(user) == []
+
+
+@pytest.mark.parametrize("_round", range(3))
+async def test_callback_refund_and_cash_at_once(_round: int):
+    """迟到回调两次、退现金、再登记收款同时到达：不重复入账，不超退。"""
+    user, oid, online = await _expired_payment("alice")
+    cash = (await pay_offline(oid, 10000)).payments[0].id
+    results = await asyncio.gather(
+        _callback(online, 30000),
+        do_refund(oid, cash, 10000),
+        pay_offline(oid, 20000),
+        _callback(online, 30000),
+        return_exceptions=True,
+    )
+    assert all(isinstance(r, AppError) for r in results if isinstance(r, BaseException))
+    after = await _order(oid)
+    assert after.paid_fen in (40000, 60000)  # 两次回调只记一次
+    assert after.refunded_fen in (0, 10000)
+    if after.status == "PAID":
+        assert await _balance(user) in [(30000, 3000), (20000, 2000)]
+    else:
+        assert await _balance(user) == (0, 0)
+
+
+async def test_checkout_overpaid_shows_only_the_excess():
+    """结账单的应收部分不算待退：应收 12 元、先收现金 10 元、线上 12 元迟到，待退 10 元。"""
+    ids = (await setup_pricing()).ids
+    user = await customer("alice")
+    table = await register(ids["T001"], 1)
+    advance(60)
+    checkout = await _start([table.seats[0].id])
+    oid, total = checkout.order.id, checkout.order.total_fen
+    async with UnitOfWork() as s:
+        payment = await pay.initiate(s, checkout.order.pay_code, user=user)
+    later(timedelta(minutes=6))
+    async with UnitOfWork() as s:
+        await pay.settle_overdue(s, payment.payment_id)
+    cash = (await pay_offline(oid, 1000)).payments[0].id
+    assert await _callback(payment.payment_id, total)
+    async with UnitOfWork() as s:
+        out = await orders.get_order(s, oid)
+        brief = next(o for o in await orders.list_orders(s) if o.id == oid)
+    assert (out.paid_fen, out.overpayment_pending_fen, out.due_fen) == (total + 1000, 1000, 0)
+    assert out.overpay_state == brief.overpay_state == "PENDING"
+    out = await do_refund(oid, cash, 1000)
+    assert (out.overpayment_pending_fen, out.overpay_state) == (0, None)

@@ -58,8 +58,8 @@ export function Orders() {
               title: t('状态'),
               width: 110,
               cell: ({ row }) => (
-                row.overpaid && row.status !== 'PAID'
-                  ? (row.refunded_fen === row.paid_fen ? t('已退款') : t('多收待退'))
+                row.overpay_state
+                  ? (row.overpay_state === 'REFUNDED' ? t('已退款') : t('多收待退'))
                   : <DictTag type='txn.order_status' value={row.status} />
               )
             },
