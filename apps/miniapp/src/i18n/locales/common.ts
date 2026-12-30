@@ -118,6 +118,8 @@ const dict: Dict = {
   '不能超过 {{amount}}': ['Cannot exceed {{amount}}', '{{amount}} を超えることはできません'],
   '退回{{channel}} {{amount}}？退款后不能撤销。': ['Refund {{amount}} to {{channel}}? This cannot be undone.', '{{channel}} へ {{amount}} を返金しますか？返金後は取り消せません。'],
   多收待退: ['Overpaid, refund due', '過剰入金（要返金）'],
+  '已收齐，待处理': ['Fully paid, awaiting action', '入金済み（対応待ち）'],
+  '已付清，待店员处理': ['Paid in full, staff will close it', 'お支払い済み（スタッフ対応待ち）'],
   已退款: ['Refunded', '返金しました'],
   '折扣填 1~99（例如 9 折填 90）': ['Enter 1–99 (e.g. 90 for 10% off)', '1～99を入力してください（例：10%引きは90）'],
   已打折: ['Discount applied', '割引を適用しました'],

@@ -253,12 +253,17 @@ class SalesOrder(Base):
 
     @property
     def overpay_state(self) -> str | None:
-        """没有付清却多收的订单，代替订单状态展示：PENDING 多收待退，REFUNDED 已全部退回。"""
+        """没有付清却多收的订单，代替订单状态展示。
+
+        PENDING 多收待退；REFUNDED 已全部退回；SETTLED 多收部分已退、应收已收齐，但订单还没关。
+        """
         if not self.overpaid or self.status == PAID:
             return None
         if self.overpayment_pending_fen > 0:
             return "PENDING"
-        return "REFUNDED" if self.refunded_fen == self.paid_fen else None
+        if self.refunded_fen == self.paid_fen:
+            return "REFUNDED"
+        return "SETTLED" if self.paid_fen - self.refunded_fen == self.total_fen else None
 
 
 class OrderLine(Base):

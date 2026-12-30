@@ -15,6 +15,9 @@ from app.txn.pricing import PricingConfig
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
 
+OverpayState = Literal["PENDING", "REFUNDED", "SETTLED"]
+
+
 class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -139,7 +142,7 @@ class OrderOut(_Out):
     expired: bool
     overpaid: bool
     overpayment_pending_fen: int = 0  # 实收中仍需退回的部分，处理中的退款不算已退
-    overpay_state: Literal["PENDING", "REFUNDED"] | None = None  # 有值时代替 status 展示
+    overpay_state: OverpayState | None = None  # 有值时代替 status 展示
     payment_in_progress: bool
     created_at: datetime
     paid_at: datetime | None
@@ -161,7 +164,7 @@ class OrderBrief(_Out):
     paid_fen: int
     refunded_fen: int = 0
     overpaid: bool = False
-    overpay_state: Literal["PENDING", "REFUNDED"] | None = None  # 有值时代替 status 展示
+    overpay_state: OverpayState | None = None  # 有值时代替 status 展示
     created_at: datetime
 
 

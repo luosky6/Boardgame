@@ -203,4 +203,4 @@ async def test_checkout_overpaid_shows_only_the_excess():
     assert (out.paid_fen, out.overpayment_pending_fen, out.due_fen) == (total + 1000, 1000, 0)
     assert out.overpay_state == brief.overpay_state == "PENDING"
     out = await do_refund(oid, cash, 1000)
-    assert (out.overpayment_pending_fen, out.overpay_state) == (0, None)
+    assert (out.overpayment_pending_fen, out.overpay_state) == (0, "SETTLED")

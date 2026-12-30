@@ -28,7 +28,7 @@ export default function C13Bills() {
 function useStatusText() {
   const { t } = useT()
   return (o: Pick<OrderBrief, 'status' | 'overpay_state'>) =>
-    o.overpay_state ? (o.overpay_state === 'REFUNDED' ? t('已退款') : t('多收待退')) : dictLabel('txn.order_status', o.status)
+    o.overpay_state ? (o.overpay_state === 'REFUNDED' ? t('已退款') : o.overpay_state === 'SETTLED' ? t('已付清，待店员处理') : t('多收待退')) : dictLabel('txn.order_status', o.status)
 }
 
 function BillList() {
