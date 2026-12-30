@@ -15,8 +15,8 @@ from app.core.auth import register_permission_label, register_token_resolver
 from app.core.config import AppEnv, Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import (
+    accept_request_id,
     configure_logging,
-    new_request_id,
     reset_request_id,
     set_request_id,
 )
@@ -101,20 +101,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def request_context(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        request_id = request.headers.get("X-Request-ID") or new_request_id()
+        request_id = accept_request_id(request.headers.get("X-Request-ID"))
         token = set_request_id(request_id)
         versions = plt_config.begin_request(request.headers.get(plt_config.BASE_HEADER))
         base = ""
         started = time.perf_counter()
+        status = 500  # 接口抛出未处理的错误时，由外层返回 500
         try:
             response = await call_next(request)
+            status = response.status_code
         finally:
             base = plt_config.end_request(versions)
             logger.info(
                 "request",
                 extra={
                     "method": request.method,
-                    "path": request.url.path,
+                    # 只记路由，不记原网址：路径里有支付码、桌位令牌、会员码（S48）
+                    "route": getattr(request.scope.get("route"), "path", "-"),
+                    "status": status,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                 },
             )

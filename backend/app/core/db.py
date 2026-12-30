@@ -52,7 +52,8 @@ def configure_engine(url: str | None = None, **kwargs: Any) -> AsyncEngine:
     """创建（或替换）全局引擎。测试中用它切换到测试库。"""
     global _engine, _sessionmaker
     url = url or get_settings().runtime_database_url
-    _engine = create_async_engine(url, pool_pre_ping=True, **kwargs)
+    # 报错信息里不带 SQL 参数：里面有支付码、昵称等（S48）
+    _engine = create_async_engine(url, pool_pre_ping=True, hide_parameters=True, **kwargs)
     _sessionmaker = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 

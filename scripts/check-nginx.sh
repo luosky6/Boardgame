@@ -20,6 +20,9 @@ cat > "$TMP/echo.py" <<'PY'
 import http.server, json
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if "drop=1" in self.path:  # 不回答就断开，模拟后端出错
+            self.close_connection = True
+            return
         body = json.dumps({k.lower(): v for k, v in self.headers.items()} | {"pad": "x" * 2000}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream" if "stream" in self.path else "application/json")
@@ -68,6 +71,17 @@ headers() { # 网址
   ok "不显示版本 $1" "$(head_of server "$1")" nginx
 }
 
+MARK=S48MARKER0123456789
+quiet() { # 名称：日志里没有标记和来源地址
+  local log; log=$(docker logs "$ID-web" 2>&1)
+  ok "$1：日志里没有凭证" "$(grep -c "$MARK" <<<"$log" || true)" 0
+  ok "$1：日志里没有来源地址" "$(grep -E '" [0-9]{3} |client:' <<<"$log" | grep -cF "$GATEWAY" || true)" 0
+}
+logged() { # 名称 正则：访问日志里有这一行
+  ok "$1" "$(docker logs "$ID-web" 2>&1 | grep -cE "$2" | sed 's/^[1-9][0-9]*$/有/')" 有
+}
+GATEWAY=$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' "$ID")
+
 echo "HTTP 入口"
 start default.conf ""
 for _ in $(seq 50); do [ "$(code "$HTTP/health")" = 200 ] && break; sleep 0.2; done
@@ -87,6 +101,19 @@ sleep 4
 body=$(for _ in $(seq 60); do curl -s "$HTTP/api/v1/iam/admin-login/password" & done | grep -o '{"code":"CORE_RATE_LIMITED"[^}]*}}' | head -1 || true; wait)
 ok "限流返回统一错误格式" "$(printf '%s' "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["code"])' 2>/dev/null || true)" CORE_RATE_LIMITED
 
+echo "日志不留凭证和来源地址（S48）"
+for u in /t/$MARK "/p/$MARK?x=$MARK" /g/$MARK /t/${MARK}%0Ax "/api/v1/txn/pay/$MARK/coupon?x=$MARK" /api/v1/ses/tables/$MARK //api/v1/str/tags/$MARK; do
+  curl -s -o /dev/null -H "Referer: http://x/$MARK" "$HTTP$u"
+done
+burst "$HTTP/api/v1/txn/pay/$MARK" 1500 >/dev/null
+logged "短链接有遮住的路径" '"GET /t/\*" 302 .* req=[0-9a-f]{32}'
+logged "接口有遮住的路径、状态、请求编号" '"GET /api/v1/txn/pay/\*" 200 .* req=[0-9a-f]{32} upstream=200'
+logged "限流有记录" '"GET /api/v1/txn/pay/\*" 429 .* limit=REJECTED'
+sleep 4
+ok "后端断开时返回错误" "$(code "$HTTP/api/v1/txn/pay/$MARK?drop=1&x=$MARK")" 502
+logged "后端断开有记录" '"GET /api/v1/txn/pay/\*" 502 .* upstream=502'
+quiet "HTTP 入口"
+
 echo "站点密码"
 start default.conf secret-1
 ok "没有密码打不开页面" "$(code "$HTTP/m/")" 401
@@ -99,6 +126,8 @@ ok "支付回调不用密码" "$(code "$HTTP/api/v1/txn/callbacks/wechat")" 200
 echo "HTTPS 入口"
 start tls.conf ""
 ok "HTTP 跳转" "$(code "$HTTP/m/")" 301
+code "$HTTP/p/$MARK" >/dev/null; code "$HTTPS/p/$MARK" >/dev/null; code "$HTTPS/api/v1/txn/pay/$MARK?x=$MARK" >/dev/null
+quiet "HTTPS 入口"
 headers "$HTTPS/m/app.js"
 ok "HSTS" "$(head_of strict-transport-security "$HTTPS/m/app.js")" "max-age=31536000"
 ok "转发协议" "$(curl -sk "$HTTPS/api/v1/x" | python3 -c 'import json,sys; print(json.load(sys.stdin)["x-forwarded-proto"])')" https

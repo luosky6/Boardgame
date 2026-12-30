@@ -2,7 +2,8 @@
 
 脱敏分两层：
 1. 按字段名：extra 中出现 phone、openid、nickname 等字段时，值被替换。
-2. 按内容：消息文本中出现手机号、openid 形态的字符串时被遮盖。
+2. 按内容：消息文本中出现手机号、openid 形态的字符串时被遮盖；
+   报错里数据库给出的行内容（DETAIL）和校验失败的原值也被遮盖（S48）。
 """
 
 import json
@@ -31,6 +32,8 @@ SENSITIVE_KEYS = frozenset(
         "secret",
         "authorization",
         "session_key",
+        "pay_code",
+        "tag_token",
     }
 )
 MASK = "***"
@@ -39,6 +42,16 @@ MASK = "***"
 _PHONE_RE = re.compile(r"(?<!\d)(1[3-9]\d)\d{4}(\d{4})(?!\d)")
 # 微信 openid / unionid 的常见形态：o 开头、28 位左右的字母数字和 -_
 _OPENID_RE = re.compile(r"(?<![A-Za-z0-9_-])o[A-Za-z0-9_-]{26,30}(?![A-Za-z0-9_-])")
+
+# 数据库报错的 DETAIL 带着整行数据或冲突的值，可能有多行，到下一段为止
+_DB_DETAIL_RE = re.compile(
+    r"(DETAIL:).*?"
+    r"(?=\n\s*(?:HINT:|CONTEXT:|\[SQL:|\(Background|Traceback|The above|During handling)|\Z)",
+    re.DOTALL,
+)
+# pydantic 校验报错带着原值
+_INPUT_RE = re.compile(r"(input_value=).*?(?=, input_type=)", re.DOTALL)
+_REQUEST_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 _STANDARD_ATTRS = frozenset(
     vars(logging.LogRecord("", 0, "", 0, "", None, None)).keys() | {"message", "asctime"}
@@ -61,7 +74,14 @@ def new_request_id() -> str:
     return uuid.uuid4().hex
 
 
+def accept_request_id(value: str | None) -> str:
+    """调用方给的请求编号只收普通字符，免得把别的内容带进日志；不符合就新生成。"""
+    return value if value and _REQUEST_ID_RE.fullmatch(value) else new_request_id()
+
+
 def mask_text(text: str) -> str:
+    text = _DB_DETAIL_RE.sub(rf"\1 {MASK}", text)
+    text = _INPUT_RE.sub(rf"\1{MASK}", text)
     text = _PHONE_RE.sub(lambda m: f"{m.group(1)}****{m.group(2)}", text)
     return _OPENID_RE.sub(MASK, text)
 
@@ -107,3 +127,6 @@ def configure_logging(level: str = "INFO") -> None:
     # 访问日志由 app.access 中间件输出（带请求 ID、不含 IP）。
     # uvicorn 自带的访问日志含客户端 IP，关闭
     logging.getLogger("uvicorn.access").disabled = True
+    # 请求库默认逐条记下完整网址，查询参数里有搜索词或密钥（S48）
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
