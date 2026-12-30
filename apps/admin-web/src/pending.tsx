@@ -61,7 +61,11 @@ export function useSafeWrite<B, R>({ op, send, text, current, invalidate, done }
       onDone()
     } catch (e) {
       if (store?.get(op)) MessagePlugin.warning(t('没有收到结果，请先确认'))
-      else MessagePlugin.error(errorText(e))
+      else {
+        MessagePlugin.error(errorText(e))
+        // 被拒绝多半是数据已经变了：换成最新的再核对（S51）
+        invalidate.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
+      }
     } finally {
       setBusy(false)
     }

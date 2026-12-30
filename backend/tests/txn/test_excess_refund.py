@@ -28,6 +28,7 @@ from tests.conftest import (
 from tests.iam.test_deletion import blocked
 from tests.mbr.helpers import cfg, make_product, pay_offline, set_wallet
 from tests.mbr.test_points import bal, rules
+from tests.plt.helpers import client
 from tests.ses.helpers import advance, customer, error, identity_code, register
 from tests.ses.test_checkout import _session, _start, drain
 from tests.txn.helpers import MANAGER, setup_pricing
@@ -207,6 +208,9 @@ async def test_debt_is_cleared_after_excess_refunded():
     cash = (await pay_offline(debt.id, 100)).payments[0].id
     assert await _callback(online, total)
     assert (await report(await today())).debt_outstanding_fen == 0
+    async with client(MANAGER) as c:
+        r = await c.get(f"/api/v1/txn/users/{user.user_id}/debts")
+        assert r.json()["total_due_fen"] == 0
     assert {"TXN_DEBT", "TXN_REFUND_PENDING"} <= set(await blocked(user))
     assert (await do_refund(debt.id, cash, 100)).status == "PAID"
     assert not {"TXN_DEBT", "TXN_REFUND_PENDING"} & set(await blocked(user))

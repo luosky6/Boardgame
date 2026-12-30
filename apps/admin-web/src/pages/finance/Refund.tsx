@@ -81,6 +81,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
               {tt(opt.note)}
             </Typography.Text>
           )}
+          {!!data?.excess_fen && <Typography.Text>{t('这张订单还有多收的 {{amount}} 没退。', { amount: yuan(data.excess_fen) })}</Typography.Text>}
           {opt?.offline_only && (
             <>
               <Typography.Text theme='warning'>{t('付款人已注销账号，不能退回储值。请线下把钱退给付款人，再在这里登记；赠送金额不退。')}</Typography.Text>

@@ -12,6 +12,7 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.config import Settings
 from app.core.db import UnitOfWork
+from app.core.ids import new_id
 from app.gam import service as gam
 from app.plt.dispatcher import Dispatcher
 from app.rsv import hooks as _rsv_hooks  # noqa: F401 — 订阅与对 SES 的注册
@@ -27,14 +28,15 @@ from app.rsv.service import reservations as rsv
 from app.ses import service as ses
 from app.ses.schemas import RegisterIn
 from app.txn import service as txn
-from app.txn.models import SalesOrder
-from app.txn.service import pay, reports
+from app.txn.models import Payment, SalesOrder
+from app.txn.service import orders, pay, reports
 from tests.gam.helpers import MANAGER as GAM_MANAGER
 from tests.gam.helpers import title_in
 from tests.mbr.helpers import pay_offline
 from tests.plt.helpers import client
 from tests.ses.helpers import CLERK, T0, customer, error, identity_code
 from tests.txn.helpers import MANAGER, item, setup_pricing
+from tests.txn.test_refunds import do_refund
 
 DAY = date(2026, 12, 5)
 
@@ -444,3 +446,36 @@ async def test_daily_report_deposit_forfeited():
     assert day.collected == {"CASH": 5000}  # 收 10000，退 5000
     assert kept.deposit_order_id is not None
     assert (await order(kept.deposit_order_id)).forfeited_at is not None
+
+
+async def test_forfeited_deposit_ignores_overpayment():
+    """S51-AC-05：押金付了两次后没收，收入只算一份；退掉多收的一份后不变。"""
+    await setup_pricing()
+    await settings(deposit_fen=5000, max_active_per_user=10)
+    alice = await customer("alice")
+    oid = (await _deposit_paid(alice, hours=1)).deposit_order_id
+    assert oid is not None
+    async with UnitOfWork() as s:  # 原线上付款迟到
+        o = await orders.load_order(s, oid, lock=True)
+        now = clock.now()
+        extra = Payment(
+            id=new_id(),
+            store_id=o.store_id,
+            order_id=oid,
+            channel="CASH",
+            amount_fen=5000,
+            status="CONFIRMED",
+            created_at=now,
+            confirmed_at=now,
+        )
+        s.add(extra)
+        await s.flush()
+        await orders.apply_payment(s, o, extra, actor=MANAGER)
+    at(60 + 30)
+    await sweep()
+    for refund in (False, True):
+        if refund:
+            await do_refund(oid, extra.id, 5000)
+        async with UnitOfWork() as s:
+            day = (await reports.daily(s, DAY, DAY)).days[0]
+        assert (day.deposit_forfeited_fen, day.revenue_fen) == (5000, 5000)

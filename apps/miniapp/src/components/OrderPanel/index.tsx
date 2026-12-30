@@ -139,7 +139,8 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       } else {
         toast(errorText(e))
         // 金额变了：换成最新的订单，核对后再扣（S45）
-        if (e instanceof ApiError && e.code === 'TXN_ORDER_CHANGED') onChanged(await txn.order(order.id).catch(() => order))
+        if (e instanceof ApiError && e.code === 'TXN_REFUND_CHANGED') setMode(undefined) // 重新打开时再取可退金额（S51）
+        if (e instanceof ApiError && (e.code === 'TXN_ORDER_CHANGED' || e.code === 'TXN_REFUND_CHANGED')) onChanged(await txn.order(order.id).catch(() => order))
       }
     } finally {
       setBusy(false)

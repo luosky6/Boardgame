@@ -33,6 +33,7 @@ const dict: Dict = {
   结算价: ['Settlement', '精算額'],
   '已撤销|voucher': ['Reversed', '取消済み'],
   已核销: ['Redeemed', '利用済み'],
+  '这张订单还有多收的 {{amount}} 没退。': ['{{amount}} of overpayment on this order has not been refunded.', 'この注文には未返金の過剰入金が {{amount}} あります。'],
   多收待退: ['Overpaid, refund due', '過剰入金（要返金）'],
   '订单作废后又收到了付款（多收），需要退款处理': ['Payment was received after the order was voided (overpaid). A refund is needed.', '注文の無効後に入金がありました（過剰入金）。返金処理が必要です。'],
   '明细 · {{n}}': ['Lines · {{n}}', '明細 · {{n}}'],
