@@ -461,6 +461,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S33 店员学习讲规 | RUL-09 | S27a、S31 | 待排期，规格未写 | — |
 | S34 提问费用优化 | RUL-01、RUL-02、AGT-06 | S27a、S29 | 完成，已部署 dev（[spec](docs/slices/S34/spec.md) · [tasks](docs/slices/S34/tasks.md)） | S34-AC-01~07 |
 | S35 按桌游算分与讲解目录 | GAM-18、RUL-04 | S13c、S24a、S31 | 已完成，已部署 dev（[spec](docs/slices/S35/spec.md) · [tasks](docs/slices/S35/tasks.md)） | S35-AC-01~24 |
+| S36 规则包精简与长规则方案 | RUL-01、RUL-02 | S29、S34 | 规格已冻结，未实现，等有合适的桌游再做（[spec](docs/slices/S36/spec.md)） | S36-AC-01~14 |
 | S37 没收到响应时重试不重复收款、不重复入桌 | TXN-06、SES-02 | S4、S5a | 已完成（[spec](docs/slices/S37/spec.md) · [tasks](docs/slices/S37/tasks.md)） | S37-AC-01~09 |
 | S38 退款、改价、扣储值、核销、点单、兑换没收到结果时不重复执行 | TXN-06、TXN-08、MBR-11 | S37、S5b、S5c、S18 | 已完成（[spec](docs/slices/S38/spec.md) · [tasks](docs/slices/S38/tasks.md)） | S38-AC-01~08 |
 | S39 注销前把钱和未完成的事处理完 | IAM-07 | S1、S4、S5a、S5b、S7a、S7b、S12b | 已完成（[spec](docs/slices/S39/spec.md) · [tasks](docs/slices/S39/tasks.md)） | S39-AC-01~07 |
@@ -650,6 +651,7 @@ docs/
 | v1.122-draft | 2026-12-30 | 用户选定先做收款核对，新增切片 [S52](docs/slices/S52/spec.md)：店员端集中列出没收到结果的操作，后台首页列出多收待退的订单，支付结果页显示订单号和支付方式 |
 | v1.123-draft | 2026-12-30 | ★ 用户选定做查卡和速查页，新增 RUL-10 和切片 [S53](docs/slices/S53/spec.md)：在桌顾客可以直接按名称查看卡牌文字和规则书条目，不必先提问，放宽 [rules-assistant.md](docs/domain/rules-assistant.md) §4 第 11 条；整本规则书仍不开放浏览 |
 | v1.124-draft | 2026-12-30 | 用户要求改桌游库界面，新增切片 [S54](docs/slices/S54/spec.md)：首页三段统一为横滑；分类按集石的官方数据分大类和机制，只用在“全部桌游”的筛选里；筛选改为底部弹层 |
+| v1.106-draft | 2026-12-29 | ★ 用户决定（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §3）：规则包长度上限由 20 万改为 11 万 token，超过时改用长规则方案，不再拒绝建库；普通长度的规则也可以按本桌的扩展精简，不按角色精简。新增切片 [S36](docs/slices/S36/spec.md)（规格已冻结，未实现） |
 | v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户同日追加离桌后继续登分、结算照片（没有照片的对局不计入胜率和以后的排行）；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |
