@@ -469,7 +469,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S43 恢复演练核对备份内容 | DAT-06 | S9c、S32 | 已完成（[spec](docs/slices/S43/spec.md) · [tasks](docs/slices/S43/tasks.md)） | S43-AC-01~06 |
 | S44 有人计时时不能改计费桌型 | TXN-01、TXN-02、STR-02 | S2、S4、S5a | 已完成（[spec](docs/slices/S44/spec.md) · [tasks](docs/slices/S44/tasks.md)） | S44-AC-01~06 |
 | S45 会员码用过即作废 | IAM-05、MBR-05 | S2、S4、S5b、S37 | 已完成（[spec](docs/slices/S45/spec.md) · [tasks](docs/slices/S45/tasks.md)） | S45-AC-01~05 |
-| S46 支付和微信登录没接好时正式环境不启动 | PLT-03、TXN-05、IAM-01 | S5a、S11 | 开发完成，等 CI（[spec](docs/slices/S46/spec.md) · [tasks](docs/slices/S46/tasks.md)） | S46-AC-01~04 |
+| S46 支付和微信登录没接好时正式环境不启动 | PLT-03、TXN-05、IAM-01 | S5a、S11 | 已完成（[spec](docs/slices/S46/spec.md) · [tasks](docs/slices/S46/tasks.md)） | S46-AC-01~04 |
 | S47 后台读不出来时不显示 0，订单能翻到底 | DAT-07、TXN-03 | S9a、S10b、S5c | 开发完成，等 CI（[spec](docs/slices/S47/spec.md) · [tasks](docs/slices/S47/tasks.md)） | S47-AC-01~06 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
