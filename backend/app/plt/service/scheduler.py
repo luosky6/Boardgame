@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.db import UnitOfWork
+from app.core.logging import mask_text
 from app.plt.models import JobState
 
 logger = logging.getLogger("app.plt.scheduler")
@@ -79,7 +80,7 @@ async def run_job_once(j: Job) -> bool:
                 await j.fn(s)
         except Exception:  # noqa: BLE001 — 记录错误，下个周期重试
             logger.exception("定时任务出错", extra={"job": j.name})
-            error = traceback.format_exc(limit=5)[-4000:]
+            error = mask_text(traceback.format_exc(limit=5))[-4000:]  # 会存进数据库（S49）
         state = await s.get(JobState, j.name)
         assert state is not None
         state.last_finished_at = clock.now()

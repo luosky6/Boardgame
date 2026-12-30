@@ -6,7 +6,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.plt.service import dicts, notify, notify_rules
+from app.plt.service import dicts, idempotency, notify, notify_rules
 from app.plt.service.events import Event, subscribe
 from app.plt.service.realtime import broadcast_after_commit
 
@@ -110,3 +110,9 @@ async def on_signal(session: AsyncSession, event: Event) -> None:
         broadcast_after_commit(session, "handover")
     else:
         broadcast_after_commit(session, "board")
+
+
+@subscribe("plt.privacy", "USER_DELETED")
+async def on_user_deleted(session: AsyncSession, event: Event) -> None:
+    """注销：清空本人写操作记录里的响应内容（privacy.md §3）。"""
+    await idempotency.forget_user(session, uuid.UUID(event.payload["user_id"]))

@@ -39,6 +39,7 @@ from app.ops import hooks as _ops_hooks  # noqa: F401 — 归位工单、异常
 from app.ops import jobs as _ops_jobs  # noqa: F401 — 超时未结账
 from app.plt import api as plt_api
 from app.plt import hooks as _plt_hooks  # noqa: F401 — 通知中心、实时信号
+from app.plt import jobs as _plt_jobs  # noqa: F401 — 清幂等记录里的顾客资料
 from app.plt.service import config as plt_config
 from app.rsv import api as rsv_api
 from app.rsv import hooks as _rsv_hooks  # noqa: F401 — 订阅押金付清、到店

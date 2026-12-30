@@ -21,6 +21,7 @@ from sqlalchemy.orm import aliased
 from app.core import clock
 from app.core.config import Settings, get_settings
 from app.core.db import UnitOfWork
+from app.core.logging import mask_text
 from app.plt.models import ConsumedEvent, Outbox
 from app.plt.service import events
 
@@ -115,7 +116,9 @@ class Dispatcher:
                         "订阅者处理失败",
                         extra={"consumer": sub.consumer, "event_type": row.event_type},
                     )
-                    errors.append(f"{sub.consumer}: {traceback.format_exc(limit=3)}")
+                    # 会存进数据库，按日志的规则遮盖（S49）
+                    detail = mask_text(traceback.format_exc(limit=3))
+                    errors.append(f"{sub.consumer}: {detail}")
 
             now = clock.now()
             if not errors:

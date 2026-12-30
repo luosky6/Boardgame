@@ -181,7 +181,7 @@ S5b 实现（迁移 0010，schema `mbr`）。权益配置结构见 `app/mbr/bene
 |---|---|---|
 | `outbox` | id(=event_id), event_type, schema_version, store_id, entity_key, occurred_at, payload(jsonb), envelope(jsonb), status(PENDING/PUBLISHED/FAILED), attempts, next_attempt_at, last_error, published_at | 业务事务内写入；同一 entity_key 按 occurred_at 顺序投递 |
 | `consumed_event` | consumer, event_id, consumed_at | 主键 (consumer, event_id)，保证订阅者幂等 |
-| `idempotency_record` | scope, key, request_hash, response(jsonb), created_at | 唯一 (scope, key)；接口幂等键 |
+| `idempotency_record` | scope, key, request_hash, response(jsonb), created_at, cleaned_at | 唯一 (scope, key)；接口幂等键。满 24 小时清掉响应里的顾客资料并写 `cleaned_at`（S49 迁移 0078） |
 | `audit_log` | store_id, actor_type, actor_id, action, target_type, target_id, reason, before/after(jsonb), occurred_at | 只追加；不含个人资料原文 |
 | `notification` | store_id, recipient_type(STAFF_ALL/STAFF/USER), recipient_id, channel(IN_APP/GROUP_BOT/SUBSCRIBE_MSG), template, title(≤100), payload(jsonb，不含个人资料), status, created_at | S8a 已实现（迁移 0020）。店员站内通知只看最近 7 天；平板实时靠 SSE 信号，不落表 |
 | `notification_cursor` | staff_id(PK), read_at | S8a：店员"已读到"的时间点，早于它的站内通知算已读（代替逐条已读表） |

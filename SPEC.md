@@ -472,6 +472,7 @@ G8 的具体约束见 [架构总览 §2](docs/architecture/overview.md)。
 | S46 支付和微信登录没接好时正式环境不启动 | PLT-03、TXN-05、IAM-01 | S5a、S11 | 已完成（[spec](docs/slices/S46/spec.md) · [tasks](docs/slices/S46/tasks.md)） | S46-AC-01~04 |
 | S47 后台读不出来时不显示 0，订单能翻到底 | DAT-07、TXN-03 | S9a、S10b、S5c | 已完成（[spec](docs/slices/S47/spec.md) · [tasks](docs/slices/S47/tasks.md)） | S47-AC-01~06 |
 | S48 日志里不留支付码、桌位令牌和来源地址 | PLT-04 | S1、S28e | 已完成（[spec](docs/slices/S48/spec.md) · [tasks](docs/slices/S48/tasks.md)） | S48-AC-01~05 |
+| S49 注销后不再留下昵称、头像和手机号的副本 | IAM-07、PLT-04 | S1、S2、S39、S48 | 审查中（[spec](docs/slices/S49/spec.md) · [tasks](docs/slices/S49/tasks.md)） | S49-AC-01~05 |
 | （暂不排期） | OPS-08 活动赛事 ？ / 技能矩阵 ⏸ | — | — | — |
 | IoT 轨道 | I0 模拟 → I1 两桌原型 → I2 影子模式 → I3 自动绑定 → I4 分桌部署 → I5 货架 | — | I0 完成（模拟输入与影子模式软件）；I1 起需要真实硬件 | AC-13，以及实测指标 |
 
@@ -637,6 +638,7 @@ docs/
 | v1.116-draft | 2026-12-30 | 新增切片 [S46](docs/slices/S46/spec.md)（营业可靠性审查 P0-06）：支付或微信登录填错、用模拟、没接入时正式环境不能启动（PLT-03、TXN-05、IAM-01，用户 2026-12-30 决定接好再上线） |
 | v1.117-draft | 2026-12-30 | 新增切片 [S47](docs/slices/S47/spec.md)（营业可靠性审查 P1-05）：后台读取失败、无权限、旧数据和 0 分开显示，订单页可以翻到最后（DAT-07、TXN-03） |
 | v1.118-draft | 2026-12-30 | 新增切片 [S48](docs/slices/S48/spec.md)（营业可靠性审查 P1-06）：访问日志只记路由和遮住的路径，不记来源地址，报错日志不带写入的值（PLT-04） |
+| v1.119-draft | 2026-12-30 | 新增切片 [S49](docs/slices/S49/spec.md)（营业可靠性审查 P1-07）：防重复提交的记录满 24 小时清掉昵称、头像、手机号，注销时清空本人的（IAM-07、PLT-04，[privacy.md](docs/domain/privacy.md) §3、§4） |
 | v1.105-draft | 2026-12-29 | 新增 GAM-18 按桌游算分和切片 [S35](docs/slices/S35/spec.md)（★ 用户同日确认，规格冻结），讲解目录（RUL-04）一并放入；★ 用户同日追加离桌后继续登分、结算照片（没有照片的对局不计入胜率和以后的排行）；★ 用户确认新增桌游的规则资料和图片可以存放到服务器（RUL-02，[rules-assistant.md](docs/domain/rules-assistant.md) §2） |
 | v1.104-draft | 2026-12-28 | ★ 用户认可讲解画面的效果并要求定为标准（RUL-02、RUL-04）：新增 [new-game-rules.md](docs/domain/new-game-rules.md)，规定以后新增桌游的步骤、画面、官方素材、概念图标、检查和验收清单 |
 | v1.103-draft | 2026-12-26 | ★ 用户决定（RUL-04，[S31](docs/slices/S31/spec.md) §4a）：初次教学加动画和从说明书抠出的透明素材，取代"不显示规则书图片"；不整块贴说明书截图 |

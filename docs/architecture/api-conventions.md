@@ -50,6 +50,7 @@
 - 用户点"重试"时沿用同一个键；用户重新发起操作时生成新键。重复提交会多花钱或多记账的写操作，小程序用 `services/pending.ts`，后台用 `src/pending.tsx` 的 `useSafeWrite`：发送前记下键和内容，没收到结果就先让用户确认（S37、S38）。
 - 摘要要包含全部业务内容，否则同键换了内容不会报冲突。会员码这类凭证只参与算摘要，不以明文保存。
 - 实现：路由用 `idempotency.require_key` 取键，在同一个事务里用 `idempotency.run` 包住业务逻辑；返回 JSON 的接口用 `idempotency.respond`（见 `backend/app/str/api.py`）。
+- 幂等记录长期保留，但响应里的昵称、头像、脱敏手机号满 24 小时后清成 `null`，之后重试拿到的结果里没有这些。响应新增这类字段时要列进 `idempotency.PERSONAL_FIELDS`（S49）。
 - **例外：签发令牌或一次性密钥的接口不走幂等记录**，因为幂等记录会把响应（含明文令牌）存进数据库。包括：登录 `auth/wechat-login`、后台登录票据及扫码确认 `admin-login/*`、身份码 `me/identity-code`、邀请码 `staff-invites`、桌位标签 `tables/{id}/tags`、盒子标签 `gam/copies/{id}/tags`（S3）。重复提交只会多生成一个码，没有其他副作用；前端调用时不带幂等键。
 
 ## 5. 请求追踪与日志

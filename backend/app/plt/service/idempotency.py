@@ -5,24 +5,37 @@
 - 同一个键、不同的请求体：返回 409 PLT_IDEMPOTENCY_CONFLICT；
 - 并发的两个相同请求：幂等记录和业务写入在同一个事务里，第二个请求的插入会等待第一个
   事务结束——第一个提交，则第二个读到结果直接返回；第一个回滚，则第二个正常执行。
+
+记录一直保留（删了的话，很久以前的请求再发一次会重复执行），但里面的个人资料会清掉（S49）：
+满 24 小时清昵称、头像和脱敏手机号；顾客注销时清空本人全部记录的内容。
 """
 
 import hashlib
 import json
+import uuid
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import Header
 from fastapi.responses import JSONResponse
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.errors import AppError, Conflict
 from app.core.ids import new_id
 from app.plt.models import IdempotencyRecord
 
 Result = tuple[int, dict[str, Any]]
+
+# 接口响应里属于顾客资料的字段；新增这类字段要加进来（test_idempotency_privacy.py 会检查）
+PERSONAL_FIELDS = frozenset(
+    {"nickname", "user_nickname", "organizer_nickname", "avatar_url", "phone_masked"}
+)
+PERSONAL_KEPT = timedelta(hours=24)
+CLEAN_BATCH = 2000
 
 
 def request_hash(body: Any) -> str:
@@ -89,3 +102,51 @@ async def respond(
     """路由用：执行 run，并把结果包装成 JSONResponse（重放时返回第一次的状态码和内容）。"""
     status, response = await run(session, scope=scope, key=key, body=body, fn=fn)
     return JSONResponse(status_code=status, content=response)
+
+
+def _strip(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: None if k in PERSONAL_FIELDS else _strip(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_strip(v) for v in value]
+    return value
+
+
+async def clean_personal(session: AsyncSession) -> int:
+    """清掉满 24 小时的记录里的顾客资料，其他内容不变。返回处理的条数。"""
+    rows = (
+        await session.execute(
+            select(IdempotencyRecord.id, IdempotencyRecord.response_body)
+            .where(
+                IdempotencyRecord.cleaned_at.is_(None),
+                IdempotencyRecord.created_at < clock.now() - PERSONAL_KEPT,
+            )
+            .order_by(IdempotencyRecord.created_at)
+            .limit(CLEAN_BATCH)
+            .with_for_update(skip_locked=True)
+        )
+    ).all()
+    for rid, body in rows:
+        stripped = _strip(body)
+        if stripped != body:
+            await session.execute(
+                update(IdempotencyRecord)
+                .where(IdempotencyRecord.id == rid)
+                .values(response_body=stripped)
+            )
+    if rows:
+        await session.execute(
+            update(IdempotencyRecord)
+            .where(IdempotencyRecord.id.in_([r.id for r in rows]))
+            .values(cleaned_at=clock.now())
+        )
+    return len(rows)
+
+
+async def forget_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """顾客注销：清空本人发起的写操作记录的内容。范围名以操作人编号结尾；账号已不能登录，不会再重放。"""
+    await session.execute(
+        update(IdempotencyRecord)
+        .where(func.right(IdempotencyRecord.scope, 37) == f":{user_id}")
+        .values(response_body={}, request_hash="", cleaned_at=clock.now())
+    )

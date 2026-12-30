@@ -55,7 +55,16 @@ class IdempotencyRecord(Base):
     """接口幂等键。与业务写入在同一事务内插入和更新。"""
 
     __tablename__ = "idempotency_record"
-    __table_args__ = (UniqueConstraint("scope", "key"), {"schema": SCHEMA})
+    __table_args__ = (
+        UniqueConstraint("scope", "key"),
+        # 清理个人资料时只看还没清过的（S49）
+        Index(
+            "ix_idempotency_record_uncleaned",
+            "created_at",
+            postgresql_where=text("cleaned_at IS NULL"),
+        ),
+        {"schema": SCHEMA},
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     scope: Mapped[str] = mapped_column(String(128))
@@ -64,6 +73,7 @@ class IdempotencyRecord(Base):
     response_status: Mapped[int | None]
     response_body: Mapped[dict[str, Any] | None]
     created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
+    cleaned_at: Mapped[datetime | None]  # 响应里的昵称、头像、手机号已清掉的时间（S49）
 
 
 class AuditLog(Base):
