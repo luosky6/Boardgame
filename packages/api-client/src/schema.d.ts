@@ -14580,6 +14580,8 @@ export interface components {
         RefundIn: {
             /** Amount Fen */
             amount_fen: number;
+            /** Expected Excess Fen */
+            expected_excess_fen?: number | null;
             /**
              * Line Ids
              * @default []
@@ -14619,6 +14621,11 @@ export interface components {
         };
         /** RefundOptionsOut */
         RefundOptionsOut: {
+            /**
+             * Excess Fen
+             * @default 0
+             */
+            excess_fen: number;
             /** Options */
             options: components["schemas"]["RefundOption"][];
             /**

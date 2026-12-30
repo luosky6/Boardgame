@@ -176,7 +176,9 @@ async def refund_options(session: AsyncSession, order_id: uuid.UUID) -> RefundOp
                     note="团购券只能整张撤销" if p.channel == VOUCHER else note,
                 )
             )
-    return RefundOptionsOut(order_id=order.id, source_type=order.source_type, options=out)
+    return RefundOptionsOut(
+        order_id=order.id, source_type=order.source_type, excess_fen=excess, options=out
+    )
 
 
 async def refund(
@@ -219,6 +221,11 @@ async def refund(
     if data.amount_fen > left:
         raise AppError("TXN_REFUND_TOO_MUCH", f"退款金额不能超过这笔支付未退的 {left} 分")
     excess = await _excess_left(session, order)
+    if data.expected_excess_fen is not None and data.expected_excess_fen != excess:
+        # 两人先后退同一笔多收：后一笔不能悄悄变成正常退款
+        raise Conflict(
+            "TXN_REFUND_CHANGED", "这张订单的退款或收款刚有变化，请重新打开退款，核对金额后再退"
+        )
     if order.awaiting_excess_refund and data.amount_fen > excess:
         raise AppError(
             "TXN_REFUND_EXCESS_ONLY",

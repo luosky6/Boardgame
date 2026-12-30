@@ -7,8 +7,19 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ColumnElement,
+    Date,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -260,6 +271,18 @@ class SalesOrder(Base):
             return 0
         keep = self.total_fen if self.status == PAID or self.awaiting_excess_refund else 0
         return max(self.paid_fen - keep, 0)
+
+    @hybrid_property
+    def kept_fen(self) -> int:
+        """已付清订单的实收：不含多收的部分，减去正常退款（S51）。"""
+        return min(self.paid_fen, self.total_fen) - (self.refunded_fen - self.overpaid_refunded_fen)
+
+    @kept_fen.inplace.expression
+    @classmethod
+    def _kept_fen_sql(cls) -> ColumnElement[int]:
+        return func.least(cls.paid_fen, cls.total_fen) - (
+            cls.refunded_fen - cls.overpaid_refunded_fen
+        )
 
     @property
     def overpayment_pending_fen(self) -> int:

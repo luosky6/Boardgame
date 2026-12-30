@@ -18,6 +18,8 @@ export interface RefundBody {
   reason: string
   /** 储值付款人已注销：钱实际怎么退的（S42） */
   offline_channel?: 'CASH' | 'OTHER_OFFLINE'
+  /** 打开退款时看到的多收金额，后端核对有没有变（S51） */
+  expected_excess_fen?: number
 }
 export type RefundOptions = components['schemas']['RefundOptionsOut']
 

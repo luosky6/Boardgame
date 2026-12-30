@@ -480,6 +480,8 @@ class RefundIn(BaseModel):
     line_ids: Annotated[list[uuid.UUID], Field(max_length=50)] = []
     # 储值付款人已注销时必填：钱实际从哪里退出去（S42）；其他情况不能填
     offline_channel: Literal["CASH", "OTHER_OFFLINE"] | None = None
+    # 退款选项里的 excess_fen 原样带回；和现在的对不上说明别人刚退过或又到了一笔，拒绝（S51）
+    expected_excess_fen: Annotated[int, Field(strict=True, ge=0)] | None = None
 
 
 class RefundOut(_Out):
@@ -508,6 +510,7 @@ class RefundOption(BaseModel):
 class RefundOptionsOut(BaseModel):
     order_id: uuid.UUID
     source_type: str
+    excess_fen: int = 0  # 多收的钱里还能发起退款的部分（S51）
     options: list[RefundOption]
 
 

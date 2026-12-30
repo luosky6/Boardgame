@@ -314,7 +314,7 @@ async def _tally(
 
     # 5. 没收的押金：没收当天按"已付 − 已退"计入收入（S7a spec §4.7）
     rows = await session.execute(
-        select(SalesOrder.forfeited_at, SalesOrder.paid_fen - SalesOrder.refunded_fen).where(
+        select(SalesOrder.forfeited_at, SalesOrder.kept_fen).where(
             SalesOrder.store_id == sid,
             SalesOrder.source_type.in_(DEPOSIT_SOURCES),
             SalesOrder.forfeited_at >= start,

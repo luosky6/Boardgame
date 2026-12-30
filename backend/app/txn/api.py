@@ -336,7 +336,7 @@ async def _user_debts(session: DbSession, user_id: uuid.UUID) -> UserDebtsOut:
         user_code=brief.code if brief else "",
         nickname=brief.nickname if brief else None,
         orders=debts,
-        total_due_fen=sum(o.total_fen - o.paid_fen for o in debts),
+        total_due_fen=sum(max(o.total_fen - o.paid_fen, 0) for o in debts),
     )
 
 

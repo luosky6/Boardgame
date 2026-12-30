@@ -97,7 +97,7 @@ async def seat_time_fees(session: AsyncSession) -> dict[uuid.UUID, int]:
 async def rental_fee_income(session: AsyncSession) -> dict[uuid.UUID, int]:
     """已付清的租借费用订单（租金、逾期费、赔偿），按租借 ID 合计"已付 − 已退"（S17）。"""
     rows = await session.execute(
-        select(SalesOrder.source_id, func.sum(SalesOrder.paid_fen - SalesOrder.refunded_fen))
+        select(SalesOrder.source_id, func.sum(SalesOrder.kept_fen))
         .where(
             SalesOrder.store_id == current_store_id(),
             SalesOrder.source_type == SRC_RENTAL_FEE,

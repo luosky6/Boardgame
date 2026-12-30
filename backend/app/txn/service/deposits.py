@@ -242,7 +242,7 @@ async def forfeit_deposit(
         session,
         order,
         "DEPOSIT_FORFEITED",
-        {"reason": reason, "amount_fen": order.paid_fen - order.refunded_fen},
+        {"reason": reason, "amount_fen": order.kept_fen},
         actor=actor,
     )
     return True

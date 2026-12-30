@@ -18560,6 +18560,18 @@
             "title": "Amount Fen",
             "type": "integer"
           },
+          "expected_excess_fen": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Excess Fen"
+          },
           "line_ids": {
             "default": [],
             "items": {
@@ -18656,6 +18668,11 @@
       },
       "RefundOptionsOut": {
         "properties": {
+          "excess_fen": {
+            "default": 0,
+            "title": "Excess Fen",
+            "type": "integer"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/RefundOption"

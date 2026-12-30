@@ -17,6 +17,7 @@ from app.dbtools import grant_runtime
 from app.mbr.models import Membership
 from app.ses import service as ses
 from app.ses.schemas import CloseSeatsIn
+from app.txn.schemas import RefundIn
 from app.txn.service import orders, pay, refunds, sales
 from tests.conftest import (
     TEST_RUNTIME_PASSWORD,
@@ -113,18 +114,54 @@ async def test_checkout_waits_for_online_refund(monkeypatch: pytest.MonkeyPatch)
     assert (await _session(table)).status == "RELEASED"
 
 
-async def test_concurrent_excess_refunds():
-    """S51-AC-07：两人同时退同一笔多收，只有一笔成功，订单只关一次。"""
-    _, _, oid, _, cash, online = await _checkout()
+async def refund_as_seen(order_id: uuid.UUID, payment_id: uuid.UUID, amount: int, seen: int):  # type: ignore[no-untyped-def]
+    """和界面一样，带上打开退款时看到的多收金额。"""
+    async with UnitOfWork() as s:
+        rid = await refunds.refund(
+            s,
+            order_id,
+            RefundIn(
+                payment_id=payment_id, amount_fen=amount, reason="多收", expected_excess_fen=seen
+            ),
+            actor=MANAGER,
+        )
+    return await refunds.outcome(rid)
+
+
+async def test_only_one_of_two_excess_refunds():
+    """S51-AC-07：两人看到同一笔多收、同时去退，只成功一笔，不会多退。"""
+    _, _, oid, total, cash, online = await _checkout()
+    async with UnitOfWork() as s:
+        seen = (await refunds.refund_options(s, oid)).excess_fen
     results = await asyncio.gather(
-        do_refund(oid, cash, 1000), do_refund(oid, online, 1000), return_exceptions=True
+        refund_as_seen(oid, cash, 1000, seen),
+        refund_as_seen(oid, online, 1000, seen),
+        return_exceptions=True,
     )
-    # 先成功的已经关单，另一笔可能按"只能退多收"拒绝，也可能在关单后按正常退款办理
-    failed = [r for r in results if isinstance(r, BaseException)]
-    assert all(isinstance(r, AppError) for r in failed)
+    assert [r.code for r in results if isinstance(r, AppError)] == ["TXN_REFUND_CHANGED"]
     after = await _order(oid)
-    assert after.status == "PAID" and after.overpaid_refunded_fen == 1000
-    assert after.refunded_fen == 1000 * (2 - len(failed))
+    assert (after.status, after.paid_fen - after.refunded_fen) == ("PAID", total)
+    # 重新打开后看到没有多收了，这时再退就是正常退款
+    async with UnitOfWork() as s:
+        assert (await refunds.refund_options(s, oid)).excess_fen == 0
+    await refund_as_seen(oid, online, 200, 0)
+    assert (await _order(oid)).overpaid_refunded_fen == 1000
+
+
+async def test_two_topup_refunds_one_after_another():
+    """S51-AC-07：充值付了两次，两人先后各退一笔，后一笔被拦下，储值不变。"""
+    await setup_pricing()
+    user = await customer("alice")
+    await set_wallet(tiers=[{"amount_fen": 30000, "bonus_fen": 3000}])
+    async with UnitOfWork() as s:
+        order = await sales.create_topup_order(s, 30000, user_id=None, actor=user)
+    online, _ = await expired_online(order.pay_code, user)
+    cash = (await pay_offline(order.id, 30000)).payments[0].id
+    assert await _callback(online, 30000)
+    await refund_as_seen(order.id, cash, 30000, 30000)
+    late = await error(refund_as_seen(order.id, online, 30000, 30000))
+    assert late.code == "TXN_REFUND_CHANGED"
+    assert await _balance(user) == (30000, 3000)
 
 
 async def test_voucher_larger_than_excess_is_not_offered():

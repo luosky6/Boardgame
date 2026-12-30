@@ -237,7 +237,7 @@ export default function OrderPanel({ order, can, userId, offset, onChanged }: Pr
       ? t('登记线下退款：{{channel}} {{amount}}？请确认已把钱退给付款人，登记后不能撤销。', { channel: dictLabel('txn.pay_channel', via), amount: yuan(fen) })
       : t('退回{{channel}} {{amount}}？退款后不能撤销。', { channel: dictLabel('txn.pay_channel', opt.channel), amount: yuan(fen) })
     if (!(await confirm(t('退款'), ask))) return
-    await submit({ act: 'REFUND', data: { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim(), ...(via && { offline_channel: via }) } })
+    await submit({ act: 'REFUND', data: { payment_id: opt.payment_id, amount_fen: fen, reason: reason.trim(), expected_excess_fen: refundOpts?.excess_fen, ...(via && { offline_channel: via }) } })
   }
 
   const doAdjust = () => {

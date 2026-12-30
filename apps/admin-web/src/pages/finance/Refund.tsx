@@ -52,7 +52,7 @@ export function RefundDialog({ orderId, onClose }: { orderId: string; onClose: (
     if (!opt || !amount_fen) return void MessagePlugin.error(t('金额格式不对'))
     if (opt.offline_only && !via) return void MessagePlugin.error(t('请选择退款方式'))
     if (!reason.trim()) return void MessagePlugin.error(t('请填写退款原因'))
-    void refund.submit({ payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [], ...(opt.offline_only && { offline_channel: via }) }, onClose)
+    void refund.submit({ payment_id: opt.payment_id, amount_fen, reason: reason.trim(), line_ids: [], expected_excess_fen: data?.excess_fen, ...(opt.offline_only && { offline_channel: via }) }, onClose)
   }
 
   return (
