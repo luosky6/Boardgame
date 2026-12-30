@@ -207,7 +207,7 @@ const dict: Dict = {
   '支付成功 {{amount}}': ['Payment succeeded {{amount}}', '支払い完了 {{amount}}'],
   订单还有未付金额: ['The order still has an unpaid amount', '注文にまだ未払い額があります'],
   '这笔支付没有完成。如已扣款，请联系店员核对。': ['This payment was not completed. If you were charged, please contact the staff.', 'この支払いは完了していません。引き落とし済みの場合はスタッフにご連絡ください。'],
-  '支付结果尚未确认，请查询原支付，勿重复付款。': ['Payment unconfirmed. Check the original payment before paying again.', '決済は未確認です。再度支払わず、元の決済を確認してください。'],
+  '支付结果尚未确认，请查询原支付，勿重复付款。重新查询不会再次扣款。': ['Payment unconfirmed. Check the original payment before paying again. Checking will not charge you again.', '決済は未確認です。再度支払わず、元の決済を確認してください。再確認しても二重に請求されることはありません。'],
   '此订单曾多收款，请向店员核对退款进度，勿重复付款。': ['This order was overpaid. Check the refund status with staff and do not pay again.', 'この注文に過剰入金がありました。再度支払わず、返金状況をスタッフにご確認ください。'],
   查询原支付: ['Check original payment', '元の決済を確認'],
   返回订单: ['Back to order', '注文に戻る'],

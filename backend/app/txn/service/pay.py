@@ -423,6 +423,8 @@ async def payment_status(
     order = await load_order(session, payment.order_id)
     return PaymentStatusOut(
         payment_id=payment.id,
+        order_code=order.code,
+        channel=payment.channel,
         status=payment.status,
         order_status=order.status,
         overpaid=order.overpaid,

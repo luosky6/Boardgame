@@ -7,6 +7,7 @@ import { N_, useT } from '@/i18n'
 import CustomerPanel from '@/components/CustomerPanel'
 import Icon from '@/components/Icon'
 import OrderPanel from '@/components/OrderPanel'
+import PendingList from '@/components/PendingList'
 import TabBar from '@/components/TabBar'
 import { useSession } from '@/hooks/useSession'
 import { ROUTES, STAFF_TABS } from '@/routes'
@@ -24,7 +25,7 @@ const POLL_MS = 5000
 
 /**
  * S-07 收款核销（S5a spec §4.3、§4.6）：
- * - 列表：未完成的结账单；扫顾客会员码看顾客面板（会员卡、余额、学生资格、欠款；S5b），扫码只识别身份。
+ * - 列表：没收到结果的操作（S52）；未完成的结账单；扫顾客会员码看顾客面板（会员卡、余额、学生资格、欠款；S5b），扫码只识别身份。
  * - ?id=<结账单>：报价明细、收款、订单码、改价、取消结账、重新报价；付清后玩家自动结束。
  * - ?order=<订单>：单张订单（欠款补缴）。
  */
@@ -216,6 +217,7 @@ export default function S07Checkout() {
           onClose={() => (setMember(undefined), setDebts(undefined))}
         />
       )}
+      {session && <PendingList userId={session.user.id} />}
       <View className='group'>
         <Text>{t('进行中的结账')}</Text>
       </View>

@@ -296,6 +296,7 @@ async def list_orders(
     *,
     business_day: date | None = None,
     status: str | None = None,
+    overpay_pending: bool = False,
     before: datetime | None = None,
     before_id: uuid.UUID | None = None,
     limit: int = 50,
@@ -306,6 +307,8 @@ async def list_orders(
         stmt = stmt.where(SalesOrder.business_day == business_day)
     if status is not None:
         stmt = stmt.where(SalesOrder.status == status)
+    if overpay_pending:
+        stmt = stmt.where(SalesOrder.overpayment_pending_fen > 0)
     if before is not None:
         stmt = stmt.where(SalesOrder.created_at < before)
     if before_id is not None:

@@ -26,3 +26,12 @@
   color: var(--color-text-secondary);
   font-size: 14PX;
 }
+
+.c08__info {
+  margin-top: var(--space-4);
+  text-align: left;
+}
+
+.c08__info .list__row {
+  justify-content: space-between;
+}

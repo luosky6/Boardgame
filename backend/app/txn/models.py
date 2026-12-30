@@ -15,7 +15,10 @@ from sqlalchemy import (
     Index,
     String,
     UniqueConstraint,
+    and_,
+    case,
     func,
+    or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -284,10 +287,21 @@ class SalesOrder(Base):
             cls.refunded_fen - cls.overpaid_refunded_fen
         )
 
-    @property
+    @hybrid_property
     def overpayment_pending_fen(self) -> int:
         """多收后还要退的钱；处理中的退款不算已退。"""
         return max(self.overcollected_fen - self.overpaid_refunded_fen, 0)
+
+    @overpayment_pending_fen.inplace.expression
+    @classmethod
+    def _overpayment_pending_fen_sql(cls) -> ColumnElement[int]:
+        """和 overcollected_fen 同一口径（S52）：查询多收待退的订单时用。"""
+        served = and_(cls.source_type.in_(SERVED_SOURCES), cls.status.in_(PAYABLE))
+        keep = case((or_(cls.status == PAID, served), cls.total_fen), else_=0)
+        return case(
+            (cls.overpaid, func.greatest(cls.paid_fen - keep - cls.overpaid_refunded_fen, 0)),
+            else_=0,
+        )
 
     @property
     def overpay_state(self) -> str | None:

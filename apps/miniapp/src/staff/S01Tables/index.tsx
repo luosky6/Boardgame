@@ -19,7 +19,7 @@ import { call, errorText } from '@/services/api'
 import { moveText, toggle, type PickedSeat } from '@/services/board'
 import { currentFloor, type MapElement } from '@/services/floorMap'
 import { gam, placement, type Floor } from '@/services/games'
-import { pendingOf, registerOp } from '@/services/pending'
+import { pendingOf, registerOp, staffPending } from '@/services/pending'
 import { rsv } from '@/services/rsv'
 import { seatName, ses, type Board, type BoardSeat, type BoardTable, type RegisterBody, type Session } from '@/services/ses'
 import { bindingText, boardStats, mapOptions, parseBoardView, pickedText, registrationInfo, staffMapLayout, type BoardView } from '@/services/staffMap'
@@ -255,6 +255,7 @@ export default function S01Tables() {
   })
 
   const stats = boardStats(tables)
+  const unsureCount = session ? staffPending(pendingOf(session.user.id)).length : 0
   const floors = map?.floors ?? []
   const floor = currentFloor(floors, floorPick)
   const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((tb) => tb.table_id), mapOptions(mapWidth)) : undefined
@@ -356,6 +357,11 @@ export default function S01Tables() {
           <Text className={`s01__stat-value ${reshelve ? 's01__stat-value--warn' : ''}`}>{reshelve === undefined ? '—' : t('{{count}} 盒', { count: reshelve })}</Text>
         </View>
       </View>
+      {unsureCount > 0 && (
+        <View className='note note--warn s01__unsure' onClick={() => nav.switchTab(ROUTES.staff.S07Checkout)}>
+          <Text>{t('有 {{n}} 项操作没有收到结果，去核对', { n: unsureCount })} ›</Text>
+        </View>
+      )}
       {showMap && layoutMap && layoutMap.tables.length > 0 && (
         <ScrollView scrollX className='s01-map__scroll'>
           <View className='s01-map' style={{ width: layout.px(layoutMap.width), height: layout.px(layoutMap.height) }}>

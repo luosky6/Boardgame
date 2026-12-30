@@ -10,6 +10,8 @@ import { fmtTime } from '../common'
 import { OrderDrawer } from './OrderDrawer'
 
 const PAGE = 100
+/** 状态筛选里多出的一项：不是订单状态，按待退金额筛（S52） */
+const OVERPAY = 'OVERPAY_PENDING'
 
 /** M-08 · 订单：列表与详情（明细、支付、团购券、退款）。退款按支付逐笔退（S5c）。 */
 export function Orders() {
@@ -21,7 +23,7 @@ export function Orders() {
     queryKey: ['orders', day, status],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      unwrap(api.GET('/api/v1/txn/orders', { params: { query: { business_day: day || undefined, status, limit: PAGE, before_id: pageParam } } })),
+      unwrap(api.GET('/api/v1/txn/orders', { params: { query: { business_day: day || undefined, ...(status === OVERPAY ? { overpay_pending: true } : { status }), limit: PAGE, before_id: pageParam } } })),
     getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined)
   })
   const data = pages?.pages.flat() ?? []
@@ -37,7 +39,7 @@ export function Orders() {
             placeholder={t('状态')}
             value={status}
             onChange={(v) => setStatus((v as string) || undefined)}
-            options={dictOptions('txn.order_status')}
+            options={[...dictOptions('txn.order_status'), { value: OVERPAY, label: t('多收待退') }]}
           />
           <Button variant='outline' loading={isFetching} onClick={() => refetch()}>
             {t('刷新')}

@@ -12753,6 +12753,11 @@ export interface components {
             overpaid: boolean;
             /** Overpay State */
             overpay_state?: ("PENDING" | "REFUNDED") | null;
+            /**
+             * Overpayment Pending Fen
+             * @default 0
+             */
+            overpayment_pending_fen: number;
             /** Paid Fen */
             paid_fen: number;
             /** Pay Code */
@@ -13345,8 +13350,12 @@ export interface components {
         PaymentStatusOut: {
             /** Amount Fen */
             amount_fen: number;
+            /** Channel */
+            channel: string;
             /** Expires At */
             expires_at: string | null;
+            /** Order Code */
+            order_code: string;
             /** Order Status */
             order_status: string;
             /**
@@ -32291,6 +32300,7 @@ export interface operations {
             query?: {
                 business_day?: string | null;
                 status?: string | null;
+                overpay_pending?: boolean;
                 before?: string | null;
                 before_id?: string | null;
                 limit?: number;

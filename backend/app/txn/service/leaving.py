@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import and_, case, exists, or_, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -12,10 +12,8 @@ from app.txn.models import (
     DEPOSIT_SOURCES,
     INITIATED,
     PAID,
-    PAYABLE,
     QUOTED,
     REFUND_PENDING,
-    SERVED_SOURCES,
     Payment,
     Refund,
     SalesOrder,
@@ -60,21 +58,9 @@ async def has_unfinished_refund(session: AsyncSession, user_id: uuid.UUID) -> bo
         Payment.payer_user_id == user_id,
         Payment.status == PAYMENT_CONFIRMED,
     )
-    # 和 SalesOrder.overcollected_fen 同一口径
-    keep = case(
-        (
-            or_(
-                SalesOrder.status == PAID,
-                and_(SalesOrder.source_type.in_(SERVED_SOURCES), SalesOrder.status.in_(PAYABLE)),
-            ),
-            SalesOrder.total_fen,
-        ),
-        else_=0,
-    )
     return await _any(
         session,
-        SalesOrder.overpaid.is_(True),
-        SalesOrder.paid_fen - keep > SalesOrder.overpaid_refunded_fen,
+        SalesOrder.overpayment_pending_fen > 0,
         or_(SalesOrder.bill_to_user_id == user_id, paid_by_user),
     )
 

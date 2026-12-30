@@ -440,6 +440,19 @@ test('响应丢失（S37-AC-09）：快捷加人后到登记页处理；读不�
   assert.equal(await drop.count(), 0)
   await as(mine)
 
+  // S52-AC-02：收款核销页列出这次登记，点开回到登记页；换店长登录看不到
+  const list = `${BASE}/m/#/staff/S07Checkout/index`
+  const row = staff.page.locator('.list__row:visible', { hasText: '去核对' })
+  for (const token of [mgr, mine]) {
+    await staff.page.evaluate((v) => localStorage.setItem('session.token', JSON.stringify({ data: v })), token)
+    await staff.page.goto(list)
+    await staff.page.reload()
+    await staff.page.getByText('进行中的结账').waitFor(TIMEOUT)
+    if (token === mgr) assert.equal(await row.count(), 0)
+  }
+  await row.filter({ hasText: '登记 1 位' }).filter({ hasText: t.code }).click(TIMEOUT)
+  await drop.waitFor(TIMEOUT)
+
   // 读不到后台：提示还在
   await staff.page.route('**/ses/board', (route) => route.abort())
   await drop.click(TIMEOUT)
@@ -484,9 +497,26 @@ for (const reached of [true, false]) {
     await staff.page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
     assert.equal(await staff.page.getByText('登记线下收款').count(), 0, '处理完之前不能再收款')
     assert.deepEqual(await paid(), reached ? [100] : [])
+    // S52-AC-01、03：离开后在桌况页有提示，收款核销页列出这一条；订单读不出来也能点开
+    await staff.page.goto(`${BASE}/m/#/staff/S01Tables/index`)
+    await staff.page.getByText(/有 1 项操作没有收到结果/).click(TIMEOUT)
+    const row = staff.page.locator('.list__row:visible', { hasText: '去核对' })
+    await row.filter({ hasText: '现金 ¥1.00' }).filter({ hasText: co.data.order.code }).waitFor(TIMEOUT)
+    await staff.page.route(`**/txn/orders/${id}`, (r) => r.abort())
+    await staff.page.reload()
+    await row.filter({ hasText: '现金 ¥1.00' }).waitFor(TIMEOUT)
+    assert.equal(await row.filter({ hasText: co.data.order.code }).count(), 0)
+    await staff.page.unroute(`**/txn/orders/${id}`)
+    await row.click(TIMEOUT)
+    await staff.page.getByText('确认结果', { exact: true }).filter({ visible: true }).waitFor(TIMEOUT)
     await staff.page.getByText('确认结果', { exact: true }).click(TIMEOUT)
     await staff.page.getByText('登记线下收款').waitFor(TIMEOUT)
     assert.deepEqual(await paid(), [100])
+    await staff.page.goto(`${BASE}/m/#/staff/S01Tables/index`)
+    await staff.page.locator('.s01__stats:visible').waitFor(TIMEOUT)
+    assert.equal(await staff.page.getByText(/操作没有收到结果/).filter({ visible: true }).count(), 0)
+    await staff.page.getByText('收款核销', { exact: true }).filter({ visible: true }).last().click(TIMEOUT)
+    await staff.page.locator('.list__row:visible', { hasText: co.data.order.code }).click(TIMEOUT)
     // 再收一笔相同金额是新的一笔
     await pay()
     await staff.page.getByText('登记线下收款').waitFor(TIMEOUT)
@@ -597,6 +627,11 @@ test('响应丢失（S38-AC-03、08）：代点单确认结果后只记一份；
   }
   await loseFirst(page, '**/ses/product-orders')
   await place()
+  await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
+  // S52-AC-02：收款核销页列出这次点单，写明桌号，点开回到代点单
+  await page.goto(`${BASE}/m/#/staff/S07Checkout/index`)
+  await page.reload()
+  await page.locator('.list__row:visible', { hasText: '去核对' }).filter({ hasText: '×1' }).filter({ hasText: t.code }).click(TIMEOUT)
   await page.getByText('确认结果', { exact: true }).waitFor(TIMEOUT)
   await confirmResult(page)
   assert.deepEqual(await charges(), [1])
@@ -1917,7 +1952,7 @@ test('S50-AC-04 支付结果断网恢复、部分支付、超时重查、失败�
   await miniappLogin(page, '演示顾客')
   await page.locator('.home__status').first().waitFor(TIMEOUT)
   const methods = []
-  const payment = { status: 'CONFIRMED', order_status: 'PAID', amount_fen: 3500 }
+  const payment = { status: 'CONFIRMED', order_status: 'PAID', amount_fen: 3500, order_code: 'S52-DEMO', channel: 'WECHAT' }
   for (const [scenario, result, expected] of [
     ['recover', payment, '已付清，欢迎下次再来'],
     ['partial', { ...payment, order_status: 'QUOTED' }, '订单还有未付金额'],
@@ -1939,6 +1974,8 @@ test('S50-AC-04 支付结果断网恢复、部分支付、超时重查、失败�
     await page.getByText(expected).first().waitFor(TIMEOUT)
     assert.equal(await page.getByText('网络不可用，请稍后重试').count(), 0)
     if (scenario === 'overpaid') assert.equal(await page.getByText('订单还有未付金额').count(), 0)
+    // S52-AC-06：每种结果都能看到订单号和支付方式
+    await page.locator('.c08__info:visible', { hasText: 'S52-DEMO' }).filter({ hasText: '微信支付' }).waitFor(TIMEOUT)
     if (scenario === 'timeout') {
       assert.equal(await page.getByText('返回订单').count(), 0)
       await page.getByText('查询原支付', { exact: true }).click(TIMEOUT)
@@ -1950,6 +1987,39 @@ test('S50-AC-04 支付结果断网恢复、部分支付、超时重查、失败�
   }
   assert.deepEqual(methods, Array(7).fill('GET'))
   assert.deepEqual(errors, [])
+})
+
+test('S52-AC-05 首页待处理列出多收待退的订单，不和异常重复，点开是订单详情；读不出来时写明', async (t) => {
+  const { page, errors, close } = await newPage()
+  t.after(close)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const order = {
+    id, code: 'S52-OVER', pay_code: 'x', status: 'PAID', source_type: 'CHECKOUT', business_day: now.slice(0, 10), created_at: now,
+    subtotal_fen: 3000, adjust_fen: 0, total_fen: 3000, paid_fen: 5500, refunded_fen: 0,
+    overpaid: true, overpayment_pending_fen: 2500, overpay_state: null, lines: [], payments: [], refunds: [], vouchers: []
+  }
+  const exc = (type, order_id) => ({ id: randomUUID(), type, status: 'OPEN', ref_type: 'PAYMENT', ref_id: randomUUID(), table_id: null, table_code: null, amount_fen: 5500, detail: { order_id }, opened_at: now, closed_at: null, close_reason: null, closed_by_name: null })
+  let fail = false
+  await page.route('**/api/v1/txn/orders?*', (r) => (fail ? r.fulfill({ status: 500, json: {} }) : r.fulfill({ json: r.request().url().includes('overpay_pending=true') ? [order] : [] })))
+  await page.route(`**/api/v1/txn/orders/${id}`, (r) => r.fulfill({ json: order }))
+  await page.route('**/api/v1/ops/exceptions?*', (r) => r.fulfill({ json: [exc('PAID_ON_VOID', id), exc('PAID_ON_VOID', randomUUID())] }))
+  await page.route('**/api/v1/ops/tickets?*', (r) => r.fulfill({ json: [] }))
+  await page.goto(`${BASE}/admin/`)
+  await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  const kpi = page.locator('.m01-kpi', { hasText: '待处理' })
+  await kpi.filter({ hasText: '异常 1 · 工单 0 · 多收 1' }).waitFor(TIMEOUT)
+  assert.equal(await kpi.locator('.m01-kpi__value').innerText(), '2')
+  const row = page.locator('.m01-pending__row')
+  assert.equal(await row.filter({ hasText: '作废后到账' }).count(), 1)
+  await row.filter({ hasText: 'S52-OVER' }).filter({ hasText: '¥25.00' }).click(TIMEOUT)
+  await page.locator('.t-drawer:visible').getByText(/多收待退.*25\.00/).first().waitFor(TIMEOUT)
+  fail = true
+  await page.reload()
+  await page.getByText(/多收的订单没有读出来/).waitFor(TIMEOUT)
+  await kpi.filter({ hasText: '多收 没读出来' }).waitFor(TIMEOUT)
+  assert.equal(await kpi.locator('.m01-kpi__value').innerText(), '—')
+  assert.deepEqual(errors.filter((e) => !/500/.test(String(e))), [])
 })
 
 test('S50-AC-01 店长能从待支付的多收订单打开原路退款，退清后不再提示待退', async (t) => {

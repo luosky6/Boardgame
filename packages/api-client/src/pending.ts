@@ -53,6 +53,8 @@ export function createPending({ read, write, makeKey, now }: PendingDeps) {
     get,
     /** 要让操作人处理的记录：第一次发送还没返回时不算，确认结果的过程中仍然算 */
     unsure: <B>(op: string) => (flying.get(op) === false ? undefined : get<B>(op)),
+    /** 所有要让操作人处理的记录，条件同 unsure（S52：集中列出） */
+    unsureList: () => read().filter((p) => flying.get(p.op) !== false),
     /** 不再提交。正在发送时不能清除，否则结果回来前记录就没了，再提交会重复 */
     drop(op: string) {
       if (flying.has(op)) throw new Error(`still sending: ${op}`)

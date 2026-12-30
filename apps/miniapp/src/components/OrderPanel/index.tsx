@@ -11,8 +11,9 @@ import { ApiError, errorText } from '@/services/api'
 import { lineText } from '@/services/orderLine'
 import { fenToYuan, remainText, yuan, yuanToFen } from '@/services/money'
 import { orderOp, pendingOf } from '@/services/pending'
-import { shop, voucherText, type RefundBody, type RefundOptions, type VoucherBody, type VoucherType } from '@/services/shop'
-import { txn, type AdjustBody, type AdjustKind, type OfflineBody, type Order } from '@/services/txn'
+import { actText, type OrderAct } from '@/services/pendingText'
+import { shop, voucherText, type RefundOptions, type VoucherType } from '@/services/shop'
+import { txn, type AdjustKind, type Order } from '@/services/txn'
 
 interface Props {
   order: Order
@@ -23,23 +24,6 @@ interface Props {
   offset: number
   /** 收款、改价成功后（返回最新订单） */
   onChanged: (order: Order) => void
-}
-
-/** 订单上会重复生效的操作；没收到结果时连内容一起记在本机，用原来的键重试（S38） */
-type OrderAct =
-  | { act: 'PAY'; data: OfflineBody }
-  | { act: 'WALLET'; data: { text: string; expected_fen?: number } }
-  | { act: 'VOUCHER'; data: VoucherBody }
-  | { act: 'REFUND'; data: RefundBody }
-  | { act: 'ADJUST'; data: AdjustBody }
-
-function actText({ act, data }: OrderAct): string {
-  if (act === 'PAY') return `${dictLabel('txn.pay_channel', data.channel)} ${yuan(data.amount_fen)}`
-  if (act === 'WALLET') return t('扣储值')
-  if (act === 'VOUCHER') return `${t('核销团购券')} ${data.code}`
-  if (act === 'REFUND') return `${t('退款')} ${data.offline_channel ? `${dictLabel('txn.pay_channel', data.offline_channel)} ` : ''}${yuan(data.amount_fen)}`
-  if (data.kind === 'DISCOUNT') return `${t('打折')} ${data.rate_pct}%`
-  return data.kind === 'ROUND_OFF' ? `${t('抹零')} ${yuan(data.amount_fen ?? 0)}` : t('免单')
 }
 
 function doneText({ act, data }: OrderAct, out: Order): string {

@@ -256,6 +256,7 @@ async def list_orders(
     _: Finance,
     business_day: date | None = None,
     status: str | None = None,
+    overpay_pending: bool = False,  # 只看多收还没退清的（S52）
     before: datetime | None = None,
     before_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -264,6 +265,7 @@ async def list_orders(
         session,
         business_day=business_day,
         status=status,
+        overpay_pending=overpay_pending,
         before=before,
         before_id=before_id,
         limit=limit,

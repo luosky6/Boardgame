@@ -1,3 +1,4 @@
+import { dictLabel } from '@boardgame/labels'
 import { Button, Text, View } from '@tarojs/components'
 import { useRouter } from '@tarojs/taro'
 import { useEffect, useState } from 'react'
@@ -29,6 +30,7 @@ export default function C08PayResult() {
   const { session } = useSession()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<PaymentStatus | string>()
+  const [last, setLast] = useState<PaymentStatus>()
   const status = typeof result === 'string' ? undefined : result
   const error = typeof result === 'string' ? result : ''
   const timedOut = result === 'TIMEOUT'
@@ -36,6 +38,7 @@ export default function C08PayResult() {
   useEffect(() => {
     if (!session || !paymentId) return
     setResult(undefined)
+    setLast(undefined)
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
     const startedAt = Date.now()
@@ -46,6 +49,7 @@ export default function C08PayResult() {
         const s = await txn.payment(paymentId)
         if (!alive) return
         setResult(s)
+        setLast(s)
         expiresAt = s.expires_at
         offset = clockOffset(s.server_time)
         if (s.status !== 'INITIATED') return
@@ -72,7 +76,7 @@ export default function C08PayResult() {
     <View className='page center'>
       {error && (
         <View className='card error'>
-          {timedOut ? t('支付结果尚未确认，请查询原支付，勿重复付款。') : error}
+          {timedOut ? t('支付结果尚未确认，请查询原支付，勿重复付款。重新查询不会再次扣款。') : error}
         </View>
       )}
       {!status && !error && <View className='card muted'>{t('正在确认…')}</View>}
@@ -93,6 +97,24 @@ export default function C08PayResult() {
         </View>
       )}
       {closed && <View className='card error'>{t('这笔支付没有完成。如已扣款，请联系店员核对。')}</View>}
+      {last && (
+        <View className='list c08__info'>
+          <View className='list__row'>
+            <Text className='muted'>{t('订单号')}</Text>
+            <Text>{last.order_code}</Text>
+          </View>
+          <View className='list__row'>
+            <Text className='muted'>{t('支付方式')}</Text>
+            <Text>{dictLabel('txn.pay_channel', last.channel)}</Text>
+          </View>
+          {!confirmed && (
+            <View className='list__row'>
+              <Text className='muted'>{t('本次支付金额')}</Text>
+              <Text>{yuan(last.amount_fen)}</Text>
+            </View>
+          )}
+        </View>
+      )}
       <View className='actions'>
         {timedOut && <Button onClick={() => setAttempt((n) => n + 1)}>{t('查询原支付')}</Button>}
         {closed && code && <Button onClick={() => nav.redirect(`${ROUTES.customer.C07Pay}?code=${code}`)}>{t('返回订单')}</Button>}

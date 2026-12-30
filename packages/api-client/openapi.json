@@ -13915,6 +13915,11 @@
             ],
             "title": "Overpay State"
           },
+          "overpayment_pending_fen": {
+            "default": 0,
+            "title": "Overpayment Pending Fen",
+            "type": "integer"
+          },
           "paid_fen": {
             "title": "Paid Fen",
             "type": "integer"
@@ -15398,6 +15403,10 @@
             "title": "Amount Fen",
             "type": "integer"
           },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
           "expires_at": {
             "anyOf": [
               {
@@ -15409,6 +15418,10 @@
               }
             ],
             "title": "Expires At"
+          },
+          "order_code": {
+            "title": "Order Code",
+            "type": "string"
           },
           "order_status": {
             "title": "Order Status",
@@ -15436,6 +15449,8 @@
         },
         "required": [
           "payment_id",
+          "order_code",
+          "channel",
           "status",
           "order_status",
           "amount_fen",
@@ -51656,6 +51671,16 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overpay_pending",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overpay Pending",
+              "type": "boolean"
             }
           },
           {

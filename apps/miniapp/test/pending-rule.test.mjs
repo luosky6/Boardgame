@@ -89,3 +89,21 @@ test('上一次还没返回时再点，不会再发一次', async () => {
   assert.equal(sent, 1)
   assert.equal(s.busy('pay:1'), false)
 })
+
+test('S52：列出所有要处理的记录；第一次还在发送的不算，确认结果的过程中仍然算', async () => {
+  const store = make()
+  const { send } = recorder(lost, lost)
+  await assert.rejects(store.submit('order:1', {}, send))
+  await assert.rejects(store.submit('register:2', {}, send))
+  let finish
+  const waiting = store.submit('order:3', {}, () => new Promise((r) => (finish = r)))
+  assert.deepEqual(store.unsureList().map((p) => p.op), ['order:1', 'register:2'])
+  finish('ok')
+  await waiting
+  let back
+  const again = store.retry('order:1', () => new Promise((r) => (back = r)))
+  assert.equal(store.unsureList().length, 2)
+  back('ok')
+  await again
+  assert.deepEqual(store.unsureList().map((p) => p.op), ['register:2'])
+})

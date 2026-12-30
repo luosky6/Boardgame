@@ -236,6 +236,10 @@
   border-top: 1px solid #e3e7ee;
 }
 
+.m01-pending__row--link {
+  cursor: pointer;
+}
+
 .m01-pending__title {
   flex: 1;
   min-width: 0;

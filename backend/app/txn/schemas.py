@@ -165,6 +165,7 @@ class OrderBrief(_Out):
     refunded_fen: int = 0
     overpaid: bool = False
     overpay_state: OverpayState | None = None  # 有值时代替 status 展示
+    overpayment_pending_fen: int = 0  # 多收还没退的钱（S52）
     created_at: datetime
 
 
@@ -237,6 +238,8 @@ class PayInitOut(BaseModel):
 
 class PaymentStatusOut(BaseModel):
     payment_id: uuid.UUID
+    order_code: str
+    channel: str
     status: str
     order_status: str
     overpaid: bool = False  # 付款已确认但订单出现多收，顾客应向店员核对

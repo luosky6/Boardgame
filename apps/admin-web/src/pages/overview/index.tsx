@@ -1,6 +1,6 @@
 import { dictLabel } from '@boardgame/labels'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, Card, Select, Space, Table, Tooltip, Typography } from 'tdesign-react'
 import { api, errorText, unwrap, type Schemas } from '../../api'
@@ -11,6 +11,7 @@ import { useRecentDays, useToday } from '../../businessDay'
 import { LimitedRangePicker } from '../../components/LimitedRangePicker'
 import { clampRange, useReportMaxDays } from '../../limits'
 import { shift } from '../../rangeLimit'
+import { OrderDrawer } from '../finance/OrderDrawer'
 import { StoreMap3D } from '../../components/StoreMap3D'
 import './overview.css'
 import { MiniChart } from './Chart'
@@ -74,6 +75,22 @@ function partText(s: LoadState, n: number): string {
   return s === 'loading' ? '…' : String(n)
 }
 
+/** 多收还没退清的订单（S52）；和指标卡共用一次读取 */
+function useOverpaid() {
+  return useQuery({
+    queryKey: ['orders', 'overpaid'], // 退款后随 orders 一起刷新
+    queryFn: () => unwrap(api.GET('/api/v1/txn/orders', { params: { query: { overpay_pending: true, limit: 200 } } })),
+    refetchInterval: 30_000,
+    retry: false
+  })
+}
+
+/** 已经列为多收待退的订单，不再重复算“作废后到账”异常 */
+function openExceptions(list: Schemas['ExceptionOut'][] | undefined, overpaid: Schemas['OrderBrief'][] | undefined) {
+  const ids = new Set(overpaid?.map((o) => o.id))
+  return (list ?? []).filter((e) => !(e.type === 'PAID_ON_VOID' && ids.has(String(e.detail.order_id))))
+}
+
 function KpiRow() {
   const { t } = useT()
   const opt = { refetchInterval: 30_000, retry: false }
@@ -103,9 +120,12 @@ function KpiRow() {
   const party = arr.data?.parties.length ?? 0
   const sExc = loadState(exc)
   const sTk = loadState(tk)
-  const nExc = exc.data?.length ?? 0
+  const over = useOverpaid()
+  const sOver = loadState(over)
+  const nOver = over.data?.length ?? 0
+  const nExc = openExceptions(exc.data, over.data).length
   const nTk = tk.data?.length ?? 0
-  const todo = sumKnown([{ state: sExc, n: nExc }, { state: sTk, n: nTk }])
+  const todo = sumKnown([{ state: sExc, n: nExc }, { state: sTk, n: nTk }, { state: sOver, n: nOver }])
   const held = fd?.tables.filter((tb) => tb.status === 'HELD').length ?? 0
   const busy = fd ? fd.total - fd.free - held : 0
   return (
@@ -123,7 +143,7 @@ function KpiRow() {
         sub={stateText(loadState(floor)) ?? (fd ? `${t('空 {{n}}', { n: fd.free })}${held ? ` · ${t('预留 {{n}}', { n: held })}` : ''}${checkout ? ` · ${t('结账中 {{n}}', { n: checkout })}` : ''}` : undefined)}
       />
       <Kpi label={t('待到店预约 / 拼团')} value={arr.data ? `${rsv} / ${party}` : '—'} sub={stateText(loadState(arr)) ?? (arr.data ? t('今天还没到 {{n}} 组', { n: rsv + party }) : undefined)} />
-      <Kpi label={t('待处理')} value={todo === undefined ? '—' : String(todo)} tone={todo ? 'warn' : undefined} sub={`${t('异常 {{exc}} · 工单 {{tk}}', { exc: partText(sExc, nExc), tk: partText(sTk, nTk) })}${sExc === 'stale' || sTk === 'stale' ? ` · ${t('可能不是最新')}` : ''}`} />
+      <Kpi label={t('待处理')} value={todo === undefined ? '—' : String(todo)} tone={todo ? 'warn' : undefined} sub={`${t('异常 {{exc}} · 工单 {{tk}}', { exc: partText(sExc, nExc), tk: partText(sTk, nTk) })}${sOver === 'denied' ? '' : ` · ${t('多收 {{n}}', { n: partText(sOver, nOver) })}`}${[sExc, sTk, sOver].includes('stale') ? ` · ${t('可能不是最新')}` : ''}`} />
     </div>
   )
 }
@@ -244,15 +264,17 @@ function FloorCard() {
 
 interface PendingItem {
   key: string
-  kind: 'exc' | 'tk' | 'rsv' | 'party'
+  kind: 'over' | 'exc' | 'tk' | 'rsv' | 'party'
   title: string
   sub: string
   at: number
+  /** 点开的订单 */
+  orderId?: string
 }
-const KIND_TONE: Record<PendingItem['kind'], string> = { exc: 'bad', tk: 'brand', rsv: 'warn', party: 'ok' }
-const KIND_LABEL: Record<PendingItem['kind'], string> = { exc: N_('异常'), tk: N_('工单'), rsv: N_('预约'), party: N_('拼团') }
+const KIND_TONE: Record<PendingItem['kind'], string> = { over: 'bad', exc: 'bad', tk: 'brand', rsv: 'warn', party: 'ok' }
+const KIND_LABEL: Record<PendingItem['kind'], string> = { over: N_('多收待退'), exc: N_('异常'), tk: N_('工单'), rsv: N_('预约'), party: N_('拼团') }
 
-/** 待处理（S14e）：未关闭的异常、未完成的工单、今天待到店的预约和已成团的拼团；没有权限的那类不显示。 */
+/** 待处理（S14e）：多收待退的订单（S52，点开看订单、退款）、未关闭的异常、未完成的工单、今天待到店的预约和已成团的拼团；没有权限的那类不显示。 */
 function PendingCard() {
   const { t } = useT()
   const navigate = useNavigate()
@@ -260,10 +282,20 @@ function PendingCard() {
   const exc = useQuery({ queryKey: ['m01-exc'], queryFn: () => unwrap(api.GET('/api/v1/ops/exceptions', { params: { query: { view: 'open' } } })), ...opt })
   const tk = useQuery({ queryKey: ['m01-tickets'], queryFn: () => unwrap(api.GET('/api/v1/ops/tickets', { params: { query: { view: 'open' } } })), ...opt })
   const arr = useQuery({ queryKey: ['m01-arrivals'], queryFn: () => unwrap(api.GET('/api/v1/rsv/arrivals')), ...opt })
-  const states = [exc, tk, arr].map(loadState)
-  const missing = [t('异常'), t('工单'), t('预约和拼团')].filter((_, i) => states[i] === 'failed')
+  const over = useOverpaid()
+  const [openId, setOpenId] = useState<string>()
+  const states = [over, exc, tk, arr].map(loadState)
+  const missing = [t('多收的订单'), t('异常'), t('工单'), t('预约和拼团')].filter((_, i) => states[i] === 'failed')
   const items: PendingItem[] = [
-    ...(exc.data ?? []).map((e) => ({
+    ...(over.data ?? []).map((o) => ({
+      key: `o${o.id}`,
+      kind: 'over' as const,
+      title: `${o.code} · ${yuan(o.overpayment_pending_fen)}`,
+      sub: `${dictLabel('txn.order_source', o.source_type)} · ${t('查看订单')} ›`,
+      at: Date.parse(o.created_at),
+      orderId: o.id
+    })),
+    ...openExceptions(exc.data, over.data).map((e) => ({
       key: `e${e.id}`,
       kind: 'exc' as const,
       title: `${dictLabel('ops.exception_type', e.type)}${e.table_code ? ` · ${e.table_code}` : ''}`,
@@ -292,7 +324,7 @@ function PendingCard() {
       at: Date.parse(p.start_at)
     }))
   ]
-  const order: PendingItem['kind'][] = ['exc', 'tk', 'rsv', 'party']
+  const order: PendingItem['kind'][] = ['over', 'exc', 'tk', 'rsv', 'party']
   items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.at - b.at)
   return (
     <div className='m01-panel m01-pending'>
@@ -310,13 +342,18 @@ function PendingCard() {
       )}
       <div className='m01-pending__list'>
         {items.slice(0, 20).map((i) => (
-          <div key={i.key} className='m01-pending__row'>
+          <div
+            key={i.key}
+            className={`m01-pending__row${i.orderId ? ' m01-pending__row--link' : ''}`}
+            {...(i.orderId && { role: 'button', tabIndex: 0, onClick: () => setOpenId(i.orderId), onKeyDown: (e: KeyboardEvent) => e.key === 'Enter' && setOpenId(i.orderId) })}
+          >
             <span className={`m01-pill m01-pill--${KIND_TONE[i.kind]}`}>{t(KIND_LABEL[i.kind])}</span>
             <span className='m01-pending__title'>{i.title}</span>
             <span className='m01-pending__sub'>{i.sub}</span>
           </div>
         ))}
       </div>
+      <OrderDrawer orderId={openId} onClose={() => setOpenId(undefined)} />
     </div>
   )
 }
