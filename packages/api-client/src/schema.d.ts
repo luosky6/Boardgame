@@ -2203,7 +2203,7 @@ export interface paths {
         };
         /**
          * List Terms
-         * @description 词表（机制、推荐标签、大类、细分），含已停用的词（active=false）。
+         * @description 词表（机制、推荐标签、大类），含已停用的词（active=false）。
          */
         get: operations["list_terms_api_v1_gam_vocabulary_get"];
         put?: never;
@@ -2226,7 +2226,7 @@ export interface paths {
         put?: never;
         /**
          * Load Default Categories
-         * @description 载入默认分类（S54）：补缺的大类和细分，只给还没有分类的作品归类。
+         * @description 载入默认分类（S54）：补缺的大类和机制，只给还没标过的作品标上。
          */
         post: operations["load_default_categories_api_v1_gam_vocabulary_load_default_categories_post"];
         delete?: never;
@@ -17458,11 +17458,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY";
+            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY";
             /** Name */
             name: string;
-            /** Parent Id */
-            parent_id?: string | null;
             /**
              * Sort
              * @default 0
@@ -17482,11 +17480,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY";
+            kind: "MECHANIC" | "STAFF_TAG" | "CATEGORY";
             /** Name */
             name: string;
-            /** Parent Id */
-            parent_id?: string | null;
             /** Sort */
             sort: number;
         };
@@ -23295,7 +23291,7 @@ export interface operations {
     list_terms_api_v1_gam_vocabulary_get: {
         parameters: {
             query?: {
-                kind?: ("MECHANIC" | "STAFF_TAG" | "CATEGORY" | "SUBCATEGORY") | null;
+                kind?: ("MECHANIC" | "STAFF_TAG" | "CATEGORY") | null;
             };
             header?: never;
             path?: never;

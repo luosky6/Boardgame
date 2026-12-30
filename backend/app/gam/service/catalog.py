@@ -26,7 +26,6 @@ from app.gam.models import (
     ON_SHELF,
     ON_TABLE,
     STAFF_TAG,
-    SUBCATEGORY,
     Asset,
     EditionRelation,
     GameCopy,
@@ -100,10 +99,6 @@ async def list_terms(session: AsyncSession, kind: str | None = None) -> list[Ter
 
 
 async def create_term(session: AsyncSession, data: TermIn, *, actor: Principal) -> TermOut:
-    if data.parent_id:
-        parent = await session.get(VocabularyTerm, data.parent_id)
-        if parent is None or parent.store_id != current_store_id() or parent.kind != CATEGORY:
-            raise AppError("GAM_TERM_PARENT", "所属大类不存在")
     row = VocabularyTerm(id=new_id(), store_id=current_store_id(), **data.model_dump())
     session.add(row)
     await _flush_unique(session, f"词表中已有「{data.name}」")
@@ -127,16 +122,6 @@ async def update_term(
         session, actor, "gam.term.update", "term", row.id, before=before, after=out.model_dump()
     )
     return out
-
-
-async def _with_parents(session: AsyncSession, term_ids: list[uuid.UUID]) -> list[uuid.UUID]:
-    """选了细分就带上所属大类（S54）。"""
-    parents = await session.scalars(
-        select(VocabularyTerm.parent_id).where(
-            VocabularyTerm.id.in_(term_ids), VocabularyTerm.parent_id.is_not(None)
-        )
-    )
-    return list(dict.fromkeys([*term_ids, *(p for p in parents if p)]))
 
 
 async def _check_terms(
@@ -202,8 +187,7 @@ async def create_title(session: AsyncSession, data: TitleIn, *, actor: Principal
             raise AppError("GAM_EXPANSION_OF_EXPANSION", "扩展不能再挂扩展，请选择基础作品")
     elif data.base_title_id is not None:
         raise AppError("GAM_BASE_NOT_ALLOWED", "基础作品不能有所属作品")
-    term_ids = await _with_parents(session, data.term_ids)
-    await _check_terms(session, term_ids)
+    await _check_terms(session, data.term_ids)
 
     await codes.lock(session, store_id)
     if data.code:
@@ -226,7 +210,7 @@ async def create_title(session: AsyncSession, data: TitleIn, *, actor: Principal
     )
     session.add(row)
     await _flush_unique(session, f"作品编号 {code} 已存在")
-    await _set_terms(session, row.id, term_ids)
+    await _set_terms(session, row.id, data.term_ids)
     await session.refresh(row)
     out = await get_title(session, row.id)
     await _audit(
@@ -244,8 +228,7 @@ async def update_title(
     current_terms = list(
         await session.scalars(select(TitleTerm.term_id).where(TitleTerm.title_id == row.id))
     )
-    term_ids = await _with_parents(session, data.term_ids)
-    await _check_terms(session, term_ids, keep=current_terms)
+    await _check_terms(session, data.term_ids, keep=current_terms)
     before = (await get_title(session, row.id)).model_dump(mode="json")
     fields = data.model_dump(exclude={"version", "term_ids"})
     fields["tutorial_links"] = [link.model_dump() for link in data.tutorial_links]
@@ -255,7 +238,7 @@ async def update_title(
         setattr(row, k, v)
     row.version += 1
     await session.flush()
-    await _set_terms(session, row.id, term_ids)
+    await _set_terms(session, row.id, data.term_ids)
     out = await get_title(session, row.id)
     await _audit(
         session,
@@ -383,7 +366,7 @@ async def _briefs(session: AsyncSession, rows: list[GameTitle]) -> list[TitleBri
         brief.in_store = r.listed or r.id in stocked
         brief.mechanics = [t.name for t in terms[r.id] if t.kind == MECHANIC]
         brief.staff_tags = [t.name for t in terms[r.id] if t.kind == STAFF_TAG]
-        brief.category_ids = [t.id for t in terms[r.id] if t.kind in (CATEGORY, SUBCATEGORY)]
+        brief.category_ids = [t.id for t in terms[r.id] if t.kind == CATEGORY]
         brief.available_count = counts.get(r.id, 0)
         brief.on_table_count = on_table.get(r.id, 0)
         rating = ratings.get(r.id)

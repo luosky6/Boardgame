@@ -15,7 +15,7 @@ CodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 TitleKind = Literal["BASE", "EXPANSION"]
-TermKind = Literal["MECHANIC", "STAFF_TAG", "CATEGORY", "SUBCATEGORY"]
+TermKind = Literal["MECHANIC", "STAFF_TAG", "CATEGORY"]
 RelationKind = Literal["REQUIRES", "COMPATIBLE_WITH", "LANGUAGE_VARIANT_OF"]
 CopyStatus = Literal[
     "ON_SHELF", "ON_TABLE", "TO_RESHELVE", "INSPECTION", "MAINTENANCE", "RETIRED", "RENTED"
@@ -41,20 +41,12 @@ class TermOut(_Out):
     name: str
     sort: int
     active: bool
-    parent_id: uuid.UUID | None = None  # 细分所属的大类（S54）
 
 
 class TermIn(BaseModel):
     kind: TermKind
     name: ShortText
     sort: int = 0
-    parent_id: uuid.UUID | None = None  # 细分必填，其他类型不能填
-
-    @model_validator(mode="after")
-    def _parent(self) -> TermIn:
-        if (self.kind == "SUBCATEGORY") != (self.parent_id is not None):
-            raise ValueError("细分要选所属大类，其他类型不能选")
-        return self
 
 
 class TermUpdate(BaseModel):
@@ -83,7 +75,7 @@ class AliasDefaultsOut(BaseModel):
 
 
 class CategoryDefaultsOut(BaseModel):
-    added: int  # 补上的大类和细分
+    added: int  # 补上的大类和机制
     classified: int  # 归了类的桌游
 
 
@@ -197,7 +189,7 @@ class TitleBrief(_Out):
     listed: bool
     mechanics: list[str] = []
     staff_tags: list[str] = []
-    category_ids: list[uuid.UUID] = []  # 大类和细分（S54）
+    category_ids: list[uuid.UUID] = []  # 大类（S54）
     available_count: int = 0  # 在架盒数
     on_table_count: int = 0  # 在桌盒数（S14c）
     in_store: bool = True  # False = 只在资料库：未上架，也没有库存

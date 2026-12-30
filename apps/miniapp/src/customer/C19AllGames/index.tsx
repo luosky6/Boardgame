@@ -8,7 +8,7 @@ import Sheet from '@/components/Sheet'
 import { ROUTES } from '@/routes'
 import { useT } from '@/i18n'
 import { call, errorText } from '@/services/api'
-import { categoryOptions, matches, mechanicOptions, sheetCount, subOptions, type GameFilter } from '@/services/gameFilter'
+import { categoryOptions, matches, mechanicOptions, sheetCount, type GameFilter } from '@/services/gameFilter'
 import { players, query, stars, type Term, type TitleBrief } from '@/services/games'
 import { rules, type RuleGame } from '@/services/rules'
 import { usePageView } from '@/hooks/usePageView'
@@ -35,7 +35,7 @@ function Options(props: { label: string; values: number[]; value?: number; text:
 }
 
 /**
- * 全部桌游（S16；分类和筛选 S54）：搜索（名称、别名、编号）；大类和细分两行直接点；人数、难度、时长、机制在底部弹层。
+ * 全部桌游（S16；分类和筛选 S54）：搜索（名称、别名、编号）；大类和机制两行直接点（照集石的分类）；人数、难度、时长在底部弹层。
  * 列表按搜索词取一次，条件在本地筛，款数立即变化。不需要登录；不含即将到店的作品（后端过滤）。
  * 从桌游助手来选桌游时带 ask=1：不列扩展，能问规则的排前面，没有规则资料的标灰（仍能看详情）。
  * 从 C-02 首页进入时可带参数 q（搜索词）、players（人数）、filters=1（打开筛选弹层）。
@@ -45,7 +45,7 @@ export default function C19AllGames() {
   const { t } = useT()
   const { params } = useRouter()
   const [q, setQ] = useState(params.q ? decodeURIComponent(params.q) : '')
-  const [f, setF] = useState<GameFilter>({ players: params.players ? Number(params.players) : undefined, mechanics: [] })
+  const [f, setF] = useState<GameFilter>({ players: params.players ? Number(params.players) : undefined })
   const set = (patch: Partial<GameFilter>) => setF((x) => ({ ...x, ...patch }))
   const [terms, setTerms] = useState<Term[]>([])
   const [items, setItems] = useState<TitleBrief[]>()
@@ -86,8 +86,7 @@ export default function C19AllGames() {
   const pool = useMemo(() => (asking ? items?.filter((x) => x.kind !== 'EXPANSION') : items) ?? [], [asking, items])
   const found = useMemo(() => pool.filter((x) => matches(x, f)), [pool, f])
   const categories = categoryOptions(pool, terms, f)
-  const subs = subOptions(pool, terms, f)
-  const mechanics = mechanicOptions(pool)
+  const mechanics = mechanicOptions(pool, terms, f)
 
   useEffect(() => {
     if (!items) return
@@ -95,27 +94,24 @@ export default function C19AllGames() {
     track.track('game_search', {
       has_query: searched.current,
       category: !!f.category,
-      subcategory: !!f.sub,
+      mechanic: f.mechanic ?? null,
       players: f.players ?? null,
       difficulty: f.difficulty ?? null,
       max_duration: f.maxDuration ?? null,
-      mechanics: f.mechanics.length,
       results: found.length
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, f])
 
   const difficultyText = (v: number) => [t('入门'), t('轻度'), t('中度'), t('重度及以上')][v - 1]
-  const toggleMechanic = (m: string) => set({ mechanics: f.mechanics.includes(m) ? f.mechanics.filter((x) => x !== m) : [...f.mechanics, m] })
   const count = sheetCount(f)
   /** 弹层里选中的条件，显示在列表上方，点一下去掉 */
   const applied = [
     ...(f.players ? [{ text: t('{{n}} 人', { n: f.players }), off: () => set({ players: undefined }) }] : []),
     ...(f.difficulty ? [{ text: difficultyText(f.difficulty), off: () => set({ difficulty: undefined }) }] : []),
-    ...(f.maxDuration ? [{ text: t('{{n}} 分钟内', { n: f.maxDuration }), off: () => set({ maxDuration: undefined }) }] : []),
-    ...f.mechanics.map((m) => ({ text: m, off: () => toggleMechanic(m) }))
+    ...(f.maxDuration ? [{ text: t('{{n}} 分钟内', { n: f.maxDuration }), off: () => set({ maxDuration: undefined }) }] : [])
   ]
-  const clear = () => set({ players: undefined, difficulty: undefined, maxDuration: undefined, mechanics: [] })
+  const clear = () => set({ players: undefined, difficulty: undefined, maxDuration: undefined })
 
   // 本桌的 → 能问规则的 → 其余，各组内保持原来的顺序
   const rank = (x: TitleBrief) => (known?.get(x.id)?.at_table ? 0 : known?.has(x.id) ? 1 : 2)
@@ -137,17 +133,17 @@ export default function C19AllGames() {
       {categories.length > 0 && (
         <View className='c19-tabs'>
           {[{ id: undefined, name: t('全部') }, ...categories].map((c) => (
-            <Text key={c.id ?? 'all'} className={`c19-tab ${f.category === c.id ? 'c19-tab--on' : ''}`} onClick={() => set({ category: c.id, sub: undefined })}>
+            <Text key={c.id ?? 'all'} className={`c19-tab ${f.category === c.id ? 'c19-tab--on' : ''}`} onClick={() => set({ category: c.id, mechanic: undefined })}>
               {c.name}
             </Text>
           ))}
         </View>
       )}
-      {subs.length > 0 && (
+      {mechanics.length > 0 && (
         <View className='c19-subs'>
-          {subs.map((s) => (
-            <Text key={s.id} className={`c19-sub ${f.sub === s.id ? 'c19-sub--on' : ''}`} onClick={() => set({ sub: f.sub === s.id ? undefined : s.id })}>
-              {s.name} {s.count}
+          {mechanics.map((m) => (
+            <Text key={m.name} className={`c19-sub ${f.mechanic === m.name ? 'c19-sub--on' : ''}`} onClick={() => set({ mechanic: f.mechanic === m.name ? undefined : m.name })}>
+              {m.name} {m.count}
             </Text>
           ))}
         </View>
@@ -205,18 +201,6 @@ export default function C19AllGames() {
           <Options label={t('人数')} values={PLAYERS} value={f.players} text={(v) => t('{{n}} 人', { n: v })} onChange={(v) => set({ players: v })} />
           <Options label={t('难度')} values={DIFFICULTY} value={f.difficulty} text={difficultyText} onChange={(v) => set({ difficulty: v })} />
           <Options label={t('时长')} values={DURATION} value={f.maxDuration} text={(v) => t('{{n}} 分钟内', { n: v })} onChange={(v) => set({ maxDuration: v })} />
-          {mechanics.length > 0 && (
-            <View className='c19-opts'>
-              <Text className='c19-opts__label'>{t('机制（可多选，全部满足）')}</Text>
-              <View className='c19-opts__wrap'>
-                {mechanics.map((m) => (
-                  <Text key={m} className={`c19-opt ${f.mechanics.includes(m) ? 'c19-opt--on' : ''}`} onClick={() => toggleMechanic(m)}>
-                    {m}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          )}
         </View>
         <View className='c19-sheet__foot'>
           <View className='btn btn--soft' onClick={clear}>

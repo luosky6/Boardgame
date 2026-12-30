@@ -6,6 +6,7 @@ import io
 from sqlalchemy import func, select
 
 from app.core.db import UnitOfWork
+from app.gam import category_defaults
 from app.gam.models import Asset, GameTitle, ImportBatch, VocabularyTerm
 from app.iam import service as iam
 from app.iam.models import AppUser, Staff
@@ -16,7 +17,7 @@ from app.plt.service import config
 from app.str import service as store
 from app.str.models import ShelfZone, Store, StoreTable
 from app.txn.models import Product, VoucherType
-from seeds import run_all
+from seeds import gam, run_all
 from seeds.gam import catalog_csv
 
 
@@ -45,7 +46,10 @@ async def test_seed_is_idempotent():
         rows = list(csv.DictReader(io.StringIO(catalog_csv())))
         assert await _count(s, GameTitle) == len({r["作品名"] for r in rows})
         assert await _count(s, Asset) == len(rows)
-        assert await _count(s, VocabularyTerm) == 23
+        # 机制（种子的加默认分类的，去重）、推荐标签、大类（S54）
+        mechanics = {*gam.MECHANICS, *category_defaults.MECHANICS}
+        words = len(mechanics) + len(gam.STAFF_TAGS) + len(category_defaults.CATEGORIES)
+        assert await _count(s, VocabularyTerm) == words
         assert await _count(s, ImportBatch) == 1  # 第二次全部匹配，不再导入
         assert await config.get(s, "system.timezone") == {"business_timezone": "Asia/Shanghai"}
         assert (await store.get_store(s)).code == "S001"  # 门店 ID 与 current_store_id() 一致

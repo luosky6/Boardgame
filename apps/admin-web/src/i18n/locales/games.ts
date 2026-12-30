@@ -32,18 +32,13 @@ const dict: Dict = {
   '没有就留空': ['Leave blank if none', 'なければ空欄'],
   '机制：': ['Mechanics:', 'メカニクス：'],
   '大类': ['Category', '大分類'],
-  '细分': ['Subcategory', '小分類'],
   '大类：': ['Category:', '大分類：'],
-  '细分：': ['Subcategory:', '小分類：'],
-  '所属大类': ['Parent category', '所属する大分類'],
-  '所属大类：': ['Parent category:', '所属する大分類：'],
   '新增大类': ['Add category', '大分類を追加'],
-  '新增细分': ['Add subcategory', '小分類を追加'],
   '载入默认分类': ['Load default categories', '既定の分類を読み込む'],
-  '补了 {{added}} 个分类，给 {{classified}} 款桌游归了类': ['Added {{added}} categories and classified {{classified}} games', '分類を {{added}} 件追加し、ゲーム {{classified}} 件を分類しました'],
-  '顾客在“全部桌游”里先选大类，再选细分。"载入默认分类"只补缺的，已经选过分类的桌游不改；不要的分类请停用，改了名字的会按原名重新补上。': [
-    'Customers pick a category, then a subcategory, in All games. "Load default categories" only fills gaps and leaves classified games unchanged. Deactivate categories you do not want; renamed ones are added again under the original name.',
-    'お客様は「すべてのゲーム」で大分類、小分類の順に選びます。「既定の分類を読み込む」は不足分だけを補い、分類済みのゲームは変更しません。不要な分類は停止してください。名前を変えた分類は元の名前で再び追加されます。'
+  '补了 {{added}} 个大类和机制，标好 {{classified}} 款桌游': ['Added {{added}} categories and mechanics, tagged {{classified}} games', '大分類とメカニクスを {{added}} 件追加し、ゲーム {{classified}} 件に設定しました'],
+  '顾客在“全部桌游”里先选大类，再选机制。"载入默认分类"按集石的分类补大类和机制，店长标过的不改，机制只标了“合作”的会补全；不要的请停用，改了名字的会按原名重新补上。': [
+    'Customers pick a category, then a mechanic, in All games. "Load default categories" fills in Gstone categories and mechanics without changing what you have tagged; games whose only mechanic is Co-op are filled in too. Deactivate terms you do not want; renamed ones are added again under the original name.',
+    'お客様は「すべてのゲーム」で大分類、メカニクスの順に選びます。「既定の分類を読み込む」は集石の分類で不足分を補い、設定済みの内容は変更しません（メカニクスが「協力」だけのものは補います）。不要なものは停止してください。名前を変えたものは元の名前で再び追加されます。'
   ],
   '推荐标签：': ['Recommended tags:', 'おすすめタグ：'],
   语言: ['Language', '言語'],

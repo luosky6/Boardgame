@@ -5,14 +5,13 @@ from typing import Any
 
 import pytest
 from alembic import command
-from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
 from app.core.db import UnitOfWork
 from app.dbtools import grant_runtime
 from app.gam import service
-from app.gam.category_defaults import CATEGORIES
+from app.gam.category_defaults import CATEGORIES, GAMES, MECHANICS
 from app.gam.models import TitleTerm
 from app.gam.schemas import TermIn, TermUpdate, TitleUpdate
 from app.gam.service import lookup
@@ -47,62 +46,74 @@ async def _load(key: str) -> Any:
     return r.json()
 
 
-async def _names(title_id: Any) -> set[str]:
+async def _marks(title_id: Any) -> tuple[set[str], set[str]]:
+    """作品的（大类，机制）。"""
     async with UnitOfWork() as s:
         names = {t.id: t.name for t in await service.list_terms(s)}
         got = next(
             b for b in await service.search_titles(s, include_unlisted=True) if b.id == title_id
         )
-    return {names[i] for i in got.category_ids}
+    return {names[i] for i in got.category_ids}, set(got.mechanics)
 
 
-async def test_ac01_parent_rules():
+async def _deactivate(name: str) -> None:
+    async with UnitOfWork() as s:
+        t = next(x for x in await service.list_terms(s) if x.name == name)
+        await service.update_term(s, t.id, TermUpdate(name=name, active=False), actor=MANAGER)
+
+
+def test_ac01_defaults_use_known_terms():
+    for name, (categories, mechanics) in GAMES.items():
+        assert categories and set(categories) <= set(CATEGORIES), name
+        assert set(mechanics) <= set(MECHANICS), name
+        assert len(name) <= 64
+    assert "抽象" not in CATEGORIES
+    assert "德式策略" in GAMES["花砖物语"][0] and "德式策略" in GAMES["璀璨宝石"][0]
+    assert "聚会" in GAMES["UNO"][0]
+
+
+async def test_ac02_category_is_separate_from_mechanics():
     w = await make_world()
-    with pytest.raises(ValidationError):
-        TermIn(kind="SUBCATEGORY", name="记忆")
-    with pytest.raises(ValidationError):
-        TermIn(kind="CATEGORY", name="聚会", parent_id=w.terms["合作"])
-    e = await error(_term(kind="SUBCATEGORY", name="记忆", parent_id=w.terms["合作"]))
-    assert e.code == "GAM_TERM_PARENT"
     party = await _term(kind="CATEGORY", name="聚会")
-    sub = await _term(kind="SUBCATEGORY", name="记忆", parent_id=party.id)
-    assert sub.parent_id == party.id
-    e = await error(_term(kind="SUBCATEGORY", name="更细", parent_id=sub.id))
-    assert e.code == "GAM_TERM_PARENT"
-
-
-async def test_ac02_subcategory_brings_category():
-    w = await make_world()
-    party = await _term(kind="CATEGORY", name="聚会")
-    sub = await _term(kind="SUBCATEGORY", name="记忆", parent_id=party.id)
-    t = await _title("测试桌游", [sub.id, w.terms["合作"]])
-    assert set(t.category_ids) == {party.id, sub.id}
-    assert t.mechanics == ["合作"]  # 分类不混进机制
+    t = await _title("测试桌游", [party.id, w.terms["合作"]])
+    assert t.category_ids == [party.id] and t.mechanics == ["合作"]
+    assert (await error(_term(kind="CATEGORY", name="聚会"))).code == "GAM_DUPLICATE"
+    # 改别的字段大类还在；换大类后只剩新的
+    card = await _term(kind="CATEGORY", name="卡牌")
     data = {k: v for k, v in t.model_dump().items() if k in TitleUpdate.model_fields}
     async with UnitOfWork() as s:
-        t = await service.update_title(
-            s, t.id, TitleUpdate(**data | {"term_ids": [party.id]}), actor=MANAGER
+        same = await service.update_title(
+            s, t.id, TitleUpdate(**data | {"duration_min": 45}), actor=MANAGER
         )
-    assert t.category_ids == [party.id]
+    assert same.category_ids == [party.id] and same.mechanics == ["合作"]
+    data |= {"version": same.version, "term_ids": [card.id, w.terms["合作"]]}
+    async with UnitOfWork() as s:
+        now = await service.update_title(s, t.id, TitleUpdate(**data), actor=MANAGER)
+    assert now.category_ids == [card.id] and now.mechanics == ["合作"]
 
 
 async def test_ac03_load_defaults_only_fills_missing():
     w = await make_world()
     own = await _term(kind="CATEGORY", name="店长自定")
-    kept = await _title("Cabo", [own.id])
-    fresh = await _title("沙丘：帝国", [w.terms["合作"]])
-    other = await _title("没有默认归类的")
+    cat_only = await _title("Cabo", [own.id])
+    coop_only = await _title("骇客潜行", [w.terms["合作"]])
+    mech_only = await _title("行动代号", [w.terms["新手友好"], w.terms["合作"], w.terms["推理"]])
+    both = await _title("阿瓦隆", [own.id, w.terms["推理"]])
+    other = await _title("没有默认分类的")
     async with client(CLERK) as c:
         assert (await c.post(LOAD, headers={"Idempotency-Key": "x"})).status_code == 403
 
-    total = len(CATEGORIES) + sum(len(v) for v in CATEGORIES.values())
-    assert await _load("a") == {"added": total, "classified": 1}
-    assert await _names(kept.id) == {"店长自定"}
-    assert await _names(fresh.id) == {"德式策略", "工人放置", "卡牌对战", "卡牌构筑"}
-    assert await _names(other.id) == set()
+    out = await _load("a")
+    assert out == {"added": len(CATEGORIES) + len(MECHANICS) - 2, "classified": 3}
+    assert await _marks(cat_only.id) == ({"店长自定"}, set(GAMES["Cabo"][1]))
+    want = GAMES["骇客潜行"]
+    assert await _marks(coop_only.id) == (set(want[0]), {"合作", *want[1]})
+    assert await _marks(mech_only.id) == (set(GAMES["行动代号"][0]), {"合作", "推理"})
+    assert await _marks(both.id) == ({"店长自定"}, {"推理"})
+    assert await _marks(other.id) == (set(), set())
     async with UnitOfWork() as s:
-        now = await service.get_title(s, fresh.id)
-    assert now.mechanics == ["合作"] and now.version == fresh.version + 1
+        now = await service.get_title(s, mech_only.id)
+    assert now.staff_tags == ["新手友好"] and now.version == mech_only.version + 1
     assert await _load("b") == {"added": 0, "classified": 0}
     async with UnitOfWork() as s:
         n = await s.scalar(
@@ -111,35 +122,13 @@ async def test_ac03_load_defaults_only_fills_missing():
     assert n == 1
 
 
-async def test_ac03_inactive_terms_stay_off():
+async def test_ac03_inactive_terms_are_not_used():
     await make_world()
     await _load("a")
-    async with UnitOfWork() as s:
-        t = next(x for x in await service.list_terms(s, "CATEGORY") if x.name == "聚会")
-        await service.update_term(s, t.id, TermUpdate(name="聚会", active=False), actor=MANAGER)
+    await _deactivate("记忆")
     title = await _title("Cabo")
-    assert await _load("b") == {"added": 0, "classified": 0}
-    assert await _names(title.id) == set()
-
-
-async def _deactivate(term: Any) -> None:
-    async with UnitOfWork() as s:
-        await service.update_term(
-            s, term.id, TermUpdate(name=term.name, active=False), actor=MANAGER
-        )
-
-
-async def test_ac03_own_subcategory_and_inactive_subcategory():
-    await make_world()
-    mine = await _term(kind="CATEGORY", name="店长自定")
-    await _term(kind="SUBCATEGORY", name="记忆", parent_id=mine.id)
-    party = await _term(kind="CATEGORY", name="聚会")
-    react = await _term(kind="SUBCATEGORY", name="动作反应", parent_id=party.id)
-    await _deactivate(react)
-    cabo, bell = await _title("Cabo"), await _title("哈铃果铃")
-    await _load("a")
-    assert await _names(cabo.id) == {"店长自定", "记忆"}  # 按店长的大类归
-    assert await _names(bell.id) == {"聚会"}  # 细分停用，仍归到大类
+    assert (await _load("b"))["classified"] == 1
+    assert await _marks(title.id) == (set(GAMES["Cabo"][0]), set(GAMES["Cabo"][1]) - {"记忆"})
 
 
 async def test_ac03_concurrent_loads_classify_once():
@@ -147,7 +136,7 @@ async def test_ac03_concurrent_loads_classify_once():
     title = await _title("Cabo")
     got = await asyncio.gather(_load("a"), _load("b"))
     assert sorted(x["classified"] for x in got) == [0, 1]
-    assert await _names(title.id) == {"聚会", "记忆"}
+    assert await _marks(title.id) == (set(GAMES["Cabo"][0]), set(GAMES["Cabo"][1]))
 
 
 async def test_ac03_load_waits_for_title_being_saved():
@@ -162,16 +151,8 @@ async def test_ac03_load_waits_for_title_being_saved():
         task = asyncio.create_task(_load("a"))
         await asyncio.sleep(0.5)
         assert not task.done()
-    assert (await task)["classified"] == 0
-    assert await _names(title.id) == {"店长自定"}
-
-
-async def test_inactive_category_not_brought_by_subcategory():
-    await make_world()
-    party = await _term(kind="CATEGORY", name="聚会")
-    sub = await _term(kind="SUBCATEGORY", name="记忆", parent_id=party.id)
-    await _deactivate(party)
-    assert (await error(_title("新作品", [sub.id]))).code == "GAM_TERM_INACTIVE"
+    await task
+    assert await _marks(title.id) == ({"店长自定"}, set(GAMES["Cabo"][1]))
 
 
 async def test_ac08_gstone_draft_brings_category(monkeypatch: pytest.MonkeyPatch):
@@ -194,5 +175,7 @@ async def test_migration_round_trip_keeps_other_terms():
         await asyncio.to_thread(command.upgrade, alembic_config(), "head")
         await grant_runtime(TEST_URL, TEST_RUNTIME_USER, TEST_RUNTIME_PASSWORD)
     async with UnitOfWork() as s:
-        assert {t.name for t in await service.list_terms(s)} == set(w.terms)
-        assert (await s.scalars(select(TitleTerm.term_id))).all() == [w.terms["合作"]]
+        assert {t.name for t in await service.list_terms(s)} >= set(w.terms)
+        kinds = {t.kind for t in await service.list_terms(s)}
+        assert "CATEGORY" not in kinds
+        assert w.terms["合作"] in (await s.scalars(select(TitleTerm.term_id))).all()

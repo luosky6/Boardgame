@@ -1,4 +1,4 @@
-/* 全部桌游（C-19）：搜索 40 高；大类和细分各一行横滑；筛选在底部弹层（S54） */
+/* 全部桌游（C-19）：搜索 40 高；大类和机制各一行横滑；筛选在底部弹层（S54） */
 .page.c19 {
   padding-top: 24px;
 }
@@ -146,12 +146,6 @@
   gap: 16px;
 }
 
-.c19-opts__wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .c19-opt {
   box-sizing: border-box;
   padding: 16px 8px;
@@ -162,10 +156,6 @@
   font-size: 13PX;
   text-align: center;
   white-space: nowrap;
-}
-
-.c19-opts__wrap .c19-opt {
-  padding: 16px 24px;
 }
 
 .c19-opt--on {

@@ -48,17 +48,12 @@ export function useTerms() {
   return useQuery({ queryKey: ['gam', 'terms'], queryFn: () => unwrap(api.GET('/api/v1/gam/vocabulary')) })
 }
 
-/** 作品的分类（S54）：大类（细分、细分），如「聚会（记忆、猜词联想）」 */
-export function categoryNames(terms: Term[], ids: string[] = []): string {
-  const has = terms.filter((x) => ids.includes(x.id))
-  return has
-    .filter((x) => x.kind === 'CATEGORY')
-    .map((c) => {
-      const subs = has.filter((x) => x.parent_id === c.id).map((x) => x.name)
-      return subs.length ? `${c.name}（${subs.join('、')}）` : c.name
-    })
-    .join('；')
-}
+/** 作品的大类名称（S54），按词表顺序 */
+export const categoryNames = (terms: Term[], ids: string[] = []): string =>
+  terms
+    .filter((x) => ids.includes(x.id))
+    .map((x) => x.name)
+    .join('、')
 
 /** 集石机制名称 → 本店机制（S28d） */
 export function useAliases() {

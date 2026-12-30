@@ -175,7 +175,6 @@ const dict: Dict = {
   '中度': ['Medium', '中量級'],
   '重度及以上': ['Heavy+', '重量級〜'],
   '{{n}} 分钟内': ['≤ {{n}} min', '{{n}}分以内'],
-  '机制（可多选，全部满足）': ['Mechanics (match all)', 'メカニクス（すべて満たす）'],
   '查看 {{n}} 款': [{ one: 'Show {{n}} game', other: 'Show {{n}} games' }, '{{n}} 件を表示'],
   '没有符合条件的桌游': ['No games match', '条件に合うゲームはありません'],
   '暂无可用': ['Unavailable', '利用不可'],

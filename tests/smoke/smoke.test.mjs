@@ -2137,21 +2137,20 @@ test('S50-AC-08 桌游库区分读取失败、没有库存和没有推荐，重�
   assert.deepEqual(errors, [])
 })
 
-test('S54-AC-05、06 全部桌游：大类、细分和筛选弹层，款数跟着变，选项不换行', async (t) => {
+test('S54-AC-05、06 全部桌游：大类、机制和筛选弹层，款数跟着变，选项不换行', async (t) => {
   const { page, errors, close } = await newPage()
   t.after(close)
-  await page.setViewportSize({ width: 360, height: 800 })
-  const term = (id, kind, parent_id = null) => ({ id, name: id, kind, parent_id, active: true, sort: 0 })
-  const game = (name, category_ids, o = {}) => ({ id: randomUUID(), name, kind: 'BASE', category_ids, min_players: 2, max_players: 8, skip_players: [], best_players: [], difficulty: 1, duration_min: 20, available_count: 1, mechanics: [], ...o })
-  await page.route('**/api/v1/gam/vocabulary', (r) => r.fulfill({ json: [term('聚会', 'CATEGORY'), term('记忆', 'SUBCATEGORY', '聚会'), term('猜词', 'SUBCATEGORY', '聚会'), term('德式', 'CATEGORY'), term('战棋', 'CATEGORY')] }))
-  await page.route('**/api/v1/gam/titles*', (r) => r.fulfill({ json: [game('记忆甲', ['聚会', '记忆']), game('猜词乙', ['聚会', '猜词'], { max_players: 4 }), game('德式丙', ['德式'], { difficulty: 4, duration_min: 120, mechanics: ['合作', '工人放置', '卡牌构筑', '区域控制'] })] }))
+  const term = (id, kind) => ({ id, name: id, kind, active: true, sort: 0 })
+  const game = (name, category_ids, mechanics, o = {}) => ({ id: randomUUID(), name, kind: 'BASE', category_ids, mechanics, min_players: 2, max_players: 8, skip_players: [], best_players: [], difficulty: 1, duration_min: 20, available_count: 1, ...o })
+  await page.route('**/api/v1/gam/vocabulary', (r) => r.fulfill({ json: [term('聚会', 'CATEGORY'), term('德式', 'CATEGORY'), term('战棋', 'CATEGORY'), term('记忆', 'MECHANIC'), term('推理', 'MECHANIC')] }))
+  await page.route('**/api/v1/gam/titles*', (r) => r.fulfill({ json: [game('记忆甲', ['聚会'], ['记忆']), game('推理乙', ['聚会'], ['推理'], { max_players: 4 }), game('德式丙', ['德式'], [], { difficulty: 4, duration_min: 120 })] }))
   await page.goto(`${BASE}/m/#/customer/C19AllGames/index`)
   const names = page.locator('.c19 .game-item__name')
   await page.locator('.c19-tab', { hasText: '聚会' }).click(TIMEOUT)
   assert.equal(await page.locator('.c19-tab', { hasText: '战棋' }).count(), 0)
-  assert.deepEqual(await names.allInnerTexts(), ['记忆甲', '猜词乙'])
-  await page.locator('.c19-sub', { hasText: '猜词 1' }).click(TIMEOUT)
-  assert.deepEqual(await names.allInnerTexts(), ['猜词乙'])
+  assert.deepEqual(await names.allInnerTexts(), ['记忆甲', '推理乙'])
+  await page.locator('.c19-sub', { hasText: '推理 1' }).click(TIMEOUT)
+  assert.deepEqual(await names.allInnerTexts(), ['推理乙'])
   await page.locator('.c19__filter').click(TIMEOUT)
   const opts = page.locator('.c19-opt')
   await opts.filter({ hasText: '8 人' }).click(TIMEOUT)
@@ -2181,7 +2180,7 @@ test('S54-AC-04 桌游库首页三段都横向滑动，没有分类段', async (
   assert.deepEqual(errors, [])
 })
 
-test('S54-AC-07 后台词表：载入默认分类，新增细分', async (t) => {
+test('S54-AC-07 后台词表：载入默认分类，新增大类', async (t) => {
   const { page, errors, close } = await newPage()
   t.after(close)
   await page.goto(`${BASE}/admin/`)
@@ -2190,13 +2189,13 @@ test('S54-AC-07 后台词表：载入默认分类，新增细分', async (t) => 
   await page.goto(`${BASE}/admin/games`)
   await page.locator('.t-tabs__nav-item', { hasText: '词表' }).click(TIMEOUT)
   await page.getByText('载入默认分类', { exact: true }).click(TIMEOUT)
-  await page.getByText(/补了 \d+ 个分类，给 \d+ 款桌游归了类/).waitFor(TIMEOUT)
-  await page.locator('.t-space-item', { has: page.locator('h6', { hasText: /^细分$/ }) }).last().locator('xpath=following-sibling::*').getByText('新增', { exact: true }).click(TIMEOUT)
+  await page.getByText(/补了 \d+ 个大类和机制，标好 \d+ 款桌游/).waitFor(TIMEOUT)
+  await page.locator('.t-space-item', { has: page.locator('h6', { hasText: /^大类$/ }) }).last().locator('xpath=following-sibling::*').getByText('新增', { exact: true }).click(TIMEOUT)
   const name = `冒烟${Date.now() % 1e6}`
-  const dialog = page.locator('.t-dialog', { hasText: '新增细分' })
+  const dialog = page.locator('.t-dialog', { hasText: '新增大类' })
   await dialog.locator('input').first().fill(name)
   await dialog.getByText('确认', { exact: true }).click(TIMEOUT)
-  await page.locator('tr', { hasText: name }).getByText('聚会').waitFor(TIMEOUT)
+  await page.locator('tr', { hasText: name }).getByText('使用中').waitFor(TIMEOUT)
   assert.deepEqual(errors, [])
 })
 
