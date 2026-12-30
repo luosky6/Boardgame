@@ -12,31 +12,34 @@ import '@fontsource/noto-sans-sc/600.css'
 import '@fontsource/noto-sans-sc/700.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, type ReactNode } from 'react'
+import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { Loading } from 'tdesign-react'
 import { LangProvider } from './i18n'
 import { ApiError } from './api'
 import { restoreAccent } from './accent'
 import { startDicts } from './dicts'
 import { Layout } from './Layout'
 import { MENU_PATHS, type MenuCode } from './menu'
-import { Workbench } from './pages/agent/Workbench'
-import { Audit } from './pages/Audit'
-import { DevicesPage } from './pages/devices'
-import { FinancePage } from './pages/finance'
-import { GamesPage } from './pages/games'
-import { AnalyticsPage } from './pages/analytics'
 import { Login } from './pages/Login'
-import { MembersPage } from './pages/members'
-import { TemplatesPage } from './pages/ops/Templates'
-import { OverviewPage } from './pages/overview'
 import { Placeholder } from './pages/Placeholder'
-import { QualityPage } from './pages/quality'
-import { RulesPage } from './pages/rules'
-import { StaffPage } from './pages/Staff'
-import { StorePage } from './pages/Store'
-import { SystemPage } from './pages/system'
+
+// 登录前不加载各业务页，进入对应路由时再取模块。
+const Workbench = lazy(() => import('./pages/agent/Workbench').then((m) => ({ default: m.Workbench })))
+const Audit = lazy(() => import('./pages/Audit').then((m) => ({ default: m.Audit })))
+const DevicesPage = lazy(() => import('./pages/devices').then((m) => ({ default: m.DevicesPage })))
+const FinancePage = lazy(() => import('./pages/finance').then((m) => ({ default: m.FinancePage })))
+const GamesPage = lazy(() => import('./pages/games').then((m) => ({ default: m.GamesPage })))
+const AnalyticsPage = lazy(() => import('./pages/analytics').then((m) => ({ default: m.AnalyticsPage })))
+const MembersPage = lazy(() => import('./pages/members').then((m) => ({ default: m.MembersPage })))
+const TemplatesPage = lazy(() => import('./pages/ops/Templates').then((m) => ({ default: m.TemplatesPage })))
+const OverviewPage = lazy(() => import('./pages/overview').then((m) => ({ default: m.OverviewPage })))
+const QualityPage = lazy(() => import('./pages/quality').then((m) => ({ default: m.QualityPage })))
+const RulesPage = lazy(() => import('./pages/rules').then((m) => ({ default: m.RulesPage })))
+const StaffPage = lazy(() => import('./pages/Staff').then((m) => ({ default: m.StaffPage })))
+const StorePage = lazy(() => import('./pages/Store').then((m) => ({ default: m.StorePage })))
+const SystemPage = lazy(() => import('./pages/system').then((m) => ({ default: m.SystemPage })))
 
 restoreAccent()
 void startDicts()
@@ -63,12 +66,15 @@ const router = createBrowserRouter(
   [
     { path: '/login', element: <Login /> },
     // S27d 店长工作台：整页，不套后台框架
-    { path: `/${MENU_PATHS.WORKBENCH}`, element: <Workbench /> },
+    { path: `/${MENU_PATHS.WORKBENCH}`, element: <Suspense fallback={<Loading />}><Workbench /></Suspense> },
     {
       path: '/',
       element: <Layout />,
       children: [
-        ...Object.entries(PAGES).map(([code, element]) => ({ path: MENU_PATHS[code as MenuCode], element })),
+        ...Object.entries(PAGES).map(([code, element]) => ({
+          path: MENU_PATHS[code as MenuCode],
+          element: <Suspense key={code} fallback={<Loading />}>{element}</Suspense>
+        })),
         { path: '*', element: null }
       ]
     }
