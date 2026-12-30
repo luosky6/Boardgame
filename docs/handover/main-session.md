@@ -11,7 +11,7 @@
 - **S35 按桌游算分与讲解目录**：5 款桌游的计分表已发布；v1.1（离桌后继续登分、结算照片）已部署 dev（2026-12-29），见 [S35 tasks](../slices/S35/tasks.md)。
 - **S29**：只剩 T09 删除旧检索代码，见 [S29 tasks](../slices/S29/tasks.md)。S33 店员学习讲规还没写规格。
 - **S36 规则包精简与长规则方案**（别的会话写的，未提交）：规格写着已冻结、等有合适的桌游再做。改动在 `docs/slices/S36/`、SPEC、`rules-assistant.md`、`open-questions.md`、S29 `spec.md`；`main` 上还没有，提交其他改动时别误带。
-- [待添加规则清单](../domain/rules-backlog.md)里的 7 款已在本机写完（`bg_s31_try` 草稿，G0121～G0127），还没有放上服务器，见 [S31 tasks](../slices/S31/tasks.md)。没有别的任务时，再从 B 站或集石热门里选，做法见 [new-game-rules.md](../domain/new-game-rules.md)。
+- [待添加规则清单](../domain/rules-backlog.md)里的 7 款（G0121～G0127）已于 2026-12-30 放上 dev，都是草稿，没有上架和发布，讲解待店长确认，见 [S31 tasks](../slices/S31/tasks.md)。没有别的任务时，再从 B 站或集石热门里选，做法见 [new-game-rules.md](../domain/new-game-rules.md)。
 - 没有正在运行的子会话。
 
 ## 服务器（118.25.23.33，登录用户 `ubuntu`）
@@ -23,7 +23,7 @@
 | prod | `~/boardgame-prod` | — | 未运行 |
 
 - dev 的规则助手和门店助手用真实模型，密钥是用户自己填的测试密钥，和本机测试共用账户余额；"找规则"的网页搜索仍是 mock。冒烟里的"门店助手"用例按模拟模型写，对 dev 跑会花钱，也可能不过。
-- dev 回滚：退回 v1.1 之前，把镜像 `boardgame-web:54d42c6`、`boardgame-backend:e652d9d` 标为 `latest` 后重启，数据库恢复 `backups/boardgame-20261229T073846Z.dump`（旧后端不认识迁移 0077，要一起恢复；之后的数据会丢），代码 `~/boardgame.rollback-54d42c6`。退回 S35 之前：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。
+- dev 回滚：退回 v1.1 之前，把镜像 `boardgame-web:54d42c6`、`boardgame-backend:e652d9d` 标为 `latest` 后重启，数据库恢复 `backups/boardgame-20261229T073846Z.dump`（旧后端不认识迁移 0077，要一起恢复；之后的数据会丢），代码 `~/boardgame.rollback-54d42c6`。退回 S35 之前：代码 `~/boardgame.rollback-75511b3`，镜像标签 `75511b3`，数据库 `backups/boardgame-20261229T061542Z.dump`。再早一版是 `1c589d7`，数据库 `backups/boardgame-20261228T083224Z.dump`。写入 7 款草稿之前的数据库是 `backups/boardgame-20261230T054802Z.dump`。只撤回 12-29 新增的 8 款，用 `backups/boardgame-20261229T063724Z.dump`。
 - 撤回 2026-12-29 的讲解改动：旧文字在服务器 `~/boardgame/backups/lesson-*-20261229.jsonl`（splendor、clarify、roles、adv 四份，按顺序改的）；新增的 16 段要另外删掉。恢复上面的数据库备份也会丢掉这些改动，要重跑 S31 状态卡写的四个脚本。
 - **在服务器上构建镜像会占满内存**（共 2 GB）：2026-12-29 部署时约 10 分钟连不上，同机的 `astrbot` 被系统结束，约 28 秒后自动重启。改为在本机构建再传上去（`e67c3f1` 的网页和后端都是这样部署的，后端镜像压缩后 256 MB）：`git archive` 导出提交 → `docker build` → `docker save` 压缩后 `scp` → 服务器 `docker load`、标为 `latest` → `make compose env=dev args="up -d --no-build --no-deps backend web"`。不要在服务器上跑 `make up`，它会重新构建。
 - dev 有站点密码，部署后没有亲眼看过页面；微信小程序真机还没试讲解画面。
@@ -33,7 +33,7 @@
 ## 等用户决定或提供
 
 - 待复核：欠款单、租借费用、会员卡多收时也按 S51 的原则处理，退多收的钱不减收入和积分（[计费规则 §7a](../domain/billing-rules.md)，自审决定的）。
-- 清单 7 款的规则资料和图片能否放上服务器、怎么发布、要不要做 DeepSeek 正式测试。
+- 清单 7 款怎么发布：先做 DeepSeek 正式测试，还是和上一批一样破例直接发布；发布时要不要登记库存并上架（会是演示数据）。
 - 本机补的 27 款简介、3 款封面要不要同步到 dev。
 - 注销时要不要清空预约备注（顾客写的）和玩家备注（店员写的），里面可能有姓名或电话；离职员工注销后，默认取自昵称的员工名字要不要保留（建议保留，方便查经手人）。现在都保留，见 [S49 tasks](../slices/S49/tasks.md)。
 - 待复核：换桌、入桌时，玩家开始时刻的价格里没有该桌型就拒绝（[S44](../slices/S44/spec.md)，自审决定的）。
