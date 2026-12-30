@@ -2014,7 +2014,11 @@ test('S50-AC-03、S50-AC-08 桌况显示真实绑定人数，追加默认一人�
   await miniappLogin(page, '演示店员')
   const card = await staffTable(page, table.table_id)
   for (const selector of ['.seat', '.board-table__plus']) {
-    const rect = await card.locator(selector).boundingBox()
+    const target = card.locator(selector)
+    // 路由切换时桌卡节点先挂载，等布局稳定且能收到点击，再量实际触控区。
+    await target.click({ ...TIMEOUT, trial: true })
+    const rect = await target.boundingBox()
+    assert.ok(rect, selector)
     assert.ok(rect.width >= 44 && rect.height >= 44)
   }
   await card.locator('.board-table__code').click(TIMEOUT)
