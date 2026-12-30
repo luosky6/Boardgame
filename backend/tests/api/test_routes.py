@@ -131,6 +131,8 @@ SELF = {
     "GET /api/v1/dat/me/reports",
     "GET /api/v1/dat/me/reports/{period}",
     "GET /api/v1/rul/games",
+    # 规则速查（S53）：在桌顾客或有 rul.ask 的员工，由 service 判断
+    "POST /api/v1/rul/lookup/{edition_id}",
     "POST /api/v1/rul/lessons/{edition_id}/path",
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}",
     "POST /api/v1/rul/lessons/{edition_id}/units/{unit_id}/events",
