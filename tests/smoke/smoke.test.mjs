@@ -166,10 +166,16 @@ test('店员端 H5：店员登录后默认进入桌况，能看到桌位列表�
   await close()
 })
 
-test('后台：扫码登录页 → 模拟扫码确认 → 进入后台并显示后端健康状态', async () => {
+test('S50-AC-09 后台：扫码登录页 → 模拟扫码确认 → 进入后台并显示后端健康状态', async (t) => {
   const { page, errors, close } = await newPage()
   await page.goto(`${BASE}/admin/`)
   await page.getByText('扫码登录').first().waitFor(TIMEOUT)
+  const initial = await page.evaluate(() => {
+    const scripts = performance.getEntriesByType('resource').filter((r) => r.name.includes('.js'))
+    return { ms: Math.round(performance.now()), bytes: scripts.reduce((n, r) => n + r.decodedBodySize, 0) }
+  })
+  assert.ok(initial.bytes > 0)
+  t.diagnostic(`后台登录首屏 ${initial.ms} ms，解码后 JS ${Math.round(initial.bytes / 1024)} KiB`)
   await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
   await page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
   await page.getByText('服务正常').first().waitFor(TIMEOUT)
@@ -366,6 +372,15 @@ async function loseFirst(page, pattern, reached = true) {
 /** 登录信息读到之前按钮是禁用的，等它可用 */
 const registerButton = (page) => page.locator('taro-button-core:not([disabled]):visible', { hasText: '确认登记，开始计时' })
 
+/** S50-AC-03 已开桌从 1 人起选。明确选到原场景要追加的人数，仍检查完整的登记结果。 */
+async function chooseAdditionalPlayers(page, n) {
+  const value = page.locator('.s02:visible .stepper__value')
+  await value.waitFor(TIMEOUT)
+  assert.equal(await value.innerText(), '1')
+  for (let i = 1; i < n; i++) await page.locator('.s02:visible .stepper__btn--plus').click(TIMEOUT)
+  assert.equal(await value.innerText(), String(n))
+}
+
 test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重新打开页面后确认结果仍是 4 人', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const t = await freeTable(mgr)
@@ -387,6 +402,7 @@ test('响应丢失（S37-AC-02、04、05）：登记 4 人没收到结果，重�
   assert.equal(sent(), 2)
   // 有了明确结果，再登记一批就是新的
   await staff.page.goto(`${BASE}/m/#/staff/S02Register/index?table_id=${t.table_id}&code=${t.code}&capacity=4`)
+  await chooseAdditionalPlayers(staff.page, 4)
   await registerButton(staff.page).click(TIMEOUT)
   for (let i = 0; i < 20 && (await seats()).length < 8; i++) await new Promise((r) => setTimeout(r, 250))
   const all = await seats()
@@ -436,6 +452,7 @@ test('响应丢失（S37-AC-09）：快捷加人后到登记页处理；读不�
   await staff.page.getByText('确定', { exact: true }).last().click(TIMEOUT)
   await registerButton(staff.page).waitFor(TIMEOUT)
   assert.equal((await seats()).length, 1)
+  await chooseAdditionalPlayers(staff.page, Math.min(t.capacity, 4))
   await registerButton(staff.page).click(TIMEOUT)
   await staff.page.waitForURL(/staff\/S03Session/, TIMEOUT)
   const all = await seats()
@@ -522,6 +539,8 @@ test('响应丢失（S38-AC-01、02、07、08）：打折、部分退款，确�
   const { page, errors, close } = await newPage()
   await miniappLogin(page, '演示店长')
   await page.waitForURL((u) => !u.href.includes('C15Login'), TIMEOUT)
+  // 登录后的路由先变化，桌况还在挂载。等看到刚登记的桌位再打开订单。
+  await (await staffTable(page, t.table_id)).locator('.seat').first().waitFor(TIMEOUT)
   await page.goto(`${BASE}/m/#/staff/S07Checkout/index?order=${id}`)
 
   const discount = async () => {
@@ -1458,6 +1477,7 @@ test('S47：后台首页读不出来时不显示 0，点重试后恢复；没有
 
   // 读过一次之后再失败：保留原来的数字，写明可能不是最新
   await admin.page.locator('.app-nav__item', { hasText: '财务' }).click(TIMEOUT)
+  await admin.page.locator('.app-content .t-card__title', { hasText: '财务' }).first().waitFor(TIMEOUT)
   mode = 'fail'
   await admin.page.locator('.app-nav__item', { hasText: '店铺状况' }).click(TIMEOUT)
   await card.getByText('异常 0 · 工单 0 · 可能不是最新').waitFor(TIMEOUT)
@@ -1825,7 +1845,7 @@ test('外部数据：店长导入天气、建校历 → M-02 外部因素与经�
   await admin.close()
 })
 
-test('IoT 影子模式：店长登记设备、区域、端口 → 模拟网关上报 → 标签推断 → 后台 M-14 设备', async () => {
+test('S50-AC-10 IoT 影子模式：店长登记设备、区域、端口 → 模拟网关上报 → 标签推断 → 后台 M-14 设备', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const suffix = randomUUID().slice(0, 6).toUpperCase()
   const made = await api('/api/v1/iot/devices', { method: 'POST', token: mgr, body: { code: `DEV-S${suffix}`, name: '冒烟读写器' } })
@@ -1865,7 +1885,7 @@ test('IoT 影子模式：店长登记设备、区域、端口 → 模拟网关�
   await admin.close()
 })
 
-test('门店助手（S27a）：一句话问两件事，模拟模型依次查营业时间和空桌，显示两张卡片和一段回答', async () => {
+test('门店助手（S27a、S50-AC-10）：一句话问两件事，模拟模型依次查营业时间和空桌，显示两张卡片和一段回答', async () => {
   const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
   const rul = (await api('/api/v1/rul/settings', { token: mgr })).data
   const agt = (await api('/api/v1/agt/settings', { token: mgr })).data
@@ -1889,4 +1909,147 @@ test('门店助手（S27a）：一句话问两件事，模拟模型依次查营�
     await api('/api/v1/agt/settings', { method: 'PUT', token: mgr, body: agt })
     await api('/api/v1/rul/settings', { method: 'PUT', token: mgr, body: rul })
   }
+})
+
+test('S50-AC-04 支付结果断网恢复、部分支付、超时重查、失败与多收互斥，始终只查原支付', async (t) => {
+  const { page, errors, close } = await newPage()
+  t.after(close)
+  await miniappLogin(page, '演示顾客')
+  await page.locator('.home__status').first().waitFor(TIMEOUT)
+  const methods = []
+  const payment = { status: 'CONFIRMED', order_status: 'PAID', amount_fen: 3500 }
+  for (const [scenario, result, expected] of [
+    ['recover', payment, '已付清，欢迎下次再来'],
+    ['partial', { ...payment, order_status: 'QUOTED' }, '订单还有未付金额'],
+    ['overpaid', { ...payment, overpaid: true, order_status: 'QUOTED' }, '此订单曾多收款'],
+    ['failed', { ...payment, status: 'FAILED' }, '这笔支付没有完成'],
+    ['timeout', { ...payment, status: 'INITIATED' }, '支付结果尚未确认']
+  ]) {
+    let tries = 0
+    const id = randomUUID()
+    await page.route(`**/api/v1/txn/payments/${id}`, (route) => {
+      methods.push(route.request().method())
+      tries++
+      if (scenario === 'recover' && tries === 1) return route.abort()
+      const current = scenario === 'timeout' && tries > 1 ? payment : result
+      return route.fulfill({ json: { ...current, payment_id: id, server_time: new Date().toISOString(), expires_at: new Date(Date.now() - 120000).toISOString() } })
+    })
+    await page.goto(`${BASE}/m/#/customer/C08PayResult/index?payment=${id}&code=demo`)
+    if (scenario === 'recover') await page.getByText('网络不可用，请稍后重试').first().waitFor(TIMEOUT)
+    await page.getByText(expected).first().waitFor(TIMEOUT)
+    assert.equal(await page.getByText('网络不可用，请稍后重试').count(), 0)
+    if (scenario === 'overpaid') assert.equal(await page.getByText('订单还有未付金额').count(), 0)
+    if (scenario === 'timeout') {
+      assert.equal(await page.getByText('返回订单').count(), 0)
+      await page.getByText('查询原支付', { exact: true }).click(TIMEOUT)
+      await page.getByText('已付清，欢迎下次再来').first().waitFor(TIMEOUT)
+    }
+    assert.equal(tries, ['timeout', 'recover'].includes(scenario) ? 2 : 1)
+    await page.getByText('回到首页').first().click(TIMEOUT)
+    await page.locator('.home__status:visible').first().waitFor(TIMEOUT)
+  }
+  assert.deepEqual(methods, Array(7).fill('GET'))
+  assert.deepEqual(errors, [])
+})
+
+test('S50-AC-01 店长能从待支付的多收订单打开原路退款，退清后不再提示待退', async (t) => {
+  const { page, errors, close } = await newPage()
+  t.after(close)
+  await page.goto(`${BASE}/admin/`)
+  await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
+  await page.locator('.app-content .t-card__title', { hasText: '店铺状况' }).first().waitFor(TIMEOUT)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const order = {
+    id, code: 'S50-DEMO', status: 'QUOTED', source_type: 'TOPUP', business_day: now.slice(0, 10), created_at: now,
+    subtotal_fen: 30000, adjust_fen: 0, total_fen: 30000, paid_fen: 40000, refunded_fen: 0,
+    overpaid: true, overpayment_pending_fen: 40000, lines: [], payments: [], refunds: [], vouchers: []
+  }
+  await page.route('**/api/v1/txn/orders?*', (r) => r.fulfill({ json: [order] }))
+  await page.route(`**/api/v1/txn/orders/${id}`, (r) => r.fulfill({ json: order }))
+  await page.route(`**/api/v1/txn/orders/${id}/refund-options`, (r) => r.fulfill({ json: {
+    order_id: id, source_type: 'TOPUP', options: [{
+      payment_id: randomUUID(), channel: 'CASH', paid_fen: 10000, refundable_fen: 10000, suggested_fen: 10000,
+      full_only: true, offline_only: false, note: '充值未入账，请逐笔原路全退后重新充值'
+    }]
+  } }))
+  const open = async () => {
+    await page.goto(`${BASE}/admin/finance`)
+    await page.locator('tr', { hasText: order.code }).first().click(TIMEOUT)
+    await page.locator('.t-drawer:visible').getByText(order.code, { exact: true }).first().waitFor(TIMEOUT)
+  }
+  const drawer = page.locator('.t-drawer:visible')
+  const refund = drawer.getByRole('button', { name: '退款', exact: true })
+  await open()
+  await drawer.locator('.detail-pill').filter({ hasText: /多收待退.*400\.00/ }).waitFor(TIMEOUT)
+  await refund.click(TIMEOUT)
+  const dialog = page.locator('.t-dialog:visible')
+  await dialog.getByText(/充值未入账/).waitFor(TIMEOUT)
+  assert.equal(await dialog.locator('input:disabled').count() > 0, true)
+  // 兼容旧响应缺少待退金额，仍按实收和已退判断。
+  delete order.overpayment_pending_fen
+  await open()
+  await drawer.locator('.detail-head__title').filter({ hasText: /多收待退$/ }).waitFor(TIMEOUT)
+  await refund.waitFor(TIMEOUT)
+  order.refunded_fen = 40000
+  order.overpayment_pending_fen = 0
+  await open()
+  await drawer.locator('.detail-head__title').filter({ hasText: /已退款$/ }).waitFor(TIMEOUT)
+  assert.equal(await refund.count(), 0)
+  assert.equal(await drawer.getByText(/多收待退/).count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('S50-AC-03、S50-AC-08 桌况显示真实绑定人数，追加默认一人，打开登记不加人', async (t) => {
+  const mgr = (await api('/api/v1/iam/auth/wechat-login', { method: 'POST', body: { code: 'mock:demo-manager' } })).data.token
+  const table = await freeTable(mgr)
+  const reg = await api(`/api/v1/ses/tables/${table.table_id}/players`, { method: 'POST', token: mgr, body: { count: 1, identity_codes: [] } })
+  const seat = reg.data.seats[0]
+  t.after(async () => {
+    await api('/api/v1/ses/seats/remove', { method: 'POST', token: mgr, body: { seat_ids: [seat.id], reason: '冒烟测试' } })
+  })
+  const { page, close, errors } = await newPage()
+  t.after(close)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await miniappLogin(page, '演示店员')
+  const card = await staffTable(page, table.table_id)
+  for (const selector of ['.seat', '.board-table__plus']) {
+    const rect = await card.locator(selector).boundingBox()
+    assert.ok(rect.width >= 44 && rect.height >= 44)
+  }
+  await card.locator('.board-table__code').click(TIMEOUT)
+  await page.getByText('1 人（已绑定 0，未绑定 1）').first().waitFor(TIMEOUT)
+  await page.locator('.s01-sheet__grid').getByText('多人登记', { exact: true }).click(TIMEOUT)
+  await page.getByText('在桌 1 人，新增 1 人').first().waitFor(TIMEOUT)
+  await page.locator('.s02 .stepper__btn--plus').click(TIMEOUT)
+  await page.getByText('在桌 1 人，新增 2 人').first().waitFor(TIMEOUT)
+  const current = (await api('/api/v1/ses/board', { token: mgr })).data.tables.find((x) => x.table_id === table.table_id)
+  assert.deepEqual(current.seats.map((s) => s.id), [seat.id])
+  assert.deepEqual(errors, [])
+})
+
+test('S50-AC-08 桌游库区分读取失败、没有库存和没有推荐，重试后可看到在架桌游', async (t) => {
+  const { page, errors, close } = await newPage()
+  t.after(close)
+  const home = { showcase: { items: [] }, upcoming: [], new_arrivals: [], total_titles: 1, total_available: 0, available_titles: [] }
+  let failed = true
+  await page.route('**/api/v1/gam/library-home', (route) => failed ? route.abort() : route.fulfill({ json: home }))
+  await page.goto(`${BASE}/m/#/customer/C02Games/index`)
+  const retry = page.locator('.c02').getByText('重试', { exact: true })
+  await retry.waitFor(TIMEOUT)
+  assert.equal(await page.getByText('暂时没有在架').count(), 0)
+  failed = false
+  await retry.click(TIMEOUT)
+  await page.getByText('暂时没有在架').waitFor(TIMEOUT)
+  assert.equal(await retry.count(), 0)
+  home.total_available = 1
+  home.available_titles.push({ id: randomUUID(), name: '在架测试', min_players: 2, max_players: 4, difficulty: 2, duration_min: 45, available_count: 1 })
+  await page.reload()
+  const game = page.locator('.c02__grid .game-item')
+  await game.getByText('在架测试').waitFor(TIMEOUT)
+  assert.match(await game.innerText(), /2~4 人 · 45 分钟/)
+  assert.equal(await page.getByText('暂时没有在架').count(), 0)
+  await page.getByText('全部 1 款 ›').click(TIMEOUT)
+  await page.waitForURL(/C19/, TIMEOUT)
+  assert.deepEqual(errors, [])
 })
