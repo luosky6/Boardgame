@@ -16,6 +16,7 @@ from app.mbr.service.memberships import (
 )
 from app.mbr.service.panel import member_panel
 from app.mbr.service.points import summary as points_summary
+from app.mbr.service.ports import register_services
 from app.mbr.service.products import create_product, list_products
 from app.mbr.service.reports import (
     LedgerEntry,
@@ -72,6 +73,7 @@ __all__ = [
     "prepare_purchase",
     "prepare_topup",
     "record_redemptions",
+    "register_services",
     "redeemed_seat_ids",
     "redemption_counts",
     "refund_membership",

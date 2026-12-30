@@ -17,11 +17,10 @@ from app.core import clock
 from app.core.auth import Principal
 from app.core.ids import new_id
 from app.core.store import current_store_id
-from app.gam import service as gam
 from app.mbr.models import UserBadge
 from app.mbr.schemas import BadgeDef, BadgeOut, BadgeSettings
+from app.mbr.service.ports import services
 from app.plt.service import audit, config
-from app.ses import service as ses
 
 SETTINGS_KEY = "mbr.badges"
 
@@ -141,19 +140,21 @@ async def _progress(
     kinds = {d.kind for d in defs}
     out: dict[str, int] = {}
     if kinds & {"TITLES_PLAYED", "MECHANIC"}:
-        played = await gam.played_titles(session, user_id)
+        played = await services().gam.played_titles(session, user_id)
         out["TITLES_PLAYED"] = len(played)
         if "MECHANIC" in kinds:
-            profiles = await gam.title_profiles(session, list(played))
+            profiles = await services().gam.title_profiles(session, list(played))
             for d in defs:
                 if d.kind == "MECHANIC" and d.mechanic:
                     out[f"MECHANIC:{d.mechanic}"] = sum(
                         1 for p in profiles.values() if d.mechanic in p.mechanics
                     )
     if "VISITS" in kinds:
-        out["VISITS"] = len({b.business_day for b in await ses.user_seats(session, user_id)})
+        out["VISITS"] = len(
+            {b.business_day for b in await services().ses.user_seats(session, user_id)}
+        )
     if "RATINGS" in kinds:
-        out["RATINGS"] = await gam.rated_count(session, user_id)
+        out["RATINGS"] = await services().gam.rated_count(session, user_id)
     return out
 
 

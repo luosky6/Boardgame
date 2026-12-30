@@ -33,8 +33,8 @@ from app.mbr.schemas import (
     AutomationRuleUpdate,
     AutomationRunOut,
 )
+from app.mbr.service.ports import services
 from app.plt.service import audit, notify
-from app.txn import service as txn
 
 TEMPLATE = "MBR_AUTOMATION"
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="mbr.automation")
@@ -93,7 +93,9 @@ def _fields(data: AutomationRuleIn) -> dict[str, object]:
 
 
 async def _check_template(session: AsyncSession, template_id: uuid.UUID | None) -> None:
-    if template_id is not None and not await txn.coupon_template_exists(session, template_id):
+    if template_id is not None and not await services().txn.coupon_template_exists(
+        session, template_id
+    ):
         raise NotFound("MBR_COUPON_TEMPLATE_NOT_FOUND", "券模板不存在")
 
 
@@ -215,7 +217,7 @@ async def _execute(
     if rule.coupon_template_id is not None:
         try:
             async with session.begin_nested():
-                run.coupon_id = await txn.issue_coupon_system(
+                run.coupon_id = await services().txn.issue_coupon_system(
                     session,
                     rule.coupon_template_id,
                     p.user_id,

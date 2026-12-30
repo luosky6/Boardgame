@@ -1,6 +1,6 @@
 # 模块接口
 
-> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口；S9c 质量与导出接口） · 更新：2026-12-06 · 关联：全部模块 · SPEC §7
+> 状态：**已冻结 v1**（议程 D4，2026-12-05；2026-12-06 按 core-flow v2 修订 SES、TXN 接口说明；S5a 按实现校准；S7a RSV 接口与 SES 预约注册口；S8a OPS、PLT 通知与实时；S8b OPS 清单与登记；S9a DAT 与各模块只读统计接口；S9b 个人数据接口；S9c 质量与导出接口） · 更新：2026-12-30 · 关联：全部模块 · SPEC §7
 > 这里列的是**模块之间**调用的公开 service（Python 层面），不是给前端的 HTTP API。HTTP API 由各模块的路由层提供，契约见 OpenAPI。
 > 模块的职责见 [overview.md](overview.md) §3，事件见 [events.md](events.md)。
 
@@ -19,6 +19,7 @@ PLT ◄── 所有模块（审计、通知、配置、幂等、outbox）
 IAM ◄── STR
 SES ──► STR、IAM、TXN
 TXN ──► STR（只读桌型）、MBR
+MBR ──► STR、IAM、PLT。画像、徽章、积分依赖 MBR 自己定义的协议，应用启动时注入实现（S50）
 GAM ──► STR、SES（在桌登记时查询并锁住桌位会话、查顾客所在的桌；释放经 `TABLE_RELEASED` 事件通知 GAM，S6）
 RSV ──► STR、IAM、GAM（想玩的作品名）、TXN（押金订单、欠款）、PLT（通知端口）、SES（只在启动时注册预约查询与到店关联，S7a；S7b 起包括拼团）
 OPS、DAT ──► 只订阅事件，必要时只读调用其他模块
@@ -128,10 +129,14 @@ SES 也向 STR 注册"桌位正在使用不能停用"、向 IAM 注册"正在计
 
 ### MBR 会员
 
-MBR 不 import TXN；TXN 在付清事务里同步调用下面的方法。
+[S50](../slices/S50/spec.md) 的依赖方向为 TXN → MBR。TXN 付清时同步调用 MBR。MBR 不导入 TXN，也不经 SES、GAM 间接导入它。应用通过 `app.member_services.register_member_services()` 注册三个公开 service。单独启动的积分、画像或徽章任务也要先调用这个入口。未注册时调用明确报错。
+
+- 消费积分及退款冲正仍由订单与退款事件触发，处理时通过交易接口读取 `points_basis`。画像与徽章通过 `spend_by_user`、SES 的到店统计和 GAM 的作品与评分统计取数。
+- 积分兑换及自动化发券使用 `coupon_template_exists`、`coupon_template_names`、`product_names`、`has_outstanding_debt`、`issue_coupon_system`。扣积分、扣库存与发券共用调用者的数据库事务，失败全部回滚。
 
 | 方法 | 用途 |
 |---|---|
+| `register_services(txn=..., ses=..., gam=...)` | 注册 MBR 所需的交易、会话、桌游接口，由应用统一装配 |
 | `list_products` / `get_product` / `create_product` / `update_product` / `add_benefit_version` | 会员产品与权益版本 |
 | `prepare_purchase(user_id, product_id)` → `PurchasePlan` | 下会员卡订单前校验（停售、学生资格），返回售价和权益版本 |
 | `activate_from_order(order_id, user_id, product_id, benefit_version_id)` | 付清时开通 / 续费（幂等，按 source_order_id） |

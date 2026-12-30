@@ -53,9 +53,9 @@ from app.mbr.schemas import (
     RewardOut,
     StaffRedemptionOut,
 )
+from app.mbr.service.ports import services
 from app.plt.service import audit, config
 from app.str import service as store
-from app.txn import service as txn
 
 SETTINGS_KEY = "mbr.points"
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="mbr.points")
@@ -316,7 +316,7 @@ async def earn_spend(session: AsyncSession, order_id: uuid.UUID) -> list[uuid.UU
     s = await get_settings(session)
     if not (s.enabled and s.spend_enabled):
         return []
-    basis = await txn.points_basis(session, order_id)
+    basis = await services().txn.points_basis(session, order_id)
     if basis is None:
         return []
     out = []
@@ -383,7 +383,7 @@ async def reverse_spend(
     ).all()
     if not earned:
         return
-    basis = await txn.points_basis(session, order_id)
+    basis = await services().txn.points_basis(session, order_id)
     if basis is None or basis.paid_fen <= 0:
         return
     for user_id, got in earned:
@@ -588,10 +588,12 @@ async def adjust(
 
 
 async def _reward_out(session: AsyncSession, rows: list[PointsReward]) -> list[RewardOut]:
-    coupons = await txn.coupon_template_names(
+    coupons = await services().txn.coupon_template_names(
         session, [r.coupon_template_id for r in rows if r.coupon_template_id]
     )
-    products = await txn.product_names(session, [r.product_id for r in rows if r.product_id])
+    products = await services().txn.product_names(
+        session, [r.product_id for r in rows if r.product_id]
+    )
     out = []
     for r in rows:
         o = RewardOut.model_validate(r)
@@ -613,11 +615,11 @@ async def list_rewards(session: AsyncSession, *, active_only: bool) -> list[Rewa
 
 
 async def _check_target(session: AsyncSession, data: RewardIn) -> None:
-    if data.coupon_template_id and not await txn.coupon_template_exists(
+    if data.coupon_template_id and not await services().txn.coupon_template_exists(
         session, data.coupon_template_id
     ):
         raise NotFound("TXN_COUPON_TEMPLATE_NOT_FOUND", "券模板不存在")
-    if data.product_id and data.product_id not in await txn.product_names(
+    if data.product_id and data.product_id not in await services().txn.product_names(
         session, [data.product_id]
     ):
         raise NotFound("TXN_PRODUCT_NOT_FOUND", "商品不存在")
@@ -698,7 +700,7 @@ async def redeem(
     s = await get_settings(session)
     if not s.enabled:
         raise Conflict("MBR_POINTS_DISABLED", "积分功能未开启")
-    if await txn.has_outstanding_debt(session, user_id):
+    if await services().txn.has_outstanding_debt(session, user_id):
         raise Conflict("MBR_POINTS_DEBT", "有未结清的欠款，结清后才能兑换")
     r = await _reward(session, reward_id, lock=True)
     if not r.active:
@@ -749,7 +751,7 @@ async def redeem(
     )
     if r.kind == RW_COUPON:
         assert r.coupon_template_id is not None
-        red.coupon_id = await txn.issue_coupon_system(
+        red.coupon_id = await services().txn.issue_coupon_system(
             session,
             r.coupon_template_id,
             user_id,

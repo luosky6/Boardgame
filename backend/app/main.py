@@ -34,6 +34,7 @@ from app.iot import jobs as _iot_jobs  # noqa: F401 — 推断时钟、离线检
 from app.mbr import api as mbr_api
 from app.mbr import hooks as _mbr_hooks  # noqa: F401 — 注销时删除画像
 from app.mbr import jobs as _mbr_jobs  # noqa: F401 — 每天刷新顾客画像
+from app.member_services import register_member_services
 from app.ops import api as ops_api
 from app.ops import hooks as _ops_hooks  # noqa: F401 — 归位工单、异常
 from app.ops import jobs as _ops_jobs  # noqa: F401 — 超时未结账
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
+    register_member_services()
     register_token_resolver(iam_service.resolve_token)
     register_permission_label(iam_service.permission_label)
 

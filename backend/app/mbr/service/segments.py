@@ -33,10 +33,9 @@ from app.mbr.schemas import (
     SegmentSummary,
     StageCount,
 )
+from app.mbr.service.ports import services
 from app.plt.service import audit, config
-from app.ses import service as ses
 from app.str import service as str_service
-from app.txn import service as txn
 
 SETTINGS_KEY = "mbr.segments"
 SYSTEM = Principal(actor_type="SYSTEM", actor_id="mbr.segments")
@@ -155,8 +154,8 @@ async def refresh(session: AsyncSession, *, actor: Principal = SYSTEM) -> Refres
     t0, _ = await str_service.day_bounds(session, window_start, window_start)
 
     users = await iam.active_user_ids(session)
-    visits = await ses.visit_summary(session, window_start)
-    spend = await txn.spend_by_user(session, t0)
+    visits = await services().ses.visit_summary(session, window_start)
+    spend = await services().txn.spend_by_user(session, t0)
     members = await _member_ids(session, today)
     old = {
         p.user_id: p

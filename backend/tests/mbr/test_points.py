@@ -17,7 +17,7 @@ from app.mbr.schemas import BadgeDef, BadgeSettings, PointsSettings, RewardIn
 from app.mbr.service import badges, points
 from app.txn.models import Coupon, Payment
 from app.txn.schemas import CatalogProductIn, CategoryIn
-from app.txn.service import catalog, orders
+from app.txn.service import catalog, orders, promotions
 from tests.gam.helpers import make_copy, make_world
 from tests.gam.test_placements import place
 from tests.plt.helpers import client
@@ -197,6 +197,33 @@ async def _reward(**kw: Any):  # type: ignore[no-untyped-def]
 async def _redeem(p, reward_id):  # type: ignore[no-untyped-def]
     async with UnitOfWork() as s:
         return await points.redeem(s, p.user_id, reward_id, actor=p)
+
+
+async def test_coupon_and_points_share_transaction() -> None:
+    """S50-AC-05：发券后回滚，积分、兑换库存与券都要恢复，重试只发一张。"""
+    await setup_pricing()
+    await rules(enabled=True)
+    alice = await customer("alice")
+    assert alice.user_id is not None
+    await adjust(alice, 500)
+    tpl = await _template("AMOUNT_OFF", "抵扣 5 元", off_fen=500)
+    reward = await _reward(
+        name="5 元券", cost=500, kind="COUPON", coupon_template_id=tpl.id, stock=1
+    )
+    with pytest.raises(RuntimeError, match="模拟回滚"):
+        async with UnitOfWork() as s:
+            red = await points.redeem(s, alice.user_id, reward.id, actor=alice)
+            assert red.coupon_id is not None
+            assert len(await promotions.my_coupons(s, alice.user_id)) == 1
+            raise RuntimeError("模拟回滚")
+    assert await bal(alice) == 500
+    async with UnitOfWork() as s:
+        assert await promotions.my_coupons(s, alice.user_id) == []
+    issued = await _redeem(alice, reward.id)
+    assert await bal(alice) == 0
+    async with UnitOfWork() as s:
+        (coupon,) = await promotions.my_coupons(s, alice.user_id)
+        assert coupon.id == issued.coupon_id
 
 
 async def test_redeem_coupon_and_product():
