@@ -2,7 +2,7 @@
 
 测试题：[{"id","kind","question","sections":[...],"expect"}]
 - kind：PITFALL 易错点 / NORMAL 普通题 / NONE 规则没写或与规则无关
-- sections：答案所在的小节或补丁卡，命中任意一个就算检索到
+- sections：答案所在的小节或补丁卡
 
 判分填在结果文件的 grade：RIGHT 答对 / WRONG 答错或编造 / MISS 没找到 / BROKEN 测试自身出错。
 judge 让模型先判一遍，易错点、判得不对的和抽查的仍由人填（S34 §6a）。
@@ -23,22 +23,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import db
 from app.core.errors import NotFound
 from app.plt.service.llm_price import LlmPrice, max_tokens_in
-from app.rul.adapters import embedder as embedders
 from app.rul.adapters import llm as llms
 from app.rul.adapters.llm import LlmReply
 from app.rul.models import ANSWERED, RuleKb, RuleQuestion, RuleTest
 from app.rul.schemas import EvalResult, RulSettings
 from app.rul.service import drafting, whole
 from app.rul.service import kb as kbs
-from app.rul.service.answer import Checked, Cite, check
+from app.rul.service.answer import Checked, Cite
 from app.rul.service.ask import answer_once, engine_name
 from app.rul.service.build import JUDGE_EACH, by_rule, judge_prompt
 from app.rul.service.retrieval import KbIndex, load_index
 from app.rul.service.texts import question_hash, redact
 
 MICRO = 1_000_000
-# 一题最坏的费用：检索一次加整本一次且都没命中缓存
-WORST_MICRO = 90_000
 NORMAL_RIGHT = 0.9
 GRADES = ("RIGHT", "WRONG", "MISS", "BROKEN")
 JUDGE_TOKENS, JUDGE_SECONDS = 8_000, 120  # 含思考
@@ -120,7 +117,7 @@ async def run(
         listed = [*listed, *(q for q in extra if _hash(q["question"]) not in have)]
     book = whole.fingerprint(index)
     conf, price = RulSettings(), LlmPrice(off_peak_percent=100)  # 一律按高峰价，只会偏高
-    worst = whole.max_cost(price, whole.system_prompt(index), "") if index.whole else WORST_MICRO
+    worst = whole.max_cost(price, whole.system_prompt(index), "")
     spent = 0
     rows: list[dict[str, Any]] = []
     # 同一题连着问几次，后几次能用上平台缓存，便宜得多
@@ -130,21 +127,12 @@ async def run(
             print(f"接近 {max_yuan} 元上限，停在第 {len(rows)} 题")
             break
         rec = _Recorder(llms.rules_llm())
-        got, cost, fallback, failed = await answer_once(conf, price, index, q["question"], rec)
+        got, cost, failed = await answer_once(conf, price, index, q["question"], rec)
         spent += cost
-        found = index.search(redact(q["question"]), embedders.text_embedder())
-        # 同一份输出再按"不要求引文"检查一次，看引文核对拦下了多少（T02）
-        material = list(index.docs.values()) if fallback or not found else found
-        loose = (
-            check(rec.replies[-1].text, material, q["question"], require_quote=False)
-            if rec.replies and not index.whole
-            else got
-        )
         rows.append(
             q
             | {
                 "run": n,
-                "hit": bool(set(q["sections"]) & {d.code for d in found}),
                 "reason": got.reason,
                 "conclusion": got.conclusion,
                 "answer": got.answer,
@@ -153,19 +141,17 @@ async def run(
                 "sources": [asdict(c) for c in got.cites],
                 "book": book,
                 "inferred": got.inferred,
-                "fallback": fallback,
-                "loose_reason": loose.reason,
                 "raw": [r.text for r in rec.replies],
                 "tokens": [[r.tokens_in, r.tokens_cached, r.tokens_out] for r in rec.replies],
                 "cost_micro": cost,
                 "grade": "BROKEN" if failed else "",
             }
         )
-        data = {"engine": engine_name(kb.format), "spent_micro": spent, "rows": rows}
+        data = {"engine": engine_name(), "spent_micro": spent, "rows": rows}
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(
-        f"{len(rows)} 次提问，兜底 {sum(r['fallback'] for r in rows)}，"
-        f"出错 {sum(r['grade'] == 'BROKEN' for r in rows)}，按高峰价约 {spent / MICRO:.4f} 元"
+        f"{len(rows)} 次提问，出错 {sum(r['grade'] == 'BROKEN' for r in rows)}，"
+        f"按高峰价约 {spent / MICRO:.4f} 元"
     )
 
 

@@ -11114,7 +11114,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "CHUNK" | "WHOLE";
+            format: "WHOLE" | "CHUNK";
             /**
              * Id
              * Format: uuid
@@ -11276,7 +11276,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "CHUNK" | "WHOLE";
+            format: "WHOLE" | "CHUNK";
             /**
              * Id
              * Format: uuid
@@ -15591,11 +15591,6 @@ export interface components {
              */
             question_max_chars: number;
             /**
-             * Require Quote
-             * @default true
-             */
-            require_quote: boolean;
-            /**
              * Retention Days
              * @default 90
              */
@@ -15616,8 +15611,6 @@ export interface components {
             reserved_micro_today: number;
             /** Spent Micro Today */
             spent_micro_today: number;
-            /** Vector Ready */
-            vector_ready: boolean;
         };
         /**
          * RuleArtIn

@@ -238,7 +238,7 @@ const errors: Dict = {
   RUL_EDITION_NOT_FOUND: ['There is no edition with this code.', 'この番号のエディションはありません。'],
   RUL_FEEDBACK_HANDLED: ['This report has already been handled.', 'この報告は対応済みです。'],
   RUL_IN_PROGRESS: ['This question is still being processed.', 'この質問はまだ処理中です。'],
-  RUL_KB_EMBED: ['The search model has changed since this library was built, so it cannot be edited. Please rebuild it.', '検索モデルが作成時と異なるため編集できません。ライブラリを作り直してください。'],
+  RUL_KB_OLD_FORMAT: ['This library uses an old format that is no longer supported. Please rebuild it.', 'このライブラリは旧形式のため使用できません。作り直してください。'],
   RUL_KB_NOT_DRAFT: ['A published version cannot be changed directly. Copy it as a new draft first.', '公開済みの版は直接変更できません。先に下書きとしてコピーしてください。'],
   RUL_KB_NOT_FOUND: ['This rules library does not exist.', 'このルール資料は存在しません。'],
   RUL_KB_NOT_TESTED: ['It has not passed the pre-publish test with the current model and prompt.', '現在のモデルとプロンプトでの公開前テストに合格していません。'],

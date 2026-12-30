@@ -1,6 +1,6 @@
 """规则助手命令行（plan §8）。规则资料只从本机目录读取，不进仓库。
 
-python -m app.rul.cli import <kb.json>    校验并导入为草稿，算好向量
+python -m app.rul.cli import <kb.json>    校验并导入为草稿
 python -m app.rul.cli list                列出知识库
 python -m app.rul.cli eval <知识库 ID> <测试题.json> --out <结果.json> --max-yuan 0.5
                                           用当前模型答题；结果含原文，只留在本机
@@ -41,10 +41,9 @@ async def _import(path: Path) -> None:
     data = KbFile.model_validate_json(path.read_text(encoding="utf-8"))
     async with db.UnitOfWork() as s:
         kb = await kbs.import_kb(s, data, actor=CLI)
-    vectors = kb.embed_model or "没有向量模型，只能用关键词检索"
     print(
         f"已导入草稿 {kb.id}：{kb.name} 第 {kb.version_no} 版，"
-        f"小节 {len(data.sections)}、补丁卡 {len(data.patches)}，向量：{vectors}"
+        f"小节 {len(data.sections)}、补丁卡 {len(data.patches)}"
     )
 
 

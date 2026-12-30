@@ -36,7 +36,6 @@ class RulSettings(BaseModel):
     question_max_chars: int = Field(default=200, ge=20, le=500)
     history_turns: int = Field(default=3, ge=0, le=5)
     retention_days: int = Field(default=90, ge=1, le=730)
-    require_quote: bool = True  # 引文核对（plan §4.3）；T02 对比后决定是否保留
     # S24c：一次建库或重新测试最多花多少（微元，占位 5 元）
     build_max_micro: int = Field(default=5_000_000, ge=100_000, le=100_000_000)
     # S29：有文字的页里，图片占整页百分之几才要店长核对（占位）。更小的多是图标，更大的多是整页底图
@@ -275,7 +274,6 @@ class RulStatus(BaseModel):
     """店长看的运行状态。"""
 
     llm: str
-    vector_ready: bool  # false = 只用关键词检索
     published: int
     spent_micro_today: int
     reserved_micro_today: int
@@ -290,7 +288,7 @@ class _Strict(BaseModel):
 
 
 SourceKind = Literal["RULEBOOK", "GLOSSARY", "ERRATA", "FAQ", "REPLY"]
-KbFormat = Literal["CHUNK", "WHOLE"]  # 检索小节后回答 / 整本规则回答（S29）
+KbFormat = Literal["WHOLE"]  # 整本规则回答（S29）；旧的切小节格式已不支持
 
 
 class SourceFile(_Strict):
@@ -453,7 +451,7 @@ class KbFile(_Strict):
     name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     language: str
     rulebook_version: str
-    format: KbFormat = "CHUNK"
+    format: KbFormat = "WHOLE"
     includes: list[IncludeFile] = Field(default_factory=list, max_length=30)
     sources: list[SourceFile] = Field(min_length=1)
     sections: list[SectionFile] = Field(min_length=1)
@@ -477,18 +475,13 @@ class KbFile(_Strict):
         editions = [x.edition_code for x in self.includes if x.edition_code]
         if len(set(keys)) != len(keys) or len(set(editions)) != len(editions):
             raise ValueError("包含的扩展有重复")
-        if self.format == "WHOLE":
-            if any(s.covers for s in self.sections):
-                raise ValueError("整本规则的段落不能有合并版")
-        elif keys or any(p.kind == "HOUSE" for p in self.patches):
-            raise ValueError("只有整本规则格式可以包含扩展和本店的约定")
+        if any(s.covers for s in self.sections):
+            raise ValueError("整本规则的段落不能有合并版")
         for s in self.sections:
             if s.doc not in docs:
                 raise ValueError(f"小节 {s.code} 的资料 {s.doc} 没有登记来源")
             if s.ext is not None and s.ext not in keys:
                 raise ValueError(f"小节 {s.code} 的扩展 {s.ext} 没有登记")
-            if missing := set(s.covers) - set(by_code):
-                raise ValueError(f"小节 {s.code} 合并了不存在的小节：{sorted(missing)}")
         for p in self.patches:
             if missing := set(p.sections) - set(by_code):
                 raise ValueError(f"补丁卡 {p.code} 挂靠了不存在的小节：{sorted(missing)}")
@@ -735,7 +728,7 @@ class KbRow(BaseModel):
     rulebook_version: str
     version_no: int
     status: Literal["DRAFT", "PUBLISHED", "RETIRED"]
-    format: KbFormat
+    format: Literal["WHOLE", "CHUNK"]  # CHUNK 是以前的切小节格式，只能看
     tested: bool  # 测试结果对得上现在的内容、模型和提示词
     passed: bool
     created_at: datetime
@@ -877,7 +870,7 @@ class KbDetail(KbRow):
 
 
 class SectionEdit(_Strict):
-    # 整本规则的段落多数没有标题；旧格式的小节必须有
+    # 整本规则的段落多数没有标题
     title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=128)]
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
 

@@ -166,7 +166,7 @@ async def test_teaching_request_skips_every_model(st: Setup):
 
 
 async def test_off_topic_rule_question_falls_through_to_agent(st: Setup):
-    rules_llm.replies = [{"reason": "OFF_TOPIC"}]
+    rules_llm.replies = [{"verdict": "OFF_TOPIC"}]
     agent.script = ["我只能回答店里的事情。"]
     out = await turn("今天天气怎么样", st.alice, edition_id=st.edition.id)
     assert out.route == "AGENT" and len(agent.calls) == 1

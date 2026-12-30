@@ -1,9 +1,7 @@
 """知识库：导入、发布、列出（RUL-02）。只由命令行调用导入和发布。"""
 
-import asyncio
 import uuid
 
-import numpy as np
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,13 +12,11 @@ from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import service as gam
 from app.plt.service import audit
-from app.rul.adapters.embedder import TextEmbedder, text_embedder
 from app.rul.models import (
     DRAFT,
     PUBLISHED,
     RETIRED,
     WHOLE,
-    RuleChunk,
     RuleKb,
     RuleLessonTest,
     RulePatch,
@@ -30,7 +26,7 @@ from app.rul.models import (
     RuleTest,
 )
 from app.rul.schemas import EvalResult, KbFile, RuleGame, RuleGames
-from app.rul.service.retrieval import QUESTION_ORDER, split_chunks
+from app.rul.service.retrieval import QUESTION_ORDER
 from app.rul.service.settings import get_settings
 from app.ses import service as ses
 
@@ -44,13 +40,8 @@ async def _lock_edition(session: AsyncSession, edition_id: uuid.UUID) -> None:
     )
 
 
-def _embed(pieces: list[str]) -> tuple[TextEmbedder | None, np.ndarray | None]:
-    embedder = text_embedder()
-    return embedder, embedder.documents(pieces) if embedder else None
-
-
 async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) -> RuleKb:
-    """校验已在 KbFile 里做完；这里写成 DRAFT 并算好向量。"""
+    """校验已在 KbFile 里做完；这里写成 DRAFT。"""
     from app.rul.service import lesson as lessons
 
     found = await gam.edition_by_code(session, data.edition_code)
@@ -71,15 +62,6 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
                 "max_players": x.max_players,
             }
         )
-    pieces = [(s.code, c) for s in data.sections for c in split_chunks(s.title, s.text)]
-    pieces += [(p.code, c) for p in data.patches for c in split_chunks("", p.text)]
-    # 整本规则不检索，不用算向量
-    embedder, vectors = (
-        (None, None)
-        if data.format == WHOLE
-        else await asyncio.to_thread(_embed, [c for _, c in pieces])
-    )
-
     await _lock_edition(session, edition_id)
     last = await session.scalar(
         select(func.max(RuleKb.version_no)).where(
@@ -100,7 +82,6 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         includes=includes,
         roles=[r.model_dump() for r in data.roles],
         sources=[s.model_dump() for s in data.sources],
-        embed_model=embedder.name if embedder else None,
         created_at=clock.now(),
     )
     session.add(kb)
@@ -123,11 +104,6 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
         )
         for i, q in enumerate(data.quiz, start=1)
     )
-    if vectors is not None:
-        session.add_all(
-            RuleChunk(id=new_id(), kb_id=kb.id, ref_code=code, text=piece, vec=vec.tolist())
-            for (code, piece), vec in zip(pieces, vectors, strict=True)
-        )
     await audit.record(
         session,
         actor=actor,
@@ -145,13 +121,21 @@ async def import_kb(session: AsyncSession, data: KbFile, *, actor: Principal) ->
     return kb
 
 
-async def own_draft(session: AsyncSession, kb_id: uuid.UUID) -> RuleKb:
-    """锁住一份草稿；已发布、已退役的不能改。"""
+def check_format(kb: RuleKb) -> None:
+    """以前切小节检索的规则库只留着看，不能再改、复制和发布（S29 T09）。"""
+    if kb.format != WHOLE:
+        raise Conflict("RUL_KB_OLD_FORMAT", "这份规则库是旧格式，不能再用，请重新建库")
+
+
+async def own_draft(session: AsyncSession, kb_id: uuid.UUID, *, old: bool = False) -> RuleKb:
+    """锁住一份草稿；已发布、已退役的不能改。old：旧格式的也可以（只有删除时）。"""
     kb = await session.get(RuleKb, kb_id, with_for_update=True)
     if kb is None or kb.store_id != current_store_id():
         raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
     if kb.status != DRAFT:
         raise Conflict("RUL_KB_NOT_DRAFT", "已发布的不能直接改，请先复制成新草稿")
+    if not old:
+        check_format(kb)
     return kb
 
 
@@ -196,6 +180,7 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
     await session.refresh(kb)
     if kb.status != DRAFT:
         raise Conflict("RUL_KB_NOT_DRAFT", "只有草稿可以发布")
+    check_format(kb)
     if await session.scalar(
         select(func.count()).where(RuleSection.kb_id == kb.id, RuleSection.origin.is_(None))
     ):
@@ -203,7 +188,7 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
     result = kb.eval_result or {}
     if (
         not result.get("passed")
-        or result.get("engine") != engine_name(kb.format)
+        or result.get("engine") != engine_name()
         or kb.tested_revision != kb.revision
     ):
         raise Conflict("RUL_KB_NOT_TESTED", "没有用当前模型和提示词通过发布前测试")

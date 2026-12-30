@@ -6,11 +6,10 @@
 import re
 from typing import Any
 
-# 整本规则的段落（S29）：[R3-2]（扩展：某某） 正文；旧格式是 [S001] 标题，换行后才是正文
+# 整本规则的段落（S29）：[R3-2]（扩展：某某） 正文；手写导入的编号可以是 [S01]
 _SEGMENT = re.compile(
-    r"^\[([RGEFA][A-Z]?\d+-\d+)\](（扩展：[^）]*）)? (.*?)(?=\n\n|\Z)", re.S | re.M
+    r"^\[([RGEFA][A-Z]?\d+-\d+|S\d+)\](（扩展：[^）]*）)? (.*?)(?=\n\n|\Z)", re.S | re.M
 )
-_SECTION = re.compile(r"\[([SP]\d+)\] [^\n]*\n(.*?)(?=\n\n\[|\Z)", re.S)
 _NEXT = re.compile(r"[。！？!?\n]|\.\s")
 
 
@@ -20,7 +19,7 @@ def _sentences(text: str) -> list[str]:
 
 def _found(text: str) -> list[tuple[str, str]]:
     """资料里的 (编号, 正文)。"""
-    return [(code, body) for code, _, body in _SEGMENT.findall(text)] or _SECTION.findall(text)
+    return [(code, body) for code, _, body in _SEGMENT.findall(text)]
 
 
 def _pitfalls(system: str) -> dict[str, Any]:
@@ -131,8 +130,7 @@ def _numbered(key: str, user: str, row: dict[str, Any]) -> dict[str, Any]:
     return {key: [{"n": int(n), **row} for n in numbers]}
 
 
-# 旧流程看 reason，整本规则（S29）看 verdict
-NOTHING = {"reason": "NOT_IN_RULES", "verdict": "NOT_IN_RULES", "check": False}
+NOTHING = {"verdict": "NOT_IN_RULES", "check": False}
 
 
 def _answer(system: str, user: str) -> dict[str, Any]:
@@ -142,7 +140,6 @@ def _answer(system: str, user: str) -> dict[str, Any]:
             for x in _sentences(text):
                 if m[1] in x:
                     return {
-                        "reason": "ANSWERED",
                         "verdict": "ANSWERED",
                         "check": False,
                         "cites": [{"id": code, "quote": x[:60]}],
@@ -154,7 +151,7 @@ def _answer(system: str, user: str) -> dict[str, Any]:
 
 
 def reply(system: str, user: str) -> dict[str, Any] | None:
-    # 建库：资料在 system，任务在 user。旧格式判分的任务在 system
+    # 建库：资料在 system，任务在 user
     if '{"diffs":[' in user:
         return _diffs(system)
     if '{"points":[' in user:

@@ -18,7 +18,6 @@ from app.rul.adapters import mock_build, ocr
 from app.rul.adapters.llm import mock
 from app.rul.models import (
     WHOLE,
-    RuleChunk,
     RuleKb,
     RulePatch,
     RuleSection,
@@ -167,8 +166,7 @@ async def test_build_makes_whole_book(st: Setup, monkeypatch):
     kb_id = job.result["kb_id"]
     async with UnitOfWork() as s:
         kb = await s.get(RuleKb, uuid.UUID(kb_id))
-        assert (kb.format, kb.embed_model, kb.includes) == (WHOLE, None, [])
-    assert await count(RuleChunk, RuleChunk.kb_id == uuid.UUID(kb_id)) == 0
+        assert (kb.format, kb.includes) == (WHOLE, [])
     codes = [x.code for x in await rows(RuleSection, kb_id)]
     assert codes[0] == "R1-1" and codes[-1] == "E1-1"
     assert [(x.term, x.aliases) for x in await rows(RuleSynonym, kb_id)] == [("crates", ["箱子"])]

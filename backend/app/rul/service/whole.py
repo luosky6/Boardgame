@@ -97,7 +97,7 @@ def book_text(
 
 def pack(index: KbIndex) -> str:
     """规则包。同一份知识库每次都一字不差，才能用上服务商的缓存。"""
-    book = [d for d in index.docs.values() if not d.is_patch and not d.covers]
+    book = [d for d in index.docs.values() if not d.is_patch]
     notes = [d for d in index.docs.values() if d.is_patch]
     parts = [book_text(book, index.sources, [name for name, _ in index.includes])]
     if notes:
@@ -153,8 +153,7 @@ def input_size(system: str, user: str, known: int | None = None) -> int:
 
 def fingerprint(index: KbIndex) -> str:
     """资料和提示词的摘要。变了，以前的测试答案就不能当成现在的（S34 §6a）。"""
-    text = system_prompt(index) if index.whole else index.full_text
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
+    return hashlib.sha256(system_prompt(index).encode()).hexdigest()[:16]
 
 
 def max_cost(price: LlmPrice, system: str, user: str, known: int | None = None) -> int:
@@ -190,7 +189,7 @@ def _locate(code: str, quote: str, docs: dict[str, Doc]) -> tuple[Doc, str] | No
             return doc, row
     if len(q) < MOVED_MIN:
         return None
-    hits = [d for d in docs.values() if not d.covers and q in squash(f"{d.title}\n{d.text}")]
+    hits = [d for d in docs.values() if q in squash(f"{d.title}\n{d.text}")]
     if len(hits) > 1:  # R7.7.1 或 7.7.1 都指 R7.7
         bare = _PREFIX.sub("", code)
         hits = [d for d in hits if code.startswith(f"{d.code}.")] or [
@@ -224,11 +223,11 @@ def read(raw: str, index: KbIndex, question: str) -> Reading:
         return Reading(None)
     docs = index.docs
     if verdict in (OFF_TOPIC, TEACH):
-        return Reading(Checked(verdict, accepted=True), sure=True, quoted=True)
+        return Reading(Checked(verdict), sure=True, quoted=True)
     cites, good = _cites(data.get("cites"), docs)
     if verdict == NOT_IN_RULES:
         open_point = any(docs[c.code].unclear for c in cites)
-        found = Checked(UNCLEAR if open_point else NOT_IN_RULES, accepted=True)
+        found = Checked(UNCLEAR if open_point else NOT_IN_RULES)
         return Reading(found, sure=True, quoted=True)
     conclusion, answer = data.get("conclusion"), data.get("answer")
     if verdict != ANSWERED or not isinstance(conclusion, str) or not isinstance(answer, str):
@@ -250,7 +249,6 @@ def read(raw: str, index: KbIndex, question: str) -> Reading:
             answer=answer,
             cites=cites,
             inferred=bool(numbers(whole) - known),
-            accepted=True,
         ),
         sure=good and not admits_missing(whole),
         quoted=good,

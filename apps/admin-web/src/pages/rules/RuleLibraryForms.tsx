@@ -6,7 +6,7 @@ import { Button, Dialog, Input, MessagePlugin, Select, Space, Textarea, Typograp
 import { api, errorText, unwrap, type Schemas } from '../../api'
 import { useT } from '../../i18n'
 import { useKbWrite, type Kb } from './RuleLibrary'
-import { isWhole, sectionName } from './kbView'
+import { sectionName } from './kbView'
 import { hasTable, spellTable } from './tableText'
 
 type Patch = Schemas['KbPatchOut']
@@ -77,8 +77,8 @@ export function SectionDialog({ kb, section, onClose }: { kb: Kb; section: Kb['s
     onClose
   )
   return (
-    <Form title={t('修改 {{code}}', { code: section.code })} busy={save.isPending} ok={(isWhole(kb) || !!title.trim()) && !!text.trim()} onSave={() => save.mutate(undefined)} onClose={onClose} width={760}>
-      <Field label={isWhole(kb) ? t('标题（可不填）') : t('标题')}>
+    <Form title={t('修改 {{code}}', { code: section.code })} busy={save.isPending} ok={!!text.trim()} onSave={() => save.mutate(undefined)} onClose={onClose} width={760}>
+      <Field label={t('标题（可不填）')}>
         <Input value={title} maxlength={128} onChange={setTitle} />
       </Field>
       <Field label={t('原文（只改识别错的字，不要改写规则）')}>
@@ -128,7 +128,7 @@ export function PatchDialog({ kb, patch, kind = 'PITFALL', onClose }: { kb: Kb; 
   return (
     <Form title={patch ? t('修改 {{code}}', { code: patch.code }) : t('加一条')} busy={save.isPending} ok={ok} onSave={() => save.mutate(undefined)} onClose={onClose}>
       <Field label={t('种类')}>
-        <KindPicker type='rul.patch_kind' value={f.kind} hide={isWhole(kb) ? undefined : 'HOUSE'} onChange={(kind) => setF({ ...f, kind })} />
+        <KindPicker type='rul.patch_kind' value={f.kind} onChange={(kind) => setF({ ...f, kind })} />
       </Field>
       <Field label={t('内容')}>
         <Textarea value={f.text} maxlength={1000} autosize={{ minRows: 3, maxRows: 10 }} onChange={(text) => setF({ ...f, text })} />

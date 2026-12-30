@@ -11,7 +11,7 @@ from app.agt.models import STORE_KEY, AgtDailyCost
 from app.agt.schemas import AgtSettings
 from app.agt.service import settings as agt_settings
 from app.core import db
-from app.core.config import Settings, get_settings
+from app.core.config import Settings
 from app.core.db import UnitOfWork
 from app.gam import service as gam
 from app.gam.schemas import PlaceIn
@@ -19,7 +19,6 @@ from app.ops.models import ServiceTicket
 from app.plt.dispatcher import Dispatcher
 from app.plt.models import Outbox
 from app.rul import hooks as _hooks  # noqa: F401 — 订阅 USER_DELETED
-from app.rul.adapters import embedder
 from app.rul.adapters.llm import LlmError, mock
 from app.rul.models import QaMessage, QaSession, RuleKb
 from app.rul.schemas import RuleFeedbackIn
@@ -44,8 +43,7 @@ from tests.ses.helpers import advance as later
 
 
 @pytest.fixture(autouse=True)
-def _mock_embedder(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(get_settings(), "rules_embed_model_dir", "mock")
+def _clean():  # type: ignore[no-untyped-def]
     clear_cache()
     yield
     mock.reset()
@@ -64,7 +62,7 @@ async def rows() -> list[QaMessage]:
         return list(await s.scalars(select(QaMessage).order_by(QaMessage.created_at)))
 
 
-NONE = {"reason": "NOT_IN_RULES", "answer": "不可以这样做", "cites": []}
+NONE = {"verdict": "NOT_IN_RULES", "answer": "不可以这样做", "cites": []}
 
 
 # ---------- AC-01、12：入口与回答 ----------
@@ -163,7 +161,7 @@ async def test_access():
     assert (await rows())[-1].table_id is None
 
 
-# ---------- AC-03、04：资料、兜底、固定话术 ----------
+# ---------- AC-03、04：资料、固定话术 ----------
 
 
 async def test_material_contains_patch():
@@ -173,23 +171,18 @@ async def test_material_contains_patch():
     assert "停靠费改为 3 枚金币" in first and "这张卡还没有核对" not in first
 
 
-async def test_fallback_and_fixed_text():
+async def test_not_in_rules_shows_fixed_text():
     st = await setup()
     mock.replies = [NONE, STORM]
-    out = await ask(st, "风暴会怎样")
-    assert out.result == "ANSWERED" and len(mock.calls) == 2
-    assert (await rows())[0].fallback
-    mock.reset()
-    mock.replies = [NONE, NONE, STORM]
     out = await ask(st, "能不能拆掉灯塔")
-    assert out.result == "NOT_IN_RULES" and len(mock.calls) == 2
+    assert out.result == "NOT_IN_RULES" and len(mock.calls) == 1
     assert out.answer == service.FIXED["NOT_IN_RULES"] and "不可以" not in out.answer
     assert out.suggest_ticket == "RULES"
 
 
-async def test_no_fallback_for_off_topic_and_teaching():
+async def test_one_call_for_off_topic_and_teaching():
     st = await setup()
-    mock.replies = [{"reason": "OFF_TOPIC", "answer": "可以退款"}]
+    mock.replies = [{"verdict": "OFF_TOPIC", "answer": "可以退款"}]
     out = await ask(st, "桌费能退吗")
     assert out.result == "OFF_TOPIC" and "退款" not in out.answer and len(mock.calls) == 1
     out = await ask(st, "教我们玩吧")
@@ -201,7 +194,7 @@ async def test_invalid_answers_never_shown():
     st = await setup()
     mock.replies = [reply("会丢货物。", ("S04", "但会丢失货物")), "{残缺"]
     out = await ask(st, "风暴会怎样")
-    assert out.result == "NOT_IN_RULES" and "丢货物" not in out.answer
+    assert out.result == "UNSURE" and "丢货物" not in out.answer
 
 
 async def test_follow_up_uses_history():
@@ -233,10 +226,10 @@ async def test_related_skips_question_already_answered():
     st = await setup()
     async with UnitOfWork() as s:
         index = await load_index(s, await s.get_one(RuleKb, st.kb.id))
-    assert "停靠费是多少" in index.related(["S03"], [], [])
-    assert "停靠费是多少" not in index.related(["S03", "P01"], ["S03"], ["停靠要给多少钱"])
+    assert "停靠费是多少" in index.related(["S03"], [])
+    assert "停靠费是多少" not in index.related(["S03", "P01"], ["停靠要给多少钱"])
     # 前几轮答过的也不再推荐
-    assert "停靠费是多少" not in index.related([], ["S03"], [], ["P01"])
+    assert "停靠费是多少" not in index.related(["S03"], [], ["P01"])
 
 
 async def test_related_questions_cost_nothing():
@@ -249,11 +242,7 @@ async def test_related_questions_cost_nothing():
     # 复用旧回答时一样有
     assert (await ask(st, "风暴后退几格")).related == out.related
     mock.reset()
-    mock.replies = [NONE, NONE]
-    out = await ask(st, "停靠费能赊账吗")
-    assert out.result == "NOT_IN_RULES" and "停靠费是多少" in out.related
-    assert len(mock.calls) == 2
-    mock.replies = [{"reason": "OFF_TOPIC"}]
+    mock.replies = [{"verdict": "OFF_TOPIC"}]
     assert (await ask(st, "桌费能退吗")).related == []
 
 
@@ -537,15 +526,6 @@ async def test_user_deletion_and_retention():
 # ---------- 降级、设置 ----------
 
 
-async def test_works_without_vector_model(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(get_settings(), "rules_embed_model_dir", "/没有这个目录")
-    clear_cache()
-    st = await setup()
-    assert embedder.text_embedder() is None and st.kb.embed_model is None
-    mock.replies = [STORM]
-    assert (await ask(st, "风暴会怎样")).result == "ANSWERED"
-
-
 async def test_settings_and_status():
     await setup()
     async with client(MANAGER) as c:
@@ -553,5 +533,5 @@ async def test_settings_and_status():
         r = await c.put("/api/v1/rul/settings", json=body, headers={"Idempotency-Key": "s"})
         assert r.status_code == 200 and r.json()["per_user_10min"] == 5
         st = (await c.get("/api/v1/rul/status")).json()
-        assert st["llm"] == "mock" and st["vector_ready"] and st["published"] == 1
+        assert st["llm"] == "mock" and st["published"] == 1
         assert st["days"] == []

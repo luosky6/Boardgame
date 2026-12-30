@@ -20,13 +20,13 @@ from app.rul.adapters.llm import LlmError, LlmReply, mock
 from app.rul.models import WHOLE, QaMessage, RuleBuild, RuleKb, RuleSection
 from app.rul.schemas import EvalResult, PatchEdit, RulSettings
 from app.rul.service import ask as service
-from app.rul.service import build, library, whole
+from app.rul.service import build, lesson, library, whole
 from app.rul.service import kb as kbs
 from app.rul.service.answer import Turn
 from app.rul.service.retrieval import Doc, KbIndex, clear_cache
 from tests.gam.helpers import MANAGER, title_in
 from tests.plt.helpers import client
-from tests.rul.helpers import PATCHES, SECTIONS, STORM, Setup, ask, draft, kb_file, seat, setup
+from tests.rul.helpers import PATCHES, SECTIONS, Setup, ask, draft, kb_file, seat, setup
 from tests.ses.helpers import CLERK, error
 
 QUOTE = ("S04", "所有船只后退 4 格")
@@ -62,13 +62,12 @@ NOTHING = {"verdict": "NOT_IN_RULES", "check": False, "answer": "资料没写", 
 
 
 async def new_format(**config: Any) -> Setup:
-    """已发布的《星港商人》改成新格式，另加一条易错点。"""
+    """已发布的《星港商人》，顾客每日上限放宽到 5 元。"""
     st = await setup(**config)
     async with UnitOfWork() as s:
         await agt_settings.put_settings(
             s, AgtSettings(customer_daily_micro=5_000_000), actor=MANAGER
         )
-        await s.execute(update(RuleKb).where(RuleKb.id == st.kb.id).values(format=WHOLE))
     clear_cache()
     return st
 
@@ -85,7 +84,7 @@ async def reserved() -> int:
 
 
 def index(*docs: Doc) -> KbIndex:
-    return KbIndex(uuid.uuid4(), "测试", None, {d.code: d for d in docs}, [], [], None, True)
+    return KbIndex(uuid.uuid4(), "测试", {d.code: d for d in docs}, [])
 
 
 def read(data: Any, *docs: Doc) -> whole.Reading:
@@ -104,7 +103,6 @@ async def test_ac01_ac03_plain_question_gets_whole_book_once():
     assert mock.efforts == ["low"]
     system = mock.calls[0][0]
     assert all(f"[S0{i}]" in system for i in range(1, 7))
-    assert "[S07]" not in system  # 合并版不重复放
     assert "[P01] 勘误：" in system and "[P02] 规则没写清楚：" in system
     assert "P03" not in system  # 没核对的不放
     assert "过路钱、买路钱 → 停靠费" in system
@@ -147,6 +145,19 @@ def test_ac03_citing_pitfall_alone_needs_no_review():
     # 说了结论又承认没写的，也要核对
     r = read(says("可以", ("R1", "每人最多拿三张牌"), answer="规则没有写不行。"), book)
     assert not r.sure
+
+
+def test_inferred_numbers():
+    """S24a-AC-06：推算出来的数字要标出来；问题里或原文里有的不算。"""
+    fee = Doc("R1", "第 1 页", "", "停靠别人的码头时，付 3 枚金币。")
+    quote = ("R1", "停靠别人的码头时")
+
+    def inferred(question: str, answer: str) -> bool:
+        raw = json.dumps(says("付钱", quote, answer=answer), ensure_ascii=False)
+        return whole.read(raw, index(fee), question).checked.inferred
+
+    assert inferred("停靠 4 次要多少？", "4 次一共 12 枚。")
+    assert not inferred("停靠 4 次要多少？", "4 次，每次三枚。")
 
 
 # ---------- AC-02：引用 ----------
@@ -376,27 +387,40 @@ async def test_total_time_limit(monkeypatch: pytest.MonkeyPatch):
 # ---------- AC-13、15：版本、新旧并存 ----------
 
 
-async def test_ac15_old_format_keeps_old_flow():
+async def test_ac15_old_format_only_kept_for_reading():
+    """旧格式的规则库只留着看：不能改、复制、发布，草稿可以删（T09）。"""
     st = await setup()
-    mock.replies = [STORM]
-    assert (await ask(st, "风暴会怎样")).result == "ANSWERED"
-    assert mock.efforts == [None] and (await last()).review is None
+    kb = await draft(st.edition.code)
+    async with UnitOfWork() as s:
+        await s.execute(update(RuleKb).where(RuleKb.id == kb.id).values(format="CHUNK"))
+    edit = PatchEdit(kind="PITFALL", text="改一下。", basis="规则书", sections=["S04"])
+    for act in (
+        lambda s: kbs.publish(s, kb.id, actor=MANAGER),
+        lambda s: library.copy(s, kb.id, actor=MANAGER),
+        lambda s: library.save_patch(s, kb.id, None, edit, actor=MANAGER),
+        lambda s: build.start_test(s, kb.id, actor=MANAGER),
+        lambda s: build.start_lesson(s, kb.id, actor=MANAGER),
+        lambda s: lesson.own(s, kb.id),  # 改讲解的各个入口都先走这里
+    ):
+        async with UnitOfWork() as s:
+            assert (await error(act(s))).code == "RUL_KB_OLD_FORMAT"
+    async with UnitOfWork() as s:
+        assert (await library.detail(s, kb.id)).format == "CHUNK"
+        await library.drop(s, kb.id, actor=MANAGER)
 
 
-async def test_ac13_engine_differs_by_format():
+async def test_ac13_new_prompt_voids_the_test():
     st = await setup()
-    kb = await draft(st.edition.code)  # 用旧流程测过
-    async with UnitOfWork() as s:
-        await s.execute(update(RuleKb).where(RuleKb.id == kb.id).values(format=WHOLE))
-    async with UnitOfWork() as s:
-        assert (await error(kbs.publish(s, kb.id, actor=MANAGER))).code == "RUL_KB_NOT_TESTED"
-    async with UnitOfWork() as s:
-        done = EvalResult(passed=True, engine=service.engine_name(WHOLE), counts={})
-        await kbs.record_eval(s, kb.id, done)
-        await kbs.publish(s, kb.id, actor=MANAGER)
-    async with UnitOfWork() as s:
-        new = await s.get(RuleKb, await library.copy(s, kb.id, actor=MANAGER))
-        assert new is not None and new.format == WHOLE
+    kb = await draft(st.edition.code)
+    for engine, ok in (("mock/w1", False), (service.engine_name(), True)):
+        async with UnitOfWork() as s:
+            await kbs.record_eval(s, kb.id, EvalResult(passed=True, engine=engine, counts={}))
+        async with UnitOfWork() as s:
+            if ok:
+                await kbs.publish(s, kb.id, actor=MANAGER)
+            else:
+                e = await error(kbs.publish(s, kb.id, actor=MANAGER))
+                assert e.code == "RUL_KB_NOT_TESTED"
 
 
 async def test_build_meter_separates_efforts():
@@ -508,10 +532,8 @@ async def test_answer_once_uses_new_flow():
     ix = index(Doc("S04", "第 4 页", "", "所有船只后退 4 格"))
     mock.reset()
     mock.replies = [shaky(), says(), SAME]
-    got, cost, fallback, failed = await service.answer_once(
-        RulSettings(), LlmPrice(), ix, "风暴", mock
-    )
-    assert got.reason == "ANSWERED" and cost > 0 and not fallback and not failed
+    got, cost, failed = await service.answer_once(RulSettings(), LlmPrice(), ix, "风暴", mock)
+    assert got.reason == "ANSWERED" and cost > 0 and not failed
 
 
 # ---------- AC-06、07：本店约定、扩展（T03） ----------
@@ -561,7 +583,7 @@ async def with_expansions(st: Setup, *codes: tuple[str, str | None]) -> RuleKb:
     )
     async with UnitOfWork() as s:
         kb = await kbs.import_kb(s, file, actor=MANAGER)
-        done = EvalResult(passed=True, engine=service.engine_name(WHOLE), counts={})
+        done = EvalResult(passed=True, engine=service.engine_name(), counts={})
         await kbs.record_eval(s, kb.id, done)
         await kbs.publish(s, kb.id, actor=MANAGER)
     return kb
@@ -570,8 +592,7 @@ async def with_expansions(st: Setup, *codes: tuple[str, str | None]) -> RuleKb:
 async def test_ac07_expansions_on_table():
     st = await setup()
     storm = await expansion(st, "风暴海")
-    kb = await with_expansions(st, ("风暴海扩展", storm.code), ("远洋扩展", None))
-    assert kb.embed_model is None  # 不检索，不算向量
+    await with_expansions(st, ("风暴海扩展", storm.code), ("远洋扩展", None))
     mock.reset()
     mock.replies = [says(), says(), says()]
     await ask(st, "风暴会怎样")
@@ -625,22 +646,15 @@ async def test_ac06_house_rule_end_to_end():
         assert got.format == WHOLE and [x.name for x in got.includes] == ["远洋扩展"]
         assert [x.code for x in got.sections if x.ext == "E0"] == ["S05"]
         assert ("H01", "HOUSE", "STAFF") in [(p.code, p.kind, p.status) for p in got.patches]
-    # 旧格式分不出本店约定和官方说明，不能写
-    old = await draft(st.edition.code)
-    async with UnitOfWork() as s:
-        e = await error(library.save_patch(s, old.id, None, edit, actor=MANAGER))
-        assert e.code == "RUL_KB_HOUSE"
 
 
 async def test_import_checks_expansions():
     st = await setup()
     ext = [{"key": "E0", "name": "扩展"}]
     plain = [{"doc": "book", "page": 1, **x} for x in SECTIONS if not x.get("covers")]
-    house = [{"source_level": "A", **HOUSE}]
     for bad in (
-        {"includes": ext},  # 旧格式不能带扩展
-        {"patches": house},
-        {"format": WHOLE},  # 还有合并版小节
+        {"format": "CHUNK"},  # 旧格式不再支持
+        {"sections": [plain[0], plain[1] | {"covers": [plain[0]["code"]]}]},
         {"format": WHOLE, "sections": plain, "includes": ext * 2},
         {"format": WHOLE, "sections": [plain[0] | {"ext": "E9"}, *plain[1:]]},
     ):

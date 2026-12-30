@@ -25,12 +25,6 @@ SECTIONS: list[dict[str, Any]] = [
     {"code": "S04", "title": "风暴", "text": "掷出风暴时，所有船只后退 4 格，但不会丢失货物。"},
     {"code": "S05", "title": "结束一", "text": "结束阶段先弃掉多余的手牌，最多留 6 张。"},
     {"code": "S06", "title": "结束二", "text": "然后补满市场的 8 个空位。"},
-    {
-        "code": "S07",
-        "title": "结束阶段完整流程",
-        "text": "结束阶段先弃掉多余的手牌，最多留 6 张。然后补满市场的 8 个空位。",
-        "covers": ["S05", "S06"],
-    },
 ]
 PATCHES: list[dict[str, Any]] = [
     {
@@ -154,7 +148,7 @@ async def ask(
 
 def reply(answer: str, *cites: tuple[str, str], **kw: Any) -> dict[str, Any]:
     return {
-        "reason": "ANSWERED",
+        "verdict": "ANSWERED",
         "conclusion": "结论如下",
         "answer": answer,
         "cites": [{"id": i, "quote": q} for i, q in cites],

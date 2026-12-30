@@ -10,7 +10,7 @@ from app.core import db
 from app.core.auth import Principal
 from app.core.errors import NotFound
 from app.plt.service.llm_price import get_price
-from app.rul.models import ANSWERED, PUBLISHED, WHOLE, RuleKb, RuleQuestion
+from app.rul.models import ANSWERED, PUBLISHED, RuleKb, RuleQuestion
 from app.rul.schemas import RuleAskIn
 from app.rul.service import ask, evaluate, whole
 from app.rul.service.retrieval import load_index
@@ -38,7 +38,7 @@ async def run(kb_id: uuid.UUID, max_micro: int, tested: Sequence[Path] = ()) -> 
     """
     async with db.UnitOfWork() as s:
         kb = await s.get(RuleKb, kb_id)
-        if kb is None or kb.status != PUBLISHED or kb.format != WHOLE:
+        if kb is None or kb.status != PUBLISHED:
             raise NotFound("RUL_KB_NOT_FOUND", "没有这份已发布的整本规则库")
         edition = kb.edition_id
         index = await load_index(s, kb)
@@ -46,7 +46,7 @@ async def run(kb_id: uuid.UUID, max_micro: int, tested: Sequence[Path] = ()) -> 
         q = select(RuleQuestion.text).where(RuleQuestion.kb_id == kb_id)
         texts = list(await s.scalars(q.order_by(RuleQuestion.position)))
     good, wrong = (
-        evaluate.ready_answers(evaluate.merge(tested), index, ask.engine_name(kb.format))
+        evaluate.ready_answers(evaluate.merge(tested), index, ask.engine_name())
         if tested
         else ({}, set())
     )

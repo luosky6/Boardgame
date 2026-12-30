@@ -42,7 +42,7 @@ def test_thresholds():
 async def test_eval_uses_real_pipeline_and_stops_at_cap(tmp_path: Path):
     st = await setup()
     mock.reset()
-    mock.replies = [STORM, {"reason": "NOT_IN_RULES"}, {"reason": "NOT_IN_RULES"}]
+    mock.replies = [STORM, {"verdict": "NOT_IN_RULES"}]
     qs, out = tmp_path / "q.json", tmp_path / "out.json"
     qs.write_text(
         json.dumps(
@@ -54,11 +54,10 @@ async def test_eval_uses_real_pipeline_and_stops_at_cap(tmp_path: Path):
     )
     await evaluate.run(st.kb.id, qs, out, 1.0, 1)
     rows = json.loads(out.read_text())["rows"]
-    assert [(r["reason"], r["fallback"], len(r["raw"])) for r in rows] == [
-        ("ANSWERED", False, 1),
-        ("NOT_IN_RULES", True, 2),
+    assert [(r["reason"], len(r["raw"])) for r in rows] == [
+        ("ANSWERED", 1),
+        ("NOT_IN_RULES", 1),
     ]
-    assert rows[0]["hit"]
     mock.reset()
     await evaluate.run(st.kb.id, qs, tmp_path / "none.json", 0.01, 1)
     assert mock.calls == []  # 上限太低，一题都不跑

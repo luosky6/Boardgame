@@ -1,6 +1,6 @@
 # 0013 规则助手：规则原文 + 补丁卡 + 本机向量检索，模型走适配层
 
-- 状态：已被 [ADR 0017](0017-rules-agent-whole-book.md) 取代（用户 2026-12-23 确认；S29 切换完成前，线上流程仍按本文）
+- 状态：已被 [ADR 0017](0017-rules-agent-whole-book.md) 取代（用户 2026-12-23 确认；检索和向量的代码、依赖已在 S29 T09 删除，2026-12-30）
 - 日期：2026-12-21
 - 关联：SPEC §5.12 RUL-01~07、[rules-assistant.md](../../domain/rules-assistant.md)、[S24a](../../slices/S24a/spec.md)、CLAUDE.md 硬性规则 1、6、9
 

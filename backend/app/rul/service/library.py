@@ -25,12 +25,10 @@ from app.rul.adapters import ocr as ocrs
 from app.rul.adapters import pdf
 from app.rul.models import (
     DRAFT,
-    HOUSE,
     PITFALL,
     PUBLISHED,
     WHOLE,
     QaMessage,
-    RuleChunk,
     RuleFigure,
     RuleKb,
     RuleLessonStep,
@@ -74,7 +72,6 @@ from app.rul.service import lesson as lessons
 from app.rul.service import sources
 from app.rul.service.ask import engine_name
 from app.rul.service.budget import BudgetExceeded, ledger
-from app.rul.service.retrieval import split_chunks
 from app.str import service as str_service
 
 TESTS_MIN = 30
@@ -90,7 +87,7 @@ class Bad(AppError):
 
 def _tested(kb: RuleKb) -> bool:
     r = kb.eval_result or {}
-    return kb.tested_revision == kb.revision and r.get("engine") == engine_name(kb.format)
+    return kb.tested_revision == kb.revision and r.get("engine") == engine_name()
 
 
 def _row(kb: RuleKb) -> dict[str, Any]:
@@ -170,8 +167,6 @@ async def _figures(session: AsyncSession, kb_id: uuid.UUID) -> list[RuleFigure]:
 
 def _in_order(kb: RuleKb, rows: Iterable[RuleSection]) -> list[RuleSection]:
     """按规则书的顺序排：编号不能当文字比（R10-1 会排在 R2-1 前面），补录的图表插回所在页。"""
-    if kb.format != WHOLE:
-        return sorted(rows, key=lambda x: x.code)
     docs = {s["doc"]: i for i, s in enumerate(kb.sources)}
 
     def key(x: RuleSection) -> tuple[int, int, int]:
@@ -288,25 +283,6 @@ async def _touch(
     await session.flush()
 
 
-async def _rechunk(
-    session: AsyncSession, kb: RuleKb, code: str, title: str, text: str | None
-) -> None:
-    """重算一个小节或补丁卡的检索片段；text 为空表示删掉。没有向量的知识库只用关键词，不用算。"""
-    await session.execute(
-        delete(RuleChunk).where(RuleChunk.kb_id == kb.id, RuleChunk.ref_code == code)
-    )
-    if text is None or kb.embed_model is None:
-        return
-    pieces = split_chunks(title, text)
-    embedder, vectors = await asyncio.to_thread(kbs._embed, pieces)
-    if embedder is None or vectors is None or embedder.name != kb.embed_model:
-        raise Conflict("RUL_KB_EMBED", "检索用的向量模型和建库时不同，不能修改，请重新建库")
-    session.add_all(
-        RuleChunk(id=new_id(), kb_id=kb.id, ref_code=code, text=piece, vec=vec.tolist())
-        for piece, vec in zip(pieces, vectors, strict=True)
-    )
-
-
 async def _known(session: AsyncSession, kb: RuleKb) -> tuple[set[str], set[str]]:
     s = set(await session.scalars(select(RuleSection.code).where(RuleSection.kb_id == kb.id)))
     p = set(await session.scalars(select(RulePatch.code).where(RulePatch.kb_id == kb.id)))
@@ -327,31 +303,13 @@ async def edit_section(
     )
     if row is None:
         raise NotFound("RUL_KB_REF", "没有这个小节")
-    if not data.title and kb.format != WHOLE:
-        raise Bad("RUL_KB_TITLE", "小节要有标题")
     if (row.title, row.text) == (data.title, data.text):
         return  # 没有改动，测试结果仍然有效
     for p in await session.scalars(select(RulePatch).where(RulePatch.kb_id == kb.id)):
         if any(o["section"] == code and o["text"] not in data.text for o in p.supersedes):
             raise Bad("RUL_KB_SUPERSEDED", f"补丁卡 {p.code} 取代了这一节里的一句，这句不能改")
     row.title, row.text, row.origin = data.title, data.text, "EDITED"  # 店长可以改正（S31）
-    await _rechunk(session, kb, code, data.title, data.text)
     await lessons.stale(session, kb.id, code)
-    # 合并版跟着更新
-    for whole in await session.scalars(select(RuleSection).where(RuleSection.kb_id == kb.id)):
-        if code in whole.covers:
-            parts = {
-                s.code: s.text
-                for s in await session.scalars(
-                    select(RuleSection).where(
-                        RuleSection.kb_id == kb.id, RuleSection.code.in_(whole.covers)
-                    )
-                )
-            }
-            whole.text = "\n".join(parts[c] for c in whole.covers)
-            whole.origin = "EDITED"
-            await _rechunk(session, kb, whole.code, whole.title, whole.text)
-            await lessons.stale(session, kb.id, whole.code)
     await _touch(session, kb, actor, "section", code=code)
 
 
@@ -509,7 +467,7 @@ async def handle_figure(
         await session.flush()
         return
     known, _ = await _known(session, kb)
-    code, ext = await _new_section(session, kb, row) if kb.format == WHOLE else ("", None)
+    code, ext = await _new_section(session, kb, row)
     n = 1
     while not code or code in known:
         code = f"S{n:03d}"
@@ -529,7 +487,6 @@ async def handle_figure(
         )
     )
     row.status = "ADDED"
-    await _rechunk(session, kb, code, data.title, data.text)
     await _touch(session, kb, actor, "figure", position=row.position, status=row.status, code=code)
 
 
@@ -547,9 +504,6 @@ async def save_patch(
 ) -> None:
     """改一张补丁卡或新增（code 为空）；保存即店员确认。"""
     kb = await kbs.own_draft(session, kb_id)
-    if data.kind == HOUSE and kb.format != WHOLE:
-        # 旧流程把补丁卡都当官方说明，分不出是本店的约定
-        raise Conflict("RUL_KB_HOUSE", "这份规则库还是旧格式，不能写本店的约定，请重新建库")
     sections, patches = await _known(session, kb)
     _check_refs(data.sections, sections)
     status = "UNCLEAR" if data.kind == "UNCLEAR" else "STAFF"
@@ -577,7 +531,6 @@ async def save_patch(
             setattr(row, k, v)
         row.status = status
         await lessons.stale(session, kb.id, code)
-    await _rechunk(session, kb, code, "", data.text)
     await _touch(session, kb, actor, "patch", code=code, status=status)
 
 
@@ -598,7 +551,6 @@ async def drop_patch(
             t.refs = [c for c in t.refs if c != code] or list(row.sections)
     await lessons.stale(session, kb.id, code, instead=list(row.sections)[:5])
     await session.delete(row)
-    await _rechunk(session, kb, code, "", None)
     await _touch(session, kb, actor, "patch_delete", code=code)
 
 
@@ -682,7 +634,7 @@ async def review(
     before = t.staff_grade
     t.staff_grade, t.reviewed_at = data.grade, clock.now()
     await session.flush()
-    result = await kbs.refresh_eval(session, kb, engine_name(kb.format))
+    result = await kbs.refresh_eval(session, kb, engine_name())
     await audit.record(
         session,
         actor=actor,
@@ -718,6 +670,7 @@ async def publish(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) 
 async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> uuid.UUID:
     """把一份知识库连同测试题复制成新草稿（测试结果不带过去）。"""
     old = await _get(session, kb_id)
+    kbs.check_format(old)
     await kbs._lock_edition(session, old.edition_id)
     last = await session.scalar(
         select(func.max(RuleKb.version_no)).where(
@@ -740,7 +693,6 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
         version_no=(last or 0) + 1,
         status=DRAFT,
         sources=old.sources,
-        embed_model=old.embed_model,
         created_at=clock.now(),
         **{k: getattr(old, k) for k in keep},
     )
@@ -753,7 +705,6 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
         RulePatch,
         RuleSynonym,
         RuleQuestion,
-        RuleChunk,
         RuleTest,
         RuleLessonStep,
         RuleLessonTest,
@@ -778,8 +729,8 @@ async def copy(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> 
 
 
 async def drop(session: AsyncSession, kb_id: uuid.UUID, *, actor: Principal) -> None:
-    kb = await kbs.own_draft(session, kb_id)
-    for model in (RuleSection, RulePatch, RuleSynonym, RuleQuestion, RuleChunk):
+    kb = await kbs.own_draft(session, kb_id, old=True)
+    for model in (RuleSection, RulePatch, RuleSynonym, RuleQuestion):
         await session.execute(delete(model).where(model.kb_id == kb.id))
     await audit.record(
         session,
@@ -803,6 +754,7 @@ async def _target(session: AsyncSession, asked: RuleKb) -> RuleKb:
             .where(
                 RuleKb.store_id == asked.store_id,
                 RuleKb.edition_id == asked.edition_id,
+                RuleKb.format == WHOLE,
                 RuleKb.status.in_((DRAFT, PUBLISHED)),
             )
             .order_by(RuleKb.version_no.desc())

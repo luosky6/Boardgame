@@ -134,7 +134,9 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
   const { t } = useT()
   const qc = useQueryClient()
   const { data: kb } = useQuery({ queryKey: ['rul-kb', id], queryFn: () => unwrap(api.GET('/api/v1/rul/kbs/{kb_id}', pathOf(id))) })
-  const draft = kb?.status === 'DRAFT'
+  const isDraft = kb?.status === 'DRAFT'
+  // 旧格式的草稿只能看和删除（S29 T09）
+  const draft = isDraft && isWhole(kb)
   const testing = useKbJob(id, draft, 'rule-tests')
   const undone = kb?.figures.filter((x) => !x.status).length ?? 0
   const publish = useKbWrite(
@@ -164,14 +166,14 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
         ]}
         actions={
           <Space size={8}>
-            {draft && (
+            {isDraft && (
               <Popconfirm content={t('删除这份草稿？测试题会一起删除')} onConfirm={() => drop.mutate(undefined, { onSuccess: () => onOpen(undefined) })}>
                 <Button variant='outline' theme='danger'>
                   {t('删除草稿')}
                 </Button>
               </Popconfirm>
             )}
-            {!draft && (
+            {!isDraft && whole && (
               <Button variant='outline' loading={copy.isPending} onClick={() => copy.mutate(undefined, { onSuccess: (r) => onOpen(r.id) })}>
                 {t('复制成草稿修改')}
               </Button>
@@ -194,6 +196,7 @@ function KbPanel({ id, onOpen }: { id: string; onOpen: (id: string | undefined) 
           </Space>
         }
       />
+      {isDraft && !whole && <Alert theme='warning' message={t('这份规则库是旧格式，不能再用，请重新建库')} />}
       {draft && kb.blockers.length > 0 && <Alert theme='warning' message={t('现在还不能发布：{{why}}', { why: kb.blockers.map((b) => t(BLOCKER[b] ?? b)).join(t('；')) })} />}
       {testing.failed && <Alert theme='error' message={t('重新测试没有成功，可以在工作台的后台任务里查看原因')} />}
       {whole && kb.includes.length > 0 && (
@@ -676,14 +679,14 @@ function Sections({ kb, draft }: { kb: Kb; draft: boolean }) {
             <b>{`${s.code} · ${sectionName(s)}`}</b>
             <Typography.Text theme='secondary'>{`${doc.get(s.doc) ?? s.doc} · ${t('第 {{n}} 页', { n: s.page })}`}</Typography.Text>
             <OriginTag s={s} onEdit={kb.status === 'RETIRED' ? undefined : () => setOrigin([s.code])} />
-            {draft && s.covers.length === 0 && (
+            {draft && (
               <Button size='small' variant='text' theme='primary' onClick={() => setEdit(s)}>
                 {t('修改')}
               </Button>
             )}
           </div>
           {s.covers.length > 0 ? (
-            <Typography.Text theme='secondary'>{t('由 {{list}} 合并而成，改了那几节会跟着更新', { list: s.covers.join('、') })}</Typography.Text>
+            <Typography.Text theme='secondary'>{t('由 {{list}} 合并而成', { list: s.covers.join('、') })}</Typography.Text>
           ) : (
             <div className='kb-text'>{s.text}</div>
           )}
@@ -739,7 +742,7 @@ function FigureRow({ kb, x, draft, onAdd }: { kb: Kb; x: Figure; draft: boolean;
       {x.is_table ? (
         <>
           <div className='kb-text'>{x.text}</div>
-          <Typography.Text theme='secondary'>{isWhole(kb) ? t('这张表已经读进规则书全文。有错请到"规则书"里改，改好再点核对过。') : t('这张表已经读进小节。有错请到"小节"里改，改好再点核对过。')}</Typography.Text>
+          <Typography.Text theme='secondary'>{t('这张表已经读进规则书全文。有错请到"规则书"里改，改好再点核对过。')}</Typography.Text>
         </>
       ) : (
         !x.text && !x.status && <Typography.Text theme='secondary'>{t('没有识别草稿。可以点"识别"（按一页计费），或直接对照截图补录')}</Typography.Text>

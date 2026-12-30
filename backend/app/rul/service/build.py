@@ -976,9 +976,7 @@ async def _make_lesson(
 
 def _saved_material(index: KbIndex) -> str:
     """已经建好的规则库的整份资料。"""
-    return f"{c.MATERIAL}\n\n桌游：{index.name}\n\n" + (
-        whole.pack(index) if index.whole else index.full_text
-    )
+    return f"{c.MATERIAL}\n\n桌游：{index.name}\n\n{whole.pack(index)}"
 
 
 async def _lesson_only(
@@ -1162,7 +1160,7 @@ async def _test(
     async def ask(t: RuleTest, n: int) -> dict[str, Any]:
         # 标记里带上内容版本：改过草稿后接着跑，不能用旧回答
         model = meter.tagged(f"ask/{revision}/{t.id}/{n}")
-        checked, _, _, failed = await answer_once(conf, price, index, t.question, model)
+        checked, _, failed = await answer_once(conf, price, index, t.question, model)
         return {**_answer(checked), "reason": "ERROR"} if failed else _answer(checked)
 
     total = len(tests) * RUNS
@@ -1209,7 +1207,7 @@ async def _test(
                 )
             )
         await s.flush()
-        result = await kbs.refresh_eval(s, fresh, engine_name(fresh.format))
+        result = await kbs.refresh_eval(s, fresh, engine_name())
         fresh.tested_revision = revision
         return {"tests": len(tests), "passed": result.passed, "counts": result.counts}
 
@@ -1219,16 +1217,9 @@ def judge_prompt(
     answers: dict[uuid.UUID, list[dict[str, Any]]],
     index: KbIndex,
 ) -> tuple[str, str]:
-    """(资料, 任务)。整本规则给整份资料；旧格式只给题目引用的小节。"""
+    """(资料, 任务)。资料是整份规则。"""
     out = []
     for n, t in enumerate(tests, start=1):
-        # 被引用的小节如果有补丁卡，一起给出：勘误以补丁为准
-        refs = set(t.refs)
-        docs = [
-            x
-            for x in index.docs.values()
-            if x.code in refs or (x.is_patch and refs & set(x.sections))
-        ]
         said = "\n".join(
             f"回答 {i}："
             + "。".join(
@@ -1243,13 +1234,7 @@ def judge_prompt(
             for i, a in enumerate(answers[t.id], start=1)
             if a["reason"] == ANSWERED
         )
-        material = (
-            f"依据的编号：{'、'.join(t.refs)}"
-            if index.whole
-            else "原文：\n" + "\n\n".join(x.render() for x in docs)
-        )
+        material = f"依据的编号：{'、'.join(t.refs)}"
         out.append(f"第 {n} 题：{t.question}\n{material}\n标准答案：{t.expect}\n{said}")
     asked = "\n\n———\n\n".join(out)
-    if index.whole:
-        return _saved_material(index), f"{d.JUDGE}\n\n{asked}"
-    return d.JUDGE, asked
+    return _saved_material(index), f"{d.JUDGE}\n\n{asked}"

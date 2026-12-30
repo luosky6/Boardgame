@@ -57,7 +57,7 @@ STEPS: list[dict[str, Any]] = [
         "example": "已有 2 箱时，还能再装 1 箱。",
         "refs": ["S02", "S01"],
     },
-    {"kind": "END", "title": "结束", "text": "弃到 6 张，补满市场。", "refs": ["S07"]},
+    {"kind": "END", "title": "结束", "text": "弃到 6 张，补满市场。", "refs": ["S05"]},
     {
         "kind": "PITFALL",
         "stage": "LATER",
@@ -445,7 +445,7 @@ async def test_origin_needed_to_publish(st: Setup):
 
 
 async def test_origin_shown_and_set_by_edits(st: Setup):
-    """条目显示来历；已发布的补标后马上生效；改原文自动标为整理过，合并小节也是。"""
+    """条目显示来历；已发布的补标后马上生效；改原文自动标为整理过。"""
     mock.replies = [STORM]
     msg = await ask(st, "风暴会怎样")
 
@@ -459,7 +459,7 @@ async def test_origin_shown_and_set_by_edits(st: Setup):
     kb_id = await tested(st)
     r = await call("PUT", f"/kbs/{kb_id}/sections/S05", {"title": "结束一", "text": "弃到 5 张。"})
     got = {x["code"]: x["origin"] for x in r.json()["sections"]}
-    assert (got["S05"], got["S07"], got["S06"]) == ("EDITED", "EDITED", "ORIGINAL")
+    assert (got["S05"], got["S06"]) == ("EDITED", "ORIGINAL")
 
 
 async def test_lesson_edits_keep_the_test(st: Setup):
@@ -854,7 +854,7 @@ async def test_expansion_raises_player_limit(st: Setup):
         assert sorted(got.counts) == [2, 3, 4]
         got = await lesson.players_of(s, row, frozenset({"E1"}))
         assert sorted(got.counts) == [1, 2, 3, 4, 5, 6]
-    known = [x | {"refs": ["S01"]} for x in STEPS]  # 这份规则没有 S07
+    known = [x | {"refs": ["S01"]} for x in STEPS]
     await add(kb.id, known)
     seen = await path(st, exts=["E1"], players=6)
     assert seen["counts"] == [1, 2, 3, 4, 5, 6] and seen["max_with_exts"] == 6

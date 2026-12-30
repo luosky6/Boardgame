@@ -138,15 +138,13 @@ async def test_broken_cannot_be_overruled(st: Setup):
 
 
 async def test_any_edit_voids_the_test(st: Setup):
-    """AC-11：改内容后要重新测试；合并版小节跟着更新；被取代的原文不能改没。"""
+    """AC-11：改内容后要重新测试；被取代的原文不能改没。"""
     kb = await tested(st)
     await review_all(kb)
     r = await call("PUT", f"/kbs/{kb}/sections/S05", {"title": "结束一", "text": "先弃到 7 张。"})
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["blockers"] == ["NOT_TESTED"] and not d["tested"]
-    whole = next(x for x in d["sections"] if x["code"] == "S07")
-    assert whole["text"] == "先弃到 7 张。\n然后补满市场的 8 个空位。"
     assert (await call("POST", f"/kbs/{kb}/publish")).status_code == 409
     one = d["tests"][0]["id"]
     assert (await call("PUT", f"/kbs/{kb}/tests/{one}/review", {})).status_code == 409
@@ -221,7 +219,7 @@ async def test_tests_add_and_drop(st: Setup):
 
 
 async def _bad_answer(st: Setup) -> str:
-    mock.replies = [{"reason": "NOT_IN_RULES"}, {"reason": "NOT_IN_RULES"}]
+    mock.replies = [{"verdict": "NOT_IN_RULES"}]
     msg = await ask(st, "一回合能装几箱货")
     async with UnitOfWork() as s:
         await service.feedback(

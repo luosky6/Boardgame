@@ -82,8 +82,6 @@ class Settings(BaseSettings):
     rules_download_allow_nets: str = ""
     # 店长工作台上传的文件目录（S27d）；容器里挂卷 agt-files
     agt_file_dir: str = "var/agt-files"
-    # 向量模型目录（model.onnx、tokenizer.json）；留空则只用关键词检索
-    rules_embed_model_dir: str = ""
     # 内置管理员 admin 的初始密码（S11 spec §9.1）：首次登录必须修改；忘记密码时重置回这个值
     admin_initial_password: str = DEV_ADMIN_PASSWORD
     # 备份目录（S9c）：后端只读挂载，用于 M-13 备份列表和过期检查；空表示没有配置

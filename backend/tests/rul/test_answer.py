@@ -1,8 +1,6 @@
-"""检索、答案检查、文字处理（不用数据库）：S24a-AC-03、05、06、10。"""
+"""表格引文、文字处理（不用数据库）：S24a-AC-03、05、06、10。"""
 
 import json
-import uuid
-from typing import Any
 
 import httpx
 import pytest
@@ -10,129 +8,8 @@ import pytest
 from app.core.config import get_settings
 from app.plt.service.llm_price import max_tokens_in
 from app.rul.adapters import llm
-from app.rul.adapters.embedder import MockEmbedder
-from app.rul.models import ANSWERED, NOT_IN_RULES, OFF_TOPIC, UNCLEAR
-from app.rul.service.answer import check, wants_teaching
-from app.rul.service.retrieval import Doc, KbIndex, split_chunks
+from app.rul.service.answer import table_row, wants_teaching
 from app.rul.service.texts import mark, numbers, question_hash, redact
-from tests.rul.helpers import kb_file, reply
-
-
-def index() -> KbIndex:
-    f = kb_file("X")
-    docs = {
-        s.code: Doc(s.code, f"规则书第 {s.page} 页", s.title, s.text, covers=tuple(s.covers))
-        for s in f.sections
-    }
-    for p in f.patches:
-        if p.status != "PENDING":
-            docs[p.code] = Doc(
-                p.code,
-                p.basis,
-                "",
-                p.text,
-                is_patch=True,
-                unclear=p.kind == "UNCLEAR",
-                sections=tuple(p.sections),
-                supersedes=tuple((o.section, o.text) for o in p.supersedes),
-            )
-    pieces = [(d.code, c) for d in docs.values() for c in split_chunks(d.title, d.text)]
-    emb = MockEmbedder()
-    return KbIndex(
-        kb_id=uuid.uuid4(),
-        name=f.name,
-        embed_model=emb.name,
-        docs=docs,
-        synonyms=[(tuple(s.aliases), s.term) for s in f.synonyms],
-        owners=[c for c, _ in pieces],
-        vectors=emb.documents([t for _, t in pieces]),
-    )
-
-
-IDX = index()
-ALL = list(IDX.docs.values())
-
-
-def checked(r: object, question: str = "问题", **kw: bool):  # type: ignore[no-untyped-def]
-    raw = r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
-    return check(raw, ALL, question, **kw)
-
-
-# ---------- 检索 ----------
-
-
-@pytest.mark.parametrize("embedder", [MockEmbedder(), None])
-def test_synonym_and_patch_attached(embedder):  # type: ignore[no-untyped-def]
-    """AC-03：用顾客的叫法问，能找到小节，并带上纠正它的勘误。"""
-    got = [d.code for d in IDX.search("过路钱要给多少？", embedder)]
-    assert "S03" in got and "P01" in got
-    assert got.index("P01") < got.index("S03")  # 补丁在前
-
-
-@pytest.mark.parametrize("tail", ["?", "？", "。", "！"])
-def test_trailing_punctuation_does_not_change_results(tail: str):
-    q = "过路钱要给多少"
-    want = [d.code for d in IDX.search(q, MockEmbedder())]
-    assert [d.code for d in IDX.search(q + tail, MockEmbedder())] == want
-
-
-def test_merged_section_replaces_steps():
-    got = [d.code for d in IDX.search("结束阶段的完整流程", MockEmbedder())]
-    assert "S07" in got and not {"S05", "S06"} & set(got)
-    assert "S07" not in IDX.full_text and "[S05]" in IDX.full_text
-
-
-# ---------- 答案检查 ----------
-
-
-def test_accepts_grounded_answer():
-    c = checked(reply("后退 4 格。", ("S04", "所有船只后退4格，")))  # 空格、标点不同没关系
-    assert c.accepted and c.reason == ANSWERED and [x.label for x in c.cites] == ["规则书第 4 页"]
-    assert not c.inferred
-
-
-@pytest.mark.parametrize(
-    "bad",
-    [
-        "不是 JSON",
-        '{"reason": "ANSWERED", "answer": "后退',
-        "[]",
-        {"reason": "ANSWERED", "answer": "后退 4 格。", "cites": []},
-        {"reason": "ANSWERED", "answer": "后退 4 格。"},
-        {"reason": "ANSWERED", "answer": "", "cites": [{"id": "S04", "quote": "所有船只后退"}]},
-        {"reason": "ANSWERED", "answer": "后退。", "cites": ["S04"]},
-        {"reason": "随便", "answer": "后退。", "cites": []},
-        reply("后退 4 格。", ("S99", "所有船只后退 4 格")),  # 编号不存在
-        reply("会丢货物。", ("S04", "但会丢失货物")),  # 少了"不"字
-        reply("后退 4 格。", ("S02", "所有船只后退 4 格")),  # 原文有，但不在这一节
-        reply("后退 4 格。", ("S04", "4 格")),  # 太短，证明不了什么
-        reply("字" * 500, ("S04", "所有船只后退 4 格")),
-        reply("后退 4 格。", ("S04", "所有船只后退 4 格"), conclusion=""),
-        reply("后退 4 格。", ("S04", "所有船只后退 4 格"), conclusion="字" * 31),
-        reply("后退 4 格。", ("S04", "所有船只后退 4 格"), conclusion=None),
-        reply("后退 4 格。", ("S04", "所有船只后退 4 格"), details=[{"label": "条件"}]),
-        reply("后退 4 格。", ("S04", "所有船只后退 4 格"), details="一段话"),
-    ],
-)
-def test_rejects_unsupported(bad):  # type: ignore[no-untyped-def]
-    """AC-05"""
-    c = checked(bad)
-    assert not c.accepted and c.reason == NOT_IN_RULES and not c.answer
-
-
-def test_conclusion_and_details():
-    """AC-18"""
-    c = checked(
-        reply(
-            "所有船只都后退。",
-            ("S04", "所有船只后退 4 格"),
-            conclusion="后退 4 格。",
-            details=[{"label": "货物", "text": "不会丢失，共 9 箱也一样。"}],
-        )
-    )
-    assert c.accepted and c.conclusion == "后退 4 格"
-    assert c.details == (("货物", "不会丢失，共 9 箱也一样。"),)
-    assert c.inferred  # 详解里的数字也要核对
 
 
 def test_mark_quotes_in_original_text():
@@ -150,40 +27,6 @@ def test_mark_quotes_in_original_text():
         ("使用X标记来增加强度「X", True),
         ("」。", False),
     ]
-
-
-def test_rejects_conclusion_without_basis():
-    """说"没有"又承认规则没写：不能当答案，要换整本再问。"""
-    c = checked(reply("没有奖励，规则里没写。", ("S04", "所有船只后退 4 格")))
-    assert not c.accepted
-
-
-def test_superseded_text_needs_its_patch():
-    """AC-03：引用被勘误取代的原文，必须同时引用勘误。"""
-    old = ("S03", "支付 2 枚金币给码头主人")
-    assert not checked(reply("给 2 枚金币。", old)).accepted
-    assert checked(reply("给 3 枚金币。", old, ("P01", "停靠费改为 3 枚金币"))).accepted
-    # 同一小节里没被取代的话不受影响
-    assert checked(reply("别人的码头才要付。", ("S03", "停靠在别人的码头时"))).accepted
-
-
-def test_quote_check_can_be_disabled():
-    assert checked(reply("后退 4 格。", ("S04", "")), require_quote=False).accepted
-
-
-def test_inferred_numbers():
-    """AC-06：推算出来的数字要标出来；问题里或原文里有的不算。"""
-    q = ("S03", "停靠在别人的码头时"), ("P01", "停靠费改为 3 枚金币")
-    assert checked(reply("4 次一共 12 枚。", *q), "停靠 4 次要多少？").inferred
-    assert not checked(reply("每次三枚。", *q)).inferred
-
-
-def test_reasons():
-    assert checked({"reason": "OFF_TOPIC"}).reason == OFF_TOPIC
-    assert checked({"reason": "UNCLEAR"}).accepted
-    known = [d for d in ALL if not d.unclear]
-    c = check('{"reason": "UNCLEAR"}', known, "q")
-    assert c.reason == UNCLEAR and not c.accepted
 
 
 # ---------- 文字 ----------
@@ -289,23 +132,15 @@ def test_quote_may_skip_cells_in_one_table_row():
         "环球公司的板块数：11-20；帝国公司的板块数：6-10；股价：700\n"
         "可以买股票；但是每回合最多三张；安全的公司除外"
     )
-    doc = Doc("S001", "规则书第 3 页", "查阅表", text)
-
-    def ask(quote: str) -> Any:
-        cites = [{"id": "S001", "quote": quote}]
-        out = {"reason": "ANSWERED", "conclusion": "600 元", "answer": "每股 600 元"}
-        return check(json.dumps(out | {"cites": cites}), [doc], "帝国公司 5 个板块多少钱")
-
-    c = ask("环球公司的板块数:6-10;股价:600")
-    assert c.reason == "ANSWERED"
-    assert c.cites[0].quotes == (text.split("\n")[0],)
+    lines = text.split("\n")
+    assert table_row("环球公司的板块数:6-10;股价:600", text) == lines[0]
     for bad in (
         "帝国公司的板块数：5；股价：700",
         "帝国公司的板块数：5；股价：6000",
         "帝国公司的板块数：5；第1股东分红：600",
         "可以买股票；安全的公司除外",
     ):
-        assert ask(bad).reason == "NOT_IN_RULES", bad
+        assert table_row(bad, text) is None, bad
 
 
 def test_token_ceiling():

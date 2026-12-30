@@ -107,7 +107,7 @@ async def test_off_topic_follow_up_falls_back_to_agent(st: Setup):
     rules_llm.replies = [STORM]
     first = await turn("风暴会怎样", st.alice, edition_id=st.edition.id, chat_id="c1")
     assert first.rule
-    rules_llm.replies = [{"reason": "OFF_TOPIC"}]
+    rules_llm.replies = [{"verdict": "OFF_TOPIC"}]
     agent.script = ["我只能回答店里的事情。"]
     out = await turn(
         "那今天天气呢",

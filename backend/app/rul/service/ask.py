@@ -1,8 +1,7 @@
 """提问（S24a spec §4，plan §4）。
 
-三步：短事务里检查并预留费用 → 不占数据库连接地检索和调用模型 → 短事务里保存并结算。
-旧格式的规则库最多调用两次模型：先用检索到的小节，没有得到答案再用整本规则。
-新格式（S29）整本规则直接回答，见 whole.py。
+三步：短事务里检查并预留费用 → 不占数据库连接地调用模型 → 短事务里保存并结算。
+整本规则直接回答（S29），见 whole.py。
 """
 
 import asyncio
@@ -26,12 +25,10 @@ from app.core.ids import new_id
 from app.core.store import current_store_id
 from app.gam import service as gam
 from app.plt.service import events
-from app.plt.service.llm_price import LlmPrice, get_price, max_tokens_in
-from app.rul.adapters import embedder as embedders
+from app.plt.service.llm_price import LlmPrice, get_price
 from app.rul.adapters import llm as llms
 from app.rul.models import (
     ANSWERED,
-    CHUNK,
     DONE,
     ERROR,
     FAILED,
@@ -42,7 +39,6 @@ from app.rul.models import (
     TEACH,
     UNCLEAR,
     UNSURE,
-    WHOLE,
     QaMessage,
     QaSession,
     RuleKb,
@@ -67,19 +63,14 @@ from app.rul.service import kb as kbs
 from app.rul.service import lesson as lessons
 from app.rul.service import whole
 from app.rul.service.answer import (
-    PROMPT_VERSION,
-    SYSTEM,
     Checked,
     Cite,
     Turn,
-    check,
-    system_prompt,
-    user_prompt,
     wants_teaching,
 )
 from app.rul.service.budget import BudgetExceeded, ledger
 from app.rul.service.lesson_path import Situation
-from app.rul.service.retrieval import CONTEXT_MAX_CHARS, KbIndex, load_index
+from app.rul.service.retrieval import KbIndex, load_index
 from app.rul.service.settings import get_settings
 from app.rul.service.texts import chinese, display, mark, question_hash, redact, squash
 from app.ses import service as ses
@@ -101,16 +92,8 @@ FIXED = {
 }
 
 
-def engine_name(format: str = CHUNK) -> str:
-    version = whole.PROMPT_VERSION if format == WHOLE else PROMPT_VERSION
-    return f"{llms.rules_llm().name}/{version}"
-
-
-# ---------- 费用 ----------
-
-
-def _max_cost(price: LlmPrice, prompt_tokens: int) -> int:
-    return price.hold_micro(prompt_tokens, llms.MAX_OUTPUT_TOKENS)
+def engine_name() -> str:
+    return f"{llms.rules_llm().name}/{whole.PROMPT_VERSION}"
 
 
 # ---------- 输出 ----------
@@ -211,7 +194,7 @@ async def _reusable(
         select(QaMessage)
         .where(
             *same,
-            QaMessage.engine == engine_name(kb.format),
+            QaMessage.engine == engine_name(),
             QaMessage.status == DONE,
             QaMessage.result == ANSWERED,
             QaMessage.follow_up.is_(False),
@@ -237,7 +220,7 @@ async def book_tokens(session: AsyncSession, kb_id: uuid.UUID) -> int | None:
         select(QaMessage)
         .where(
             QaMessage.kb_id == kb_id,
-            QaMessage.engine == engine_name(WHOLE),
+            QaMessage.engine == engine_name(),
             QaMessage.status == DONE,
             QaMessage.tokens_in.is_not(None),
             QaMessage.review.is_distinct_from(whole.BROKEN),
@@ -346,7 +329,7 @@ async def _prepare(
         history = await _history(session, chat.id, s.history_turns)
 
     placed: dict[str, str] = {}
-    if kb.format == WHOLE and table_id is not None:
+    if table_id is not None:
         found_exts = await gam.expansions_on_table(session, table_id, kb.title_id)
         placed = {str(k): name for k, name in found_exts.items()}
     exts = sorted(placed)
@@ -370,7 +353,7 @@ async def _prepare(
         status=PENDING,
         question=question,
         question_hash=digest,
-        engine=engine_name(kb.format),
+        engine=engine_name(),
         follow_up=bool(history) or (viewing is not None and not common),
         unit_id=viewing.id if viewing else None,
         details=[],
@@ -405,15 +388,9 @@ async def _prepare(
     index = await load_index(session, kb)
     price = await get_price(session)
     table = whole.on_table(index, placed) if placed else None
-    book = await book_tokens(session, kb.id) if index.whole else None
-    if index.whole:
-        user = whole.user_prompt(question, history, table, lead)
-        reserve = whole.max_cost(price, whole.system_prompt(index), user, book)
-    else:
-        talk = len(lead + user_prompt(question, history)) + len(SYSTEM)
-        # 检索一次加整本一次；每条资料另有编号和出处，多留一些
-        reserve = _max_cost(price, talk + CONTEXT_MAX_CHARS + 8000)
-        reserve += _max_cost(price, talk + max_tokens_in(index.full_text))
+    book = await book_tokens(session, kb.id)
+    user = whole.user_prompt(question, history, table, lead)
+    reserve = whole.max_cost(price, whole.system_prompt(index), user, book)
     try:
         await ledger().reserve(session, principal, ref_id=msg.id, amount=reserve, day=day)
     except BudgetExceeded as e:
@@ -423,24 +400,25 @@ async def _prepare(
     return _Job(msg.id, s, price, index, question, history, table, at, lead, book)
 
 
-# ---------- 第二步：检索和调用模型 ----------
+# ---------- 第二步：调用模型 ----------
 
 
 @dataclass
 class _Outcome:
     checked: Checked
     cost: int = 0
-    fallback: bool = False
     failed: bool = False
     related: list[str] = field(default_factory=list)
-    review: str | None = None  # 以下只有新格式才有（S29）
+    review: str | None = None  # 以下见 whole.Result
     tokens_in: int | None = None
     tokens_cached: int | None = None
 
 
-async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) -> _Outcome:
+async def _run(
+    job: _Job, model: llms.RulesLlm | None = None, *, seconds: float | None = whole.TOTAL_SECONDS
+) -> _Outcome:
     r = await whole.answer(
-        model,
+        model or llms.rules_llm(),
         job.price,
         job.index,
         job.question,
@@ -461,45 +439,6 @@ async def _run_whole(job: _Job, model: llms.RulesLlm, *, seconds: float | None) 
     if not r.failed and r.checked.reason != OFF_TOPIC:
         out.related = job.index.related(
             [c.code for c in r.checked.cites],
-            [],
-            [*(t.question for t in job.history), job.question],
-            [c for t in job.history for c in t.cites],
-        )
-    return out
-
-
-async def _run(
-    job: _Job, model: llms.RulesLlm | None = None, *, seconds: float | None = whole.TOTAL_SECONDS
-) -> _Outcome:
-    if job.index.whole:
-        return await _run_whole(job, model or llms.rules_llm(), seconds=seconds)
-    s, index, out = job.settings, job.index, _Outcome(Checked(NOT_IN_RULES))
-    model = model or llms.rules_llm()
-    user = job.lead + user_prompt(job.question, job.history)
-    # 追问时带上一个问题一起检索（"那如果是 5 级呢"）
-    query = " ".join([*(t.question for t in job.history[-1:]), job.question])
-    found = await asyncio.to_thread(lambda: index.search(query, embedders.text_embedder()))
-    stages = [(found, "\n\n".join(d.render() for d in found))] if found else []
-    stages.append((list(index.docs.values()), index.full_text))
-    for i, (material, text) in enumerate(stages):
-        system = system_prompt(index.name, text)
-        out.fallback = i > 0
-        try:
-            reply = await model.complete(system, user)
-        except llms.LlmError as e:
-            if e.billable:
-                size = max_tokens_in(system, user)
-                out.cost += job.price.cost_micro(size, 0, llms.MAX_OUTPUT_TOKENS)
-            out.failed = True
-            return out
-        out.cost += job.price.cost_micro(reply.tokens_in, reply.tokens_cached, reply.tokens_out)
-        out.checked = check(reply.text, material, job.question, require_quote=s.require_quote)
-        if out.checked.accepted:
-            break
-    if out.checked.reason != OFF_TOPIC:
-        out.related = index.related(
-            [c.code for c in out.checked.cites],
-            [d.code for d in found if not d.is_patch],
             [*(t.question for t in job.history), job.question],
             [c for t in job.history for c in t.cites],
         )
@@ -508,11 +447,11 @@ async def _run(
 
 async def answer_once(
     settings: RulSettings, price: LlmPrice, index: KbIndex, question: str, model: llms.RulesLlm
-) -> tuple[Checked, int, bool, bool]:
-    """发布前测试用：与线上走同一套流程，但不写库。返回 (结果, 费用, 是否兜底, 是否出错)。"""
+) -> tuple[Checked, int, bool]:
+    """发布前测试用：与线上走同一套流程，但不写库。返回 (结果, 费用, 是否出错)。"""
     job = _Job(new_id(), settings, price, index, redact(question), ())
     out = await _run(job, model, seconds=None)
-    return out.checked, out.cost, out.fallback, out.failed
+    return out.checked, out.cost, out.failed
 
 
 # ---------- 第三步：保存和结算 ----------
@@ -548,7 +487,6 @@ async def _complete(
             "message_id": str(msg.id),
             "kb_id": str(msg.kb_id),
             "result": msg.result,
-            "fallback": msg.fallback,
             "reused": msg.reused,
             "inferred": msg.inferred,
             "duration_ms": msg.duration_ms,
@@ -570,7 +508,6 @@ async def _finish(job: _Job, out: _Outcome, duration_ms: int) -> RuleMessageOut:
         if msg is None:  # 等待期间账号注销，记录已删
             raise NotFound("RUL_SESSION_NOT_FOUND", "没有这次对话")
         if msg.status == PENDING:  # 否则已被定时任务按超时处理
-            msg.fallback = out.fallback
             msg.duration_ms = duration_ms
             msg.review = out.review
             msg.tokens_in, msg.tokens_cached = out.tokens_in, out.tokens_cached
@@ -640,7 +577,7 @@ async def keep(kb_id: uuid.UUID, question: str, c: Checked, *, principal: Princi
             status=PENDING,
             question=text,
             question_hash=digest,
-            engine=engine_name(kb.format),
+            engine=engine_name(),
             follow_up=False,
             exts=[],
             fallback=False,
@@ -649,7 +586,7 @@ async def keep(kb_id: uuid.UUID, question: str, c: Checked, *, principal: Princi
             cost_micro=0,
             created_at=now,
         )
-        related = (await load_index(session, kb)).related([x.code for x in c.cites], [], [text])
+        related = (await load_index(session, kb)).related([x.code for x in c.cites], [text])
         await _complete(session, msg, c, related=related)
         return True
 
@@ -712,10 +649,9 @@ async def entries(
     docs = (await load_index(session, kb)).docs
     quotes = {c["code"]: c["quotes"] for c in msg.cites}
     shown: list[str] = [c for c in quotes if c in docs and not docs[c].is_patch]
-    inside = {x for c in shown for x in (c, *docs[c].covers)}
     for c in quotes:
         d = docs.get(c)
-        if d and d.is_patch and not inside & set(d.sections):
+        if d and d.is_patch and not set(shown) & set(d.sections):
             shown += [x for x in d.sections[:2] if x not in shown]
     texts: dict[str, str] = {}  # 按整份资料判断语言，单独一段可能只有数字
     for d in docs.values():
@@ -736,8 +672,7 @@ async def entries(
     out = []
     for code in shown:
         d = docs[code]
-        here = {code, *d.covers}
-        notes = [p for p in docs.values() if p.is_patch and here & set(p.sections)]
+        notes = [p for p in docs.values() if p.is_patch and code in p.sections]
         notes.sort(key=lambda p: NOTE_ORDER.index(p.kind))
         out.append(
             RuleEntry(
@@ -869,7 +804,6 @@ async def status(session: AsyncSession) -> RulStatus:
     first = day - timedelta(days=STATUS_DAYS - 1)
     return RulStatus(
         llm=llms.rules_llm().name,
-        vector_ready=await asyncio.to_thread(embedders.text_embedder) is not None,
         published=count or 0,
         spent_micro_today=settled,
         reserved_micro_today=reserved,

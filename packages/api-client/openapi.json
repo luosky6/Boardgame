@@ -9442,8 +9442,8 @@
           },
           "format": {
             "enum": [
-              "CHUNK",
-              "WHOLE"
+              "WHOLE",
+              "CHUNK"
             ],
             "title": "Format",
             "type": "string"
@@ -9877,8 +9877,8 @@
           },
           "format": {
             "enum": [
-              "CHUNK",
-              "WHOLE"
+              "WHOLE",
+              "CHUNK"
             ],
             "title": "Format",
             "type": "string"
@@ -21036,11 +21036,6 @@
             "title": "Question Max Chars",
             "type": "integer"
           },
-          "require_quote": {
-            "default": true,
-            "title": "Require Quote",
-            "type": "boolean"
-          },
           "retention_days": {
             "default": 90,
             "maximum": 730.0,
@@ -21077,15 +21072,10 @@
           "spent_micro_today": {
             "title": "Spent Micro Today",
             "type": "integer"
-          },
-          "vector_ready": {
-            "title": "Vector Ready",
-            "type": "boolean"
           }
         },
         "required": [
           "llm",
-          "vector_ready",
           "published",
           "spent_micro_today",
           "reserved_micro_today",

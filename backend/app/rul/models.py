@@ -9,7 +9,6 @@ from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
-    REAL,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -24,7 +23,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     text as sql,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -42,7 +41,7 @@ TEACH = "TEACH"
 ERROR = "ERROR"
 UNSURE = "UNSURE"  # 两次核对不一致，不给结论（S29）
 
-CHUNK, WHOLE = "CHUNK", "WHOLE"
+WHOLE = "WHOLE"
 
 PITFALL = "PITFALL"
 HOUSE = "HOUSE"  # 本店的约定，只用于新格式（S29）
@@ -75,15 +74,14 @@ class RuleKb(Base):
     version_no: Mapped[int]
     status: Mapped[str] = mapped_column(String(12))
     sources: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # 名称、出处、授权说明
-    embed_model: Mapped[str | None] = mapped_column(String(64))  # 空 = 没有向量，只用关键词
     eval_result: Mapped[dict[str, Any] | None]  # 最近一次发布前测试的汇总（不含原文）
     created_at: Mapped[datetime]
     published_at: Mapped[datetime | None]
     # 草稿每改一次加 1；测试结果只对 tested_revision 那一版有效（S24c）
     revision: Mapped[int] = mapped_column(Integer, server_default=sql("0"), default=0)
     tested_revision: Mapped[int | None]
-    # CHUNK 检索小节后回答 / WHOLE 读完整的规则包回答（S29），决定走哪套流程
-    format: Mapped[str] = mapped_column(String(8), server_default=sql("'CHUNK'"), default=CHUNK)
+    # WHOLE 读完整的规则包回答（S29）。CHUNK 是以前切小节检索的格式，只剩退役的记录，不能再改或发布
+    format: Mapped[str] = mapped_column(String(8), server_default=sql("'WHOLE'"), default=WHOLE)
     # 还包含哪些扩展（S29）：[{"key", "name", "edition_id"}]；店里没登记的 edition_id 为空
     includes: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=sql("'[]'"), default=list
@@ -176,19 +174,6 @@ class RuleSource(Base):
     sha256: Mapped[str | None] = mapped_column(String(64))
     created_by: Mapped[uuid.UUID]
     created_at: Mapped[datetime]
-
-
-class RuleChunk(Base):
-    """检索片段：小节或补丁卡切成的短段和它的向量。"""
-
-    __tablename__ = "rule_chunk"
-    __table_args__ = (Index("ix_rule_chunk_kb", "kb_id"), {"schema": SCHEMA})
-
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    kb_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(f"{SCHEMA}.rule_kb.id"))
-    ref_code: Mapped[str] = mapped_column(String(32))
-    text: Mapped[str] = mapped_column(Text)
-    vec: Mapped[list[float]] = mapped_column(ARRAY(REAL))
 
 
 class RuleSynonym(Base):

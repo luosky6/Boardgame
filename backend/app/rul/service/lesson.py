@@ -356,6 +356,7 @@ async def own(session: AsyncSession, kb_id: uuid.UUID) -> RuleKb:
         raise NotFound("RUL_KB_NOT_FOUND", "没有这份知识库")
     if kb.status == RETIRED:
         raise Conflict("RUL_KB_RETIRED", "已退役的规则库不能改讲解")
+    kbs.check_format(kb)
     return kb
 
 

@@ -531,59 +531,8 @@ def test_pdf_text_joins_broken_words():
     assert pdf._clean("sup\x02plies cor\ufffe\nner\r\nend") == "supplies corner\nend"
 
 
-def test_split_page_without_any_cut():
-    """模型没给出切分点的页：开头就没有时整页一节，中间没有时接在上一节后面。"""
-    text = [drafting.Page(n, f"Page {n} " + "word " * 80) for n in (1, 2, 3)]
-    assert [s.page for s in drafting.split("D1", text[:1], {"sections": []}, 1)] == [1]
-    reply = {"sections": [{"page": 1, "title": "Goal", "start": "Page 1 word word"}]}
-    out = drafting.split("D1", text, reply, 1)
-    plain = "".join("".join(s.text.split()) for s in out)
-    assert plain == "".join("".join(p.text.split()) for p in text)
-
-
-def test_split_keeps_every_character():
-    """AC-04：切开的都是原文；找不到的开头丢掉；页首续文并进上一节。"""
-    text = pages(
-        "序言文字在最前面。\n目标 先到 5 分的玩家获胜。", "接着上一页的话。\n风暴 所有船后退四格。"
-    )
-    reply = {
-        "sections": [
-            {"page": 1, "title": "目标", "start": "目标 先到 5 分的"},
-            {"page": 1, "title": "编的", "start": "原文里没有这一句话"},
-            {"page": 2, "title": "风暴", "start": "风暴所有船后退"},
-        ],
-        "groups": [{"title": "合起来", "members": [0, 2]}],
-    }
-    out = drafting.split("D1", text, reply, 1)
-    assert [(s.code, s.title) for s in out] == [
-        ("S001", "第 1 页"),
-        ("S002", "目标"),
-        ("S003", "风暴"),
-        ("S004", "合起来"),
-    ]
-    assert out[1].text.endswith("接着上一页的话。")
-    assert out[3].covers == ["S002", "S003"]
-    plain = "".join("".join(s.text.split()) for s in out[:3])
-    assert plain == "".join("".join(p.text.split()) for p in text)
-
-
 def _home() -> dict[str, drafting.Section]:
     return {"S001": drafting.Section("S001", "D1", 1, "停靠费", "停靠时支付 2 枚金币给码头主人。")}
-
-
-@pytest.mark.parametrize(
-    ("text", "quote", "ok"),
-    [
-        ("停靠别人的码头付 2 枚金币", "支付 2 枚金币给码头主人", True),
-        ("停靠别人的码头付 3 枚金币", "支付 2 枚金币给码头主人", False),
-        ("停靠别人的码头付 2 枚金币", "支付金币的规则在别处写着", False),
-    ],
-)
-def test_pitfall_needs_quote_and_numbers(text: str, quote: str, ok: bool):
-    """AC-04：引文不在原文、数字对不上的补丁卡不采用，等店员确认。"""
-    reply = {"patches": [{"text": text, "section": "S001", "quote": quote}]}
-    (p,) = drafting.pitfalls(reply, _home(), "规则书")
-    assert p.ok is ok
 
 
 def test_notes_level_and_supersedes():
