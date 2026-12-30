@@ -60,6 +60,9 @@ export const setCachedUser = (user: MeOut) => {
   if (cached) cached = { ...cached, user }
 }
 
+/** 最近一次读到的用户；断网时会话读不出来，本机的待核对记录仍要按人找到（S52） */
+export const cachedUserId = () => cached?.user.id
+
 export const clearSessionCache = () => {
   cached = null
 }

@@ -14,6 +14,7 @@ import { ROUTES, STAFF_TABS } from '@/routes'
 import { errorText } from '@/services/api'
 import { mbr, type MemberPanel } from '@/services/mbr'
 import { yuan } from '@/services/money'
+import { cachedUserId } from '@/services/session'
 import { ses, type Checkout, type CheckoutBrief } from '@/services/ses'
 import { clockOffset, clockText } from '@/services/timer'
 import { txn, type Order, type UserDebts } from '@/services/txn'
@@ -199,6 +200,7 @@ export default function S07Checkout() {
   }
 
   // ---------- 列表 ----------
+  const userId = session?.user.id ?? cachedUserId()
   return (
     <View className='page'>
       <MessageBell />
@@ -217,7 +219,7 @@ export default function S07Checkout() {
           onClose={() => (setMember(undefined), setDebts(undefined))}
         />
       )}
-      {session && <PendingList userId={session.user.id} />}
+      {userId && <PendingList userId={userId} />}
       <View className='group'>
         <Text>{t('进行中的结账')}</Text>
       </View>

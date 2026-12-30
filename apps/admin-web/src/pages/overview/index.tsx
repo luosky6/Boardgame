@@ -91,6 +91,14 @@ function openExceptions(list: Schemas['ExceptionOut'][] | undefined, overpaid: S
   return (list ?? []).filter((e) => !(e.type === 'PAID_ON_VOID' && ids.has(String(e.detail.order_id))))
 }
 
+/** 多收已经退清、异常还没关闭：不写明会被当成还没退（S52）。读取不完整时不下结论 */
+function overpayCleared(e: Schemas['ExceptionOut'], over: ReturnType<typeof useOverpaid>) {
+  if (e.type !== 'PAID_ON_VOID' || loadState(over) !== 'ok' || !over.data || over.data.length >= 200) return false
+  // 两份数据不是同时读的：刚出现的异常，订单列表里可能还没有
+  if (over.dataUpdatedAt - Date.parse(e.opened_at) < 60_000) return false
+  return !over.data.some((o) => o.id === e.detail.order_id)
+}
+
 function KpiRow() {
   const { t } = useT()
   const opt = { refetchInterval: 30_000, retry: false }
@@ -299,7 +307,7 @@ function PendingCard() {
       key: `e${e.id}`,
       kind: 'exc' as const,
       title: `${dictLabel('ops.exception_type', e.type)}${e.table_code ? ` · ${e.table_code}` : ''}`,
-      sub: `${e.amount_fen ? `${yuan(e.amount_fen)} · ` : ''}${ago(e.opened_at)}`,
+      sub: overpayCleared(e, over) ? t('多收已退清，请关闭这条异常') : `${e.amount_fen ? `${yuan(e.amount_fen)} · ` : ''}${ago(e.opened_at)}`,
       at: Date.parse(e.opened_at)
     })),
     ...(tk.data ?? []).map((k) => ({
@@ -352,6 +360,7 @@ function PendingCard() {
             <span className='m01-pending__sub'>{i.sub}</span>
           </div>
         ))}
+        {items.length > 20 && <div className='m01-pending__empty'>{t('还有 {{n}} 项没有显示', { n: items.length - 20 })}</div>}
       </div>
       <OrderDrawer orderId={openId} onClose={() => setOpenId(undefined)} />
     </div>

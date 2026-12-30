@@ -507,6 +507,13 @@ for (const reached of [true, false]) {
     await row.filter({ hasText: '现金 ¥1.00' }).waitFor(TIMEOUT)
     assert.equal(await row.filter({ hasText: co.data.order.code }).count(), 0)
     await staff.page.unroute(`**/txn/orders/${id}`)
+    // 登录信息也读不出来（还在断网）时，提示和列表都不能消失
+    await staff.page.route('**/iam/auth/session', (r) => r.abort())
+    const tab = (name) => staff.page.locator('.tab-bar__text:visible', { hasText: name })
+    await tab('桌况').click(TIMEOUT)
+    await staff.page.getByText(/有 1 项操作没有收到结果/).filter({ visible: true }).click(TIMEOUT)
+    await row.filter({ hasText: '现金 ¥1.00' }).waitFor(TIMEOUT)
+    await staff.page.unroute('**/iam/auth/session')
     await row.click(TIMEOUT)
     await staff.page.getByText('确认结果', { exact: true }).filter({ visible: true }).waitFor(TIMEOUT)
     await staff.page.getByText('确认结果', { exact: true }).click(TIMEOUT)
@@ -1999,19 +2006,21 @@ test('S52-AC-05 首页待处理列出多收待退的订单，不和异常重复�
     subtotal_fen: 3000, adjust_fen: 0, total_fen: 3000, paid_fen: 5500, refunded_fen: 0,
     overpaid: true, overpayment_pending_fen: 2500, overpay_state: null, lines: [], payments: [], refunds: [], vouchers: []
   }
-  const exc = (type, order_id) => ({ id: randomUUID(), type, status: 'OPEN', ref_type: 'PAYMENT', ref_id: randomUUID(), table_id: null, table_code: null, amount_fen: 5500, detail: { order_id }, opened_at: now, closed_at: null, close_reason: null, closed_by_name: null })
+  const exc = (type, order_id, opened_at = now) => ({ id: randomUUID(), type, status: 'OPEN', ref_type: 'PAYMENT', ref_id: randomUUID(), table_id: null, table_code: null, amount_fen: 5500, detail: { order_id }, opened_at, closed_at: null, close_reason: null, closed_by_name: null })
   let fail = false
   await page.route('**/api/v1/txn/orders?*', (r) => (fail ? r.fulfill({ status: 500, json: {} }) : r.fulfill({ json: r.request().url().includes('overpay_pending=true') ? [order] : [] })))
   await page.route(`**/api/v1/txn/orders/${id}`, (r) => r.fulfill({ json: order }))
-  await page.route('**/api/v1/ops/exceptions?*', (r) => r.fulfill({ json: [exc('PAID_ON_VOID', id), exc('PAID_ON_VOID', randomUUID())] }))
+  await page.route('**/api/v1/ops/exceptions?*', (r) => r.fulfill({ json: [exc('PAID_ON_VOID', id), exc('PAID_ON_VOID', randomUUID()), exc('PAID_ON_VOID', randomUUID(), new Date(Date.now() - 600000).toISOString())] }))
   await page.route('**/api/v1/ops/tickets?*', (r) => r.fulfill({ json: [] }))
   await page.goto(`${BASE}/admin/`)
   await page.getByText('模拟扫码并确认').first().click(TIMEOUT)
   const kpi = page.locator('.m01-kpi', { hasText: '待处理' })
-  await kpi.filter({ hasText: '异常 1 · 工单 0 · 多收 1' }).waitFor(TIMEOUT)
-  assert.equal(await kpi.locator('.m01-kpi__value').innerText(), '2')
+  await kpi.filter({ hasText: '异常 2 · 工单 0 · 多收 1' }).waitFor(TIMEOUT)
+  assert.equal(await kpi.locator('.m01-kpi__value').innerText(), '3')
   const row = page.locator('.m01-pending__row')
-  assert.equal(await row.filter({ hasText: '作废后到账' }).count(), 1)
+  // 刚出现的异常不说已退清：订单列表可能还没读到
+  assert.equal(await row.filter({ hasText: '作废后到账' }).count(), 2)
+  assert.equal(await row.filter({ hasText: '作废后到账' }).filter({ hasText: '多收已退清，请关闭这条异常' }).count(), 1)
   await row.filter({ hasText: 'S52-OVER' }).filter({ hasText: '¥25.00' }).click(TIMEOUT)
   await page.locator('.t-drawer:visible').getByText(/多收待退.*25\.00/).first().waitFor(TIMEOUT)
   fail = true

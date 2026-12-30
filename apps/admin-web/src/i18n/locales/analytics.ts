@@ -270,6 +270,8 @@ const dict: Dict = {
   '多收 {{n}}': ['Overpaid {{n}}', '過剰入金 {{n}}'],
   多收的订单: ['Overpaid orders', '過剰入金の注文'],
   查看订单: ['View order', '注文を見る'],
+  '多收已退清，请关闭这条异常': ['Overpayment fully refunded. Please close this exception', '過剰入金は返金済みです。この異常を閉じてください'],
+  '还有 {{n}} 项没有显示': [{ one: '{{n}} more not shown', other: '{{n}} more not shown' }, 'ほかに {{n}} 件あります'],
   '今日营收 · 按小时': ['Today’s revenue by hour', '本日の売上・時間別'],
   '截至 {{now}} · 经营收入，不含充值': ['As of {{now}} · operating revenue, excl. top-ups', '{{now}} 時点 · 経営収入（チャージを除く）'],
   今日每小时经营收入: ['Operating revenue per hour today', '本日の時間別経営収入'],

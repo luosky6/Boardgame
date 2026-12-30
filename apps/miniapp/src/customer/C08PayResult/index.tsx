@@ -38,7 +38,7 @@ export default function C08PayResult() {
   useEffect(() => {
     if (!session || !paymentId) return
     setResult(undefined)
-    setLast(undefined)
+    setLast((l) => (l?.payment_id === paymentId ? l : undefined)) // 重新查询同一笔时保留订单号
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
     const startedAt = Date.now()

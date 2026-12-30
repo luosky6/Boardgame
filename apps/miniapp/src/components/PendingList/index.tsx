@@ -11,6 +11,9 @@ import { seatName, ses, type BoardTable, type RegisterBody } from '@/services/se
 import { sinceText } from '@/services/timer'
 import { txn, type Order } from '@/services/txn'
 
+/** 列表在柜台上容易被旁人看到，团购券码只写后四位 */
+const brief = (a: OrderAct) => actText(a.act === 'VOUCHER' ? { ...a, data: { ...a.data, code: `…${a.data.code.slice(-4)}` } } : a)
+
 /**
  * 店员没收到结果的操作（S52 spec §2）：只负责找到原处，确认结果和不再提交都在原来的页面做。
  * 订单号、桌号从后台读取；读不到时仍显示操作内容，仍能点开。
@@ -37,7 +40,7 @@ export default function PendingList({ userId }: { userId: string }) {
     if (kind === 'order') {
       const o = orders[id]
       return {
-        title: actText(record.body as OrderAct),
+        title: brief(record.body as OrderAct),
         where: o ? `${o.code} · ${t('待收 {{amount}}', { amount: yuan(o.due_fen) })}` : t('订单'),
         url: `${ROUTES.staff.S07Checkout}?order=${id}`
       }

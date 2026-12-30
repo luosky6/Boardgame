@@ -21,6 +21,7 @@ import { currentFloor, type MapElement } from '@/services/floorMap'
 import { gam, placement, type Floor } from '@/services/games'
 import { pendingOf, registerOp, staffPending } from '@/services/pending'
 import { rsv } from '@/services/rsv'
+import { cachedUserId } from '@/services/session'
 import { seatName, ses, type Board, type BoardSeat, type BoardTable, type RegisterBody, type Session } from '@/services/ses'
 import { bindingText, boardStats, mapOptions, parseBoardView, pickedText, registrationInfo, staffMapLayout, type BoardView } from '@/services/staffMap'
 import { clockOffset, clockText, elapsed, hitTest } from '@/services/timer'
@@ -255,7 +256,8 @@ export default function S01Tables() {
   })
 
   const stats = boardStats(tables)
-  const unsureCount = session ? staffPending(pendingOf(session.user.id)).length : 0
+  const userId = session?.user.id ?? cachedUserId()
+  const unsureCount = userId ? staffPending(pendingOf(userId)).length : 0
   const floors = map?.floors ?? []
   const floor = currentFloor(floors, floorPick)
   const layoutMap = map ? staffMapLayout(map.elements as unknown as MapElement[], floor, tables.map((tb) => tb.table_id), mapOptions(mapWidth)) : undefined
