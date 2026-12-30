@@ -6,6 +6,7 @@
 - 需要在提交之后做的事（例如唤醒事件分发器）用 `on_commit()` 登记。
 """
 
+import os
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
@@ -14,6 +15,7 @@ from typing import Annotated, Any
 from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -52,8 +54,16 @@ def configure_engine(url: str | None = None, **kwargs: Any) -> AsyncEngine:
     """创建（或替换）全局引擎。测试中用它切换到测试库。"""
     global _engine, _sessionmaker
     url = url or get_settings().runtime_database_url
+    # PostgreSQL 按连接时区返回 timestamptz。API 约定为 UTC，不能依赖宿主机时区。
+    connect_args = dict(kwargs.pop("connect_args", {}))
+    options = connect_args.get(
+        "options", make_url(url).query.get("options", os.getenv("PGOPTIONS", ""))
+    )
+    connect_args["options"] = f"{options} -c timezone=UTC".strip()
     # 报错信息里不带 SQL 参数：里面有支付码、昵称等（S48）
-    _engine = create_async_engine(url, pool_pre_ping=True, hide_parameters=True, **kwargs)
+    _engine = create_async_engine(
+        url, pool_pre_ping=True, hide_parameters=True, connect_args=connect_args, **kwargs
+    )
     _sessionmaker = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 
