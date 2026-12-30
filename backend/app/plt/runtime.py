@@ -24,12 +24,14 @@ class BackgroundRuntime:
         self._tasks: list[asyncio.Task[None]] = []
 
     async def start(self) -> None:
-        if not self.settings.scheduler_enabled:
-            return
+        # 已付款的玩家靠 ORDER_PAID 事件关闭。停定时任务时仍须消费业务事件。
         self._tasks = [
             asyncio.create_task(get_dispatcher().run_forever(self._stop), name="outbox"),
-            asyncio.create_task(scheduler.run_forever(self._stop), name="scheduler"),
         ]
+        if self.settings.scheduler_enabled:
+            self._tasks.append(
+                asyncio.create_task(scheduler.run_forever(self._stop), name="scheduler")
+            )
 
     async def stop(self) -> None:
         self._stop.set()

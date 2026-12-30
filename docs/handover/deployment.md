@@ -75,7 +75,7 @@ cp infra/env/prod.env.example .env.prod && chmod 600 .env.prod
 | `APP_DB_USER` / `APP_DB_PASSWORD` | `boardgame_app` / 建议设置随机值 | `boardgame_app` / **必须**，至少 16 个字符的随机值 | 应用运行时的**受限**数据库账号（[ADR 0011](../architecture/adr/0011-runtime-db-role.md)）：容器启动时迁移完成后自动建立并授权，只有增删改查，资金流水和审计日志不能改、不能删，也不能改表结构。改密码：改环境文件后重启后端即可 |
 | `DATABASE_URL` / `TEST_DATABASE_URL` | 不用写 | 不用写 | 只给本机开发（`.env`）用；容器里的后端由 Compose 拼出连接串 |
 | `LOG_LEVEL` | `INFO` | `INFO` | |
-| `SCHEDULER_ENABLED` | `true` | `true` | 事件分发和定时任务在后端进程内运行，单实例保持 `true` |
+| `SCHEDULER_ENABLED` | `true` | `true` | 只控制定时任务，单实例保持 `true`。关闭后仍消费业务事件，包括付清后关闭玩家、释放桌位。至少保留一个运行调度的实例处理超时与退款查询 |
 | `WECHAT_APP_ID` | `mock-app` | 小程序 AppID | |
 | `WECHAT_AUTH_ADAPTER` | `mock` | `weapp` | 正式实现由接手方完成（[miniapp-migration.md](miniapp-migration.md) §3） |
 | `PAY_PROVIDER` | `mock` | `wechat` | 同上 |
